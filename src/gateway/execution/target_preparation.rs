@@ -113,7 +113,7 @@ pub(super) async fn prepare_target<'a>(
         )));
     }
     live.update_provider(Some(&provider.id));
-    let upstream_protocol = target
+    let mut upstream_protocol = target
         .protocol
         .or(target.model_protocol)
         .or_else(|| provider_adapters::model_upstream_protocol(&provider.adapter_id, &target.model))
@@ -122,6 +122,16 @@ pub(super) async fn prepare_target<'a>(
                 .is_some_and(|capabilities| capabilities.model_protocol_routing))
             .then_some(provider.preferred_protocol)
         });
+    // A newly published OpenCode model is not in the static per-model routing
+    // table yet. OpenCode serves these ids on the same endpoint with the same
+    // body shape, so use the provider's preferred protocol instead of failing
+    // the request until the routing table catches up.
+    if upstream_protocol.is_none()
+        && (provider.adapter_id == provider_adapters::OPENCODE_GO_ADAPTER_ID
+            || provider.adapter_id == provider_adapters::OPENCODE_ZEN_ADAPTER_ID)
+    {
+        upstream_protocol = Some(provider.preferred_protocol);
+    }
     let Some(upstream_protocol) = upstream_protocol else {
         // The provider id is part of the message because the same model id can
         // be saved on several providers, and the fix (a per-model protocol

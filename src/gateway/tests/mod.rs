@@ -24,6 +24,7 @@ mod key_rotation;
 mod model_effort;
 mod nested_combo;
 mod opencode_passthrough;
+mod opencode_unknown_protocol;
 mod protocol_selection;
 mod provider_decode;
 mod proxy_egress;
