@@ -15,6 +15,7 @@ use crate::{
         },
         storage::{Field, Record, StorageError, Table},
     },
+    protocol::UpstreamProtocol,
     provider_adapters::{
         self, AdapterApiKeyRequest, ModelDiscoveryResult, OPENCODE_GO_ADAPTER_ID,
         OPENCODE_ZEN_ADAPTER_ID,
@@ -186,6 +187,16 @@ async fn merge_discovered_models(
                 .into_iter()
                 .map(|(_, model)| model)
                 .collect::<HashSet<_>>();
+            let adapter_id = provider.text("adapter_id")?.to_owned();
+            let preferred = provider.text("preferred_protocol")?;
+            let protocol_field = preferred
+                .parse::<UpstreamProtocol>()
+                .ok()
+                .filter(|protocol| {
+                    provider_adapters::supports_upstream_protocol(&adapter_id, *protocol)
+                })
+                .map(|protocol| Field::Text(protocol.as_str().to_owned()))
+                .unwrap_or(Field::Null);
             let mut added = 0_i64;
             for model in &models {
                 if existing.contains(model) {
@@ -196,7 +207,7 @@ async fn merge_discovered_models(
                 let record = Record::new()
                     .with("provider_id", Field::Text(provider_id.clone()))
                     .with("model", Field::Text(model.clone()))
-                    .with("upstream_protocol", Field::Null)
+                    .with("upstream_protocol", protocol_field.clone())
                     .with("source", Field::Text(IMPORT_SOURCE.to_owned()));
                 transaction.put(Table::ProviderModels, &primary_key, &record)?;
                 transaction.put(Table::ProviderModelIndex, &index_key, model)?;
@@ -451,6 +462,22 @@ mod tests {
             .collect()
     }
 
+    async fn model_protocol(database: &TestDatabase, model: &str) -> Option<String> {
+        let key = provider_model_key("opencode", model).expect("model key");
+        database
+            .db
+            .read(move |transaction| {
+                let Some(record) = transaction.get::<Record>(Table::ProviderModels, &key)? else {
+                    return Ok(None);
+                };
+                Ok(record
+                    .optional_text("upstream_protocol")?
+                    .map(str::to_owned))
+            })
+            .await
+            .expect("read model protocol")
+    }
+
     #[tokio::test]
     async fn discovery_merges_new_models_without_overwriting_config_or_db_entries() {
         let (database, state) = fixture(models_router()).await;
@@ -468,6 +495,10 @@ mod tests {
         assert!(models.contains(&"brand-new-model".to_owned()));
         assert!(!models.contains(&"removed-by-config".to_owned()));
         assert!(!models.iter().any(|model| model.is_empty()));
+        assert_eq!(
+            model_protocol(&database, "brand-new-model").await,
+            Some("chat_completions".to_owned())
+        );
         assert_eq!(
             state
                 .resolve_model_pricing("opencode", OPENCODE_GO_ADAPTER_ID, "existing-model")

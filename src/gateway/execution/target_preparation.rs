@@ -122,13 +122,17 @@ pub(super) async fn prepare_target<'a>(
                 .is_some_and(|capabilities| capabilities.model_protocol_routing))
             .then_some(provider.preferred_protocol)
         });
-    // A newly published OpenCode model is not in the static per-model routing
-    // table yet. OpenCode serves these ids on the same endpoint with the same
-    // body shape, so use the provider's preferred protocol instead of failing
-    // the request until the routing table catches up.
+    // A newly published model may not be in the static per-model routing table
+    // or the user's YAML/DB overrides yet. Every provider has a configured
+    // preferred protocol for exactly this case, so default to it whenever the
+    // adapter supports it. This keeps new upstream models routable without
+    // requiring a manual config edit and without ever emitting
+    // "has no configured upstream protocol" for a live request.
     if upstream_protocol.is_none()
-        && (provider.adapter_id == provider_adapters::OPENCODE_GO_ADAPTER_ID
-            || provider.adapter_id == provider_adapters::OPENCODE_ZEN_ADAPTER_ID)
+        && provider_adapters::supports_upstream_protocol(
+            &provider.adapter_id,
+            provider.preferred_protocol,
+        )
     {
         upstream_protocol = Some(provider.preferred_protocol);
     }
