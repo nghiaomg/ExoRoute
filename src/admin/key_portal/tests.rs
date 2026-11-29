@@ -1,11 +1,13 @@
 use super::*;
 use crate::{
-    admin::router as admin_router,
+    admin::{api_keys::rotate_api_key, router as admin_router},
+    app::router::router as app_router,
     state::RequestLogRecord,
     support::test_support::{TestDatabase, seed_api_key},
 };
 use axum::{
     body::to_bytes,
+    extract::{Path, State},
     http::{Request as HttpRequest, header},
 };
 use serde_json::Value;
@@ -440,4 +442,108 @@ async fn authenticated_responses_have_no_store_and_scoped_cookie_path() {
         .and_then(|value| value.to_str().ok())
         .expect("clear cookie");
     assert!(clear.contains("Path=/api/v1/key-portal"));
+}
+
+#[tokio::test]
+async fn rotating_an_api_key_invalidates_old_tokens_and_existing_sessions() {
+    let (_database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let old_session = session_cookie(&login(&portal, TOKEN_A).await);
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/session", &old_session)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+
+    let Json(body) = rotate_api_key(State(state.clone()), Path("key-a".to_owned()))
+        .await
+        .expect("rotate key");
+    let new_token = body["token"].as_str().expect("new token").to_owned();
+    assert_eq!(body["id"], "key-a");
+    assert_eq!(body["name"], "Key A");
+    assert_ne!(new_token, TOKEN_A);
+    assert_eq!(body["key"], new_token);
+    assert!(
+        body["prefix"]
+            .as_str()
+            .is_some_and(|prefix| prefix.starts_with("exo_"))
+    );
+
+    assert_eq!(
+        login(&portal, TOKEN_A).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(login(&portal, &new_token).await.status(), StatusCode::OK);
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/session", &old_session)
+            .await
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    // The gateway authenticates the same rotated token through the public API.
+    let app = app_router(state.clone());
+    for (token, expected) in [
+        (TOKEN_A, StatusCode::UNAUTHORIZED),
+        (new_token.as_str(), StatusCode::OK),
+    ] {
+        let response = call(
+            app.clone(),
+            HttpRequest::builder()
+                .uri("/v1/models")
+                .header(header::AUTHORIZATION, format!("Bearer {token}"))
+                .body(Body::empty())
+                .expect("gateway request"),
+        )
+        .await;
+        assert_eq!(response.status(), expected, "gateway token {token}");
+    }
+}
+
+#[tokio::test]
+async fn invalid_or_unknown_stats_range_is_rejected() {
+    let (_database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    for path in [
+        "/api/v1/key-portal/stats?range=1h",
+        "/api/v1/key-portal/stats?bogus=1",
+    ] {
+        assert_eq!(
+            get(&portal, path, &cookie).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/stats?range=30d", &cookie)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+}
+
+#[tokio::test]
+async fn missing_and_disabled_keys_return_the_same_unauthorized_response() {
+    let (database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let missing = json_body(login(&portal, "exo_missing").await).await;
+    let key_id = "key-a".to_owned();
+    state
+        .db
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert("enabled", crate::infra::storage::Field::Bool(false));
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("disable key");
+    let disabled = json_body(login(&portal, TOKEN_A).await).await;
+    assert_eq!(missing, disabled);
+    drop(database);
 }

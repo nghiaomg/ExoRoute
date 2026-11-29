@@ -39,22 +39,29 @@ struct LoginRequest {
     api_key: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub(crate) enum StatsRange {
+    #[serde(rename = "24h")]
+    TwentyFourHours,
+    #[serde(rename = "7d")]
+    #[default]
+    SevenDays,
+    #[serde(rename = "30d")]
+    ThirtyDays,
+}
+
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct StatsQuery {
-    #[serde(default = "default_range")]
-    range: String,
+    #[serde(default)]
+    range: StatsRange,
 }
 
-fn default_range() -> String {
-    "7d".to_owned()
-}
-
-fn range_window(range: &str) -> Option<(&'static str, i64)> {
+fn range_window(range: StatsRange) -> (&'static str, i64) {
     match range {
-        "24h" => Some(("1d", 24 * 60)),
-        "7d" => Some(("7d", 7 * 24 * 60)),
-        "30d" => Some(("30d", 30 * 24 * 60)),
-        _ => None,
+        StatsRange::TwentyFourHours => ("1d", 24 * 60),
+        StatsRange::SevenDays => ("7d", 7 * 24 * 60),
+        StatsRange::ThirtyDays => ("30d", 30 * 24 * 60),
     }
 }
 
@@ -285,6 +292,7 @@ pub(crate) async fn login(State(state): State<AppState>, mut request: Request<Bo
             let Some(key_id) = transaction
                 .get::<String>(crate::infra::storage::Table::ApiKeyTokenIndex, &index)?
             else {
+                let _ = crate::security::secure_eq(&lookup_hash, &[0_u8; 32]);
                 return Ok(None);
             };
             let Some(record) = transaction.get::<crate::infra::storage::Record>(
@@ -292,6 +300,7 @@ pub(crate) async fn login(State(state): State<AppState>, mut request: Request<Bo
                 &key_id,
             )?
             else {
+                let _ = crate::security::secure_eq(&lookup_hash, &[0_u8; 32]);
                 return Ok(None);
             };
             if !record.boolean("enabled")?
@@ -449,16 +458,7 @@ pub(crate) async fn stats(
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
-    let (range, minutes) = match range_window(&query.range) {
-        Some(value) => value,
-        None => {
-            return fail(
-                StatusCode::BAD_REQUEST,
-                "Statistics range must be 24h, 7d, or 30d",
-            )
-            .into_response();
-        }
-    };
+    let (range, minutes) = range_window(query.range);
     let snapshot = match crate::infra::telemetry::api_key_statistics_snapshot(
         &state.db,
         &payload.k,

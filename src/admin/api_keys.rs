@@ -368,6 +368,54 @@ pub(super) async fn create_api_key(
     })))
 }
 
+pub(crate) async fn rotate_api_key(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> ApiResult {
+    let token = format!("exo_{}", uuid::Uuid::new_v4().simple());
+    let new_hash = token_hash(&token);
+    let stored_id = id.clone();
+    let result = state
+        .db
+        .write(move |transaction| {
+            let Some(mut record) = transaction.get::<Record>(Table::ApiKeys, &stored_id)? else {
+                return Ok(None);
+            };
+            let old_hash = record.bytes("token_hash")?.to_vec();
+            transaction.delete(Table::ApiKeyTokenIndex, &api_key_token_index_key(&old_hash))?;
+            transaction.put(
+                Table::ApiKeyTokenIndex,
+                &api_key_token_index_key(&new_hash),
+                &stored_id,
+            )?;
+            record.insert("token_hash", Field::Bytes(new_hash.clone()));
+            transaction.put(Table::ApiKeys, &stored_id, &record)?;
+            Ok(Some(record))
+        })
+        .await
+        .map_err(internal)?;
+    let Some(record) = result else {
+        return Err(fail(StatusCode::NOT_FOUND, "API key not found"));
+    };
+    let key_id = record.text("id").map_err(internal)?;
+    let name = record.text("name").map_err(internal)?;
+    let enabled = record.boolean("enabled").map_err(internal)?;
+    let scope = ApiKeyScope::from_record(&record);
+    Ok(Json(json!({
+        "id": key_id,
+        "name": name,
+        "prefix": format!("exo_{}", key_id.chars().take(8).collect::<String>()),
+        "token": token,
+        "enabled": enabled,
+        "key": token,
+        "warning": "Copy this key now. It is shown only once.",
+        "allowed_provider_ids": scope.as_ref().map(ApiKeyScope::allowed_provider_ids).ok(),
+        "allowed_models": scope.as_ref().map(ApiKeyScope::stored_model_rules).ok(),
+        "scope_restricted": scope.as_ref().is_ok_and(|scope| !scope.is_unrestricted()),
+        "scope_valid": scope.is_ok(),
+    })))
+}
+
 /// Updates the editable fields of a gateway API key. Scope fields are replaced
 /// together: sending one list without the other is rejected so a client can
 /// never clear a restriction by omission.
