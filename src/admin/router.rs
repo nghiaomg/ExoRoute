@@ -276,6 +276,10 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
             delete(api_keys::delete_api_key).put(api_keys::update_api_key),
         )
         .route(
+            "/api/v1/admin/api-keys/{id}/export",
+            get(api_keys::export_api_key_usage),
+        )
+        .route(
             "/api/v1/admin/api-keys/{id}/rotate",
             post(api_keys::rotate_api_key),
         )

@@ -547,3 +547,62 @@ async fn missing_and_disabled_keys_return_the_same_unauthorized_response() {
     assert_eq!(missing, disabled);
     drop(database);
 }
+
+#[tokio::test]
+async fn expired_key_is_rejected_and_export_ignores_client_id() {
+    let (_database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let key_id = "key-a".to_owned();
+    state
+        .db
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert(
+                "expires_at",
+                crate::infra::storage::Field::Text("2020-01-01T00:00:00Z".to_owned()),
+            );
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("expire key");
+    assert_eq!(
+        login(&portal, TOKEN_A).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    // Restore a live key and prove the portal export never trusts `?id=`.
+    let key_id = "key-a".to_owned();
+    state
+        .db
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert("expires_at", crate::infra::storage::Field::Null);
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("restore key");
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    let session = json_body(get(&portal, "/api/v1/key-portal/session", &cookie).await).await;
+    assert!(session["key"]["max_cost_micro_usd"].is_null());
+    assert_eq!(session["key"]["spent_cost_micro_usd"], json!(0));
+
+    let response = get(
+        &portal,
+        "/api/v1/key-portal/export?format=json&range=7d&id=key-b",
+        &cookie,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = json_body(response).await;
+    assert_eq!(body["key"]["id"], json!("key-a"));
+}

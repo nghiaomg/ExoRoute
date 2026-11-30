@@ -1,5 +1,10 @@
+pub(crate) use super::key_portal::{api_key_is_expired, api_key_spent_cost};
+use super::key_portal::{api_key_spent_cost_cached, export_rows, parse_rfc3339_epoch, usage_csv};
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::{
+    storage::{Field, Record, StorageError, Table},
+    telemetry::api_key_statistics_snapshot,
+};
 use crate::security::api_key_scope::ApiKeyScope;
 
 const DEFAULT_API_KEY_PAGE_SIZE: usize = 50;
@@ -9,7 +14,7 @@ const MAX_API_KEY_SEARCH_SCAN: usize = 100_000;
 const API_KEY_INDEX_PREFIX: &str = "created/";
 const API_KEY_TOKEN_INDEX_PREFIX: &str = "token/";
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Deserialize)]
 pub(super) struct ApiKeyPageQuery {
     cursor: Option<String>,
     limit: Option<usize>,
@@ -58,7 +63,8 @@ pub(super) async fn list_api_keys(
     let mut keys = Vec::with_capacity(rows.len());
     for row in rows {
         let request_count = row.integer("request_count").map_err(internal)?;
-        keys.push(api_key_json(&row, request_count).map_err(internal)?);
+        let spent = api_key_spent_cost(&state, row.text("id").map_err(internal)?).await;
+        keys.push(api_key_json(&row, request_count, spent).map_err(internal)?);
     }
     Ok(Json(json!({"api_keys":keys,"next_cursor":next_cursor})))
 }
@@ -66,7 +72,11 @@ pub(super) async fn list_api_keys(
 /// Serializes one stored key for the dashboard. A corrupt scope is reported
 /// as `scope_valid: false` with null lists so the admin can still see and
 /// repair the key, while the gateway keeps rejecting its requests.
-fn api_key_json(record: &Record, request_count: i64) -> Result<Value, StorageError> {
+fn api_key_json(
+    record: &Record,
+    request_count: i64,
+    spent_cost_micro_usd: u64,
+) -> Result<Value, StorageError> {
     let scope = ApiKeyScope::from_record(record);
     let (allowed_provider_ids, allowed_models, scope_restricted) = match &scope {
         Ok(scope) => (
@@ -85,6 +95,9 @@ fn api_key_json(record: &Record, request_count: i64) -> Result<Value, StorageErr
         "created_at": record.text("created_at")?,
         "last_used_at": record.optional_text("last_used_at")?,
         "request_count": request_count,
+        "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd")?.and_then(|value| u64::try_from(value).ok()),
+        "spent_cost_micro_usd": spent_cost_micro_usd,
+        "expires_at": record.optional_text("expires_at")?,
         "allowed_provider_ids": allowed_provider_ids,
         "allowed_models": allowed_models,
         "scope_restricted": scope_restricted,
@@ -303,6 +316,8 @@ pub(super) struct ApiKeyInput {
     name: String,
     allowed_provider_ids: Option<Vec<String>>,
     allowed_models: Option<Vec<String>>,
+    max_cost_micro_usd: Option<u64>,
+    expires_at: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -311,6 +326,8 @@ pub(super) struct ApiKeyUpdateInput {
     enabled: Option<bool>,
     allowed_provider_ids: Option<Vec<String>>,
     allowed_models: Option<Vec<String>>,
+    max_cost_micro_usd: Option<Option<u64>>,
+    expires_at: Option<Option<String>>,
 }
 
 pub(super) async fn create_api_key(
@@ -322,6 +339,20 @@ pub(super) async fn create_api_key(
     }
     if input.name.len() > 256 {
         return Err(fail(StatusCode::BAD_REQUEST, "key name is too long"));
+    }
+    if let Some(expires) = input.expires_at.as_deref()
+        && parse_rfc3339_epoch(expires).is_none()
+    {
+        return Err(fail(StatusCode::BAD_REQUEST, "expires_at must be RFC3339"));
+    }
+    if input
+        .max_cost_micro_usd
+        .is_some_and(|cap| cap == 0 || cap > i64::MAX as u64)
+    {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "max_cost_micro_usd is out of range",
+        ));
     }
     let scope = validated_scope(
         &state.db,
@@ -343,7 +374,23 @@ pub(super) async fn create_api_key(
         .with("created_at", Field::Text(created_at))
         .with("last_used_at", Field::Null)
         .with("request_count", Field::I64(0))
-        .with("request_count_generation", Field::I64(0));
+        .with("request_count_generation", Field::I64(0))
+        .with(
+            "max_cost_micro_usd",
+            input
+                .max_cost_micro_usd
+                .and_then(|cap| i64::try_from(cap).ok())
+                .map(Field::I64)
+                .unwrap_or(Field::Null),
+        )
+        .with(
+            "expires_at",
+            input
+                .expires_at
+                .as_deref()
+                .map(|value| Field::Text(value.to_owned()))
+                .unwrap_or(Field::Null),
+        );
     scope.write_to_record(&mut record).map_err(internal)?;
     let stored_id = id.clone();
     let index_id = id.clone();
@@ -363,9 +410,153 @@ pub(super) async fn create_api_key(
         "warning":"Copy this key now. It is shown only once.",
         "allowed_provider_ids":scope.allowed_provider_ids(),
         "allowed_models":scope.stored_model_rules(),
+        "max_cost_micro_usd":input.max_cost_micro_usd,
+        "spent_cost_micro_usd":0,
+        "expires_at":input.expires_at,
         "scope_restricted":!scope.is_unrestricted(),
         "scope_valid":true
     })))
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum ExportFormat {
+    #[default]
+    Csv,
+    Json,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub(crate) enum ExportRange {
+    #[serde(rename = "24h")]
+    TwentyFourHours,
+    #[serde(rename = "7d")]
+    #[default]
+    SevenDays,
+    #[serde(rename = "30d")]
+    ThirtyDays,
+}
+
+impl ExportRange {
+    fn parts(self) -> (&'static str, i64) {
+        match self {
+            Self::TwentyFourHours => ("1d", 24 * 60),
+            Self::SevenDays => ("7d", 7 * 24 * 60),
+            Self::ThirtyDays => ("30d", 30 * 24 * 60),
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::TwentyFourHours => "24h",
+            Self::SevenDays => "7d",
+            Self::ThirtyDays => "30d",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ExportQuery {
+    #[serde(default)]
+    format: ExportFormat,
+    #[serde(default)]
+    range: ExportRange,
+}
+
+/// Shared export builder used by admin and key-portal handlers. Caller has
+/// already authenticated; this function never trusts a client-supplied id.
+pub(crate) async fn build_usage_export(
+    state: &AppState,
+    key_id: &str,
+    query: &ExportQuery,
+) -> Result<Response, (StatusCode, Json<Value>)> {
+    let record = state
+        .db
+        .read({
+            let key_id = key_id.to_owned();
+            move |transaction| {
+                transaction
+                    .get::<Record>(Table::ApiKeys, &key_id)?
+                    .ok_or(StorageError::NotFound)
+            }
+        })
+        .await
+        .map_err(internal)?;
+    if api_key_is_expired(&record) {
+        return Err((
+            StatusCode::FORBIDDEN,
+            Json(json!({"error":"API key expired"})),
+        ));
+    }
+    let request_count = record.integer("request_count").map_err(internal)?;
+    let spent = api_key_spent_cost(state, key_id).await;
+    let key = api_key_json(&record, request_count, spent).map_err(internal)?;
+    let (range, minutes) = query.range.parts();
+    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, &state.telemetry)
+        .await
+        .map_err(internal)?;
+    let requests = export_rows(state, key_id).await.map_err(internal)?;
+    let prefix = key_id.chars().take(8).collect::<String>();
+    let filename = format!(
+        "exoroute-usage-{prefix}-{}.{}",
+        query.range.label(),
+        query.format.label()
+    );
+
+    match query.format {
+        ExportFormat::Csv => {
+            let mut response = Response::new(Body::from(usage_csv(&requests)));
+            response.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("text/csv; charset=utf-8"),
+            );
+            if let Ok(value) =
+                HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
+            {
+                response
+                    .headers_mut()
+                    .insert(header::CONTENT_DISPOSITION, value);
+            }
+            Ok(response)
+        }
+        ExportFormat::Json => {
+            let mut response = Response::new(Body::from(
+                json!({"key":key,"range":query.range.label(),"summary":snapshot,"requests":requests}).to_string(),
+            ));
+            response.headers_mut().insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/json"),
+            );
+            if let Ok(value) =
+                HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
+            {
+                response
+                    .headers_mut()
+                    .insert(header::CONTENT_DISPOSITION, value);
+            }
+            Ok(response)
+        }
+    }
+}
+
+impl ExportFormat {
+    fn label(&self) -> &'static str {
+        match self {
+            Self::Csv => "csv",
+            Self::Json => "json",
+        }
+    }
+}
+
+pub(crate) async fn export_api_key_usage(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ExportQuery>,
+) -> Response {
+    match build_usage_export(&state, &id, &query).await {
+        Ok(response) => response,
+        Err((status, body)) => (status, body).into_response(),
+    }
 }
 
 pub(crate) async fn rotate_api_key(
@@ -401,7 +592,11 @@ pub(crate) async fn rotate_api_key(
     let name = record.text("name").map_err(internal)?;
     let enabled = record.boolean("enabled").map_err(internal)?;
     let scope = ApiKeyScope::from_record(&record);
+    let spent = api_key_spent_cost(&state, key_id).await;
     Ok(Json(json!({
+        "spent_cost_micro_usd": spent,
+        "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd").ok().flatten().and_then(|value| u64::try_from(value).ok()),
+        "expires_at": record.optional_text("expires_at").ok().flatten(),
         "id": key_id,
         "name": name,
         "prefix": format!("exo_{}", key_id.chars().take(8).collect::<String>()),
@@ -432,6 +627,22 @@ pub(super) async fn update_api_key(
             return Err(fail(StatusCode::BAD_REQUEST, "key name is too long"));
         }
     }
+    if let Some(Some(expires)) = input.expires_at.as_ref()
+        && parse_rfc3339_epoch(expires).is_none()
+    {
+        return Err(fail(StatusCode::BAD_REQUEST, "expires_at must be RFC3339"));
+    }
+    if input
+        .max_cost_micro_usd
+        .as_ref()
+        .and_then(|cap| *cap)
+        .is_some_and(|cap| cap == 0 || cap > i64::MAX as u64)
+    {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "max_cost_micro_usd is out of range",
+        ));
+    }
     let scope = match (&input.allowed_provider_ids, &input.allowed_models) {
         (None, None) => None,
         (Some(providers), Some(models)) => {
@@ -446,6 +657,10 @@ pub(super) async fn update_api_key(
     };
     let name = input.name;
     let enabled = input.enabled;
+    let max_cost = input.max_cost_micro_usd;
+    let expires = input.expires_at;
+    let update_id = id.clone();
+    let spent_id = id.clone();
     let updated = state
         .db
         .write(move |transaction| {
@@ -461,17 +676,39 @@ pub(super) async fn update_api_key(
             if let Some(scope) = scope.as_ref() {
                 scope.write_to_record(&mut record)?;
             }
-            transaction.put(Table::ApiKeys, &id, &record)?;
+            if let Some(cap) = max_cost {
+                record.insert(
+                    "max_cost_micro_usd",
+                    cap.and_then(|value| i64::try_from(value).ok())
+                        .map(Field::I64)
+                        .unwrap_or(Field::Null),
+                );
+            }
+            if let Some(expires) = expires.as_ref() {
+                record.insert(
+                    "expires_at",
+                    expires.clone().map(Field::Text).unwrap_or(Field::Null),
+                );
+            }
+            transaction.put(Table::ApiKeys, &update_id, &record)?;
             let generation = transaction
                 .get::<i64>(Table::Meta, "statistics_generation")?
                 .unwrap_or(0);
             let request_count = api_key_request_count(&record, generation)?;
-            Ok(Some(api_key_json(&record, request_count)?))
+            let spent = api_key_spent_cost_cached(&record);
+            Ok(Some(api_key_json(&record, request_count, spent)?))
         })
         .await
         .map_err(internal)?;
     match updated {
-        Some(updated) => Ok(Json(updated)),
+        Some(updated) => {
+            let spent = api_key_spent_cost(&state, &spent_id).await;
+            let mut value = updated;
+            if let Some(object) = value.as_object_mut() {
+                object.insert("spent_cost_micro_usd".to_owned(), json!(spent));
+            }
+            Ok(Json(value))
+        }
         None => Err(fail(StatusCode::NOT_FOUND, "API key not found")),
     }
 }
@@ -624,7 +861,7 @@ mod tests {
             .with("created_at", Field::Text("2026-09-13 12:00:00".to_owned()))
             .with("last_used_at", Field::Null)
             .with("allowed_models", Field::Text("{".to_owned()));
-        let payload = api_key_json(&record, 3).expect("serialize API key");
+        let payload = api_key_json(&record, 3, 0).expect("serialize API key");
         assert_eq!(payload["scope_valid"], json!(false));
         assert_eq!(payload["scope_restricted"], json!(true));
         assert_eq!(payload["allowed_models"], Value::Null);
@@ -675,6 +912,8 @@ mod tests {
                     "provider-a".to_owned(),
                 ]),
                 allowed_models: Some(vec![" coding ".to_owned(), "gpt-4*".to_owned()]),
+                max_cost_micro_usd: None,
+                expires_at: None,
             }),
         )
         .await
@@ -707,6 +946,8 @@ mod tests {
                 enabled: Some(false),
                 allowed_provider_ids: Some(Vec::new()),
                 allowed_models: Some(vec!["coding".to_owned()]),
+                max_cost_micro_usd: None,
+                expires_at: None,
             }),
         )
         .await
@@ -726,6 +967,8 @@ mod tests {
                 enabled: None,
                 allowed_provider_ids: Some(Vec::new()),
                 allowed_models: None,
+                max_cost_micro_usd: None,
+                expires_at: None,
             }),
         )
         .await
@@ -740,6 +983,8 @@ mod tests {
                 enabled: None,
                 allowed_provider_ids: None,
                 allowed_models: None,
+                max_cost_micro_usd: None,
+                expires_at: None,
             }),
         )
         .await
@@ -757,6 +1002,8 @@ mod tests {
                 name: "unknown".to_owned(),
                 allowed_provider_ids: Some(vec!["missing-provider".to_owned()]),
                 allowed_models: None,
+                max_cost_micro_usd: None,
+                expires_at: None,
             }),
         )
         .await
@@ -773,6 +1020,8 @@ mod tests {
                 name: "malformed".to_owned(),
                 allowed_provider_ids: None,
                 allowed_models: Some(vec!["gp*t".to_owned()]),
+                max_cost_micro_usd: None,
+                expires_at: None,
             }),
         )
         .await
@@ -884,4 +1133,163 @@ mod tests {
         assert_eq!(indexes, 0, "no orphaned stream index rows remain");
         assert_eq!(counter, 0, "retained-byte counter was decremented");
     }
+}
+
+#[tokio::test]
+async fn create_update_validate_and_expose_budget_and_expiry_fields() {
+    let database = crate::support::test_support::TestDatabase::open().await;
+    let state = AppState::new(database.config(), database.db.clone());
+
+    let bad = create_api_key(
+        State(state.clone()),
+        Json(ApiKeyInput {
+            name: "bad-expiry".to_owned(),
+            allowed_provider_ids: None,
+            allowed_models: None,
+            max_cost_micro_usd: None,
+            expires_at: Some("not-a-date".to_owned()),
+        }),
+    )
+    .await
+    .expect_err("malformed expiry");
+    assert_eq!(bad.0, StatusCode::BAD_REQUEST);
+
+    let Json(created) = create_api_key(
+        State(state.clone()),
+        Json(ApiKeyInput {
+            name: "budgeted".to_owned(),
+            allowed_provider_ids: None,
+            allowed_models: None,
+            max_cost_micro_usd: Some(1_000_000),
+            expires_at: Some("2099-01-01T00:00:00Z".to_owned()),
+        }),
+    )
+    .await
+    .expect("create budgeted key");
+    assert_eq!(created["max_cost_micro_usd"], json!(1_000_000));
+    assert_eq!(created["spent_cost_micro_usd"], json!(0));
+    assert_eq!(created["expires_at"], json!("2099-01-01T00:00:00Z"));
+
+    let id = created["id"].as_str().expect("key id").to_owned();
+    let bad_cap = update_api_key(
+        State(state.clone()),
+        Path(id.clone()),
+        Json(ApiKeyUpdateInput {
+            name: None,
+            enabled: None,
+            allowed_provider_ids: None,
+            allowed_models: None,
+            max_cost_micro_usd: Some(Some(0)),
+            expires_at: None,
+        }),
+    )
+    .await
+    .expect_err("zero cap is rejected");
+    assert_eq!(bad_cap.0, StatusCode::BAD_REQUEST);
+
+    let Json(updated) = update_api_key(
+        State(state.clone()),
+        Path(id.clone()),
+        Json(ApiKeyUpdateInput {
+            name: None,
+            enabled: None,
+            allowed_provider_ids: None,
+            allowed_models: None,
+            max_cost_micro_usd: Some(None),
+            expires_at: Some(None),
+        }),
+    )
+    .await
+    .expect("clear budget and expiry");
+    assert!(updated["max_cost_micro_usd"].is_null());
+    assert!(updated["expires_at"].is_null());
+    assert!(updated["spent_cost_micro_usd"].is_number());
+}
+
+fn usage_log(id: &str, key_id: &str, model: &str) -> crate::state::RequestLogRecord {
+    crate::state::RequestLogRecord {
+        id: id.to_owned(),
+        request_id: id.to_owned(),
+        route_alias: "coding".to_owned(),
+        provider_id: Some("provider".to_owned()),
+        provider_credential_id: None,
+        api_key_id: Some(key_id.to_owned()),
+        model: model.to_owned(),
+        client_protocol: "chat_completions".to_owned(),
+        upstream_protocol: None,
+        proxy_id: None,
+        status: 200,
+        duration_ms: 12,
+        input_tokens: Some(10),
+        output_tokens: Some(5),
+        cached_tokens: None,
+        cache_input_tokens: None,
+        reasoning_effort: None,
+        cost_micro_usd: Some(250),
+        error: None,
+    }
+}
+
+#[tokio::test]
+async fn usage_export_is_scoped_and_has_download_headers() {
+    let database = crate::support::test_support::TestDatabase::open().await;
+    let state = AppState::new(database.config(), database.db.clone());
+    crate::support::test_support::seed_api_key(&database.db, "key-a", "Key A", "exo_aaaa")
+        .await
+        .expect("seed key a");
+    crate::support::test_support::seed_api_key(&database.db, "key-b", "Key B", "exo_bbbb")
+        .await
+        .expect("seed key b");
+    state.enqueue_request_log(usage_log("log-a", "key-a", "model-a"));
+    state.enqueue_request_log(usage_log("log-b", "key-b", "secret-model-b"));
+    state.telemetry.flush().await.expect("flush telemetry");
+
+    let csv = export_api_key_usage(
+        State(state.clone()),
+        Path("key-a".to_owned()),
+        Query(ExportQuery {
+            format: ExportFormat::Csv,
+            range: ExportRange::SevenDays,
+        }),
+    )
+    .await;
+    assert_eq!(csv.status(), StatusCode::OK);
+    assert_eq!(
+        csv.headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok()),
+        Some("text/csv; charset=utf-8")
+    );
+    let disposition = csv
+        .headers()
+        .get(header::CONTENT_DISPOSITION)
+        .and_then(|v| v.to_str().ok())
+        .expect("content disposition");
+    assert!(disposition.contains("exoroute-usage-key-a-7d.csv"));
+    let body = axum::body::to_bytes(csv.into_body(), 64 * 1024)
+        .await
+        .expect("csv body");
+    let text = String::from_utf8(body.to_vec()).expect("utf8 csv");
+    assert!(text.contains("timestamp,model,provider,status_code,input_tokens,output_tokens,cached_tokens,latency_ms,cost_micro_usd"));
+    assert!(text.contains("model-a"));
+    assert!(!text.contains("secret-model-b"));
+
+    let json_response = export_api_key_usage(
+        State(state.clone()),
+        Path("key-a".to_owned()),
+        Query(ExportQuery {
+            format: ExportFormat::Json,
+            range: ExportRange::ThirtyDays,
+        }),
+    )
+    .await;
+    assert_eq!(json_response.status(), StatusCode::OK);
+    let body = axum::body::to_bytes(json_response.into_body(), 64 * 1024)
+        .await
+        .expect("json body");
+    let payload: serde_json::Value = serde_json::from_slice(&body).expect("JSON payload");
+    assert_eq!(payload["key"]["id"], json!("key-a"));
+    assert_eq!(payload["range"], json!("30d"));
+    assert_eq!(payload["requests"].as_array().map(Vec::len), Some(1));
+    drop(database);
 }

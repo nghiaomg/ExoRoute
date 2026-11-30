@@ -6,10 +6,15 @@
 //! a disabled or removed key loses access immediately. Routes live outside the
 //! admin middleware and never share the admin cookie name.
 
+use super::api_keys::{ExportQuery, build_usage_export};
 use super::cookie_policy::cookie_is_secure;
 use super::errors::admin_rate_limited_response;
 use super::*;
 use crate::infra::storage::StorageError;
+use crate::infra::{
+    storage::{Record, Table},
+    telemetry::api_key_statistics_snapshot,
+};
 use crate::security::api_key_scope::ApiKeyScope;
 use axum::{
     Router,
@@ -25,6 +30,206 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq;
+
+/// Bounded, key-scoped request rows for CSV/JSON export.
+pub(crate) async fn export_rows(
+    state: &AppState,
+    key_id: &str,
+) -> Result<Vec<Value>, StorageError> {
+    let key_id = key_id.to_owned();
+    state
+        .db
+        .read(move |transaction| {
+            let rows = transaction.scan_prefix::<Record>(Table::RequestLogs, "", 512)?;
+            let mut output = Vec::new();
+            for (_, record) in rows {
+                if record
+                    .optional_text("api_key_id")?
+                    .filter(|id| id == &key_id)
+                    .is_none()
+                {
+                    continue;
+                }
+                output.push(json!({
+                    "timestamp": record.text("created_at")?,
+                    "model": record.text("model")?,
+                    "provider": record.optional_text("provider_id")?,
+                    "status_code": record.integer("status")?,
+                    "input_tokens": record.optional_integer("input_tokens")?.unwrap_or(0),
+                    "output_tokens": record.optional_integer("output_tokens")?.unwrap_or(0),
+                    "cached_tokens": record.optional_integer("cached_tokens")?.unwrap_or(0),
+                    "latency_ms": record.integer("duration_ms")?,
+                    "cost_micro_usd": record.optional_integer("cost_micro_usd")?,
+                }));
+                if output.len() >= 200 {
+                    break;
+                }
+            }
+            Ok(output)
+        })
+        .await
+}
+
+pub(crate) fn csv_cell(value: &str) -> String {
+    if value
+        .bytes()
+        .any(|byte| byte == b',' || byte == b'"' || byte == b'\n' || byte == b'\r')
+    {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_owned()
+    }
+}
+
+pub(crate) fn usage_csv(requests: &[Value]) -> String {
+    let mut out = String::from(
+        "timestamp,model,provider,status_code,input_tokens,output_tokens,cached_tokens,latency_ms,cost_micro_usd\n",
+    );
+    for row in requests {
+        let cell = |field: &str| -> String {
+            match row.get(field) {
+                Some(Value::String(value)) => csv_cell(value),
+                Some(Value::Number(value)) => value.to_string(),
+                _ => String::new(),
+            }
+        };
+        out.push_str(
+            &[
+                cell("timestamp"),
+                cell("model"),
+                cell("provider"),
+                cell("status_code"),
+                cell("input_tokens"),
+                cell("output_tokens"),
+                cell("cached_tokens"),
+                cell("latency_ms"),
+                cell("cost_micro_usd"),
+            ]
+            .join(","),
+        );
+        out.push('\n');
+    }
+    out
+}
+
+/// Parses an RFC3339 UTC/offset timestamp into epoch seconds without adding a
+/// date library. Malformed timestamps fail closed (treated as expired).
+pub(crate) fn parse_rfc3339_epoch(value: &str) -> Option<i64> {
+    let bytes = value.as_bytes();
+    if bytes.len() < 20 {
+        return None;
+    }
+    let digits = |from: usize, to: usize| -> Option<i64> {
+        let slice = value.get(from..to)?;
+        if !slice.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        slice.parse::<i64>().ok()
+    };
+    if bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+    {
+        return None;
+    }
+    let year = digits(0, 4)?;
+    let month = digits(5, 7)?;
+    let day = digits(8, 10)?;
+    let hour = digits(11, 13)?;
+    let minute = digits(14, 16)?;
+    let second = digits(17, 19)?;
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 59
+    {
+        return None;
+    }
+    let mut index = 19;
+    if bytes.get(index) == Some(&b'.') {
+        index += 1;
+        let start = index;
+        while bytes.get(index).is_some_and(|byte| byte.is_ascii_digit()) {
+            index += 1;
+        }
+        if index == start {
+            return None;
+        }
+    }
+    let offset_seconds = match bytes.get(index) {
+        Some(b'Z') | Some(b'z') if index + 1 == bytes.len() => 0,
+        Some(b'+') | Some(b'-') => {
+            let sign = if bytes[index] == b'+' { 1 } else { -1 };
+            if index + 6 != bytes.len()
+                || bytes[index + 3] != b':'
+                || !bytes[index + 1..index + 3]
+                    .iter()
+                    .all(|byte| byte.is_ascii_digit())
+                || !bytes[index + 4..index + 6]
+                    .iter()
+                    .all(|byte| byte.is_ascii_digit())
+            {
+                return None;
+            }
+            let hours = value.get(index + 1..index + 3)?.parse::<i64>().ok()?;
+            let minutes = value.get(index + 4..index + 6)?.parse::<i64>().ok()?;
+            if hours > 23 || minutes > 59 {
+                return None;
+            }
+            sign * (hours * 3600 + minutes * 60)
+        }
+        _ => return None,
+    };
+    // Howard Hinnant's civil-date algorithm; valid for years >= 1.
+    let year = year - i64::from(month <= 2);
+    let era = if year >= 0 { year } else { year - 399 } / 400;
+    let year_of_era = year - era * 400;
+    let month_prime = month + if month > 2 { -3 } else { 9 };
+    let day_of_year = (153 * month_prime + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146097 + day_of_era - 719468;
+    Some(days * 86400 + hour * 3600 + minute * 60 + second - offset_seconds)
+}
+
+pub(crate) fn api_key_is_expired(record: &Record) -> bool {
+    match record.optional_text("expires_at") {
+        Ok(Some(value)) => parse_rfc3339_epoch(value)
+            .is_none_or(|expires| expires <= crate::support::time::unix_seconds()),
+        Ok(None) => false,
+        Err(_) => true,
+    }
+}
+
+pub(crate) fn api_key_spent_cost_cached(record: &Record) -> u64 {
+    record
+        .optional_integer("spent_cost_micro_usd")
+        .ok()
+        .flatten()
+        .unwrap_or(0)
+        .max(0) as u64
+}
+
+/// Cumulative spend attributed to one gateway key, from bounded telemetry
+/// history. Missing/incomplete telemetry reports zero rather than blocking.
+pub(crate) async fn api_key_spent_cost(state: &AppState, key_id: &str) -> u64 {
+    match api_key_statistics_snapshot(&state.db, key_id, "30d", 30 * 24 * 60, &state.telemetry)
+        .await
+    {
+        Ok(snapshot) => snapshot
+            .get("cost")
+            .and_then(|cost| {
+                cost.get("cost_reported_micro_usd")
+                    .or_else(|| cost.get("cost_micro_usd"))
+            })
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            .max(0) as u64,
+        Err(_) => 0,
+    }
+}
 
 const COOKIE_NAME: &str = "exoroute_key_session";
 const COOKIE_PATH: &str = "/api/v1/key-portal";
@@ -214,7 +419,7 @@ async fn key_record(
             else {
                 return Ok(None);
             };
-            if record.boolean("enabled")? {
+            if record.boolean("enabled")? && !api_key_is_expired(&record) {
                 Ok(Some(record))
             } else {
                 Ok(None)
@@ -223,7 +428,10 @@ async fn key_record(
         .await
 }
 
-fn key_json(record: &crate::infra::storage::Record) -> Result<Value, StorageError> {
+fn key_json(
+    record: &crate::infra::storage::Record,
+    spent_cost_micro_usd: u64,
+) -> Result<Value, StorageError> {
     let id = record.text("id")?;
     let scope = ApiKeyScope::from_record(record);
     let (allowed_providers, allowed_models) = match &scope {
@@ -242,6 +450,11 @@ fn key_json(record: &crate::infra::storage::Record) -> Result<Value, StorageErro
         "allowed_models": allowed_models,
         "created_at": record.text("created_at")?,
         "last_used_at": record.optional_text("last_used_at")?,
+        "max_cost_micro_usd": record
+            .optional_integer("max_cost_micro_usd")?
+            .and_then(|value| u64::try_from(value).ok()),
+        "spent_cost_micro_usd": spent_cost_micro_usd,
+        "expires_at": record.optional_text("expires_at")?,
     }))
 }
 
@@ -321,7 +534,8 @@ pub(crate) async fn login(State(state): State<AppState>, mut request: Request<Bo
         Ok(None) => return unauthorized().into_response(),
         Err(error) => return internal(error).into_response(),
     };
-    let key = match key_json(&record) {
+    let spent = api_key_spent_cost(&state, &key_id).await;
+    let key = match key_json(&record, spent) {
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
@@ -380,7 +594,8 @@ pub(crate) async fn session(State(state): State<AppState>, request: Request<Body
     if !crate::security::secure_eq(payload.t.as_bytes(), version.as_bytes()) {
         return unauthorized().into_response();
     }
-    let key = match key_json(&record) {
+    let spent = api_key_spent_cost(&state, &payload.k).await;
+    let key = match key_json(&record, spent) {
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
@@ -454,7 +669,8 @@ pub(crate) async fn stats(
     if !crate::security::secure_eq(payload.t.as_bytes(), version.as_bytes()) {
         return unauthorized().into_response();
     }
-    let key = match key_json(&record) {
+    let spent = api_key_spent_cost(&state, &payload.k).await;
+    let key = match key_json(&record, spent) {
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
@@ -533,12 +749,29 @@ pub(crate) async fn stats(
     response
 }
 
+pub(crate) async fn export(
+    State(state): State<AppState>,
+    Query(query): Query<ExportQuery>,
+    request: Request<Body>,
+) -> Response {
+    let payload = match session_payload(&state, request.headers()).await {
+        Some(payload) => payload,
+        None => return unauthorized().into_response(),
+    };
+    // Any client-supplied `id` is ignored; only the signed session key is used.
+    match build_usage_export(&state, &payload.k, &query).await {
+        Ok(response) => response,
+        Err((status, body)) => (status, body).into_response(),
+    }
+}
+
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/key-portal/login", post(login))
         .route("/api/v1/key-portal/logout", post(logout))
         .route("/api/v1/key-portal/session", get(session))
         .route("/api/v1/key-portal/stats", get(stats))
+        .route("/api/v1/key-portal/export", get(export))
 }
 
 #[cfg(test)]
