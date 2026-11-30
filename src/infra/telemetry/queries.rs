@@ -5,7 +5,11 @@ use super::{
     Telemetry, cache_ratio_percent, provider_usage_counts, record_counts, unix_minute,
     valid_provider_credential_id, window_key,
 };
-use crate::infra::storage::{Database, Record, StorageError, Table, validate_key};
+use crate::infra::{
+    db,
+    storage::{Database, Record, StorageError, Table, validate_key},
+};
+use std::collections::{HashMap, HashSet};
 
 /// Reads bounded rolling aggregates for one provider credential. This is
 /// intentionally independent from request-history tables so the dashboard
@@ -23,11 +27,16 @@ pub(crate) async fn provider_usage_meter_snapshot(
     validate_prefix_for_meter(&prefix)?;
     let current_minute = unix_minute();
     let cutoff = current_minute.saturating_sub(PROVIDER_METER_RETENTION_MINUTES);
+    // Start after the minute immediately before the window: expired rows are
+    // never materialized, and the scan stays bounded to the retention window.
+    let after = format!("{credential_id}/{:020}", cutoff.saturating_sub(1));
+    validate_key(&after)?;
     let rows = db
         .read(move |transaction| {
-            transaction.scan_prefix::<Record>(
+            transaction.scan_prefix_after::<Record>(
                 Table::ProviderUsageMeters,
                 &prefix,
+                Some(&after),
                 MAX_PROVIDER_METER_READ_ROWS.saturating_add(1),
             )
         })
@@ -269,6 +278,139 @@ pub(crate) async fn statistics_snapshot(
     }).await
 }
 
+/// Request-history summary for one page of gateway API keys. One reverse
+/// indexed pass gathers per-key requests, successes, latency, tokens and spend;
+/// this avoids the previous per-row full history scan in the admin key list.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct ApiKeyHistoryMetrics {
+    pub(crate) requests: u64,
+    pub(crate) successes: u64,
+    pub(crate) failures: u64,
+    pub(crate) input_tokens: u64,
+    pub(crate) output_tokens: u64,
+    pub(crate) cached_tokens: u64,
+    pub(crate) latency_ms: u64,
+    pub(crate) known_cost_micro_usd: u64,
+    pub(crate) cost_events: u64,
+    pub(crate) missing_cost_events: u64,
+}
+
+impl ApiKeyHistoryMetrics {
+    fn add(&mut self, row: &Record) -> Result<(), StorageError> {
+        let status = row.integer("status")?;
+        self.requests = self.requests.saturating_add(1);
+        if (200..300).contains(&status) {
+            self.successes = self.successes.saturating_add(1);
+        } else {
+            self.failures = self.failures.saturating_add(1);
+        }
+        self.input_tokens = self
+            .input_tokens
+            .saturating_add(row.optional_integer("input_tokens")?.unwrap_or(0).max(0) as u64);
+        self.output_tokens = self
+            .output_tokens
+            .saturating_add(row.optional_integer("output_tokens")?.unwrap_or(0).max(0) as u64);
+        self.cached_tokens = self
+            .cached_tokens
+            .saturating_add(row.optional_integer("cached_tokens")?.unwrap_or(0).max(0) as u64);
+        self.latency_ms = self
+            .latency_ms
+            .saturating_add(row.integer("duration_ms")?.max(0) as u64);
+        match row.optional_integer("cost_micro_usd")? {
+            Some(cost) if cost >= 0 => {
+                self.known_cost_micro_usd = self.known_cost_micro_usd.saturating_add(cost as u64);
+                self.cost_events = self.cost_events.saturating_add(1);
+            }
+            _ => self.missing_cost_events = self.missing_cost_events.saturating_add(1),
+        }
+        Ok(())
+    }
+
+    pub(crate) fn reported_cost_micro_usd(&self) -> u64 {
+        self.known_cost_micro_usd
+    }
+}
+
+pub(crate) async fn api_key_history_metrics(
+    db: &Database,
+    api_key_ids: &[String],
+    window_minutes: i64,
+) -> Result<HashMap<String, ApiKeyHistoryMetrics>, StorageError> {
+    const MAX_KEYS: usize = 50;
+    if api_key_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    if api_key_ids.len() > MAX_KEYS {
+        return Err(StorageError::Invalid(
+            "API key metrics page exceeds 50 keys".to_owned(),
+        ));
+    }
+    let mut requested = HashSet::with_capacity(api_key_ids.len());
+    for id in api_key_ids {
+        validate_api_key_dimension_id(id)?;
+        requested.insert(id.clone());
+    }
+    let cutoff = history_cutoff(window_minutes);
+    db.read(move |transaction| {
+        let mut after = None::<String>;
+        let mut scanned = 0_usize;
+        let mut result = requested
+            .iter()
+            .map(|id| (id.clone(), ApiKeyHistoryMetrics::default()))
+            .collect::<HashMap<_, _>>();
+        'scan: while scanned < super::history::MAX_HISTORY_SCAN_ROWS {
+            let limit = (super::history::MAX_HISTORY_SCAN_ROWS - scanned).min(256);
+            let page = transaction.scan_prefix_reverse_after::<String>(
+                Table::RequestLogIndex,
+                db::REQUEST_LOG_INDEX_PREFIX,
+                after.as_deref(),
+                limit,
+            )?;
+            if page.is_empty() {
+                break;
+            }
+            let page_len = page.len();
+            for (index_key, id) in page {
+                scanned = scanned.saturating_add(1);
+                let created_at = index_key
+                    .strip_prefix(db::REQUEST_LOG_INDEX_PREFIX)
+                    .and_then(|suffix| suffix.split_once('/'))
+                    .map(|(timestamp, _)| timestamp)
+                    .ok_or_else(|| {
+                        StorageError::Invalid("request log time index is malformed".to_owned())
+                    })?;
+                let seconds = db::parse_utc_timestamp(created_at)
+                    .map(|value| i64::try_from(value).unwrap_or(i64::MAX))
+                    .ok_or_else(|| {
+                        StorageError::Invalid("request log time index is malformed".to_owned())
+                    })?;
+                if seconds < cutoff {
+                    break 'scan;
+                }
+                after = Some(index_key);
+                let row = transaction
+                    .get::<Record>(Table::RequestLogs, &id)?
+                    .ok_or_else(|| {
+                        StorageError::Invalid(
+                            "request log index points to a missing record".to_owned(),
+                        )
+                    })?;
+                let Some(key_id) = row.optional_text("api_key_id")? else {
+                    continue;
+                };
+                if let Some(metrics) = result.get_mut(key_id) {
+                    metrics.add(&row)?;
+                }
+            }
+            if page_len < limit {
+                break;
+            }
+        }
+        Ok(result)
+    })
+    .await
+}
+
 pub(crate) async fn api_key_statistics_snapshot(
     db: &Database,
     api_key_id: &str,
@@ -446,4 +588,99 @@ pub(crate) fn top_dimensions(
             }));
     }
     Ok((output, total))
+}
+
+#[cfg(test)]
+mod api_key_history_metrics_tests {
+    use super::*;
+    use crate::{state::RequestLogRecord, support::test_support::TestDatabase};
+
+    fn log(id: &str, key_id: &str, status: i64, cost: Option<i64>) -> RequestLogRecord {
+        RequestLogRecord {
+            id: id.to_owned(),
+            request_id: format!("request-{id}"),
+            route_alias: "shared".to_owned(),
+            provider_id: Some("provider".to_owned()),
+            provider_credential_id: None,
+            api_key_id: Some(key_id.to_owned()),
+            model: "model-a".to_owned(),
+            client_protocol: "chat_completions".to_owned(),
+            upstream_protocol: Some("chat_completions".to_owned()),
+            proxy_id: None,
+            status,
+            duration_ms: 25,
+            input_tokens: Some(10),
+            output_tokens: Some(5),
+            cached_tokens: Some(2),
+            cache_input_tokens: Some(10),
+            reasoning_effort: None,
+            cost_micro_usd: cost,
+            error: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn one_page_aggregation_is_accurate_and_does_not_leak_across_keys() {
+        let fixture = TestDatabase::open().await;
+        let telemetry = crate::infra::telemetry::Telemetry::new(fixture.db.clone());
+        for (id, key_id, status, cost) in [
+            ("a-1", "key-a", 200, Some(100)),
+            ("a-2", "key-a", 503, Some(200)),
+            ("b-1", "key-b", 201, Some(900)),
+        ] {
+            telemetry.enqueue_request_log(log(id, key_id, status, cost));
+        }
+        telemetry.flush().await.expect("persist request logs");
+        let ids = vec![
+            "key-a".to_owned(),
+            "key-b".to_owned(),
+            "key-empty".to_owned(),
+        ];
+        let metrics = api_key_history_metrics(&fixture.db, &ids, 30 * 24 * 60)
+            .await
+            .expect("aggregate one page");
+        let key_a = metrics.get("key-a").expect("key a metrics");
+        assert_eq!(key_a.requests, 2);
+        assert_eq!(key_a.successes, 1);
+        assert_eq!(key_a.failures, 1);
+        assert_eq!(key_a.known_cost_micro_usd, 300);
+        assert_eq!(key_a.reported_cost_micro_usd(), 300);
+        let key_b = metrics.get("key-b").expect("key b metrics");
+        assert_eq!(key_b.requests, 1);
+        assert_eq!(key_b.known_cost_micro_usd, 900);
+        assert_eq!(key_b.reported_cost_micro_usd(), 900);
+        let key_empty = metrics.get("key-empty").expect("empty key metrics");
+        assert_eq!(key_empty.requests, 0);
+        assert_eq!(key_empty.known_cost_micro_usd, 0);
+    }
+
+    #[tokio::test]
+    async fn page_aggregation_handles_many_keys_without_per_key_scans() {
+        let fixture = TestDatabase::open().await;
+        let telemetry = crate::infra::telemetry::Telemetry::new(fixture.db.clone());
+        for index in 0..600 {
+            let key_id = if index % 3 == 0 {
+                "page-a"
+            } else if index % 3 == 1 {
+                "page-b"
+            } else {
+                "other"
+            };
+            telemetry.enqueue_request_log(log(&format!("row-{index:04}"), key_id, 200, Some(1)));
+        }
+        telemetry.flush().await.expect("persist request logs");
+        let mut ids = (0..50)
+            .map(|index| format!("page-{index:02}"))
+            .collect::<Vec<_>>();
+        ids[0] = "page-a".to_owned();
+        ids[1] = "page-b".to_owned();
+        let started = std::time::Instant::now();
+        let metrics = api_key_history_metrics(&fixture.db, &ids, 30 * 24 * 60)
+            .await
+            .expect("aggregate bounded page");
+        assert_eq!(metrics["page-a"].requests, 200);
+        assert_eq!(metrics["page-b"].requests, 200);
+        assert_eq!(metrics["page-a"].known_cost_micro_usd, 200);
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    }
 }
