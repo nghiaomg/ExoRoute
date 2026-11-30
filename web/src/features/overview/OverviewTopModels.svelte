@@ -19,14 +19,13 @@
     key: string;
     model: string;
     provider: string;
+    rank: number;
     requests: number;
     share: number;
     tokens: number;
     latencyMs: number | null;
   };
 
-  // Latency comes from the already-loaded recent logs. A model with no sample
-  // stays blank instead of borrowing another model's timing.
   const latencySamples = $derived.by(() => {
     const samples = new Map<string, { total: number; count: number }>();
     for (const request of recent) {
@@ -52,7 +51,8 @@
         return {
           key: `${key}\u0000${index}`,
           model: row.model,
-          provider: row.provider ?? '—',
+          provider: row.provider ?? '',
+          rank: index + 1,
           requests: row.requests,
           share: Math.round(Math.min(100, Math.max(0, share)) * 10) / 10,
           tokens: row.input_tokens + row.output_tokens,
@@ -60,41 +60,171 @@
         };
       });
   });
+
+  const viewRequests = () => onNavigate('requests');
 </script>
 
 <section class="recent-card" aria-label={tr('Top models')}>
-  <div class="card-title-row"><h2>{tr('Top models')}</h2><Button class="mini-add" type="button" onclick={() => onNavigate('requests')}>{tr('View requests')}</Button></div>
+  <div class="card-title-row">
+    <h2>{tr('Top models')}</h2>
+    <Button class="mini-add top-models-action" type="button" onclick={viewRequests}>{tr('View requests')}</Button>
+  </div>
   <div class="model-head" aria-hidden="true">
-    <span>{tr('Model')}</span><span>{tr('Requests')}</span><span>{tr('Share')}</span><span>{tr('Tokens')}</span><span>{tr('Average latency')}</span>
+    <span class="model-col">{tr('Model')}</span>
+    <span class="requests-col">{tr('Requests')}</span>
+    <span class="share-col">{tr('Share')}</span>
+    <span class="tokens-col">{tr('Tokens')}</span>
+    <span class="latency-col">{tr('Avg latency')}</span>
   </div>
   <div class="model-list">
     {#if !rows.length}<p class="card-subtitle">{tr('No requests recorded yet')}</p>{/if}
     {#each rows as row (row.key)}
-      <div class="model-row">
-        <span class="model-name"><strong title={row.model}>{row.model}</strong><span class="provider-badge">{row.provider}</span></span>
-        <span class="metric tabular-nums">{formatCount(row.requests, locale)}</span>
-        <span class="share"><span class="share-track" aria-hidden="true"><i style={`width:${row.share}%`}></i></span><span class="share-value tabular-nums">{row.share}%</span></span>
-        <span class="metric tabular-nums">{formatCompactTokenTotal(row.tokens, locale)}</span>
-        <span class="metric tabular-nums">{row.latencyMs === null ? '—' : `${formatCount(row.latencyMs, locale)} ms`}</span>
-      </div>
+      <button type="button" class="model-row" onclick={viewRequests} aria-label={tr('Open requests for {model}', { model: row.model })}>
+        <span class="model-name">
+          <span class="rank-badge" aria-hidden="true">{row.rank}</span>
+          <span class="model-text">
+            <strong title={row.model}>{row.model}</strong>
+            <span class="provider-badge">{row.provider || tr('Unassigned')}</span>
+          </span>
+        </span>
+        <span class="metric metric-requests tabular-nums">{formatCount(row.requests, locale)}</span>
+        <span class="share">
+          <span class="share-track" aria-hidden="true"><i style={`width:${row.share}%`}></i></span>
+          <span class="share-value tabular-nums">{row.share.toFixed(1)}%</span>
+        </span>
+        <span class="metric metric-tokens tabular-nums">{formatCompactTokenTotal(row.tokens, locale)}</span>
+        <span class="metric metric-latency tabular-nums">{row.latencyMs === null ? '—' : `${formatCount(row.latencyMs, locale)} ms`}</span>
+      </button>
     {/each}
   </div>
 </section>
 
 <style>
   .model-head,
-  .model-row { display:grid; grid-template-columns:minmax(0,1.5fr) 50px minmax(70px,0.9fr) 58px 74px; align-items:center; gap:8px; }
-  .model-head { margin:10px 0 2px; color:var(--muted); font-size:var(--text-2xs, 10px); }
-  .model-head span:not(:first-child) { text-align:right; }
-  .model-list { display:flex; flex-direction:column; min-width:0; }
-  .model-row { padding:8px 0; border-top:1px solid var(--border-subtle, var(--line)); font-size:var(--text-2xs, 11px); }
-  .model-row:first-child { border-top:0; }
-  .model-name { display:flex; flex-direction:column; gap:2px; min-width:0; }
-  .model-name strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); font-weight:600; }
-  .provider-badge { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:var(--text-2xs, 10px); }
-  .metric { color:var(--ink); text-align:right; }
-  .share { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:0; }
-  .share-track { display:block; width:100%; height:5px; overflow:hidden; border-radius:999px; background:var(--surface-sunken); }
-  .share-track i { display:block; height:100%; border-radius:999px; background:var(--accent); }
-  .share-value { color:var(--muted); font-size:var(--text-2xs, 10px); }
+  .model-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) 72px minmax(100px, 1fr) 68px 78px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 2px;
+  }
+  .model-head {
+    margin: 10px 0 2px;
+    color: var(--muted);
+    font-size: var(--text-2xs, 12px);
+  }
+  .model-head span {
+    white-space: nowrap;
+    text-align: right;
+  }
+  .model-head .model-col {
+    text-align: left;
+  }
+  .model-list {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .model-row {
+    padding: 12px 8px;
+    border-top: 1px solid var(--border-subtle, var(--line));
+    font-size: var(--text-2xs, 12px);
+    background: transparent;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+  .model-row:first-child {
+    border-top: 0;
+  }
+  .model-row:hover,
+  .model-row:focus-visible {
+    background: var(--surface-sunken);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .model-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .rank-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--muted);
+    font-size: var(--text-2xs, 12px);
+    font-variant-numeric: tabular-nums;
+    flex: 0 0 22px;
+  }
+  .model-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .model-name strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+    font-weight: 600;
+    text-align: left;
+  }
+  .provider-badge {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: var(--text-2xs, 12px);
+  }
+  .metric {
+    color: var(--ink);
+    text-align: right;
+  }
+  .share {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+  .share-track {
+    display: block;
+    width: 64px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-sunken);
+    flex: 0 0 64px;
+  }
+  .share-track i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .share-value {
+    color: var(--muted);
+    font-size: var(--text-2xs, 12px);
+    text-align: right;
+    flex: 0 0 auto;
+  }
+  :global(.top-models-action) {
+    border-radius: var(--radius-md, 8px);
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--accent-strong);
+  }
 </style>
