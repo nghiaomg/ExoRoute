@@ -4,7 +4,7 @@
   import StatsCard from "../../components/ui/StatsCard.svelte";
   import { onDestroy, onMount } from 'svelte';
   import { GripVertical } from '@lucide/svelte';
-  import { api } from '../../lib/api';
+  import { api, COMBO_STRATEGIES, normalizeWeight, WEIGHT_DEFAULT, WEIGHT_MAX, WEIGHT_MIN } from '../../lib/api';
   import Input from '../../components/ui/Input.svelte';
   import type { DashboardPage } from '../../lib/navigation';
   import type { Locale } from '../../lib/i18n';
@@ -36,6 +36,7 @@
     model: string;
     comboId: string;
     enabled: boolean;
+    weight: number;
   }
 
   let combos = $state<GatewayCombo[]>([]);
@@ -66,6 +67,20 @@
   let nextTargetKey = 1;
   let cfBusy = $state(false);
   let cfError = $state('');
+
+  // Keep legacy round-robin available so existing combos remain editable while
+  // the smart-routing strategies are offered alongside it.
+  const strategyItems = $derived([
+    ...COMBO_STRATEGIES.map((strategy) => ({ label: tr(strategy.label), value: strategy.value as string })),
+    { label: tr('Round robin'), value: 'round_robin' },
+  ]);
+  const strategyHint = $derived.by(() => {
+    if (cfStrategy === 'weighted') return tr('Weighted routing picks targets in proportion to their weight.');
+    if (cfStrategy === 'lowest_cost') return tr('Lowest Cost sends each request to the cheapest healthy target.');
+    if (cfStrategy === 'lowest_latency') return tr('Lowest Latency sends each request to the fastest healthy target.');
+    if (cfStrategy === 'round_robin') return tr('Round robin cycles through healthy targets in order.');
+    return tr('Priority tries targets from top to bottom and moves on when one fails.');
+  });
 
   // Delete dialog
   let deleteDialogOpen = $state(false);
@@ -162,6 +177,7 @@
         model: t.model,
         comboId: t.combo_id ?? '',
         enabled: t.enabled,
+        weight: normalizeWeight(t.weight ?? WEIGHT_DEFAULT),
       }));
     } else {
       cfName = '';
@@ -174,7 +190,19 @@
   }
 
   function newTargetDraft(): TargetDraft {
-    return { key: nextTargetKey++, kind: '', providerId: '', model: '', comboId: '', enabled: true };
+    return { key: nextTargetKey++, kind: '', providerId: '', model: '', comboId: '', enabled: true, weight: WEIGHT_DEFAULT };
+  }
+
+  /** Static class strings so Tailwind can extract every grid template. */
+  function rowColumns(kind: TargetKind): string {
+    if (cfStrategy === 'weighted') {
+      return kind === 'combo'
+        ? 'grid-cols-[26px_minmax(240px,1fr)_72px_auto_32px]'
+        : 'grid-cols-[26px_minmax(200px,0.8fr)_minmax(220px,1fr)_72px_auto_32px]';
+    }
+    return kind === 'combo'
+      ? 'grid-cols-[26px_minmax(240px,1fr)_auto_32px]'
+      : 'grid-cols-[26px_minmax(200px,0.8fr)_minmax(220px,1fr)_auto_32px]';
   }
 
   /** The unified target picker decides the kind: a combo entry makes the row
@@ -266,11 +294,12 @@
     if (!name || cfBusy) return;
     const targets = cfTargets
       .filter((t) => (t.kind === 'provider' && t.providerId && t.model.trim()) || (t.kind === 'combo' && t.comboId))
-      .map((t, index) =>
-        t.kind === 'combo'
+      .map((t, index) => {
+        const target = t.kind === 'combo'
           ? { combo_id: t.comboId, provider_id: '', model: '', priority: index + 1, enabled: t.enabled }
-          : { provider_id: t.providerId, model: t.model.trim(), priority: index + 1, enabled: t.enabled },
-      );
+          : { provider_id: t.providerId, model: t.model.trim(), priority: index + 1, enabled: t.enabled };
+        return cfStrategy === 'weighted' ? { ...target, weight: normalizeWeight(t.weight) } : target;
+      });
     if (!targets.length) {
       cfError = tr('Add at least one target with a provider and model, or a nested combo.');
       return;
@@ -310,6 +339,15 @@
     } catch (error) {
       combos = combos.map((c) => (c.id === combo.id ? { ...c, enabled: !next } : c));
       showDashboardToast(error instanceof Error ? error.message : tr('Update failed'));
+    }
+  }
+
+  async function copyComboId(combo: GatewayCombo): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(combo.name);
+      showDashboardToast(tr('Copied "{name}"', { name: combo.name }));
+    } catch {
+      showDashboardToast(tr('Copy failed'));
     }
   }
 
@@ -416,7 +454,7 @@
           class="combo-select"
           ariaLabel={tr('Filter by strategy')}
           bind:value={strategyFilter}
-          items={[{ label: tr('All strategies'), value: 'all' }, { label: tr('Priority'), value: 'priority' }, { label: tr('Round robin'), value: 'round_robin' }]}
+          items={[{ label: tr('All strategies'), value: 'all' }, ...COMBO_STRATEGIES.map((strategy) => ({ label: tr(strategy.label), value: strategy.value as string })), { label: tr('Round robin'), value: 'round_robin' }]}
         />
       </div>
       <div class="mt-3.5 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2.5 max-[1100px]:grid-cols-2 max-nav:grid-cols-1 [&>.empty-state]:col-span-full [&>.empty-state]:w-full" aria-live="polite">
@@ -440,7 +478,7 @@
                 </span>
               </div>
               <label class="switch shrink-0" title={tr('Enable combo')}>
-                <Input type="checkbox" class="combo-toggle" checked={combo.enabled !== false} onchange={() => toggleCombo(combo)} />
+                <Input type="checkbox" class="combo-toggle" ariaLabel={tr('Enable combo')} checked={combo.enabled !== false} onchange={() => toggleCombo(combo)} />
                 <span class="switch-track"><span class="switch-thumb"></span></span>
               </label>
             </div>
@@ -466,9 +504,10 @@
             </ul>
             <div class="mt-auto flex items-center justify-between gap-2.5 border-t border-line pt-[11px]">
               <div class="course-actions">
-                <Button class="icon-action" type="button" title={tr('Edit combo')} onclick={() => openComboDialog(combo)}><svg class="icon"><use href="#i-edit" /></svg></Button>
-                <Button class="icon-action" type="button" title={tr('Duplicate')} onclick={() => duplicateCombo(combo)}><svg class="icon"><use href="#i-copy" /></svg></Button>
-                <Button class="icon-action danger" type="button" title={tr('Delete combo')} onclick={() => openDelete(combo)}><svg class="icon"><use href="#i-trash" /></svg></Button>
+                <Button class="icon-action" type="button" title={tr('Edit combo')} aria-label={tr('Edit combo')} onclick={() => openComboDialog(combo)}><svg class="icon"><use href="#i-edit" /></svg></Button>
+                <Button class="icon-action" type="button" title={tr('Copy combo ID')} aria-label={tr('Copy combo ID')} onclick={() => copyComboId(combo)}><svg class="icon"><use href="#i-copy" /></svg></Button>
+                <Button class="icon-action" type="button" title={tr('Duplicate combo')} aria-label={tr('Duplicate combo')} onclick={() => duplicateCombo(combo)}><svg class="icon combo-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h9a2 2 0 0 1 2 2v9" /><rect x="3" y="7" width="12" height="14" rx="2" /><path d="M18 13v6M15 16h6" /></svg></Button>
+                <Button class="icon-action danger" type="button" title={tr('Delete combo')} aria-label={tr('Delete combo')} onclick={() => openDelete(combo)}><svg class="icon"><use href="#i-trash" /></svg></Button>
               </div>
             </div>
           </article>
@@ -491,23 +530,26 @@
   onClose={() => { cfError = ''; }}
 >
   <form class="modal-form combo-editor-form" onsubmit={(e) => { e.preventDefault(); void saveCombo(); }}>
+    <div class="combo-editor-body">
     <p class="modal-description">{tr('Chain provider targets with a routing strategy.')}</p>
-    <div class="modal-fields grid-cols-2! max-nav:grid-cols-1!">
+    <div class="modal-fields grid-cols-2! max-nav:grid-cols-1! combo-config-grid">
       <label class="field prov-field-wide">
         {tr('Combo name')}
         <Input bind:value={cfName} maxlength={60} required placeholder={tr('e.g. smart-default')} />
       </label>
-      <label class="field">
-        {tr('Strategy')}
+      <label class="field combo-config-col">
+        {tr('Routing strategy')}
         <SelectOptions
-          ariaLabel={tr('Strategy')}
+          ariaLabel={tr('Routing strategy')}
           bind:value={cfStrategy}
-          items={[{ label: tr('Priority (first healthy wins)'), value: 'priority' }, { label: tr('Round robin'), value: 'round_robin' }]}
+          items={strategyItems}
         />
+        <small class="mt-1 block text-xs leading-normal text-muted">{strategyHint}</small>
       </label>
-      <label class="field">
+      <label class="field combo-config-col">
         {tr('Served model alias')}
-        <Input bind:value={cfAlias} maxlength={120} placeholder={tr('e.g. auto or fast/*')} disabled />
+        <Input bind:value={cfAlias} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} disabled />
+        <small class="mt-1 block text-xs leading-normal text-muted">{tr('The combo name is the model alias clients request.')}</small>
       </label>
       <label class="combo-retry-setting">
         <Input type="checkbox" bind:checked={cfRetryUntilSuccess} />
@@ -517,7 +559,6 @@
         </span>
       </label>
     </div>
-    <p class="form-note">{tr('The combo name is the model alias clients request.')}</p>
 
     <div class="grid gap-2.5 rounded-[13px] border border-line bg-db-tint p-3.5">
       <div class="flex items-baseline gap-2.5">
@@ -528,9 +569,7 @@
         {#each cfTargets as target, i (target.key)}
           <div
             role="listitem"
-            class="combo-target-row {target.kind === 'combo'
-              ? 'grid-cols-[26px_minmax(240px,1fr)_auto_32px]'
-              : 'grid-cols-[26px_minmax(200px,0.8fr)_minmax(220px,1fr)_auto_32px]'} grid gap-2 items-center min-w-0 max-nav:min-w-[680px] [&>div]:min-w-0"
+            class="combo-target-row {rowColumns(target.kind)} grid gap-2 items-center min-w-0 max-nav:min-w-[680px] [&>div]:min-w-0"
             class:is-dragging={dragKey === target.key}
             draggable="true"
             ondragstart={(event) => handleDragStart(event, target.key)}
@@ -567,11 +606,24 @@
                 onChange={(model) => (target.model = model)}
               />
             {/if}
+            {#if cfStrategy === 'weighted'}
+              <Input
+                type="number"
+                min={WEIGHT_MIN}
+                max={WEIGHT_MAX}
+                step="1"
+                class="tabular-nums"
+                ariaLabel={tr('Weight for target {number}', { number: i + 1 })}
+                title={tr('Relative selection weight, {min} to {max}', { min: WEIGHT_MIN, max: WEIGHT_MAX })}
+                value={target.weight}
+                oninput={(event) => (target.weight = normalizeWeight(event.currentTarget.valueAsNumber))}
+              />
+            {/if}
             <label class="switch" title={tr('Target enabled')}>
               <Input type="checkbox" bind:checked={target.enabled} />
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
-            <Button class="icon-action danger" type="button" title={tr('Remove target')} onclick={() => removeTarget(i)}><svg class="icon"><use href="#i-trash" /></svg></Button>
+            <Button class="icon-action danger" type="button" title={tr('Remove target')} aria-label={tr('Remove target')} onclick={() => removeTarget(i)}><svg class="icon"><use href="#i-trash" /></svg></Button>
           </div>
         {/each}
       </div>
@@ -582,7 +634,8 @@
     </div>
 
     {#if cfError}<p class="form-error" role="alert">{cfError}</p>{/if}
-    <div class="modal-actions">
+    </div>
+    <div class="modal-actions combo-editor-footer">
       <Button class="page-action" type="button" data-close-modal>{tr('Cancel')}</Button>
       <Button class="page-action primary" type="submit" disabled={cfBusy}>{cfBusy ? tr('Saving…') : tr('Save combo')}</Button>
     </div>
@@ -687,5 +740,15 @@
   .combo-retry-setting small {
     color: var(--muted);
     line-height: 1.45;
+  }
+
+  /* Stacked-sheet clone glyph with a `+` badge so it never reads as "copy". */
+  .combo-duplicate-icon path,
+  .combo-duplicate-icon rect {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>
