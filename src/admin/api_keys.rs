@@ -1,11 +1,16 @@
 pub(crate) use super::key_portal::{api_key_is_expired, api_key_spent_cost};
-use super::key_portal::{api_key_spent_cost_cached, export_rows, parse_rfc3339_epoch, usage_csv};
+use super::key_portal::{api_key_spent_cost_cached, parse_rfc3339_epoch};
 use super::*;
-use crate::infra::{
-    storage::{Field, Record, StorageError, Table},
-    telemetry::api_key_statistics_snapshot,
-};
+use crate::infra::storage::{Field, Record, StorageError, Table};
 use crate::security::api_key_scope::ApiKeyScope;
+
+mod models;
+pub(crate) use models::list_api_key_models;
+
+mod export;
+pub(crate) use export::{
+    ExportFormat, ExportQuery, ExportRange, build_usage_export, export_api_key_usage,
+};
 
 const DEFAULT_API_KEY_PAGE_SIZE: usize = 50;
 const MAX_API_KEY_PAGE_SIZE: usize = 50;
@@ -60,13 +65,13 @@ pub(super) async fn list_api_keys(
         query_api_key_page(&state.db, search.as_deref(), cursor.as_ref(), limit)
             .await
             .map_err(internal)?;
-    // One bounded reverse-index pass computes reliability, latency, tokens,
-    // and spend for the page; do not run one history scan per key.
+    // One bounded reverse-index pass computes all page metrics in O(history)
+    // rather than scanning full history once per API key.
     let key_ids = rows
         .iter()
         .map(|row| row.text("id").map(str::to_owned).map_err(internal))
         .collect::<Result<Vec<_>, _>>()?;
-    let history =
+    let metrics =
         crate::infra::telemetry::api_key_history_metrics(&state.db, &key_ids, 30 * 24 * 60)
             .await
             .map_err(internal)?;
@@ -74,10 +79,38 @@ pub(super) async fn list_api_keys(
     for row in rows {
         let id = row.text("id").map_err(internal)?;
         let request_count = row.integer("request_count").map_err(internal)?;
-        let metrics = history.get(id).copied().unwrap_or_default();
-        let value = api_key_json(&row, request_count, metrics.reported_cost_micro_usd())
+        let summary = metrics.get(id).copied().unwrap_or_default();
+        let mut key = api_key_json(&row, request_count, summary.reported_cost_micro_usd())
             .map_err(internal)?;
-        keys.push(value);
+        if let Some(fields) = key.as_object_mut() {
+            fields.insert("failed_requests".to_owned(), json!(summary.failures));
+            fields.insert("success_requests".to_owned(), json!(summary.successes));
+            fields.insert(
+                "success_rate".to_owned(),
+                json!(if summary.requests == 0 {
+                    0.0
+                } else {
+                    summary.successes as f64 * 100.0 / summary.requests as f64
+                }),
+            );
+            fields.insert("input_tokens".to_owned(), json!(summary.input_tokens));
+            fields.insert("output_tokens".to_owned(), json!(summary.output_tokens));
+            fields.insert("cached_tokens".to_owned(), json!(summary.cached_tokens));
+            fields.insert("cache_read_tokens".to_owned(), json!(summary.cached_tokens));
+            fields.insert(
+                "cache_write_tokens".to_owned(),
+                json!(summary.cache_write_tokens),
+            );
+            fields.insert(
+                "avg_latency_ms".to_owned(),
+                json!(if summary.requests == 0 {
+                    0.0
+                } else {
+                    summary.latency_ms as f64 / summary.requests as f64
+                }),
+            );
+        }
+        keys.push(key);
     }
     Ok(Json(json!({"api_keys":keys,"next_cursor":next_cursor})))
 }
@@ -85,7 +118,7 @@ pub(super) async fn list_api_keys(
 /// Serializes one stored key for the dashboard. A corrupt scope is reported
 /// as `scope_valid: false` with null lists so the admin can still see and
 /// repair the key, while the gateway keeps rejecting its requests.
-fn api_key_json(
+pub(super) fn api_key_json(
     record: &Record,
     request_count: i64,
     spent_cost_micro_usd: u64,
@@ -118,7 +151,7 @@ fn api_key_json(
     }))
 }
 
-fn api_key_request_count(record: &Record, generation: i64) -> Result<i64, StorageError> {
+pub(super) fn api_key_request_count(record: &Record, generation: i64) -> Result<i64, StorageError> {
     match record.field("request_count_generation") {
         Some(Field::I64(value)) if *value == generation => record.integer("request_count"),
         Some(Field::I64(_)) | None => Ok(0),
@@ -429,147 +462,6 @@ pub(super) async fn create_api_key(
         "scope_restricted":!scope.is_unrestricted(),
         "scope_valid":true
     })))
-}
-
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum ExportFormat {
-    #[default]
-    Csv,
-    Json,
-}
-
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
-pub(crate) enum ExportRange {
-    #[serde(rename = "24h")]
-    TwentyFourHours,
-    #[serde(rename = "7d")]
-    #[default]
-    SevenDays,
-    #[serde(rename = "30d")]
-    ThirtyDays,
-}
-
-impl ExportRange {
-    fn parts(self) -> (&'static str, i64) {
-        match self {
-            Self::TwentyFourHours => ("1d", 24 * 60),
-            Self::SevenDays => ("7d", 7 * 24 * 60),
-            Self::ThirtyDays => ("30d", 30 * 24 * 60),
-        }
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::TwentyFourHours => "24h",
-            Self::SevenDays => "7d",
-            Self::ThirtyDays => "30d",
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub(crate) struct ExportQuery {
-    #[serde(default)]
-    format: ExportFormat,
-    #[serde(default)]
-    range: ExportRange,
-}
-
-/// Shared export builder used by admin and key-portal handlers. Caller has
-/// already authenticated; this function never trusts a client-supplied id.
-pub(crate) async fn build_usage_export(
-    state: &AppState,
-    key_id: &str,
-    query: &ExportQuery,
-) -> Result<Response, (StatusCode, Json<Value>)> {
-    let record = state
-        .db
-        .read({
-            let key_id = key_id.to_owned();
-            move |transaction| {
-                transaction
-                    .get::<Record>(Table::ApiKeys, &key_id)?
-                    .ok_or(StorageError::NotFound)
-            }
-        })
-        .await
-        .map_err(internal)?;
-    if api_key_is_expired(&record) {
-        return Err((
-            StatusCode::FORBIDDEN,
-            Json(json!({"error":"API key expired"})),
-        ));
-    }
-    let request_count = record.integer("request_count").map_err(internal)?;
-    let spent = api_key_spent_cost(state, key_id).await;
-    let key = api_key_json(&record, request_count, spent).map_err(internal)?;
-    let (range, minutes) = query.range.parts();
-    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, &state.telemetry)
-        .await
-        .map_err(internal)?;
-    let requests = export_rows(state, key_id).await.map_err(internal)?;
-    let prefix = key_id.chars().take(8).collect::<String>();
-    let filename = format!(
-        "exoroute-usage-{prefix}-{}.{}",
-        query.range.label(),
-        query.format.label()
-    );
-
-    match query.format {
-        ExportFormat::Csv => {
-            let mut response = Response::new(Body::from(usage_csv(&requests)));
-            response.headers_mut().insert(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("text/csv; charset=utf-8"),
-            );
-            if let Ok(value) =
-                HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
-            {
-                response
-                    .headers_mut()
-                    .insert(header::CONTENT_DISPOSITION, value);
-            }
-            Ok(response)
-        }
-        ExportFormat::Json => {
-            let mut response = Response::new(Body::from(
-                json!({"key":key,"range":query.range.label(),"summary":snapshot,"requests":requests}).to_string(),
-            ));
-            response.headers_mut().insert(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("application/json"),
-            );
-            if let Ok(value) =
-                HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
-            {
-                response
-                    .headers_mut()
-                    .insert(header::CONTENT_DISPOSITION, value);
-            }
-            Ok(response)
-        }
-    }
-}
-
-impl ExportFormat {
-    fn label(&self) -> &'static str {
-        match self {
-            Self::Csv => "csv",
-            Self::Json => "json",
-        }
-    }
-}
-
-pub(crate) async fn export_api_key_usage(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-    Query(query): Query<ExportQuery>,
-) -> Response {
-    match build_usage_export(&state, &id, &query).await {
-        Ok(response) => response,
-        Err((status, body)) => (status, body).into_response(),
-    }
 }
 
 pub(crate) async fn rotate_api_key(

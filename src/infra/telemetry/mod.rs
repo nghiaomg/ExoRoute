@@ -15,13 +15,15 @@ use tokio::sync::{Mutex as AsyncMutex, mpsc, oneshot};
 
 mod aggregate;
 mod analytics;
-mod history;
+pub(crate) mod api_key_metrics;
+pub(crate) mod history;
 mod maintenance;
 mod persistence;
 mod queries;
 mod retention;
 mod store;
 mod windows;
+pub(crate) use api_key_metrics::{api_key_history_metrics, api_key_model_metrics};
 pub(crate) use queries::{
     api_key_statistics_snapshot, provider_usage_meter_snapshot, statistics_snapshot,
 };
@@ -38,9 +40,9 @@ use persistence::telemetry_writer;
 pub const STATISTICS_RANGES: [(i64, &str); 3] =
     [(24 * 60, "1d"), (7 * 24 * 60, "7d"), (30 * 24 * 60, "30d")];
 
-const TELEMETRY_QUEUE_CAPACITY: usize = 8_192;
-const TELEMETRY_BATCH_SIZE: usize = 128;
-const TELEMETRY_FLUSH_INTERVAL: Duration = Duration::from_millis(100);
+const TELEMETRY_QUEUE_CAPACITY: usize = 65_536;
+const TELEMETRY_BATCH_SIZE: usize = 256;
+const TELEMETRY_FLUSH_INTERVAL: Duration = Duration::from_millis(15);
 const STATISTICS_MAINTENANCE_INTERVAL: Duration = Duration::from_secs(5);
 const MAX_EXPIRY_ROWS_PER_RANGE: usize = 512;
 const MINUTE_RETENTION: i64 = 31 * 24 * 60;
