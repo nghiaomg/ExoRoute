@@ -87,7 +87,7 @@ pub(in crate::gateway) async fn gateway_json_request(
 }
 
 pub(in crate::gateway) async fn handle_request_with_limits_and_owner(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     headers: HeaderMap,
     body: Value,
     client_protocol: Protocol,
@@ -157,7 +157,7 @@ pub(in crate::gateway) async fn handle_request_with_limits_and_owner(
 }
 
 pub(in crate::gateway) async fn start_continuous_request(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     mut headers: HeaderMap,
     body: Arc<Value>,
     client_protocol: Protocol,
@@ -198,7 +198,7 @@ pub(in crate::gateway) async fn start_continuous_request(
     }
     let run_id = uuid::Uuid::new_v4().simple().to_string();
     if let Err(error) = continuity::create_run_with_settings(
-        &state.db,
+        &state.db(),
         &run_id,
         &api_key_id,
         execution_settings.operational_settings.upstream,
@@ -262,19 +262,19 @@ pub(in crate::gateway) async fn start_continuous_request(
 }
 
 async fn combo_retry_until_success(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     body: &Value,
     client_protocol: Protocol,
 ) -> Result<bool, StorageError> {
     let Some(route_id) = body.get("model").and_then(Value::as_str) else {
         return Ok(false);
     };
-    request_preparation::route_retries_until_success(&state.db, route_id, client_protocol).await
+    request_preparation::route_retries_until_success(&state.db(), route_id, client_protocol).await
 }
 
 #[cfg(test)]
 pub(in crate::gateway) async fn handle_request_inner_with_adapter_base_url_override(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     headers: HeaderMap,
     body: Value,
     client_protocol: Protocol,
@@ -302,7 +302,7 @@ pub(in crate::gateway) async fn handle_request_inner_with_adapter_base_url_overr
 }
 
 pub(in crate::gateway) async fn execute_with_server_retries(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     headers: HeaderMap,
     body: Arc<Value>,
     client_protocol: Protocol,
@@ -322,7 +322,7 @@ pub(in crate::gateway) async fn execute_with_server_retries(
 }
 
 async fn execute_with_server_retries_policy(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     headers: HeaderMap,
     body: Arc<Value>,
     client_protocol: Protocol,
@@ -336,6 +336,10 @@ async fn execute_with_server_retries_policy(
         return gateway_error(StatusCode::SERVICE_UNAVAILABLE, "gateway is shutting down");
     }
     loop {
+        // Retry-until-success restarts must reuse the same first target on
+        // every cycle (offset 0); other retries rotate by attempt so the
+        // next target leads. Round-robin combos without the retry flag
+        // advance inside preparation instead.
         let target_rotation_offset = if retry_until_success_combo {
             0
         } else {

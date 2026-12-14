@@ -1,31 +1,24 @@
 <script lang="ts">
+  import { copyText } from '../../lib/clipboard';
   import Button from "../../components/ui/Button.svelte";
   import { Check, Clipboard, Copy } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
   import type { DocsCodeSample } from './docsCopy';
 
-  export let sample: DocsCodeSample;
-  export let copyLabel = 'Copy';
-  export let copiedLabel = 'Copied';
-  export let copyFailedLabel = 'Could not copy';
+  let { sample, copyLabel = 'Copy', copiedLabel = 'Copied', copyFailedLabel = 'Could not copy' }: { sample: DocsCodeSample; copyLabel?: string; copiedLabel?: string; copyFailedLabel?: string } = $props();
 
-  let copied = false;
-  let copyFailed = false;
-  let resetTimer: number | null = null;
+  let copied = $state(false);
+  let copyFailed = $state(false);
+  let resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   function clearResetTimer(): void {
-    if (resetTimer !== null) window.clearTimeout(resetTimer);
+    if (resetTimer !== null) clearTimeout(resetTimer);
     resetTimer = null;
   }
 
   async function copyCode(): Promise<void> {
-    if (typeof navigator === 'undefined' || !navigator.clipboard) {
-      copyFailed = true;
-      copied = false;
-      return;
-    }
     try {
-      await navigator.clipboard.writeText(sample.code);
+      if (!(await copyText(sample.code))) throw new Error('clipboard unavailable');
       copied = true;
       copyFailed = false;
     } catch {
@@ -33,7 +26,7 @@
       copyFailed = true;
     }
     clearResetTimer();
-    resetTimer = window.setTimeout(() => {
+    resetTimer = setTimeout(() => {
       copied = false;
       copyFailed = false;
       resetTimer = null;

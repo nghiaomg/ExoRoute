@@ -16,6 +16,10 @@ const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.met
 
 export default defineConfig({
   plugins: [tailwindcss(), svelte()],
+  cacheDir: resolve(webRoot, 'node_modules/.vite'),
+  optimizeDeps: {
+    include: ['svelte'],
+  },
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },

@@ -76,7 +76,7 @@ fn settings(scope: Option<ApiKeyScope>) -> GatewayExecutionSettings {
 
 async fn chat_request(state: &AppState, settings: GatewayExecutionSettings) -> Response {
     handle_request_inner_with_adapter_base_url_override_and_limits(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -92,7 +92,7 @@ async fn chat_request(state: &AppState, settings: GatewayExecutionSettings) -> R
 
 async fn streaming_chat_request(state: &AppState, settings: GatewayExecutionSettings) -> Response {
     handle_request_inner_with_adapter_base_url_override_and_limits(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -132,9 +132,12 @@ async fn authenticated_key_scope_is_read_from_the_stored_record() {
         .await
         .expect("seed unscoped key");
 
-    let client = authenticate_client(&state, &bearer("scoped-token"))
-        .await
-        .expect("authenticated scoped key");
+    let client = authenticate_client(
+        &axum::extract::FromRef::from_ref(&state),
+        &bearer("scoped-token"),
+    )
+    .await
+    .expect("authenticated scoped key");
     assert_eq!(client.key_id, "scoped-key");
     assert!(client.scope.allows_provider("provider-a"));
     assert!(!client.scope.allows_provider("provider-b"));
@@ -142,9 +145,12 @@ async fn authenticated_key_scope_is_read_from_the_stored_record() {
     assert!(client.scope.allows_model("gpt-4o"));
     assert!(!client.scope.allows_model("claude-3-5-sonnet"));
 
-    let client = authenticate_client(&state, &bearer("open-token"))
-        .await
-        .expect("authenticated unscoped key");
+    let client = authenticate_client(
+        &axum::extract::FromRef::from_ref(&state),
+        &bearer("open-token"),
+    )
+    .await
+    .expect("authenticated unscoped key");
     assert!(client.scope.is_unrestricted());
 }
 
@@ -174,7 +180,12 @@ async fn a_corrupt_stored_scope_fails_authentication_closed() {
         .await
         .expect("corrupt the stored scope");
 
-    let response = match authenticate_client(&state, &bearer("corrupt-token")).await {
+    let response = match authenticate_client(
+        &axum::extract::FromRef::from_ref(&state),
+        &bearer("corrupt-token"),
+    )
+    .await
+    {
         Ok(_) => panic!("a corrupt scope must not authenticate"),
         Err(response) => *response,
     };

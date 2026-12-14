@@ -3,7 +3,7 @@
 
 use super::records::{load_run_with_settings, read_events_with_page_size};
 use super::worker::wait_for_cancellation;
-use crate::{config::UpstreamSettings, state::AppState};
+use crate::config::UpstreamSettings;
 use axum::{
     body::Body,
     http::{HeaderValue, StatusCode, header},
@@ -56,7 +56,7 @@ pub(in crate::gateway) fn live_response_with_settings(
 }
 
 pub(in crate::gateway) fn resume_response(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     run_id: String,
     api_key_id: String,
     after: i64,
@@ -76,7 +76,7 @@ pub(in crate::gateway) fn resume_response(
             let snapshot = tokio::select! {
                 biased;
                 _ = wait_for_cancellation(&mut app_shutdown) => break 'resume,
-                result = load_run_with_settings(&state.db, &run_id, &api_key_id, upstream) => match result {
+                result = load_run_with_settings(&state.db(), &run_id, &api_key_id, upstream) => match result {
                 Ok(Some(snapshot)) => snapshot,
                 Ok(None) => {
                     yield Ok::<Bytes, std::io::Error>(Bytes::from("event: error\ndata: {\"error\":\"Stream run is no longer available\"}\n\n"));
@@ -92,7 +92,7 @@ pub(in crate::gateway) fn resume_response(
             let events = tokio::select! {
                 biased;
                 _ = wait_for_cancellation(&mut app_shutdown) => break 'resume,
-                result = read_events_with_page_size(&state.db, &run_id, last_sequence, upstream) => match result {
+                result = read_events_with_page_size(&state.db(), &run_id, last_sequence, upstream) => match result {
                 Ok(events) => events,
                 Err(error) => {
                     tracing::warn!(%error, %run_id, "could not read stream replay events");

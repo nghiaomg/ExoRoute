@@ -29,7 +29,7 @@ pub(super) fn model_test_non_sse_response(
         .map(|value| value.chars().take(128).collect::<String>())
         .unwrap_or_else(|| "missing".to_owned());
     super::AdapterModelTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
         message: format!(
             "Provider returned HTTP {} with Content-Type {content_type}; expected text/event-stream",
@@ -152,7 +152,7 @@ pub(super) async fn test_api_key_credential_impl<A: ProviderAdapter + ?Sized>(
     options: AdapterApiKeyRequest<'_>,
 ) -> AdapterKeyTestOutcome {
     let failed = |status, message: String| AdapterKeyTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status,
         message,
     };
@@ -162,20 +162,20 @@ pub(super) async fn test_api_key_credential_impl<A: ProviderAdapter + ?Sized>(
     };
     let (endpoint, client) = match egress::provider_client(
         endpoint.as_str(),
-        options.state.config.allow_private_provider_urls,
+        options.services.config.allow_private_provider_urls,
         options
-            .state
+            .services
             .config
             .connect_timeout
             .min(std::time::Duration::from_secs(3)),
         options
-            .state
+            .services
             .config
             .request_timeout
             .min(std::time::Duration::from_secs(10)),
         false,
         concat!("ExoRoute/", env!("CARGO_PKG_VERSION")),
-        options.state.operational_settings().settings.upstream,
+        options.services.operational_settings().settings.upstream,
     )
     .await
     {
@@ -207,7 +207,7 @@ pub(super) async fn test_api_key_credential_impl<A: ProviderAdapter + ?Sized>(
     };
     match request.send().await {
         Ok(response) if response.status().is_success() => AdapterKeyTestOutcome {
-            test_passed: true,
+            outcome: TestOutcomeKind::Passed,
             status: Some(response.status().as_u16()),
             message: "API key test passed".to_owned(),
         },
@@ -233,14 +233,14 @@ async fn probe_client(
     endpoint: &reqwest::Url,
     proxy_index: usize,
 ) -> Result<(reqwest::Url, reqwest::Client), String> {
-    let upstream = request.state.operational_settings().settings.upstream;
+    let upstream = request.services.operational_settings().settings.upstream;
     let connect_timeout = request
-        .state
+        .services
         .config
         .connect_timeout
         .min(std::time::Duration::from_secs(3));
     let request_timeout = request
-        .state
+        .services
         .config
         .request_timeout
         .min(std::time::Duration::from_secs(10));
@@ -250,7 +250,7 @@ async fn probe_client(
             egress::provider_client_with_proxy(
                 endpoint.as_str(),
                 egress::ProviderClientOptions {
-                    allow_local: request.state.config.allow_private_provider_urls,
+                    allow_local: request.services.config.allow_private_provider_urls,
                     connect_timeout,
                     request_timeout,
                     streaming: false,
@@ -264,7 +264,7 @@ async fn probe_client(
         None => {
             egress::provider_client(
                 endpoint.as_str(),
-                request.state.config.allow_private_provider_urls,
+                request.services.config.allow_private_provider_urls,
                 connect_timeout,
                 request_timeout,
                 false,
@@ -281,7 +281,7 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
     request: AdapterModelTestRequest<'_>,
 ) -> AdapterModelTestOutcome {
     let failed = |status, message: String| AdapterModelTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status,
         message,
         provider_response_body: None,
@@ -308,7 +308,7 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
         let preparation = match prepare_upstream_request(
             adapter.adapter_id(),
             AdapterRequestContext {
-                state: request.state,
+                services: request.services,
                 base_url: request.base_url,
                 adapter_base_url_override: None,
                 model: request.model,
@@ -346,7 +346,7 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
             }
             Err(error) => {
                 return AdapterModelTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: error.status.map(|status| status.as_u16()),
                     message: error.message,
                     provider_response_body: error.provider_response_body,
@@ -409,7 +409,7 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
                 .is_some_and(|capabilities| capabilities.local_quota_tracking)
             {
                 request
-                    .state
+                    .services
                     .record_local_quota_attempt(request.provider_id)
                     .await;
             }
@@ -430,7 +430,7 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
         let response_status = Some(response.status());
         adapter
             .finish_upstream_request(
-                request.state,
+                request.services,
                 preparation,
                 UpstreamAuthContext {
                     auth_type: request.auth_type,
@@ -463,7 +463,7 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
     }
     if let Some((status, provider_response_body)) = last_rejection {
         AdapterModelTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: Some(status),
             message: format!("Provider rejected all enabled API keys (HTTP {status})"),
             provider_response_body,
@@ -492,7 +492,7 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
                 Err(_) => None,
             };
         return AdapterModelTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: Some(status.as_u16()),
             message: format!("Provider returned HTTP {}", status.as_u16()),
             provider_response_body,
@@ -502,7 +502,7 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
         Ok(body) => body,
         Err(error) => {
             return AdapterModelTestOutcome {
-                test_passed: false,
+                outcome: TestOutcomeKind::Failed,
                 status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
                 message: format!("Provider test response could not be read: {error}"),
                 provider_response_body: None,
@@ -515,13 +515,13 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
         Err(_) if expects_event_stream => {
             return match model_probe_event_stream(&body) {
                 Ok(()) => AdapterModelTestOutcome {
-                    test_passed: true,
+                    outcome: TestOutcomeKind::Passed,
                     status: Some(status.as_u16()),
                     message: "Model responded successfully".to_owned(),
                     provider_response_body: None,
                 },
                 Err(message) => AdapterModelTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
                     message,
                     provider_response_body,
@@ -530,7 +530,7 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
         }
         Err(_) => {
             return AdapterModelTestOutcome {
-                test_passed: false,
+                outcome: TestOutcomeKind::Failed,
                 status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
                 message: "Provider returned a non-JSON inference response".to_owned(),
                 provider_response_body: provider_response_body.clone(),
@@ -539,16 +539,229 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
     };
     if let Err(error) = adapter.normalize_response(value) {
         return AdapterModelTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
             message: error,
             provider_response_body,
         };
     }
     AdapterModelTestOutcome {
-        test_passed: true,
+        outcome: TestOutcomeKind::Passed,
         status: Some(status.as_u16()),
         message: "Model responded successfully".to_owned(),
         provider_response_body: None,
     }
+}
+
+/// One OAuth model probe through the shared pipeline (O-11).
+///
+/// The six per-adapter probe copies differed only in how they resolved the
+/// credential into an [`OAuthRequestAuth`], which protocol and body extras
+/// the probe sends, whether private provider URLs are allowed, and which
+/// user agent identifies the client. Everything else — egress client
+/// construction with the standard timeout caps, request assembly through
+/// the adapter's own hooks, bounded body read, and outcome classification —
+/// is this one pipeline.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn test_oauth_model_pipeline<A: OAuthModelProbe + ?Sized>(
+    adapter: &A,
+    state: &AdapterServices,
+    base_url: &str,
+    model: &str,
+    protocol: Protocol,
+    allow_private_urls: bool,
+    user_agent: &str,
+    auth: OAuthRequestAuth,
+    auth_type: &str,
+    body_mutator: impl FnOnce(&mut Value),
+    response_kind: OAuthProbeResponse,
+) -> AdapterModelTestOutcome {
+    let failed = |status, message: String| AdapterModelTestOutcome {
+        outcome: TestOutcomeKind::Failed,
+        status,
+        message,
+        provider_response_body: None,
+    };
+    let endpoint = match adapter.endpoint(base_url, protocol, None) {
+        Ok(endpoint) => endpoint,
+        Err(error) => return failed(None, error),
+    };
+    let (endpoint, client) = match egress::provider_client(
+        endpoint.as_str(),
+        allow_private_urls,
+        state
+            .config
+            .connect_timeout
+            .min(std::time::Duration::from_secs(3)),
+        state
+            .config
+            .request_timeout
+            .min(std::time::Duration::from_secs(10)),
+        false,
+        user_agent,
+        state.operational_settings().settings.upstream,
+    )
+    .await
+    {
+        Ok(result) => result,
+        Err(error) => return failed(None, format!("provider egress check failed: {error}")),
+    };
+    let request_id = uuid::Uuid::new_v4().to_string();
+    let mut body = model_probe_body(model, protocol);
+    body_mutator(&mut body);
+    adapter.prepare_body(&mut body, &request_id);
+    let accept = match response_kind {
+        OAuthProbeResponse::Json => "application/json",
+        OAuthProbeResponse::EventStream => "text/event-stream",
+    };
+    let request = client
+        .post(endpoint)
+        .header("Accept", accept)
+        .header("x-request-id", &request_id)
+        .json(&body);
+    let request = adapter.apply_client_headers(request, &HeaderMap::new());
+    let request = match adapter.apply_request_auth(
+        request,
+        auth_type,
+        None,
+        None,
+        Some(&auth),
+        &request_id,
+    ) {
+        Ok(request) => request,
+        Err(error) => return failed(None, error),
+    };
+    let response = match request.send().await {
+        Ok(response) => response,
+        Err(error) => {
+            return failed(
+                None,
+                format!("Could not reach provider: {}", error.without_url()),
+            );
+        }
+    };
+    let status = response.status();
+    if !status.is_success() {
+        let provider_response_body =
+            match read_limited_response(response, MAX_MODEL_TEST_RESPONSE_BYTES).await {
+                Ok(bytes) => model_test_provider_response_body(&bytes),
+                Err(_) => None,
+            };
+        return AdapterModelTestOutcome {
+            outcome: TestOutcomeKind::Failed,
+            status: Some(status.as_u16()),
+            message: format!("Provider returned HTTP {}", status.as_u16()),
+            provider_response_body,
+        };
+    }
+    match response_kind {
+        OAuthProbeResponse::Json => {
+            let bytes = match read_limited_response(response, MAX_MODEL_TEST_RESPONSE_BYTES).await {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    return failed(
+                        Some(http::StatusCode::BAD_GATEWAY.as_u16()),
+                        format!("Provider test response could not be read: {error}"),
+                    );
+                }
+            };
+            let value = match serde_json::from_slice::<Value>(&bytes) {
+                Ok(value) => value,
+                Err(_) => {
+                    return failed(
+                        Some(http::StatusCode::BAD_GATEWAY.as_u16()),
+                        "Provider returned a non-JSON inference response".to_owned(),
+                    );
+                }
+            };
+            if let Err(error) = adapter.normalize_response(value) {
+                return failed(Some(http::StatusCode::BAD_GATEWAY.as_u16()), error);
+            }
+            AdapterModelTestOutcome {
+                outcome: TestOutcomeKind::Passed,
+                status: Some(status.as_u16()),
+                message: "Model responded successfully".to_owned(),
+                provider_response_body: None,
+            }
+        }
+        OAuthProbeResponse::EventStream => {
+            // Codex answers with SSE framing but no Content-Type behind some
+            // transports; the probe accepts that framing (the adapter opted
+            // in via allows_missing_event_stream_content_type) and decodes
+            // the bounded body itself, exactly as the old Codex probe did.
+            if !super::sse::accepts_event_stream_response(
+                &response,
+                adapter.allows_missing_event_stream_content_type(),
+            ) {
+                let content_type = response
+                    .headers()
+                    .get(http::header::CONTENT_TYPE)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned);
+                let bytes =
+                    match read_limited_response(response, MAX_MODEL_TEST_RESPONSE_BYTES).await {
+                        Ok(bytes) => bytes,
+                        Err(error) => {
+                            let mut outcome =
+                                model_test_non_sse_response(status, content_type.as_deref(), &[]);
+                            outcome.message.push_str(&format!(
+                                "; provider response body could not be read: {error}"
+                            ));
+                            return outcome;
+                        }
+                    };
+                return model_test_non_sse_response(status, content_type.as_deref(), &bytes);
+            }
+            let missing_content_type = response.headers().get(http::header::CONTENT_TYPE).is_none();
+            if missing_content_type {
+                let bytes =
+                    match read_limited_response(response, MAX_MODEL_TEST_RESPONSE_BYTES).await {
+                        Ok(bytes) => bytes,
+                        Err(error) => {
+                            return failed(Some(http::StatusCode::BAD_GATEWAY.as_u16()), error);
+                        }
+                    };
+                match parse_adapter_event_stream(&bytes) {
+                    Ok(_) => AdapterModelTestOutcome {
+                        outcome: TestOutcomeKind::Passed,
+                        status: Some(status.as_u16()),
+                        message: "Model responded successfully".to_owned(),
+                        provider_response_body: None,
+                    },
+                    Err(error) => AdapterModelTestOutcome {
+                        outcome: TestOutcomeKind::Failed,
+                        status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
+                        message: error.message,
+                        provider_response_body: model_test_provider_response_body(&bytes),
+                    },
+                }
+            } else {
+                match adapter
+                    .read_event_stream(response, MAX_MODEL_TEST_RESPONSE_BYTES)
+                    .await
+                {
+                    Ok(_) => AdapterModelTestOutcome {
+                        outcome: TestOutcomeKind::Passed,
+                        status: Some(status.as_u16()),
+                        message: "Model responded successfully".to_owned(),
+                        provider_response_body: None,
+                    },
+                    Err(error) => AdapterModelTestOutcome {
+                        outcome: TestOutcomeKind::Failed,
+                        status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
+                        message: error.message.clone(),
+                        provider_response_body: None,
+                    },
+                }
+            }
+        }
+    }
+}
+
+/// How an OAuth probe reads a successful response: a JSON body the adapter
+/// normalises, or an event stream the adapter decodes (Codex).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum OAuthProbeResponse {
+    Json,
+    EventStream,
 }

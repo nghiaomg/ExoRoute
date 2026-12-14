@@ -71,7 +71,7 @@ describe('shared FormField', () => {
 
 describe('shared PasswordInput', () => {
   test('toggles password visibility with a pressed-state control', async () => {
-    render(PasswordInput, { props: { label: 'Admin password', value: 's3cret' } });
+    render(PasswordInput, { props: { label: 'Admin password', value: 's3cret', visibilityToggleLabel: 'Toggle password visibility' } });
     const input = screen.getByLabelText('Admin password') as HTMLInputElement;
     expect(input.type).toBe('password');
 

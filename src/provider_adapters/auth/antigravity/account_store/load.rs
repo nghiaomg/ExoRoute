@@ -3,29 +3,33 @@ use super::save::mark_reauthentication_required;
 use super::save::persist_account_update;
 
 use super::*;
+use crate::infra::db::stores::{ProviderReadStore, ProviderStore};
 use crate::infra::storage::Record;
 use std::time::Duration;
 
 pub(in crate::provider_adapters) async fn account_for_use(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<AntigravityAccount, String> {
     load_account_for_use(state, credential_id, false, false).await
 }
 
 pub(in crate::provider_adapters) async fn load_account_for_use(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
     force_refresh: bool,
     allow_disabled: bool,
 ) -> Result<AntigravityAccount, String> {
-    let lock = state.provider_token_refresh_lock(credential_id).await;
+    let lock = state
+        .providers
+        .provider_token_refresh_lock(credential_id)
+        .await;
     let _guard = lock.lock().await;
     let id = credential_id.to_owned();
     let encrypted = state
         .db
         .read(move |transaction| {
-            let Some(key) = transaction.get::<Record>(Table::ProviderApiKeys, &id)? else {
+            let Some(key) = transaction.provider_api_key(&id)? else {
                 return Ok(None);
             };
             if (!allow_disabled && !key.boolean("enabled")?)
@@ -36,7 +40,7 @@ pub(in crate::provider_adapters) async fn load_account_for_use(
             }
             let provider_id = key.text("provider_id")?.to_owned();
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             if provider.text("adapter_id")? != crate::provider_adapters::ANTIGRAVITY_ADAPTER_ID {
                 return Ok(None);
@@ -93,7 +97,7 @@ pub(in crate::provider_adapters) async fn load_account_for_use(
 }
 
 async fn refresh_account(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
     account: &mut AntigravityAccount,
     connect_timeout: Duration,

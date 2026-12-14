@@ -38,7 +38,8 @@ const CALLBACK_KEY_LIMIT: usize = 4096;
 const CALLBACK_PORTS: [u16; 10] = [5959, 5960, 5961, 5962, 5963, 5964, 5965, 5966, 5967, 5968];
 
 pub(super) async fn start(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(app): State<crate::state::CallbackRuntime>,
     Path(provider_id): Path<String>,
 ) -> ApiResult {
     let provider_key = provider_id.clone();
@@ -53,7 +54,7 @@ pub(super) async fn start(
         .await
         .map_err(super::internal)?
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, "provider not found"))?;
-    if !provider_adapters::supports_api_key_auth_assist(&adapter_id) {
+    if !provider_adapters::capabilities(&adapter_id).is_some_and(|caps| caps.api_key_auth_assist) {
         return Err(fail(
             StatusCode::BAD_REQUEST,
             "this provider adapter does not support API-key sign-in assistance",
@@ -70,8 +71,8 @@ pub(super) async fn start(
     OsRng.fill_bytes(&mut state_bytes);
     let callback_state = URL_SAFE_NO_PAD.encode(state_bytes);
     let flow_id = uuid::Uuid::new_v4().to_string();
-    let _callback_guard = state.admin.provider_api_key_auth_callback_lock.lock().await;
-    let port = ensure_callback_listener_locked(&state).await.map_err(|error| {
+    let _callback_guard = state.provider_api_key_auth_callback_lock.lock().await;
+    let port = ensure_callback_listener_locked(&app).await.map_err(|error| {
         tracing::warn!(%error, "could not bind the Command Code loopback callback listener");
         fail(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -80,11 +81,10 @@ pub(super) async fn start(
     })?;
 
     let callback_url = format!("http://localhost:{port}/callback");
-    let auth_url = provider_adapters::api_key_auth_assist_start_url(
-        &adapter_id,
-        &callback_url,
-        &callback_state,
-    )
+    let auth_url = match provider_adapters::adapter(&adapter_id) {
+        Some(adapter) => adapter.api_key_auth_assist_start_url(&callback_url, &callback_state),
+        None => Err("provider adapter is not registered".to_owned()),
+    }
     .map_err(|_| {
         fail(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -122,10 +122,10 @@ pub(super) async fn start(
 }
 
 pub(super) async fn status(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path((provider_id, flow_id)): Path<(String, String)>,
 ) -> ApiResult {
-    let mut flows = state.admin.provider_api_key_auth_flows.lock().await;
+    let mut flows = state.provider_api_key_auth_flows.lock().await;
     let Some(flow) = flows
         .get_mut(&flow_id)
         .filter(|flow| flow.provider_id == provider_id)
@@ -174,7 +174,8 @@ pub(super) async fn status(
 }
 
 pub(super) async fn apply(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path((provider_id, flow_id)): Path<(String, String)>,
 ) -> ApiResult {
     let (adapter_id, encrypted_api_key, key_name) =
@@ -193,7 +194,9 @@ pub(super) async fn apply(
         };
     let key_id = format!("{adapter_id}-auth-{flow_id}");
     let result: Result<Value, (StatusCode, Json<Value>)> = async {
-        if !provider_adapters::supports_api_key_auth_assist(&adapter_id) {
+        if !provider_adapters::capabilities(&adapter_id)
+            .is_some_and(|caps| caps.api_key_auth_assist)
+        {
             return Err(fail(
                 StatusCode::BAD_REQUEST,
                 "provider sign-in flow is invalid",
@@ -236,6 +239,7 @@ pub(super) async fn apply(
         })?;
         super::providers::add_provider_key_with_id(
             &state,
+            &gates,
             &provider_id,
             key_name.as_deref(),
             &api_key,
@@ -247,7 +251,7 @@ pub(super) async fn apply(
 
     match result {
         Ok(saved) => {
-            let mut flows = state.admin.provider_api_key_auth_flows.lock().await;
+            let mut flows = state.provider_api_key_auth_flows.lock().await;
             if let Some(flow) = flows.get_mut(&flow_id)
                 && flow.status == ProviderApiKeyAuthFlowStatus::Applying
             {
@@ -260,7 +264,7 @@ pub(super) async fn apply(
             Ok(Json(json!({"status":"applied","key":saved})))
         }
         Err(error) => {
-            let mut flows = state.admin.provider_api_key_auth_flows.lock().await;
+            let mut flows = state.provider_api_key_auth_flows.lock().await;
             if let Some(flow) = flows.get_mut(&flow_id)
                 && flow.status == ProviderApiKeyAuthFlowStatus::Applying
             {

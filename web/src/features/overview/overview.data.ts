@@ -122,7 +122,23 @@ export function statusGroups(stats: RequestStatistics | null): StatusGroups {
   return groups;
 }
 
-export type TrendPoint = { label: string; requests: number; tokens: number; latencyMs: number };
+/**
+ * One trend bucket with every field a chart mode needs. The tokens total
+ * stays input+output for callers that only want the combined figure, while
+ * inputTokens/outputTokens and successes/failures feed the stacked
+ * segments. The split comes from the same backend series point, never from
+ * a second estimate.
+ */
+export type TrendPoint = {
+  label: string;
+  requests: number;
+  tokens: number;
+  latencyMs: number;
+  successes: number;
+  failures: number;
+  inputTokens: number;
+  outputTokens: number;
+};
 
 /** Buckets real backend series points into at most 12 columns for the chart. */
 export function trendPoints(stats: RequestStatistics, metric: 'requests' | 'tokens' | 'latency'): TrendPoint[] {
@@ -132,12 +148,17 @@ export function trendPoints(stats: RequestStatistics, metric: 'requests' | 'toke
   const result: TrendPoint[] = [];
   for (let i = 0; i < points.length; i += step) {
     const slice = points.slice(i, i + step);
-    const tokens = slice.reduce((sum, p) => sum + p.input_tokens + p.output_tokens, 0);
+    const inputTokens = slice.reduce((sum, p) => sum + p.input_tokens, 0);
+    const outputTokens = slice.reduce((sum, p) => sum + p.output_tokens, 0);
     result.push({
       label: slice[0]?.start.slice(5, 16) ?? '',
       requests: slice.reduce((sum, p) => sum + p.requests, 0),
-      tokens,
+      tokens: inputTokens + outputTokens,
       latencyMs: Math.round(slice.reduce((sum, p) => sum + p.average_latency_ms, 0) / slice.length),
+      successes: slice.reduce((sum, p) => sum + p.successes, 0),
+      failures: slice.reduce((sum, p) => sum + p.failures, 0),
+      inputTokens,
+      outputTokens,
     });
   }
   return result;

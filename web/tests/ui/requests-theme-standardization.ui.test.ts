@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
-import { api } from '../../src/lib/api';
+import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { RequestLog } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
@@ -61,10 +61,10 @@ describe('requests design-system standardization', () => {
   });
 
   test('the migrated Dialog still opens from a row and preserves the label hook', async () => {
-    vi.spyOn(api, 'requests').mockResolvedValue({ requests: [row], next_cursor: null, page_size: 50 });
-    vi.spyOn(api, 'providers').mockResolvedValue([]);
-    vi.spyOn(api, 'statistics').mockResolvedValue(statisticsFixture());
-    vi.spyOn(api, 'streamRequestLive').mockImplementation(async () => {});
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row], next_cursor: null, page_size: 50 });
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
+    vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
 
     render(DashboardRequestsPage, {
       props: { tr, locale: 'en', onConnectionChange: () => {} },
@@ -77,6 +77,11 @@ describe('requests design-system standardization', () => {
     const dialog = await screen.findByRole('dialog');
     expect((dialog as HTMLDialogElement).open).toBe(true);
     expect(dialog.getAttribute('aria-labelledby')).toBe('req-dialog-title');
+    expect(dialog.getAttribute('data-drawer')).toBe('true');
+    expect(dialog.classList.contains('modal-drawer')).toBe(true);
+    expect(dialog.querySelector('.drawer-card')).not.toBeNull();
+    // Number pulse hooks ride along with the drawer detail figures.
+    expect(dialog.querySelectorAll('.req-number').length).toBeGreaterThanOrEqual(3);
     expect(dialog.querySelector('.modal-title')?.textContent).toContain('Request detail');
     expect(dialog.textContent).toContain('Request info');
   });

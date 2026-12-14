@@ -10,7 +10,7 @@ async fn command_code_key_test_uses_whoami_and_bearer_without_inference() {
     let outcome =
         test_command_code_api_key(&state, &base_url, &BTreeMap::new(), "test-secret").await;
     let requests = server.await.expect("mock server task");
-    assert!(outcome.test_passed);
+    assert!(outcome.test_passed());
     assert_eq!(outcome.status, Some(200));
     assert_eq!(requests.len(), 1);
     assert!(
@@ -34,10 +34,10 @@ async fn model_test_preserves_sanitized_provider_error_body() {
     let credential = Some("test-secret".to_owned());
     let credentials = [credential];
 
-    let outcome = test_api_key_model(
-        GENERIC_ADAPTER_ID,
-        AdapterModelTestRequest {
-            state: &state,
+    let outcome = adapter(GENERIC_ADAPTER_ID)
+        .expect("registered adapter")
+        .test_api_key_model(AdapterModelTestRequest {
+            services: &state,
             base_url: &base_url,
             provider_id: "provider",
             model: "test-model",
@@ -47,12 +47,11 @@ async fn model_test_preserves_sanitized_provider_error_body() {
             protocol: Protocol::ChatCompletions,
             credentials: &credentials,
             proxy_endpoints: &[],
-        },
-    )
-    .await;
+        })
+        .await;
     let requests = server.await.expect("model test mock server");
 
-    assert!(!outcome.test_passed);
+    assert!(!outcome.test_passed());
     assert_eq!(outcome.status, Some(400));
     let provider_response = outcome
         .provider_response_body
@@ -73,7 +72,7 @@ fn non_sse_model_test_preserves_provider_diagnostics() {
         br#"{"error":{"message":"streaming is unavailable for this model","api_key":"test-secret"}}"#,
     );
 
-    assert!(!outcome.test_passed);
+    assert!(!outcome.test_passed());
     assert_eq!(outcome.status, Some(StatusCode::BAD_GATEWAY.as_u16()));
     assert!(outcome.message.contains("HTTP 200"));
     assert!(outcome.message.contains("application/json; charset=utf-8"));
@@ -89,13 +88,13 @@ fn non_sse_model_test_preserves_provider_diagnostics() {
 /// answers a request it does not recognise as its own client.
 const FREE_TIER_REFUSAL: &str = r#"{"error":{"message":"OpenCode's free tier can only be used from within OpenCode","type":"FreeTierError"},"type":"error"}"#;
 
-async fn zen_model_probe(base_url: &str, state: &AppState) -> AdapterModelTestOutcome {
+async fn zen_model_probe(base_url: &str, state: &AdapterServices) -> AdapterModelTestOutcome {
     let credential = Some("test-secret".to_owned());
     let credentials = [credential];
-    test_api_key_model(
-        OPENCODE_ZEN_ADAPTER_ID,
-        AdapterModelTestRequest {
-            state,
+    crate::provider_adapters::adapter(OPENCODE_ZEN_ADAPTER_ID)
+        .expect("registered adapter")
+        .test_api_key_model(AdapterModelTestRequest {
+            services: state,
             base_url,
             provider_id: "provider",
             model: "exo-free",
@@ -105,9 +104,8 @@ async fn zen_model_probe(base_url: &str, state: &AppState) -> AdapterModelTestOu
             protocol: Protocol::ChatCompletions,
             credentials: &credentials,
             proxy_endpoints: &[],
-        },
-    )
-    .await
+        })
+        .await
 }
 
 #[tokio::test]
@@ -123,7 +121,7 @@ async fn zen_model_probe_asks_for_a_stream_and_declares_the_client_fingerprint()
     let outcome = zen_model_probe(&base_url, &state).await;
     let requests = server.await.expect("model test mock server");
 
-    assert!(outcome.test_passed, "{}", outcome.message);
+    assert!(outcome.test_passed(), "{}", outcome.message);
     assert_eq!(outcome.status, Some(200));
     assert_eq!(requests.len(), 1);
     let request = &requests[0];
@@ -160,7 +158,7 @@ async fn zen_model_probe_reports_a_free_tier_refusal_from_the_event_stream() {
     let outcome = zen_model_probe(&base_url, &state).await;
     let _ = server.await.expect("model test mock server");
 
-    assert!(!outcome.test_passed);
+    assert!(!outcome.test_passed());
     assert_eq!(outcome.status, Some(StatusCode::BAD_GATEWAY.as_u16()));
     assert!(
         outcome.message.contains("free tier can only be used"),

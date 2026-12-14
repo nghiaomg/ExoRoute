@@ -7,17 +7,22 @@
    * its shape over the period. The spoken label therefore describes the trend,
    * and the exact numbers stay available in the traffic chart's table view.
    */
-  export let values: number[];
-  export let label: string;
+  let {
+    values,
+    label,
+  }: {
+    values: number[];
+    label: string;
+  } = $props();
 
   const HEIGHT = 28;
   const INSET = 3;
 
-  let width = 132;
+  let width = $state(132);
 
   // One reactive build rather than several chained statements, so the geometry
   // can never be computed against a stale scale.
-  $: geometry = buildGeometry(values, width);
+  const geometry = $derived(buildGeometry(values, width));
 
   function buildGeometry(values: number[], width: number): { points: string; lastX: number; lastY: number } {
     const max = Math.max(1, ...values);

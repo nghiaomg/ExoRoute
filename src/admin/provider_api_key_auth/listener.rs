@@ -2,12 +2,12 @@ use super::{
     CALLBACK_IDLE_GRACE, CALLBACK_POLL_INTERVAL, CALLBACK_PORTS, CALLBACK_SHUTDOWN_TIMEOUT,
     callback, preflight,
 };
-use crate::state::{AppState, ProviderApiKeyAuthFlowStatus};
+use crate::state::{CallbackRuntime, ProviderApiKeyAuthFlowStatus};
 use axum::{Router, routing::post};
 use std::{io, net::SocketAddr, sync::atomic::Ordering, time::Instant};
 use tokio::{net::TcpListener, sync::watch, task::JoinSet};
 
-pub(super) async fn ensure_callback_listener_locked(state: &AppState) -> io::Result<u16> {
+pub(super) async fn ensure_callback_listener_locked(state: &CallbackRuntime) -> io::Result<u16> {
     if state
         .admin
         .provider_api_key_auth_callback_started
@@ -97,7 +97,7 @@ pub(super) fn loopback_addresses(
 }
 
 async fn supervise_callback_listener(
-    state: AppState,
+    state: CallbackRuntime,
     listeners: Vec<TcpListener>,
     callback_router: Router,
 ) {
@@ -135,7 +135,7 @@ async fn supervise_callback_listener(
             }
         }
 
-        let idle_deadline = tokio::time::Instant::now() + CALLBACK_IDLE_GRACE;
+        let idle_deadline = crate::state::clock::shared_tokio_deadline_after(CALLBACK_IDLE_GRACE);
         let idle_timer = tokio::time::sleep_until(idle_deadline);
         tokio::pin!(idle_timer);
         let mut idle_window_extended = false;
@@ -206,10 +206,11 @@ async fn supervise_callback_listener(
         .store(false, Ordering::Release);
 }
 
-async fn has_active_flows(state: &AppState) -> bool {
+async fn has_active_flows(state: &CallbackRuntime) -> bool {
     let flows = state.admin.provider_api_key_auth_flows.lock().await;
     flows.values().any(|flow| {
-        flow.expires_at > Instant::now() && flow.status == ProviderApiKeyAuthFlowStatus::Pending
+        flow.expires_at > crate::state::clock::shared_now_instant()
+            && flow.status == ProviderApiKeyAuthFlowStatus::Pending
     })
 }
 

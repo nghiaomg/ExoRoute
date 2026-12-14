@@ -2,9 +2,7 @@
 /* Provider Details Page Dark Mode */
 :root[data-theme='dark'] .detail-hero-banner,
 :root[data-theme='dark'] .detail-card {
-  background: color-mix(in srgb, var(--surface-glass-base) 72%, transparent);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  background: var(--surface);
   border: 1px solid var(--border-subtle, var(--line));
   box-shadow: none;
 }
@@ -34,8 +32,6 @@
 /* Scoped Providers View Overrides in Dark Mode */
 :root[data-theme='dark'] .providers-view .search-box {
   background: var(--surface-hover, var(--surface-raised));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-color: var(--border-subtle, var(--line));
   box-shadow: none;
 }
@@ -81,8 +77,6 @@
 /* Scoped Combos View Overrides in Dark Mode */
 :root[data-theme='dark'] .combos-view .search-box {
   background: var(--surface-hover, var(--surface-raised));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-color: var(--border-subtle, var(--line));
   box-shadow: none;
 }
@@ -104,8 +98,6 @@
 /* Scoped API Keys View Overrides in Dark Mode */
 :root[data-theme='dark'] .api-keys-view .search-box {
   background: var(--surface-hover, var(--surface-raised));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-color: var(--border-subtle, var(--line));
   box-shadow: none;
 }
@@ -124,10 +116,8 @@
   box-shadow: none;
 }
 :root[data-theme='dark'] .combos-view .combo-card {
-  background: color-mix(in srgb, var(--surface-glass-base) 72%, transparent);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  border: none;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle, var(--line));
   box-shadow: none;
 }
 :root[data-theme='dark'] .combos-view .combo-card:hover {
@@ -136,7 +126,6 @@
   box-shadow: none;
 }
 :root[data-theme='dark'] .combos-view .combo-card:active {
-  transform: scale(0.985);
   box-shadow: none;
 }
 :root[data-theme='dark'] .combos-view .combo-icon {
@@ -185,9 +174,8 @@
   color: var(--accent-soft);
 }
 :root[data-theme='dark'] .combos-view .empty-state {
-  background: color-mix(in srgb, var(--surface-glass-base) 72%, transparent);
-  backdrop-filter: blur(20px) saturate(170%);
-  border: none;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle, var(--line));
   box-shadow: none;
 }
 :root[data-theme='dark'] .combos-view .empty-illustration {
@@ -211,7 +199,7 @@
   .provider-mini-row,
   .combo-card,
   .summary-metric-card {
-    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease, transform var(--motion-duration) ease;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -20,6 +20,8 @@
   }: Props = $props();
 
   let inputEl = $state<HTMLInputElement | null>(null);
+  const uid = Math.random().toString(36).slice(2, 10);
+  const descriptionId = 'checkbox-' + uid + '-desc';
 
   /* The prop is the source of truth (callback-driven, not bindable): reflect
      it onto the native control, including the indeterminate state which has
@@ -45,6 +47,7 @@
     class="h-[17px]! w-[17px]! shrink-0 accent-accent!"
     {disabled}
     aria-label={ariaLabel || label || undefined}
+    aria-describedby={description ? descriptionId : undefined}
     onchange={handleChange}
   />
   {#if label || description}
@@ -53,7 +56,7 @@
         <span class="text-sm! font-semibold! text-ink!">{label}</span>
       {/if}
       {#if description}
-        <small class="text-xs! leading-normal! text-muted!">{description}</small>
+        <small id={descriptionId} class="text-xs! leading-normal! text-muted!">{description}</small>
       {/if}
     </span>
   {/if}

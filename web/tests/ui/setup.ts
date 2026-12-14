@@ -1,8 +1,26 @@
 import { cleanup } from '@testing-library/svelte';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+
+// App.svelte probes the existing key-portal session during anonymous
+// bootstrap. jsdom has no fetch implementation, and an unanswered probe
+// would leave that screen pending forever. Answer only the portal-session
+// probe here; other requests go through the mocked api client in tests.
+const defaultFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (init?.signal?.aborted) throw init.signal.reason ?? new DOMException('This operation was aborted', 'AbortError');
+  if (url.includes('/auth/key-portal/session') || url.includes('/key-portal/session')) {
+    return new Response(JSON.stringify({ authenticated: false }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  throw new Error(`Unmocked fetch in UI test: ${url}`);
+});
+vi.stubGlobal('fetch', defaultFetch);
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 Object.defineProperty(window, 'matchMedia', {

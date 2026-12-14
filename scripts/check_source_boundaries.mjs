@@ -15,6 +15,10 @@ const budget = 800;
 // own the responsibility.
 const oversizedAllowlist = new Map([
   ['web/src/styles/dashboard/base.css', 'Generated shared shell and design-system stylesheet sourced from one reference style block; keeping it cohesive preserves cascade order.'],
+  ['web/src/features/combos/DashboardCombosPage.svelte', 'Combo list, editor dialog, and target picker share one page-level state machine; splitting now would scatter the dirty-check snapshot across components without a cohesion gain.'],
+  ['src/admin/combos/mod.rs', 'Combo CRUD, idempotent create, optimistic-concurrency updates and list pagination share one transaction helper set; splitting would scatter the save path across modules without a cohesion gain.'],
+  ['web/src/features/providers/DashboardProvidersPage.svelte', 'Provider catalog, detail routing, keys dialog and catalog checks share one page-level state machine; splitting now would scatter provider state across components without a cohesion gain.'],
+
 ]);
 
 const sourceRoots = [path.join(root, 'src'), path.join(root, 'web', 'src')];
@@ -53,49 +57,14 @@ const relativePath = (filePath) => path.relative(root, filePath).replaceAll(path
 const relativeFiles = new Set(files.map(relativePath));
 const architectureIssues = [];
 
-// The preset catalog's `adapter_id` is not the directory name — several presets
-// share one adapter, and a few adapters expose no preset — so this list cannot be
-// derived from it. It is instead closed against the filesystem below, which is
-// what makes a new provider unable to be added with its module rule unchecked.
-const providerModules = [
-  'antigravity',
-  'azure',
-  'cline',
-  'cloud_api',
-  'codex',
-  'command_code',
-  'compat',
-  'devin_cli',
-  'devin_desktop',
-  'freebuff',
-  'generic',
-  'kilo',
-  'kilocode',
-  'kiro',
-  'muse',
-  'nvidia_nim',
-  'opencode',
-  'openrouter',
-  'qoder',
-  'vertex',
-];
-
-for (const provider of providerModules) {
-  const modulePath = `src/provider_adapters/${provider}/mod.rs`;
-  if (!relativeFiles.has(modulePath)) {
-    architectureIssues.push(`provider adapter is missing its directory module: ${modulePath}`);
-  }
-}
-
-// The reverse check: every adapter directory must be listed above, otherwise a
-// new provider silently escapes the one-directory-module rule. A hand-written
-// list had already drifted here once.
+// Provider adapter coverage is derived from the filesystem so adding a new
+// provider never requires editing a second hand-maintained list here.
 const adapterRoot = path.join(root, 'src', 'provider_adapters');
-const listedProviders = new Set(providerModules);
 for (const entry of await readdir(adapterRoot, { withFileTypes: true })) {
   if (!entry.isDirectory() || entry.name === 'auth' || entry.name === 'tests') continue;
-  if (!listedProviders.has(entry.name)) {
-    architectureIssues.push(`provider adapter directory is not listed in providerModules, so its module rule is unchecked: src/provider_adapters/${entry.name}`);
+  const modulePath = `src/provider_adapters/${entry.name}/mod.rs`;
+  if (!relativeFiles.has(modulePath)) {
+    architectureIssues.push(`provider adapter directory has no module: ${modulePath}`);
   }
 }
 
@@ -146,4 +115,31 @@ if (architectureIssues.length > 0) {
   console.warn(`Architecture boundary warnings: ${architectureIssues.length} issue(s).`);
   for (const issue of architectureIssues) console.warn(` - ${issue}`);
 }
+// Anti-regression scans for the SOLID frontend pass: leaf components must not
+// call APIs or browser globals directly, and legacy Svelte idioms stay out.
+const svelteFiles = files.filter((f) => f.endsWith('.svelte'));
+const regressionPatterns = [
+  [/\bexport let\b/, 'legacy export let (use $props())'],
+  [/^\s*\$:/m, 'legacy $: reactive statement (use $effect/$derived)'],
+  [/\{@html/, '{@html} raw HTML injection'],
+  [/svelte-ignore/, 'svelte-ignore suppression comment'],
+  [/\b[a-zA-Z]*Api\.[a-zA-Z]+\(/, 'direct *Api.* call in a .svelte leaf (use a store)'],
+  [/\b(window|document|navigator)\.[a-zA-Z]+/, 'direct window/document/navigator access in a .svelte leaf (use lib/browser or <svelte:window>)'],
+];
+for (const filePath of svelteFiles) {
+  const relative = relativePath(filePath);
+  const text = await readFile(filePath, 'utf8');
+  for (const [pattern, label] of regressionPatterns) {
+    if (pattern.test(text)) architectureIssues.push(`${label}: ${relative}`);
+  }
+}
+// execCommand is allowed only in the single clipboard owner.
+for (const filePath of files) {
+  if (!filePath.endsWith('.ts')) continue;
+  const relative = relativePath(filePath);
+  if (relative === 'web/src/lib/clipboard.ts') continue;
+  const text = await readFile(filePath, 'utf8');
+  if (text.includes('execCommand')) architectureIssues.push(`execCommand outside lib/clipboard.ts: ${relative}`);
+}
+
 if (oversized.length > 0 || architectureIssues.length > 0) process.exitCode = 1;

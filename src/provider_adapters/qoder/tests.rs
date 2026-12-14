@@ -188,7 +188,10 @@ async fn discover_oauth_models_falls_back_to_preset_models_when_upstream_unsuppo
     let database = crate::support::test_support::TestDatabase::open().await;
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     crate::support::test_support::seed_provider(
         &database.db,
         crate::support::test_support::ProviderSeed {
@@ -265,7 +268,10 @@ async fn discover_oauth_models_parses_live_models_from_upstream() {
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     crate::support::test_support::seed_provider(
         &database.db,
         crate::support::test_support::ProviderSeed {
@@ -343,7 +349,10 @@ async fn test_qoder_oauth_model_passes_for_supported_model_with_userinfo() {
     let mut config = database.config();
     config.master_key = Some([48_u8; 32]);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     crate::support::test_support::seed_provider(
         &database.db,
         crate::support::test_support::ProviderSeed {
@@ -406,7 +415,7 @@ async fn test_qoder_oauth_model_passes_for_supported_model_with_userinfo() {
     .await;
 
     assert!(
-        outcome.test_passed,
+        outcome.test_passed(),
         "probe should pass for supported gmodel"
     );
     assert_eq!(outcome.status, Some(200));
@@ -418,7 +427,10 @@ async fn test_qoder_oauth_model_fails_for_unsupported_model() {
     let mut config = database.config();
     config.master_key = Some([49_u8; 32]);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     crate::support::test_support::seed_provider(
         &database.db,
         crate::support::test_support::ProviderSeed {
@@ -481,7 +493,7 @@ async fn test_qoder_oauth_model_fails_for_unsupported_model() {
     .await;
 
     assert!(
-        !outcome.test_passed,
+        !outcome.test_passed(),
         "probe must fail for unsupported model"
     );
     assert_eq!(outcome.status, Some(404));

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
-import { api } from '../../src/lib/api';
+import { workspaceChatApi } from '../../src/lib/api';
 import { dashboardToast } from '../../src/lib/dashboard-ui';
 import { modelsResult, sendWithDefaultModel, tr } from './support/chat-page-harness';
 
@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('DashboardChatPage stop button', () => {
   test('stops an in-flight turn and reports it as stopped rather than failed', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     const toasts = observeToasts();
     streamChat.mockImplementation(
       (_input: unknown, _handlers: unknown, signal?: AbortSignal) =>

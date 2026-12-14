@@ -1,9 +1,10 @@
 use super::*;
+use crate::state::clock::shared_now_instant;
 use target_preparation::{RequestScope, TargetPreparationError};
 
 /// Request-scoped inputs for one gateway request execution.
 pub(super) struct Orchestrator {
-    pub(super) state: AppState,
+    pub(super) state: crate::state::GatewayRuntime,
     pub(super) headers: HeaderMap,
     pub(super) body: Arc<Value>,
     pub(super) client_protocol: Protocol,
@@ -20,9 +21,12 @@ impl Orchestrator {
     /// Runs the whole pipeline: request preparation, the route-target loop
     /// (prepare + dispatch per target), and response construction.
     pub(super) async fn run(self) -> Response {
-        let started = Instant::now();
+        let started = shared_now_instant();
         let PreparedGatewayRequest {
             request_id,
+            combo_strategy: _,
+            combo_weights: _,
+            combo_route_id,
             request_api_key_id,
             adapter_session_id,
             mut canonical,
@@ -67,6 +71,11 @@ impl Orchestrator {
         let mut log = RequestLogPayload {
             scope: &scope,
             route_alias: &route_alias,
+            route_id: if combo_route_id.is_empty() {
+                None
+            } else {
+                Some(combo_route_id.clone())
+            },
             api_key_id: request_api_key_id.as_deref(),
             started,
             reasoning_effort: None,

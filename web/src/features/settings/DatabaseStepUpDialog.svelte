@@ -3,63 +3,40 @@
   import { Check, LoaderCircle } from '@lucide/svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
   import PasswordInput from '../../components/ui/PasswordInput.svelte';
-  import { api } from '../../lib/api';
   import { type Translate } from '../../lib/format';
-import { localizedError } from '../../lib/errors';
+  import { createStepUpStore, type AuthorizedOperation, type StepUpOperation } from './database-stepup.store.svelte';
 
-  export let open: boolean;
-  export let operation: '' | 'export' | 'import';
-  export let tr: Translate;
-  export let onClose: () => void;
-  export let onAuthorized: (operation: 'export' | 'import', proof: string) => Promise<void>;
+  let {
+    open,
+    operation,
+    tr,
+    onClose,
+    onAuthorized,
+  }: {
+    open: boolean;
+    operation: StepUpOperation;
+    tr: Translate;
+    onClose: () => void;
+    onAuthorized: (operation: AuthorizedOperation, proof: string) => Promise<void>;
+  } = $props();
 
-  let password = '';
-  let busy = false;
-  let errorMessage = '';
-
-  async function verifyPassword(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if ((operation !== 'export' && operation !== 'import') || busy || !password) return;
-    const authorizedOperation = operation;
-    errorMessage = '';
-    busy = true;
-    try {
-      const result = await api.reauthenticateAdmin(
-        password,
-        authorizedOperation === 'export' ? 'database_export' : 'database_import',
-      );
-      password = '';
-      onClose();
-      await onAuthorized(authorizedOperation, result.step_up_token);
-    } catch (error) {
-      errorMessage = localizedError(error, 'Could not reach the ExoRoute API. Check that the gateway is running and try again.', tr);
-    } finally {
-      busy = false;
-    }
-  }
-
-  function close(): void {
-    if (busy) return;
-    password = '';
-    errorMessage = '';
-    onClose();
-  }
+  const store = createStepUpStore(() => tr, { getOperation: () => operation, onClose: () => onClose(), onAuthorized: (op, proof) => onAuthorized(op, proof) });
 </script>
 
-<Dialog
+<Dialog copy={{ title: tr('Confirm admin password'), kicker: tr(operation === 'export' ? 'Database export' : operation === 'delete-logs' ? 'Delete request logs' : 'Database import'), closeLabel: tr('Close dialog') }} 
   {open}
-  closeLabel={tr('Close dialog')}
-  title={tr('Confirm admin password')}
-  kicker={tr(operation === 'export' ? 'Database export' : 'Database import')}
-  onClose={close}
+ 
+ 
+ 
+  actions={{ onClose: store.close }}
 >
-  <form class="modal-form" onsubmit={verifyPassword}>
-    <p class="modal-description">{tr(operation === 'export' ? 'Enter your admin password to authorize one database export.' : 'Enter your admin password to authorize this database import.')}</p>
-    <PasswordInput label={tr('Admin password')} bind:value={password} autocomplete="current-password" visibilityToggleLabel={tr('Toggle password visibility')} required disabled={busy} />
-    {#if errorMessage}<div class="form-error" role="alert">{errorMessage}</div>{/if}
+  <form class="modal-form" onsubmit={store.verifyPassword}>
+    <p class="modal-description">{tr(operation === 'export' ? 'Enter your admin password to authorize one database export.' : operation === 'delete-logs' ? 'Enter your admin password to authorize deleting all request logs.' : 'Enter your admin password to authorize this database import.')}</p>
+    <PasswordInput label={tr('Admin password')} bind:value={store.password} visibilityToggleLabel={tr('Toggle password visibility')} input={{ required: true, disabled: store.busy, autocomplete: 'current-password' }} />
+    {#if store.errorMessage}<div class="form-error" role="alert">{store.errorMessage}</div>{/if}
     <div class="modal-actions">
-      <Button type="button" class="secondary-button" disabled={busy} onclick={close}>{tr('Cancel')}</Button>
-      <Button type="submit" class="primary-button" disabled={busy || !password}>{#if busy}<LoaderCircle size={14} class="spin" />{tr('Verifying password…')}{:else}<Check size={14} />{tr('Continue')}{/if}</Button>
+      <Button type="button" class="secondary-button" disabled={store.busy} onclick={store.close}>{tr('Cancel')}</Button>
+      <Button type="submit" class="primary-button" disabled={store.busy || !store.password}>{#if store.busy}<LoaderCircle size={14} class="spin" />{tr('Verifying password…')}{:else}<Check size={14} />{tr('Continue')}{/if}</Button>
     </div>
   </form>
 </Dialog>

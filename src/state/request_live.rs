@@ -103,11 +103,11 @@ impl RequestLiveRegistry {
         }
     }
 
-    pub(super) fn subscribe(&self) -> broadcast::Receiver<RequestLiveEvent> {
+    pub fn subscribe(&self) -> broadcast::Receiver<RequestLiveEvent> {
         self.events.subscribe()
     }
 
-    pub(super) fn snapshot(&self) -> RequestLiveSnapshot {
+    pub fn snapshot(&self) -> RequestLiveSnapshot {
         let state = self
             .state
             .lock()
@@ -120,7 +120,7 @@ impl RequestLiveRegistry {
         }
     }
 
-    pub(super) fn start(
+    pub(crate) fn start(
         self: &Arc<Self>,
         request_id: &str,
         route_alias: &str,

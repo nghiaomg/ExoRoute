@@ -145,9 +145,12 @@ fn combo_routes() -> Router<AppState> {
             "/api/v1/admin/combos/provider-options",
             get(combos::list_provider_options),
         )
+        .route("/api/v1/admin/combos/import", post(combos::import_combos))
         .route(
             "/api/v1/admin/combos/{id}",
-            put(combos::update_combo).delete(combos::delete_combo),
+            put(combos::update_combo)
+                .patch(combos::update_combo_enabled)
+                .delete(combos::delete_combo),
         )
         // Retain the legacy management endpoints for existing dashboard builds.
         .route(
@@ -217,6 +220,10 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
         .route(
             "/api/v1/admin/api-keys/{id}/statistics",
             get(statistics::get_api_key_statistics),
+        )
+        .route(
+            "/api/v1/admin/api-keys/statistics",
+            get(statistics::get_api_key_summaries),
         )
         .route(
             "/api/v1/admin/request-logs",

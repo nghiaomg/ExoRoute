@@ -79,13 +79,13 @@ pub(super) fn strip_enum_descriptions(value: &mut Value) {
 }
 
 pub(super) async fn test_antigravity_model(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     model: &str,
     credential_id: &str,
 ) -> AdapterModelTestOutcome {
     let failed = |status, message: String| AdapterModelTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status,
         message,
         provider_response_body: None,
@@ -190,13 +190,13 @@ pub(super) async fn test_antigravity_model(
     };
     match parse_antigravity_event_stream(&response_body) {
         Ok(_) => AdapterModelTestOutcome {
-            test_passed: true,
+            outcome: TestOutcomeKind::Passed,
             status: Some(status.as_u16()),
             message: "Model responded successfully".to_owned(),
             provider_response_body: None,
         },
         Err(error) => AdapterModelTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: None,
             message: error.message,
             provider_response_body: model_test_provider_response_body(&response_body),

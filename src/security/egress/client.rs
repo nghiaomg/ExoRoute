@@ -8,6 +8,7 @@ use super::url::{
     build_pinned_client, build_proxy_client, resolve_provider_url, resolve_proxy_url,
     validate_provider_url, validate_provider_url_via_proxy, validate_proxy_url,
 };
+use crate::state::clock::shared_now_instant;
 use crate::{
     config::UpstreamSettings,
     security::{SecretContext, decrypt_secret},
@@ -54,8 +55,34 @@ struct CachedProviderClient {
     last_used_at: Instant,
 }
 
-static PROVIDER_CLIENTS: LazyLock<Mutex<HashMap<ProviderClientKey, CachedProviderClient>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
+/// Owned client cache (D-05): one per `ProviderRuntime`, constructed at
+/// bootstrap and reset explicitly on restore. The free functions below keep
+/// a process default for callers outside the state graph (tests, webhooks).
+pub struct ProviderClientCache {
+    inner: Mutex<HashMap<ProviderClientKey, CachedProviderClient>>,
+}
+
+impl Default for ProviderClientCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ProviderClientCache {
+    pub fn new() -> Self {
+        Self {
+            inner: Mutex::new(HashMap::new()),
+        }
+    }
+    pub async fn reset(&self) {
+        self.inner.lock().await.clear();
+    }
+    async fn lock(
+        &self,
+    ) -> tokio::sync::MutexGuard<'_, HashMap<ProviderClientKey, CachedProviderClient>> {
+        self.inner.lock().await
+    }
+}
 
 /// Cohesive client options shared by direct and proxied provider requests.
 #[derive(Clone)]
@@ -96,7 +123,17 @@ pub async fn provider_client(
     .await
 }
 
-pub async fn provider_client_with_proxy(
+pub async fn provider_client_cached(
+    cache: &ProviderClientCache,
+    input: &str,
+    options: ProviderClientOptions,
+    proxy: Option<&ProxyEgress>,
+) -> Result<(Url, reqwest::Client), String> {
+    provider_client_with_proxy_inner(cache, input, options, proxy).await
+}
+
+pub async fn provider_client_with_proxy_inner(
+    cache: &ProviderClientCache,
     input: &str,
     options: ProviderClientOptions,
     proxy: Option<&ProxyEgress>,
@@ -130,9 +167,9 @@ pub async fn provider_client_with_proxy(
         streaming,
         user_agent: user_agent.clone(),
     };
-    let now = Instant::now();
+    let now = shared_now_instant();
     {
-        let mut cache = PROVIDER_CLIENTS.lock().await;
+        let mut cache = cache.lock().await;
         cache.retain(|_, entry| {
             entry.expires_at > now
                 && entry
@@ -181,8 +218,8 @@ pub async fn provider_client_with_proxy(
         build_pinned_client(builder, &resolved)?
     };
 
-    let mut cache = PROVIDER_CLIENTS.lock().await;
-    let inserted_at = Instant::now();
+    let mut cache = cache.lock().await;
+    let inserted_at = shared_now_instant();
     cache.retain(|_, entry| {
         entry.expires_at > inserted_at
             && entry
@@ -213,6 +250,15 @@ pub async fn provider_client_with_proxy(
         },
     );
     Ok((url, client))
+}
+
+pub async fn provider_client_with_proxy(
+    input: &str,
+    options: ProviderClientOptions,
+    proxy: Option<&ProxyEgress>,
+) -> Result<(Url, reqwest::Client), String> {
+    static DEFAULT_CACHE: LazyLock<ProviderClientCache> = LazyLock::new(ProviderClientCache::new);
+    provider_client_cached(&DEFAULT_CACHE, input, options, proxy).await
 }
 
 fn proxy_fingerprint(proxy: &ProxyEgress) -> [u8; 32] {

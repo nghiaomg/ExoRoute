@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 test('all supported locales have exact 100% key parity with en.ts and no missing or extra keys', async () => {
-  const { catalogs, en } = await import('../src/lib/i18n');
+  const { en, ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((o) => ensureLocale(o.value)));
+  const catalogs = loadedCatalogs();
 
   const enKeys = Object.keys(en);
   const enKeySet = new Set(enKeys);
@@ -45,7 +47,9 @@ test('all supported locales have exact 100% key parity with en.ts and no missing
 });
 
 test('placeholders match between en.ts and all other locales across all keys', async () => {
-  const { catalogs, en } = await import('../src/lib/i18n');
+  const { en, ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((o) => ensureLocale(o.value)));
+  const catalogs = loadedCatalogs();
 
   const locales = Object.fromEntries(
     Object.entries(catalogs).filter(([localeName]) => localeName !== 'en'),
@@ -73,7 +77,9 @@ test('placeholders match between en.ts and all other locales across all keys', a
 });
 
 test('newly introduced token usage and state keys exist and are translated', async () => {
-  const { catalogs } = await import('../src/lib/i18n');
+  const { ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((o) => ensureLocale(o.value)));
+  const catalogs = loadedCatalogs();
 
   const newKeys = [
     'Token usage',
@@ -100,13 +106,15 @@ test('newly introduced token usage and state keys exist and are translated', asy
 });
 
 test('appearance and theme strings have localized translations in every non-English locale', async () => {
-  const { catalogs, en } = await import('../src/lib/i18n');
+  const { en, ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((o) => ensureLocale(o.value)));
+  const catalogs = loadedCatalogs();
   const translatedKeys = [
     'Appearance',
     'Theme',
     'Pick the dashboard color theme. The choice is saved in this browser only.',
     'The default light dashboard with warm orange accents.',
-    'Glassy dark surfaces with the signature orange accent.',
+    'Flat minimal dark on one #181818 plane with the signature orange accent.',
     'Cool Tokyo-night blues for long developer sessions.',
     'Soft dark pastels that stay easy on the eyes.',
     'Quiet greys with a single indigo accent.',

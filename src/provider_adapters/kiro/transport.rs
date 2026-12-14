@@ -6,6 +6,7 @@
 //! Frame→chunk mapping follows OmniRoute's `KiroExecutor`.
 use super::eventstream::{EventFrame, FrameParser};
 use super::transform;
+use crate::provider_adapters::AdapterServices;
 use crate::state::AppState;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
@@ -57,7 +58,7 @@ impl StreamState {
 /// `oauth_auth` carries the refreshed access token plus the packed profile
 /// extras (`account_id` JSON) from `resolve_oauth_request_auth`.
 pub(crate) async fn send_local_upstream(
-    state: &AppState,
+    state: &AdapterServices,
     upstream_body: &Value,
     model: &str,
     request_id: &str,

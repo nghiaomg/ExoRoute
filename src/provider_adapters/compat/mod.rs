@@ -19,7 +19,9 @@ impl ProviderAdapter for CompatAdapter {
     fn adapter_id(&self) -> &'static str {
         self.adapter_id
     }
+}
 
+impl EndpointAdapter for CompatAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -34,8 +36,6 @@ impl ProviderAdapter for CompatAdapter {
         };
         cloud_api::cloud_api_endpoint(base_url, suffix)
     }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         cloud_api::cloud_api_endpoint(base_url, "models")
@@ -63,7 +63,9 @@ impl ProviderAdapter for CompatAdapter {
         }
         Ok(())
     }
+}
 
+impl DiscoveryAdapter for CompatAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
@@ -124,3 +126,19 @@ pub(super) static VLLM_ADAPTER: CompatAdapter = CompatAdapter {
 
 #[cfg(test)]
 mod tests;
+
+impl ProbeAdapter for CompatAdapter {}
+
+impl EventStreamAdapter for CompatAdapter {}
+
+impl OAuthAdapter for CompatAdapter {}
+
+impl UsageAdapter for CompatAdapter {}
+
+impl ApiKeyAuthAssistAdapter for CompatAdapter {}
+
+impl CredentialPolicyAdapter for CompatAdapter {}
+
+impl BodyAdapter for CompatAdapter {}
+
+impl RequestAuthAdapter for CompatAdapter {}

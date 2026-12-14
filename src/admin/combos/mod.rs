@@ -1,10 +1,33 @@
 use super::*;
 use crate::config::MAX_ROUTE_TARGETS;
+use crate::infra::db::stores::{
+    ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore, RouteStoreMut,
+};
 use crate::infra::storage::{Field, Record, StorageError, Table};
 
 mod references;
 mod storage;
 mod validation;
+
+const COMBO_MODEL_TTL: std::time::Duration = std::time::Duration::from_secs(2);
+
+fn invalidate_combo_models(state: &crate::state::AdminRuntime, gates: &crate::state::GatewayGates) {
+    gates
+        .combo_models
+        .epoch
+        .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+}
+
+async fn cached_combo_models(
+    gates: &crate::state::GatewayGates,
+    key: &str,
+    epoch: u64,
+) -> Option<std::sync::Arc<Vec<serde_json::Value>>> {
+    let guard = gates.combo_models.cache.lock().await;
+    let (cached_key, cached_epoch, stored_at, models) = guard.as_ref()?;
+    (cached_key == key && *cached_epoch == epoch && stored_at.elapsed() <= COMBO_MODEL_TTL)
+        .then(|| std::sync::Arc::clone(models))
+}
 
 use references::{
     MAX_DELETE_BLOCKERS_NAMED, PendingCombo, ensure_reference_graph, referencing_combo_names,
@@ -37,7 +60,16 @@ fn yes() -> bool {
     true
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ComboBatchImportInput {
+    #[serde(default)]
+    pub idempotency_key: Option<String>,
+    pub combos: Vec<ComboInput>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct ComboTargetInput {
     #[serde(default)]
     pub provider_id: String,
@@ -54,9 +86,18 @@ pub(super) struct ComboTargetInput {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct ComboInput {
     #[serde(default)]
     pub id: String,
+    /// Optimistic-concurrency token for full-replace updates: the
+    /// `updated_at` the client last saw. Absent on create/toggle.
+    #[serde(default)]
+    pub expected_updated_at: Option<String>,
+    /// Idempotency key for create: a retry with the same key and payload
+    /// returns the existing combo instead of colliding on the slug id.
+    #[serde(default)]
+    pub idempotency_key: Option<String>,
     pub name: String,
     #[serde(default = "priority")]
     pub strategy: String,
@@ -104,19 +145,36 @@ struct ComboView {
     accepted_protocols: Vec<String>,
     enabled: bool,
     retry_until_success: bool,
+    /// Last-write timestamp; clients echo it back as `expected_updated_at`.
+    updated_at: String,
     targets: Vec<ComboTargetInput>,
 }
 
-pub(super) async fn list_routes(State(state): State<AppState>) -> ApiResult {
-    list_items(state, false).await
+#[derive(Debug, Default, Deserialize)]
+pub(super) struct ComboListQuery {
+    pub(super) cursor: Option<String>,
+    pub(super) limit: Option<usize>,
 }
 
-pub(super) async fn list_combos(State(state): State<AppState>) -> ApiResult {
-    list_items(state, true).await
+pub(super) async fn list_routes(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+    Query(query): Query<ComboListQuery>,
+) -> ApiResult {
+    list_items(&state, false, query).await
+}
+
+pub(super) async fn list_combos(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+    Query(query): Query<ComboListQuery>,
+) -> ApiResult {
+    list_items(&state, true, query).await
 }
 
 pub(super) async fn list_provider_options(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboProviderOptionsQuery>,
 ) -> ApiResult {
     if query
@@ -133,13 +191,14 @@ pub(super) async fn list_provider_options(
     let (providers, next_cursor) = state
         .db
         .read(move |transaction| {
-            let rows = transaction.scan_prefix_after::<Record>(
-                Table::Providers,
-                "",
-                cursor.as_deref(),
-                COMBO_PROVIDER_OPTIONS_PAGE_SIZE + 1,
-            )?;
+            let rows = transaction
+                .all_providers_after(cursor.as_deref(), COMBO_PROVIDER_OPTIONS_PAGE_SIZE + 1)?;
             let has_more = rows.len() > COMBO_PROVIDER_OPTIONS_PAGE_SIZE;
+            let scanned_last_id = rows
+                .get(COMBO_PROVIDER_OPTIONS_PAGE_SIZE.saturating_sub(1))
+                .and_then(|(_, record)| {
+                    record.optional_text("id").ok().flatten().map(str::to_owned)
+                });
             let mut providers =
                 Vec::with_capacity(rows.len().min(COMBO_PROVIDER_OPTIONS_PAGE_SIZE));
             for (_, record) in rows.into_iter().take(COMBO_PROVIDER_OPTIONS_PAGE_SIZE) {
@@ -158,11 +217,7 @@ pub(super) async fn list_provider_options(
                     enabled: record.boolean("enabled")?,
                 });
             }
-            let next_cursor = if has_more {
-                providers.last().map(|provider| provider.id.clone())
-            } else {
-                None
-            };
+            let next_cursor = if has_more { scanned_last_id } else { None };
             Ok((providers, next_cursor))
         })
         .await
@@ -172,32 +227,29 @@ pub(super) async fn list_provider_options(
     ))
 }
 
-async fn list_items(state: AppState, combos: bool) -> ApiResult {
-    let items = state
+async fn list_items(
+    state: &crate::state::AdminRuntime,
+    combos: bool,
+    query: ComboListQuery,
+) -> ApiResult {
+    let page_limit = query.limit.unwrap_or(200).clamp(1, 1_000);
+    let cursor = query.cursor.clone();
+    let (items, next_cursor, skipped_ids) = state
         .db
         .read(move |transaction| {
-            let routes = transaction.scan_prefix::<String>(
-                Table::RouteNameIndex,
-                ROUTE_NAME_INDEX_PREFIX,
-                10_000,
-            )?;
-            if routes.len() == 10_000 {
-                return Err(StorageError::Busy);
-            }
-            let mut items = Vec::with_capacity(routes.len());
-            for (_, id) in routes {
-                let record = transaction
-                    .get::<Record>(Table::Routes, &id)?
-                    .ok_or_else(|| {
-                        StorageError::Invalid(
-                            "route name index points to a missing route".to_owned(),
-                        )
-                    })?;
-                let target_records = transaction.scan_prefix::<Record>(
-                    Table::RouteTargets,
-                    &route_target_prefix(&id)?,
-                    MAX_ROUTE_TARGETS_PAGE,
-                )?;
+            let routes = transaction.route_name_index_after(cursor.as_deref(), page_limit + 1)?;
+            let has_more = routes.len() > page_limit;
+            let page_routes: Vec<_> = routes.into_iter().take(page_limit).collect();
+            let next_cursor = if has_more { page_routes.last().map(|(_, id)| id.clone()) } else { None };
+            let mut items = Vec::with_capacity(page_routes.len());
+            let mut skipped_ids: Vec<String> = Vec::new();
+            for (_, id) in page_routes {
+                let route_id = id.clone();
+                let parsed = (|| -> Result<ComboView, StorageError> {
+                    let _ = &id;
+                    let record = transaction.route_record(&route_id)?.ok_or_else(|| StorageError::Invalid("route name index points to a missing route".to_owned()))?;
+
+                let target_records = transaction.route_targets(&id, MAX_ROUTE_TARGETS_PAGE)?;
                 let mut targets = Vec::with_capacity(target_records.len());
                 for (_, target) in target_records {
                     targets.push(ComboTargetInput {
@@ -227,17 +279,22 @@ async fn list_items(state: AppState, combos: bool) -> ApiResult {
                 let protocols: Vec<String> =
                     serde_json::from_str(record.text("accepted_protocols")?)
                         .map_err(|error| StorageError::Codec(error.to_string()))?;
-                items.push(ComboView {
-                    id,
+                Ok(ComboView {
+                    id: route_id.clone(),
                     name: record.text("name")?.to_owned(),
                     strategy: record.text("strategy")?.to_owned(),
                     accepted_protocols: protocols,
                     enabled: record.boolean("enabled")?,
                     retry_until_success: stored_retry_until_success(&record)?,
+                    updated_at: record
+                        .optional_text("updated_at")?
+                        .unwrap_or_default()
+                        .to_owned(),
                     targets,
-                });
+                }) })();
+                match parsed { Ok(view) => items.push(view), Err(error) => { tracing::warn!(%error, route_id = %route_id, "skipping corrupt combo record in list"); skipped_ids.push(route_id.clone()); } }
             }
-            Ok(items)
+            Ok((items, next_cursor, skipped_ids))
         })
         .await
         .map_err(internal)?;
@@ -246,93 +303,287 @@ async fn list_items(state: AppState, combos: bool) -> ApiResult {
         if combos { "combos" } else { "routes" }.to_owned(),
         json!(items),
     );
+    response.insert(
+        "next_cursor".to_owned(),
+        next_cursor.map(Value::String).unwrap_or(Value::Null),
+    );
+    response.insert("skipped_ids".to_owned(), json!(skipped_ids));
     Ok(Json(Value::Object(response)))
 }
 
 pub(crate) fn stored_retry_until_success(record: &Record) -> Result<bool, StorageError> {
-    match record.field("retry_until_success") {
-        Some(Field::Bool(value)) => Ok(*value),
-        None | Some(Field::Null) => Ok(false),
-        _ => Err(StorageError::Invalid(
-            "route retry mode is malformed".to_owned(),
-        )),
-    }
+    record.route_retry_until_success()
 }
 
 pub(super) async fn create_route(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<ComboInput>,
 ) -> ApiResult {
-    create_item(state, input, None).await
+    // Legacy routes share the gateway's 32-target expansion cap; allowing
+    // 10k here only produced records the gateway would refuse to route.
+    create_item(&state, &gates, input, Some(MAX_ROUTE_TARGETS)).await
 }
 
 pub(super) async fn create_combo(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<ComboInput>,
 ) -> ApiResult {
-    create_item(state, input, Some(MAX_ROUTE_TARGETS)).await
+    create_item(&state, &gates, input, Some(MAX_ROUTE_TARGETS)).await
 }
 
-async fn create_item(
-    state: AppState,
-    mut input: ComboInput,
-    max_targets: Option<usize>,
+pub(super) async fn import_combos(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+    Json(input): Json<ComboBatchImportInput>,
 ) -> ApiResult {
-    validate_combo(&input, max_targets)?;
-    validate_saved_combo_models(&state, &input).await?;
-    if input.id.trim().is_empty() {
-        input.id = resource_id(&input.name);
+    if input.combos.is_empty() || input.combos.len() > 100 {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "import batch must contain between 1 and 100 combos",
+        ));
     }
-    let id = input.id.clone();
-    let pending = PendingCombo::from_input(&input);
-    validate_combo_references(&state, id.clone(), pending.clone()).await?;
-    let route = route_record(&input).map_err(internal)?;
-    let name_index = route_name_index_key(&input.name, &id).map_err(internal)?;
-    let targets = route_target_records(&input).map_err(internal)?;
-    state
+    let batch_key = input
+        .idempotency_key
+        .clone()
+        .filter(|key| !key.trim().is_empty());
+    let mut prepared: Vec<(ComboInput, PendingCombo)> = Vec::with_capacity(input.combos.len());
+    for mut item in input.combos {
+        validate_combo(&item, Some(MAX_ROUTE_TARGETS))?;
+        validate_saved_combo_models(&state, &item).await?;
+        item.name = item.name.trim().to_owned();
+        item.strategy = item.strategy.trim().to_owned();
+        if item.id.trim().is_empty() {
+            item.id = resource_id(&item.name);
+        } else {
+            item.id = item.id.trim().to_owned();
+        }
+        let pending = PendingCombo::from_input(&item);
+        validate_combo_references(&state, item.id.clone(), pending.clone()).await?;
+        if item
+            .idempotency_key
+            .as_deref()
+            .is_none_or(|key| key.trim().is_empty())
+        {
+            item.idempotency_key = batch_key.clone();
+        }
+        prepared.push((item, pending));
+    }
+    // One write transaction for the whole batch: any conflict rolls back
+    // every item, so a failure at element N cannot leave N-1 combos behind.
+    let created_ids: Vec<String> = state
         .db
         .write(move |transaction| {
-            if transaction.get::<Record>(Table::Routes, &id)?.is_some() {
-                return Err(StorageError::Conflict);
+            let mut ids = Vec::with_capacity(prepared.len());
+            for (item, pending) in &prepared {
+                let name_conflict = !transaction.route_ids_by_name(&item.name, 1)?.is_empty();
+                if name_conflict {
+                    let existing_is_replay =
+                        transaction.route_record(&item.id)?.is_some_and(|existing| {
+                            let key_matches = item.idempotency_key.as_deref().is_some_and(|key| {
+                                existing
+                                    .optional_text("idempotency_key")
+                                    .is_ok_and(|stored| stored == Some(key))
+                            });
+                            let name_matches = existing
+                                .optional_text("name")
+                                .is_ok_and(|stored| stored == Some(item.name.as_str()));
+                            key_matches && name_matches
+                        });
+                    if !existing_is_replay {
+                        return Err(StorageError::Conflict);
+                    }
+                    ids.push(item.id.clone());
+                    continue;
+                }
+                if transaction.route_record(&item.id)?.is_some() {
+                    let existing = transaction.route_record(&item.id)?.expect("checked above");
+                    let key_matches = item.idempotency_key.as_deref().is_some_and(|key| {
+                        existing
+                            .optional_text("idempotency_key")
+                            .is_ok_and(|stored| stored == Some(key))
+                    });
+                    let name_matches = existing
+                        .optional_text("name")
+                        .is_ok_and(|stored| stored == Some(item.name.as_str()));
+                    if key_matches && name_matches {
+                        ids.push(item.id.clone());
+                        continue;
+                    }
+                    return Err(StorageError::Conflict);
+                }
+                ensure_reference_graph(&*transaction, &item.id, pending)?;
+                let route = route_record(item)?;
+                let name_index = route_name_index_key(&item.name, &item.id)?;
+                let targets = route_target_records(item)?;
+                save_combo(transaction, &item.id, &route, &name_index, &targets, false)?;
+                ids.push(item.id.clone());
             }
-            ensure_reference_graph(&*transaction, &id, &pending)?;
-            save_combo(transaction, &id, &route, &name_index, &targets, false)
+            Ok(ids)
         })
         .await
         .map_err(|error| {
             if error.is_conflict() {
                 fail(
                     StatusCode::CONFLICT,
-                    "A route with this ID already exists or a target provider is being deleted.",
+                    "A combo with this name or ID already exists.",
                 )
             } else {
                 internal(error)
             }
         })?;
+    invalidate_combo_models(&state, &gates);
+    Ok(Json(
+        json!({"ok":true,"created":created_ids.len(),"ids":created_ids}),
+    ))
+}
+
+async fn create_item(
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
+    mut input: ComboInput,
+    max_targets: Option<usize>,
+) -> ApiResult {
+    validate_combo(&input, max_targets)?;
+    validate_saved_combo_models(&state, &input).await?;
+    input.name = input.name.trim().to_owned();
+    input.strategy = input.strategy.trim().to_owned();
+    if input.id.trim().is_empty() {
+        input.id = resource_id(&input.name);
+    } else {
+        input.id = input.id.trim().to_owned();
+    }
+    let id = input.id.clone();
+    let pending = PendingCombo::from_input(&input);
+    validate_combo_references(&state, id.clone(), pending.clone()).await?;
+    let route = route_record(&input).map_err(internal)?;
+    let name_index = route_name_index_key(&input.name, &id).map_err(internal)?;
+    let route_name = input.name.clone();
+    let input_idempotency_key = input.idempotency_key.clone();
+    let targets = route_target_records(&input).map_err(internal)?;
+    state
+        .db
+        .write(move |transaction| {
+            // Name is the public model alias, so it must be unique across
+            // combos; the gateway resolves a name to exactly one route.
+            let name_conflict = !transaction.route_ids_by_name(&route_name, 1)?.is_empty();
+            if name_conflict {
+                return Err(StorageError::Conflict);
+            }
+            if let Some(existing) = transaction.route_record(&id)? {
+                // Same id + same idempotency key + same name is a replay of
+                // a create whose response was lost; anything else conflicts.
+                let key_matches = input_idempotency_key.as_deref().is_some_and(|key| {
+                    existing
+                        .optional_text("idempotency_key")
+                        .is_ok_and(|stored| stored == Some(key))
+                });
+                let name_matches = existing.optional_text("name")? == Some(route_name.as_str());
+                if key_matches && name_matches {
+                    return Ok(true);
+                }
+                return Err(StorageError::Conflict);
+            }
+            ensure_reference_graph(&*transaction, &id, &pending)?;
+            save_combo(transaction, &id, &route, &name_index, &targets, false)?;
+            Ok(true)
+        })
+        .await
+        .map_err(|error| {
+            if error.is_conflict() {
+                fail(
+                    StatusCode::CONFLICT,
+                    "A combo with this name or ID already exists.",
+                )
+            } else {
+                internal(error)
+            }
+        })?;
+    invalidate_combo_models(&state, &gates);
     let combo_id = input.id;
     Ok(Json(
         json!({"ok":true,"id":combo_id.clone(),"combo_id":combo_id}),
     ))
 }
 
+/// Partial update for the card toggle: only `enabled` may change here.
+/// A full ComboInput would force callers to resend every field, and a
+/// missing field silently widened protocols or dropped target overrides.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ComboEnabledInput {
+    pub enabled: bool,
+    #[serde(default)]
+    pub expected_updated_at: Option<String>,
+}
+
+pub(super) async fn update_combo_enabled(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+    Path(id): Path<String>,
+    Json(input): Json<ComboEnabledInput>,
+) -> ApiResult {
+    let id_for_write = id.clone();
+    let expected = input.expected_updated_at.clone();
+    let updated_at = state
+        .db
+        .write(move |transaction| {
+            let Some(mut route) = transaction.route_record(&id_for_write)? else {
+                return Ok(None);
+            };
+            if let Some(expected) = expected.as_deref()
+                && route.optional_text("updated_at")?.unwrap_or_default() != expected
+            {
+                return Err(StorageError::Conflict);
+            }
+            route.insert("enabled", Field::Bool(input.enabled));
+            route.insert(
+                "updated_at",
+                Field::Text(crate::infra::db::utc_timestamp_now()?),
+            );
+            let stamp = route.text("updated_at")?.to_owned();
+            transaction.put_route(&id_for_write, &route)?;
+            Ok(Some(stamp))
+        })
+        .await
+        .map_err(|error| {
+            if error.is_conflict() {
+                fail(StatusCode::CONFLICT, "combo was changed by someone else")
+            } else {
+                internal(error)
+            }
+        })?;
+    match updated_at {
+        Some(stamp) => {
+            gates.clear_route_runtime_state(&id).await;
+            Ok(Json(json!({"ok":true,"updated_at":stamp})))
+        }
+        None => Err(fail(StatusCode::NOT_FOUND, "combo not found")),
+    }
+}
+
 pub(super) async fn update_route(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ComboInput>,
 ) -> ApiResult {
-    update_item(state, id, input, None).await
+    update_item(&state, &gates, id, input, Some(MAX_ROUTE_TARGETS)).await
 }
 
 pub(super) async fn update_combo(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ComboInput>,
 ) -> ApiResult {
-    update_item(state, id, input, Some(MAX_ROUTE_TARGETS)).await
+    update_item(&state, &gates, id, input, Some(MAX_ROUTE_TARGETS)).await
 }
 
 async fn update_item(
-    state: AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     id: String,
     mut input: ComboInput,
     max_targets: Option<usize>,
@@ -341,21 +592,39 @@ async fn update_item(
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     validate_combo(&input, max_targets)?;
     validate_saved_combo_models(&state, &input).await?;
+    input.name = input.name.trim().to_owned();
+    input.strategy = input.strategy.trim().to_owned();
     let pending = PendingCombo::from_input(&input);
     validate_combo_references(&state, id.clone(), pending.clone()).await?;
     let route = route_record(&input).map_err(internal)?;
     let name_index = route_name_index_key(&input.name, &id).map_err(internal)?;
+    let route_name = input.name.clone();
+    let expected_updated_at = input.expected_updated_at.clone();
     let targets = route_target_records(&input).map_err(internal)?;
     let id_for_write = id.clone();
     let updated = state
         .db
         .write(move |transaction| {
-            let Some(old_route) = transaction.get::<Record>(Table::Routes, &id_for_write)? else {
+            let Some(old_route) = transaction.route_record(&id_for_write)? else {
                 return Ok(false);
             };
+            // Optimistic concurrency: a stale full-replace must conflict
+            // instead of silently overwriting a newer save.
+            if let Some(expected) = expected_updated_at.as_deref() {
+                let current = old_route.optional_text("updated_at")?.unwrap_or_default();
+                if current != expected {
+                    return Err(StorageError::Conflict);
+                }
+            }
+            // Renaming onto another combo's alias would make gateway
+            // resolution ambiguous; reject it inside the same transaction.
+            let others = transaction.route_ids_by_name(&route_name, 2)?;
+            if others.iter().any(|other_id| other_id != &id_for_write) {
+                return Err(StorageError::Conflict);
+            }
             ensure_reference_graph(&*transaction, &id_for_write, &pending)?;
             let old_name_index = route_name_index_key(old_route.text("name")?, &id_for_write)?;
-            transaction.delete(Table::RouteNameIndex, &old_name_index)?;
+            transaction.delete_route_name_index(&old_name_index)?;
             let mut updated_route = route.clone();
             updated_route.insert(
                 "created_at",
@@ -372,26 +641,38 @@ async fn update_item(
             Ok(true)
         })
         .await
-        .map_err(internal)?;
+        .map_err(|error| {
+            if error.is_conflict() {
+                fail(
+                    StatusCode::CONFLICT,
+                    "combo was changed by someone else, or the new name is already used by another combo",
+                )
+            } else {
+                internal(error)
+            }
+        })?;
     if !updated {
         return Err(fail(StatusCode::NOT_FOUND, "combo not found"));
     }
-    state.clear_route_runtime_state(&id).await;
+    gates.clear_route_runtime_state(&id).await;
+    invalidate_combo_models(&state, &gates);
     Ok(Json(json!({"ok":true})))
 }
 
 pub(super) async fn delete_route(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
-    delete_item(state, id).await
+    delete_item(&state, &gates, id).await
 }
 
 pub(super) async fn delete_combo(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
-    delete_item(state, id).await
+    delete_item(&state, &gates, id).await
 }
 
 /// Why a combo deletion did or did not happen. The blocked case carries no data
@@ -402,41 +683,56 @@ enum DeleteOutcome {
     Referenced,
 }
 
-async fn delete_item(state: AppState, id: String) -> ApiResult {
+async fn delete_item(
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
+    id: String,
+) -> ApiResult {
     let route_id = id.clone();
     let outcome = state
         .db
         .write(move |transaction| {
-            let Some(route) = transaction.get::<Record>(Table::Routes, &id)? else {
+            let Some(route) = transaction.route_record(&id)? else {
                 return Ok(DeleteOutcome::Missing);
             };
             // A combo another combo points at cannot be removed: the parent
             // would keep resolving to a dangling reference. Checked in the same
             // transaction as the delete so a concurrent save cannot slip past.
-            if !transaction.referencing_routes(&id)?.is_empty() {
+            // Only enabled referrers block deletion: a disabled parent
+            // contributes nothing to routing. Stale index entries whose
+            // route no longer exists are repaired here instead of blocking
+            // deletion forever.
+            let referrers = transaction.referencing_routes(&id)?;
+            let mut enabled_referrers = 0usize;
+            for referrer_id in &referrers {
+                match transaction.route_record(referrer_id)? {
+                    Some(parent) if parent.boolean("enabled")? => enabled_referrers += 1,
+                    Some(_) => {}
+                    None => {
+                        // Repair: drop stale combo-index entries for this target.
+                        let stale = transaction.route_target_combo_index_page(&id, 4097)?;
+                        for (stale_key, stale_route) in stale {
+                            if &stale_route == referrer_id {
+                                transaction.delete_route_target_combo_index_key(&stale_key)?;
+                            }
+                        }
+                    }
+                }
+            }
+            if enabled_referrers > 0 {
                 return Ok(DeleteOutcome::Referenced);
             }
             let name_index = route_name_index_key(route.text("name")?, &id)?;
-            transaction.delete(Table::Routes, &id)?;
-            transaction.delete(Table::RouteNameIndex, &name_index)?;
-            let targets = transaction.scan_prefix::<Record>(
-                Table::RouteTargets,
-                &route_target_prefix(&id)?,
-                MAX_ROUTE_TARGETS_PAGE,
-            )?;
+            transaction.delete_route(&id)?;
+            transaction.delete_route_name_index(&name_index)?;
+            let targets = transaction.route_targets(&id, MAX_ROUTE_TARGETS_PAGE)?;
             for (target_key, target) in targets {
-                transaction.delete(Table::RouteTargets, &target_key)?;
+                transaction.delete_route_target(&target_key)?;
                 if let Some(provider_id) = target.optional_text("provider_id")? {
-                    transaction.delete(
-                        Table::RouteTargetProviderIndex,
-                        &route_target_provider_index_key(provider_id, &target_key)?,
-                    )?;
+                    transaction.delete_route_target_provider_index(provider_id, &target_key)?;
                 }
                 if let Some(combo_id) = target.optional_text("combo_id")? {
-                    transaction.delete(
-                        Table::RouteTargetComboIndex,
-                        &route_target_combo_index_key(combo_id, &target_key)?,
-                    )?;
+                    transaction.delete_route_target_combo_index(combo_id, &target_key)?;
                 }
             }
             Ok(DeleteOutcome::Deleted)
@@ -447,7 +743,8 @@ async fn delete_item(state: AppState, id: String) -> ApiResult {
         DeleteOutcome::Missing => Err(fail(StatusCode::NOT_FOUND, "combo not found")),
         DeleteOutcome::Referenced => Err(delete_blocked_error(&state, &route_id).await),
         DeleteOutcome::Deleted => {
-            state.clear_route_runtime_state(&route_id).await;
+            gates.clear_route_runtime_state(&route_id).await;
+            invalidate_combo_models(&state, &gates);
             Ok(Json(json!({"ok":true})))
         }
     }
@@ -456,19 +753,36 @@ async fn delete_item(state: AppState, id: String) -> ApiResult {
 /// The 409 for deleting a combo that nested combos still point at. Naming the
 /// first few referrers is what makes the block actionable; the read is only for
 /// the message, so a failed lookup falls back to the generic wording.
-async fn delete_blocked_error(state: &AppState, combo_id: &str) -> (StatusCode, Json<Value>) {
+async fn delete_blocked_error(
+    state: &crate::state::AdminRuntime,
+    combo_id: &str,
+) -> (StatusCode, Json<Value>) {
     let combo_id = combo_id.to_owned();
     let names = state
         .db
-        .read(move |transaction| referencing_combo_names(transaction, &combo_id))
+        .read({
+            let combo_id = combo_id.clone();
+            move |transaction| referencing_combo_names(transaction, &combo_id)
+        })
         .await
-        .unwrap_or_default();
+        .unwrap_or_else(|error| {
+            // The delete decision itself was enforced in the write
+            // transaction; this read only words the 409. Log instead of
+            // silently degrading to the generic message.
+            tracing::warn!(
+                %error,
+                combo_id,
+                "could not look up combos referencing a combo being deleted; reporting the generic block message"
+            );
+            Vec::new()
+        });
+    let total = names.len();
     let message = if names.is_empty() {
         "This combo is referenced by another combo. Remove the nested reference before deleting it."
             .to_owned()
-    } else if names.len() >= MAX_DELETE_BLOCKERS_NAMED {
+    } else if total >= MAX_DELETE_BLOCKERS_NAMED {
         format!(
-            "This combo is referenced by {} and other combos. Remove the nested references before deleting it.",
+            "This combo is referenced by {} and {total} others in total. Remove the nested references before deleting it.",
             names.join(", ")
         )
     } else {
@@ -480,11 +794,13 @@ async fn delete_blocked_error(state: &AppState, combo_id: &str) -> (StatusCode, 
     fail(StatusCode::CONFLICT, message)
 }
 
-pub(super) async fn list_models(State(state): State<AppState>) -> ApiResult {
-    let models = state
+async fn build_combo_models(
+    state: &crate::state::AdminRuntime,
+) -> Result<Vec<serde_json::Value>, StorageError> {
+    state
         .db
         .read(|transaction| {
-            let targets = transaction.scan_prefix::<Record>(Table::RouteTargets, "", 100_001)?;
+            let targets = transaction.all_route_target_rows(100_001)?;
             if targets.len() > 100_000 {
                 return Err(StorageError::Busy);
             }
@@ -501,13 +817,12 @@ pub(super) async fn list_models(State(state): State<AppState>) -> ApiResult {
                 };
                 let provider_id = provider_id.to_owned();
                 if !routes.contains_key(&route_id)
-                    && let Some(route) = transaction.get::<Record>(Table::Routes, &route_id)?
+                    && let Some(route) = transaction.route_record(&route_id)?
                 {
                     routes.insert(route_id.clone(), route);
                 }
                 if !providers.contains_key(&provider_id)
-                    && let Some(provider) =
-                        transaction.get::<Record>(Table::Providers, &provider_id)?
+                    && let Some(provider) = transaction.provider_record(&provider_id)?
                 {
                     providers.insert(provider_id.clone(), provider);
                 }
@@ -516,6 +831,12 @@ pub(super) async fn list_models(State(state): State<AppState>) -> ApiResult {
                 else {
                     continue;
                 };
+                if !route.boolean("enabled")?
+                    || !target.boolean("enabled")?
+                    || !provider.boolean("enabled")?
+                {
+                    continue;
+                }
                 let route_name = route.text("name")?.to_owned();
                 let priority = target.integer("priority")?;
                 models.push((
@@ -546,8 +867,31 @@ pub(super) async fn list_models(State(state): State<AppState>) -> ApiResult {
                 .collect::<Vec<_>>())
         })
         .await
-        .map_err(internal)?;
-    Ok(Json(json!({"models":models})))
+}
+
+pub(super) async fn list_models(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+) -> ApiResult {
+    let epoch = gates
+        .combo_models
+        .epoch
+        .load(std::sync::atomic::Ordering::Acquire);
+    let cache_key = format!("{}|{epoch}", state.config.database_path.display());
+    if let Some(models) = cached_combo_models(&gates, &cache_key, epoch).await {
+        return Ok(Json(json!({"models":models.as_ref()})));
+    }
+    let models = std::sync::Arc::new(build_combo_models(&state).await.map_err(internal)?);
+    {
+        let mut guard = gates.combo_models.cache.lock().await;
+        *guard = Some((
+            cache_key,
+            epoch,
+            std::time::Instant::now(),
+            std::sync::Arc::clone(&models),
+        ));
+    }
+    Ok(Json(json!({"models":models.as_ref()})))
 }
 
 #[cfg(test)]

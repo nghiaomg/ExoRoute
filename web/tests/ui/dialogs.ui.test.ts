@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderConfigDialog from '../../src/features/providers/ProviderConfigDialog.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider } from '../../src/lib/types';
 
@@ -26,14 +26,17 @@ afterEach(() => {
 
 describe('complex admin dialogs', () => {
   test('ProviderConfigDialog saves the edited model prefix through the API', async () => {
-    const updateProvider = vi.spyOn(api, 'updateProvider').mockResolvedValue({ ok: true, key_tests: [] });
+    const updateProvider = vi.spyOn(providerApi, 'updateProvider').mockResolvedValue({ ok: true, key_tests: [] });
+    // The save path re-reads the server-normalized provider view before
+    // notifying the parent, so return the persisted prefix from that read.
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([{ ...provider, model_prefix: 'custom' }]);
     const onProviderUpdated = vi.fn();
 
     render(ProviderConfigDialog, {
       props: { open: true, provider, tr, onProviderUpdated },
     });
 
-    expect(await screen.findByText('Provider Configurations')).toBeTruthy();
+    expect(await screen.findByText('Provider settings')).toBeTruthy();
     const input = await screen.findByLabelText('Model prefix') as HTMLInputElement;
     await fireEvent.input(input, { target: { value: 'custom' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));

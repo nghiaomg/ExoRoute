@@ -1,12 +1,15 @@
 //! Device-authorization provider sign-in.
 //!
-//! Providers such as Kilo Code and Meta Muse have no redirect URI: they issue a
+//! Providers such as Kilo Code and Meta Muse
+//! have no redirect URI: they issue a
 //! pending code, the operator approves it in the provider's own page, and the
 //! dashboard polls until the account is connected. The start handler registers
 //! the flow and the poll handler performs the upstream poll the dashboard
 //! requests.
 
 use super::*;
+use crate::infra::db::stores::ProviderReadStore;
+use crate::state::clock::shared_now_instant;
 use std::time::Duration;
 
 /// Starts a device authorization for a provider whose adapter supports it.
@@ -14,13 +17,19 @@ use std::time::Duration;
 /// `base_url` is the provider row's own endpoint, so the sign-in reaches the
 /// same host the provider routes requests to.
 pub(crate) async fn start_provider_device_auth(
-    state: AppState,
+    state: crate::state::AdminRuntime,
+    gates: crate::state::GatewayGates,
     provider_id: String,
     adapter_id: String,
     base_url: String,
 ) -> ApiResult {
-    let authorization = provider_adapters::start_device_authorization(&adapter_id, &state, &base_url)
-        .await
+    let authorization = match provider_adapters::adapter(&adapter_id) {
+        Some(adapter) if adapter.uses_device_authorization() => {
+            adapter.start_device_authorization(&crate::provider_adapters::AdapterServices::from_slices(&state, &gates), &base_url).await
+        }
+        Some(_) => Err("provider adapter does not support device authorization".to_owned()),
+        None => Err("provider adapter is not registered".to_owned()),
+    }
         .map_err(|error| {
             tracing::warn!(adapter_id = %adapter_id, error = %error, "could not start device authorization");
             fail(StatusCode::BAD_GATEWAY, error)
@@ -40,7 +49,7 @@ pub(crate) async fn start_provider_device_auth(
                     interval: authorization.interval.as_secs().max(1),
                     last_poll_at: None,
                 },
-                expires_at: std::time::Instant::now() + expires_in,
+                expires_at: shared_now_instant() + expires_in,
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
             },
@@ -63,7 +72,7 @@ pub(crate) async fn start_provider_device_auth(
 /// against, and the name lets failure messages identify the provider the
 /// operator actually selected instead of a hard-coded one.
 async fn provider_row_endpoint(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     provider_id: &str,
 ) -> Result<(String, String), String> {
     let id = provider_id.to_owned();
@@ -71,7 +80,7 @@ async fn provider_row_endpoint(
         .db
         .read(move |tx| {
             let record = tx
-                .get::<crate::infra::storage::Record>(crate::infra::storage::Table::Providers, &id)?
+                .provider_record(&id)?
                 .ok_or(crate::infra::storage::StorageError::NotFound)?;
             Ok((
                 record.text("base_url")?.to_owned(),
@@ -89,12 +98,13 @@ async fn provider_row_endpoint(
 /// upstream failure leaves the flow pending with a message the dashboard shows
 /// while it keeps polling.
 pub(crate) async fn provider_auth_poll(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path((provider_id, flow_id)): Path<(String, String)>,
 ) -> ApiResult {
-    let now = std::time::Instant::now();
+    let now = shared_now_instant();
     let prepared = {
-        let mut flows = state.admin.provider_auth_flows.lock().await;
+        let mut flows = state.provider_auth_flows.lock().await;
         let Some(flow) = flows.get_mut(&flow_id) else {
             return Ok(Json(json!({"status": "expired"})));
         };
@@ -144,17 +154,30 @@ pub(crate) async fn provider_auth_poll(
     let (adapter_id, flow_provider_id, device_code) = prepared;
     match provider_row_endpoint(&state, &flow_provider_id).await {
         Ok((base_url, provider_name)) => {
-            let outcome = provider_adapters::poll_device_authorization(
-                &adapter_id,
-                &state,
-                &base_url,
-                &device_code,
-            )
-            .await;
+            let outcome = match provider_adapters::adapter(&adapter_id) {
+                Some(adapter) if adapter.uses_device_authorization() => {
+                    adapter
+                        .poll_device_authorization(
+                            &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
+                            &base_url,
+                            &device_code,
+                        )
+                        .await
+                }
+                Some(_) => Err("provider adapter does not support device authorization".to_owned()),
+                None => Err("provider adapter is not registered".to_owned()),
+            };
             match outcome {
                 Ok(provider_adapters::AdapterDevicePoll::Approved(account)) => {
-                    finish_provider_auth_flow(&state, &flow_id, &adapter_id, &provider_id, account)
-                        .await;
+                    finish_provider_auth_flow(
+                        &state,
+                        &gates,
+                        &flow_id,
+                        &adapter_id,
+                        &provider_id,
+                        account,
+                    )
+                    .await;
                 }
                 Ok(provider_adapters::AdapterDevicePoll::Denied) => {
                     fail_provider_auth_flow(
@@ -200,7 +223,7 @@ pub(crate) async fn provider_auth_poll(
         }
     }
 
-    let flows = state.admin.provider_auth_flows.lock().await;
+    let flows = state.provider_auth_flows.lock().await;
     let Some(flow) = flows.get(&flow_id) else {
         return Ok(Json(json!({"status": "expired"})));
     };

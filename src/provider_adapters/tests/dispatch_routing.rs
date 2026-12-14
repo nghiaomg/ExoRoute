@@ -199,7 +199,9 @@ fn opencode_models_route_to_documented_upstream_protocols() {
 fn command_code_auth_assist_is_dispatched_through_its_adapter() {
     let callback_url = "http://localhost:5959/callback";
     let state = "flow-state-value";
-    let auth_url = api_key_auth_assist_start_url(COMMAND_CODE_ADAPTER_ID, callback_url, state)
+    let assist = adapter(COMMAND_CODE_ADAPTER_ID).expect("registered adapter");
+    let auth_url = assist
+        .api_key_auth_assist_start_url(callback_url, state)
         .expect("build Command Code Studio URL");
     let parsed = reqwest::Url::parse(&auth_url).expect("valid sign-in URL");
     assert_eq!(parsed.host_str(), Some("commandcode.ai"));
@@ -209,29 +211,31 @@ fn command_code_auth_assist_is_dispatched_through_its_adapter() {
         Some(callback_url)
     );
     assert_eq!(query.get("state").map(|value| value.as_ref()), Some(state));
-    assert!(api_key_auth_assist_origin_allowed(
-        COMMAND_CODE_ADAPTER_ID,
-        "https://commandcode.ai"
-    ));
-    assert!(!api_key_auth_assist_origin_allowed(
-        GENERIC_ADAPTER_ID,
-        "https://commandcode.ai"
-    ));
-    assert!(api_key_auth_assist_origin_registered(
-        "https://commandcode.ai"
-    ));
-    assert!(!api_key_auth_assist_origin_registered(
-        "https://evil.commandcode.ai"
-    ));
+    assert!(
+        assist
+            .api_key_auth_assist_origins()
+            .contains(&"https://commandcode.ai")
+    );
+    assert!(!adapter(GENERIC_ADAPTER_ID).is_some_and(|a| {
+        a.api_key_auth_assist_origins()
+            .contains(&"https://commandcode.ai")
+    }));
+    assert!(adapter(COMMAND_CODE_ADAPTER_ID).is_some_and(|a| {
+        a.api_key_auth_assist_origins()
+            .contains(&"https://commandcode.ai")
+    }));
+    assert!(
+        !assist
+            .api_key_auth_assist_origins()
+            .contains(&"https://evil.commandcode.ai")
+    );
 
-    let callback = parse_api_key_auth_callback(
-        COMMAND_CODE_ADAPTER_ID,
-        br#"{"apiKey":"secret","state":"state","userId":"user"}"#,
-    )
-    .expect("parse Command Code callback");
+    let callback = assist
+        .parse_api_key_auth_callback(br#"{"apiKey":"secret","state":"state","userId":"user"}"#)
+        .expect("parse Command Code callback");
     assert_eq!(callback.state, "state");
     assert_eq!(callback.user_id.as_deref(), Some("user"));
-    assert!(parse_api_key_auth_callback(GENERIC_ADAPTER_ID, b"{}").is_err());
+    assert!(assist.parse_api_key_auth_callback(b"{}").is_err());
 }
 
 #[test]

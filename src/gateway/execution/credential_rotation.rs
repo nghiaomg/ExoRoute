@@ -17,19 +17,20 @@ pub(super) enum ResolvedAuth {
 /// Returns true when this credential should be skipped because the provider
 /// account is in an Antigravity quota cooldown for the requested model.
 pub(super) async fn quota_cooldown_skip(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     provider: &Provider,
     credential: &ProviderCredential,
     model: &str,
 ) -> bool {
-    if provider.adapter_id != provider_adapters::ANTIGRAVITY_ADAPTER_ID {
-        return false;
-    }
     let Some(key_id) = credential.id.as_deref() else {
         return false;
     };
-    state
-        .antigravity_quota_is_blocked(&provider.id, key_id, model)
+    let Some(adapter) = provider_adapters::adapter(&provider.adapter_id) else {
+        return false;
+    };
+    let services = state.services();
+    adapter
+        .quota_cooldown_blocks(&services, &provider.id, key_id, model)
         .await
 }
 
@@ -38,7 +39,7 @@ pub(super) async fn quota_cooldown_skip(
 /// credential yields [`ResolvedAuth::Rotate`] with the same diagnostic the
 /// original inline pipeline produced.
 pub(super) async fn resolve_credential_auth(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     provider: &Provider,
     credential: &ProviderCredential,
 ) -> ResolvedAuth {
@@ -49,13 +50,14 @@ pub(super) async fn resolve_credential_auth(
                 provider.id
             ));
         };
-        return match provider_adapters::resolve_oauth_request_auth(
-            &provider.adapter_id,
-            state,
-            key_id,
-        )
-        .await
-        {
+        let resolved = match provider_adapters::adapter(&provider.adapter_id) {
+            Some(adapter) => {
+                let services = state.services();
+                adapter.resolve_oauth_request_auth(&services, key_id).await
+            }
+            None => Err("provider adapter is not registered".to_owned()),
+        };
+        return match resolved {
             Ok(Some(auth)) => ResolvedAuth::Ready {
                 secret: None,
                 oauth_auth: Some(auth),
@@ -70,7 +72,7 @@ pub(super) async fn resolve_credential_auth(
     match credential.encrypted_secret.as_deref() {
         Some(encrypted) => {
             match crate::security::decrypt_secret(
-                state.config.master_key.as_ref(),
+                state.config().master_key.as_ref(),
                 &crate::security::SecretContext::provider_key(
                     credential.id.as_deref().unwrap_or_default(),
                 ),
@@ -113,7 +115,10 @@ pub(super) struct CredentialRotation {
 impl CredentialRotation {
     /// Starts rotation from the provider's credential storage, falling back
     /// to the provider's own configured secret when no stored keys exist.
-    pub(super) async fn start(state: &AppState, provider: &Provider) -> Result<Self, StorageError> {
+    pub(super) async fn start(
+        state: &crate::state::GatewayRuntime,
+        provider: &Provider,
+    ) -> Result<Self, StorageError> {
         if provider.auth_type == "none" {
             return Ok(Self {
                 cursor: None,
@@ -125,14 +130,14 @@ impl CredentialRotation {
                 }),
             });
         }
-        if provider.key_strategy == crate::admin::providers::KEY_STRATEGY_ROUND_ROBIN {
+        if provider.key_strategy == crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN {
             return Self::start_rotating(state, provider).await;
         }
         let mut rotation = Self {
             cursor: None,
             current: None,
         };
-        if let Some((cursor, key)) = ProviderApiKeyCursor::start(&state.db, &provider.id).await? {
+        if let Some((cursor, key)) = ProviderApiKeyCursor::start(&state.db(), &provider.id).await? {
             rotation.cursor = Some(cursor);
             rotation.current = Some(credential_from_row(key));
         } else {
@@ -146,15 +151,18 @@ impl CredentialRotation {
     /// Starts a round-robin rotation at the key after the one that started the
     /// previous request, restarting from the preferred key when the stored
     /// position was the last one.
-    async fn start_rotating(state: &AppState, provider: &Provider) -> Result<Self, StorageError> {
-        let previous = state.provider_key_cursor(&provider.id).await;
+    async fn start_rotating(
+        state: &crate::state::GatewayRuntime,
+        provider: &Provider,
+    ) -> Result<Self, StorageError> {
+        let previous = state.gates.provider_key_cursor(&provider.id).await;
         let started =
-            ProviderApiKeyCursor::start_rotating(&state.db, &provider.id, previous.as_deref())
+            ProviderApiKeyCursor::start_rotating(&state.db(), &provider.id, previous.as_deref())
                 .await?;
         let started = match started {
             Some(started) => Some(started),
             None if previous.is_some() => {
-                ProviderApiKeyCursor::start_rotating(&state.db, &provider.id, None).await?
+                ProviderApiKeyCursor::start_rotating(&state.db(), &provider.id, None).await?
             }
             None => None,
         };
@@ -169,7 +177,10 @@ impl CredentialRotation {
         // Store the position this request starts from, so the next request
         // continues with the following key.
         if let Some(position) = cursor.position().map(str::to_owned) {
-            state.set_provider_key_cursor(&provider.id, &position).await;
+            state
+                .gates
+                .set_provider_key_cursor(&provider.id, &position)
+                .await;
         }
         Ok(Self {
             cursor: Some(cursor),
@@ -183,9 +194,12 @@ impl CredentialRotation {
     }
 
     /// Advances to the next stored credential, if any.
-    pub(super) async fn advance(&mut self, state: &AppState) -> Result<(), StorageError> {
+    pub(super) async fn advance(
+        &mut self,
+        state: &crate::state::GatewayRuntime,
+    ) -> Result<(), StorageError> {
         self.current = match self.cursor.as_mut() {
-            Some(cursor) => cursor.next(&state.db).await?.map(credential_from_row),
+            Some(cursor) => cursor.next(&state.db()).await?.map(credential_from_row),
             None => None,
         };
         Ok(())

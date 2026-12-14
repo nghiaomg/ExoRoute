@@ -8,20 +8,20 @@ fn authorization_scopes_are_google_code_assist_scopes_without_openid() {
             .all(|scope| scope.starts_with("https://www.googleapis.com/auth/"))
     );
     assert!(!SCOPES.contains(&"openid"));
-    assert_eq!(default_models().len(), 14);
-    for model in [
-        "gemini-3.6-flash-tiered",
+    assert_eq!(normalize_model_id("ag/new-gemini"), "new-gemini");
+    assert_eq!(normalize_model_id("antigravity/new-claude"), "new-claude");
+    for retired in [
+        "gpt-oss-120b-medium",
+        "gemini-3.7-flash-high",
         "gemini-3.8-flash-tiered",
-        "gemini-3.5-flash-lite",
-        "gemini-3-flash",
+        "claude-opus-4-6-thinking",
     ] {
-        assert!(default_models().contains(&model));
-        assert!(!is_stale_unsupported_model(model), "{model}");
+        assert!(is_stale_unsupported_model(retired), "{retired}");
+        assert!(
+            parse_model_list(&json!({"models": [retired]})).is_empty(),
+            "{retired} must not be discovered"
+        );
     }
-    assert_eq!(
-        normalize_model_id("gemini-3.1-pro-high"),
-        "gemini-pro-agent"
-    );
 }
 
 #[test]
@@ -131,59 +131,60 @@ fn token_exchange_sends_public_secret_without_pkce_verifier() {
 #[test]
 fn model_discovery_accepts_array_and_object_map_and_filters_non_chat_models() {
     let array = json!({"models":[
-        {"modelId":"gemini-3.7-flash","quotaInfo":{"remainingFraction":0.5}},
-        {"id":"gemini-3.7-flash-image","quotaInfo":{"remainingFraction":0.5}},
-        {"id":"gemini-3.7-flash-low"}
+        {"modelId":"gemini-4.0-flash","quotaInfo":{"remainingFraction":0.5}},
+        {"id":"gemini-4.0-flash-image","quotaInfo":{"remainingFraction":0.5}},
+        {"id":"claude-opus-5"}
     ]});
-    assert_eq!(parse_model_list(&array), vec!["gemini-3.7-flash-tiered"]);
+    assert_eq!(
+        parse_model_list(&array),
+        vec!["gemini-4.0-flash", "claude-opus-5"]
+    );
     let map = json!({
-        "claude-sonnet-4-6":{"displayName":"Claude","quotaInfo":{"remainingFraction":0.4}},
+        "claude-sonnet-5":{"displayName":"Claude","quotaInfo":{"remainingFraction":0.4}},
         "internal-test":{}
     });
-    assert_eq!(parse_model_list(&map), vec!["claude-sonnet-4-6"]);
+    assert_eq!(parse_model_list(&map), vec!["claude-sonnet-5"]);
     let nested_map = json!({"models":{
-        "gemini-3.7-flash":{"displayName":"Flash","quotaInfo":{"remainingFraction":0.5}}
+        "gemini-4.0-flash":{"displayName":"Flash","quotaInfo":{"remainingFraction":0.5}}
+    }});
+    assert_eq!(parse_model_list(&nested_map), vec!["gemini-4.0-flash"]);
+}
+
+#[test]
+fn successful_discovery_returns_live_ids_without_bundled_defaults() {
+    let payload = json!({"models": {
+        "gemini-4.0-flash": {"displayName": "New Gemini", "quotaInfo": {"remainingFraction": 0.5}},
+        "gpt-oss-120b": {"displayName": "New open model", "quotaInfo": {"remainingFraction": 0.5}}
     }});
     assert_eq!(
-        parse_model_list(&nested_map),
-        vec!["gemini-3.7-flash-tiered"]
+        parse_model_list(&payload),
+        vec!["gemini-4.0-flash", "gpt-oss-120b"]
     );
 }
 
 #[test]
-fn incomplete_discovery_is_supplemented_with_default_models() {
-    let models = with_default_models(vec!["gpt-oss-120b-medium".to_owned()]);
-
-    assert_eq!(models.len(), default_models().len());
-    assert!(models.iter().all(|model| {
-        default_models().contains(&model.as_str()) || model == "gpt-oss-120b-medium"
-    }));
-    for model in [
-        "gemini-3.6-flash-tiered",
-        "gemini-3.8-flash-tiered",
-        "gemini-3.5-flash-lite",
-        "gemini-3-flash",
-    ] {
-        assert!(models.iter().any(|candidate| candidate == model));
-    }
+fn upstream_deprecation_flags_remove_models_from_discovery() {
+    let payload = json!({"models": {
+        "gemini-4.0-flash": {"quotaInfo": {"remainingFraction": 0.5}},
+        "gemini-3.0-retired": {
+            "quotaInfo": {"remainingFraction": 0.5},
+            "deprecated": true
+        },
+        "gemini-3.0-unsupported": {
+            "quotaInfo": {"remainingFraction": 0.5},
+            "status": "DEPRECATED"
+        }
+    }});
+    assert_eq!(parse_model_list(&payload), vec!["gemini-4.0-flash"]);
 }
 
 #[test]
-fn model_discovery_requires_quota_info_on_object_rows() {
-    let payload = json!({
-        "models": {
-            "gemini-3.7-flash-high": {"displayName": "Gemini 3.7 Flash (High)"},
-            "gemini-3.7-flash-medium": {
-                "displayName": "Gemini 3.7 Flash (Medium)",
-                "quotaInfo": {}
-            },
-            "gemini-3.7-flash-low": {
-                "displayName": "Gemini 3.7 Flash (Low)",
-                "quotaInfo": {"remainingFraction": 0.5}
-            }
-        }
-    });
-    assert_eq!(parse_model_list(&payload), vec!["gemini-3.7-flash-low"]);
+fn model_discovery_accepts_object_rows_without_quota_metadata() {
+    let payload = json!({"models": {
+        "gemini-4.0-flash": {"displayName": "New Gemini"},
+        "MODEL_GOOGLE_GEMINI_4_0_FLASH": {"displayName": "Raw enum slot"}
+    }});
+    assert_eq!(parse_model_list(&payload), vec!["gemini-4.0-flash"]);
 }
 
 #[test]
@@ -194,21 +195,21 @@ fn model_discovery_drops_retired_chat_models_and_unknown_uppercase_slots() {
                 "displayName": "Gemini 3.6 Flash (High)",
                 "quotaInfo": {"remainingFraction": 0.5}
             },
-            "gemini-3.5-flash": {
-                "displayName": "Gemini 3.5 Flash",
+            "gemini-3.7-flash-high": {
+                "displayName": "Retired bundled default",
                 "quotaInfo": {"remainingFraction": 0.5}
             },
-            "MODEL_GOOGLE_GEMINI_3_9_FLASH": {
+            "MODEL_GOOGLE_GEMINI_4_0_FLASH": {
                 "displayName": "Unknown enum slot",
                 "quotaInfo": {"remainingFraction": 0.5}
             },
-            "gemini-3.7-flash-high": {
-                "displayName": "Gemini 3.7 Flash (High)",
+            "gemini-4.0-flash": {
+                "displayName": "New live model",
                 "quotaInfo": {"remainingFraction": 0.5}
             }
         }
     });
-    assert_eq!(parse_model_list(&payload), vec!["gemini-3.7-flash-high"]);
+    assert_eq!(parse_model_list(&payload), vec!["gemini-4.0-flash"]);
 }
 
 #[test]
@@ -221,11 +222,7 @@ fn stale_placeholder_and_legacy_ids_are_pruned_from_stored_catalogs() {
     ] {
         assert!(is_stale_unsupported_model(stale), "{stale}");
     }
-    for live in [
-        "gemini-3.7-flash-high",
-        "claude-sonnet-4-6",
-        "gpt-oss-120b-medium",
-    ] {
+    for live in ["gemini-4.0-flash-high", "claude-opus-5", "gpt-oss-120b"] {
         assert!(!is_stale_unsupported_model(live), "{live}");
     }
 }
@@ -234,12 +231,12 @@ fn stale_placeholder_and_legacy_ids_are_pruned_from_stored_catalogs() {
 fn model_discovery_accepts_string_ids_without_exposing_internal_placeholders() {
     let payload = json!({
         "models": [
-            "gemini-3.7-flash-high",
-            "gemini-3.7-flash-medium",
-            "gemini-3.7-flash-low",
+            "gemini-4.0-flash-high",
+            "gemini-4.0-flash-medium",
+            "gemini-4.0-flash-low",
             "MODEL_PLACEHOLDER_M26",
-            "ag/claude-sonnet-4-6",
-            "gemini-3.7-flash",
+            "ag/claude-opus-5",
+            "gemini-4.0-flash",
             "MODEL_OPENAI_GPT_OSS_120B_MEDIUM"
         ]
     });
@@ -247,12 +244,11 @@ fn model_discovery_accepts_string_ids_without_exposing_internal_placeholders() {
     assert_eq!(
         parse_model_list(&payload),
         vec![
-            "gemini-3.7-flash-high",
-            "gemini-3.7-flash-medium",
-            "gemini-3.7-flash-low",
-            "claude-sonnet-4-6",
-            "gemini-3.7-flash-tiered",
-            "gpt-oss-120b-medium"
+            "gemini-4.0-flash-high",
+            "gemini-4.0-flash-medium",
+            "gemini-4.0-flash-low",
+            "claude-opus-5",
+            "gemini-4.0-flash"
         ]
     );
 }
@@ -270,12 +266,11 @@ fn model_discovery_rejects_payload_containing_only_internal_placeholders() {
 }
 
 #[test]
-fn model_discovery_drops_hidden_rows_without_quota_info() {
+fn model_discovery_drops_hidden_rows_and_internal_placeholders() {
     let payload = json!({
         "models": {
-            "gemini-3.7-flash-high": {
-                "displayName": "Gemini 3.7 Flash (High)",
-                "quotaInfo": {"remainingFraction": 0.5}
+            "gemini-4.0-flash": {
+                "displayName": "New live model"
             },
             "MODEL_PLACEHOLDER_M26": {"displayName": "Placeholder"},
             "hidden-preview": {
@@ -285,7 +280,7 @@ fn model_discovery_drops_hidden_rows_without_quota_info() {
             }
         }
     });
-    assert_eq!(parse_model_list(&payload), vec!["gemini-3.7-flash-high"]);
+    assert_eq!(parse_model_list(&payload), vec!["gemini-4.0-flash"]);
 }
 
 #[test]

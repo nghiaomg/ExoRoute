@@ -2,7 +2,7 @@ use super::*;
 use crate::security::egress;
 use std::time::Duration;
 pub(super) async fn fetch_opencode_go_usage(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     credential: &str,
 ) -> Result<ProviderUsageSnapshot, String> {

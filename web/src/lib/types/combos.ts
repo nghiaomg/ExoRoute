@@ -24,6 +24,10 @@ export interface GatewayCombo {
   name: string;
   strategy: string;
   accepted_protocols: Protocol[];
+  /** Last-write timestamp; echo it back on full updates for optimistic concurrency. */
+  updated_at?: string;
+  /** Optimistic-concurrency guard sent on updates; ignored on create. */
+  expected_updated_at?: string;
   /** Present on API responses; optional so older fixtures stay valid. */
   enabled?: boolean;
   /** Restarts an exhausted combo until it succeeds, except for HTTP 400/413. */
@@ -63,6 +67,7 @@ export interface ProviderModelCatalog {
   models: string[];
   manual_models: string[];
   has_more?: boolean;
+  next_cursor?: string | null;
 }
 
 export interface ProviderModelRoutingEntry {

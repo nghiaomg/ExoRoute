@@ -82,6 +82,8 @@ export type {
   RowsView,
   RequestStatistics,
   GatewayApiKeyStatistics,
+  GatewayApiKeySummary,
+  GatewayApiKeySummaries,
   RouteBreakdown,
   GatewayApiKey,
   GatewayApiKeyPage,

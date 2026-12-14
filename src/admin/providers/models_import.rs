@@ -6,14 +6,15 @@
 
 use super::models_store::{ProviderModelSource, prune_stale_models, store_provider_models};
 use super::*;
-use crate::infra::storage::{Record, Table};
+use crate::infra::db::stores::{ProviderReadStore, ProviderStore};
+use crate::infra::storage::Record;
 
 pub(crate) async fn import_provider_models(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
     let _probe_permit = state
-        .admin
         .admin_provider_probe_in_flight
         .clone()
         .try_acquire_owned()
@@ -27,19 +28,21 @@ pub(crate) async fn import_provider_models(
     let (provider, key_rows) = state
         .db
         .read(move |transaction| {
-            let provider = transaction.get::<Record>(Table::Providers, &provider_id)?;
+            let provider = transaction.provider_record(&provider_id)?;
             let Some(provider) = provider else {
                 return Ok((None, Vec::new()));
             };
             if provider_is_deleting(&provider)? {
                 return Ok((None, Vec::new()));
             }
-            let prefix = crate::infra::db::provider_api_key_created_prefix(&provider_id)?;
-            let rows =
-                transaction.scan_prefix::<String>(Table::ProviderApiKeyCreatedIndex, &prefix, 8)?;
+            let rows = transaction
+                .provider_key_ids_created(&provider_id, 8)?
+                .into_iter()
+                .map(|id| (String::new(), id))
+                .collect::<Vec<_>>();
             let mut keys = Vec::with_capacity(rows.len());
             for (_, key_id) in rows {
-                if let Some(key) = transaction.get::<Record>(Table::ProviderApiKeys, &key_id)?
+                if let Some(key) = transaction.provider_api_key(&key_id)?
                     && key.boolean("enabled")?
                     && !key.boolean("invalid")?
                 {
@@ -56,7 +59,7 @@ pub(crate) async fn import_provider_models(
     let adapter_id = provider.text("adapter_id").map_err(internal)?.to_owned();
     // Auth-none-only transports take no credential; normalize stale records
     // so import does not demand keys the transport would ignore.
-    let auth_type = if validation::adapter_is_auth_none_only(&adapter_id) {
+    let auth_type = if crate::infra::db::providers::adapter_is_auth_none_only(&adapter_id) {
         "none".to_owned()
     } else {
         provider.text("auth_type").map_err(internal)?.to_owned()
@@ -79,11 +82,15 @@ pub(crate) async fn import_provider_models(
         .map_err(internal)?
         .map(<[u8]>::to_vec);
     if provider_adapters::is_oauth_only_adapter(&adapter_id) {
-        return import_oauth_models(&state, &id, &adapter_id, provider_name, &key_rows).await;
+        return import_oauth_models(&state, &gates, &id, &adapter_id, provider_name, &key_rows)
+            .await;
     }
-    if provider_adapters::has_public_model_catalog(&adapter_id) {
+    if provider_adapters::adapter(&adapter_id)
+        .is_some_and(|adapter| adapter.has_public_model_catalog())
+    {
         return import_public_catalog_models(
             &state,
+            &gates,
             &id,
             &adapter_id,
             &base_url,
@@ -96,6 +103,7 @@ pub(crate) async fn import_provider_models(
     }
     import_credential_probed_models(
         &state,
+        &gates,
         &id,
         &adapter_id,
         &auth_type,
@@ -110,7 +118,8 @@ pub(crate) async fn import_provider_models(
 }
 
 async fn import_oauth_models(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     id: &str,
     adapter_id: &str,
     provider_name: &str,
@@ -128,12 +137,28 @@ async fn import_oauth_models(
     }
     let mut last_error = None;
     for account_id in accounts {
-        match provider_adapters::discover_oauth_models(adapter_id, state, &account_id).await {
+        let adapter = provider_adapters::adapter(adapter_id);
+        let discovered = match adapter {
+            Some(adapter)
+                if provider_adapters::capabilities(adapter_id)
+                    .is_some_and(|caps| caps.model_discovery) =>
+            {
+                adapter
+                    .discover_oauth_models(
+                        &crate::provider_adapters::AdapterServices::from_slices(state, gates),
+                        &account_id,
+                    )
+                    .await
+            }
+            _ => Err("provider adapter does not support OAuth model discovery".to_owned()),
+        };
+        match discovered {
             Ok(models) if models.is_empty() => {
                 last_error = Some(format!("{provider_name} returned no supported models"));
             }
             Ok(models) => {
-                let pruned = if adapter_id == provider_adapters::ANTIGRAVITY_ADAPTER_ID {
+                let prune = adapter.is_some_and(|adapter| adapter.prunes_stale_oauth_models());
+                let pruned = if prune {
                     prune_stale_models(&state.db, id, &models).await?
                 } else {
                     Vec::new()
@@ -143,7 +168,8 @@ async fn import_oauth_models(
                     id,
                     &models,
                     ProviderModelSource::Import,
-                    provider_adapters::model_catalog_authoritative(adapter_id),
+                    provider_adapters::capabilities(adapter_id)
+                        .is_some_and(|caps| caps.model_catalog_authoritative),
                 )
                 .await?;
                 return Ok(Json(json!({
@@ -167,7 +193,8 @@ async fn import_oauth_models(
 
 #[allow(clippy::too_many_arguments)]
 async fn import_public_catalog_models(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     id: &str,
     adapter_id: &str,
     base_url: &str,
@@ -179,7 +206,7 @@ async fn import_public_catalog_models(
     let discovery = provider_adapters::discover_api_key_models(
         adapter_id,
         provider_adapters::AdapterApiKeyRequest {
-            state,
+            services: &crate::provider_adapters::AdapterServices::from_slices(state, gates),
             base_url,
             auth_type,
             auth_header,
@@ -208,7 +235,8 @@ async fn import_public_catalog_models(
 
 #[allow(clippy::too_many_arguments)]
 async fn import_credential_probed_models(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     id: &str,
     adapter_id: &str,
     auth_type: &str,
@@ -267,7 +295,7 @@ async fn import_credential_probed_models(
         match provider_adapters::discover_api_key_models(
             adapter_id,
             provider_adapters::AdapterApiKeyRequest {
-                state,
+                services: &crate::provider_adapters::AdapterServices::from_slices(state, gates),
                 base_url,
                 auth_type,
                 auth_header,
@@ -284,7 +312,8 @@ async fn import_credential_probed_models(
                     id,
                     &models,
                     ProviderModelSource::Import,
-                    provider_adapters::model_catalog_authoritative(adapter_id),
+                    provider_adapters::capabilities(adapter_id)
+                        .is_some_and(|caps| caps.model_catalog_authoritative),
                 )
                 .await?;
                 return Ok(Json(json!({

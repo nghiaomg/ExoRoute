@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::clock::shared_now_instant;
 
 struct LoadedRuntimeSettings {
     gateway_resource_limits: crate::config::GatewayResourceLimits,
@@ -87,7 +88,7 @@ fn ensure_admin_access(
 }
 
 pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
-    let startup_started = std::time::Instant::now();
+    let startup_started = shared_now_instant();
     let command = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "serve".to_owned());
@@ -108,7 +109,11 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
 
     let app_dir = crate::config::app_dir()?;
     crate::config::initialize_app_dir(&app_dir)?;
-    let providers_yaml_path = crate::config::providers_yaml_path();
+    // Derive the catalog path from the validated app_dir, never from a
+    // second env read: template creation, both watchers, and AppState's
+    // load must all observe the same file even if HOME changes or the
+    // process runs with a CWD-relative fallback.
+    let providers_yaml_path = app_dir.join("providers.yaml");
     match crate::config::provider_catalog::ensure_providers_yaml_template(&providers_yaml_path) {
         Ok(true) => tracing::info!(
             path = %providers_yaml_path.display(),
@@ -162,17 +167,10 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
     apply_operational_settings_to_config(&mut config, loaded.operational_record.settings);
     let has_database_auth = crate::infra::db::has_admin_auth(&db).await?;
     ensure_admin_access(&mut config, has_database_auth, admin_key_was_set_in_process)?;
-    let state = AppState::new_with_runtime_settings(
-        config,
-        db,
-        loaded.gateway_resource_limits,
-        loaded.operational_record,
-        loaded.env_operational,
-        loaded.output_styles,
-    );
+    let state = build_app_state(config, db, loaded);
     tokio::spawn(request_log_retention_worker(state.clone()));
     tokio::spawn(crate::admin::providers::provider_deletion_recovery_worker(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
     ));
     // Keep the YAML catalog in sync with on-disk edits without a restart. Both
     // tasks share the AppState watch channel, so the existing shutdown signal
@@ -196,7 +194,7 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
         state.shutdown_receiver(),
     ));
     let database_requires_password_change =
-        crate::infra::db::admin_password_change_required(&state.db).await?;
+        crate::infra::db::admin_password_change_required(&state.db()).await?;
     if let Some(required) = database_requires_password_change {
         state
             .admin
@@ -208,8 +206,8 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
         .admin
         .admin_password_change_required
         .load(std::sync::atomic::Ordering::Acquire);
-    let addr = state.config.bind;
-    let config_ref = state.config.clone();
+    let addr = state.config().bind;
+    let config_ref = state.config().clone();
     let app = router(state.clone());
     let listener = tokio::net::TcpListener::bind(addr).await?;
     #[cfg(windows)]
@@ -230,12 +228,12 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
             .await;
     // `shutdown` bounds its own drain, so the failure it reports names the
     // reason instead of a bare outer-deadline timeout.
-    if let Err(error) = state.telemetry.shutdown(TELEMETRY_SHUTDOWN_TIMEOUT).await {
+    if let Err(error) = state.telemetry().shutdown(TELEMETRY_SHUTDOWN_TIMEOUT).await {
         tracing::warn!(%error, "telemetry did not drain before shutdown");
     }
     // Report in-flight database work before the runtime shutdown deadline can
     // abandon it without leaving any other trace.
-    let in_flight_operations = state.db.active_operations();
+    let in_flight_operations = state.db().active_operations();
     if in_flight_operations > 0 {
         tracing::warn!(
             in_flight_operations,
@@ -335,4 +333,28 @@ pub(crate) fn ensure_supported_bind(config: &Config) -> Result<(), Box<dyn std::
         config.bind
     )
     .into())
+}
+
+/// The single composition root for application state (D-15): the only place
+/// `AppState` is fully assembled outside tests. Installs the webhook alert
+/// sink so the gateway can emit typed events without importing admin code.
+pub(crate) fn build_app_state(
+    config: Config,
+    db: crate::infra::storage::Database,
+    loaded: LoadedRuntimeSettings,
+) -> AppState {
+    let state = AppState::new_with_runtime_settings(
+        config,
+        db,
+        loaded.gateway_resource_limits,
+        loaded.operational_record,
+        loaded.env_operational,
+        loaded.output_styles,
+    );
+    state.alerts().set(std::sync::Arc::new(
+        crate::infra::db::webhooks::WebhookAlertSink::new(
+            <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        ),
+    ));
+    state
 }

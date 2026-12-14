@@ -12,8 +12,9 @@
 }
 :root[data-theme='dark'] .settings-view .settings-nav-tab.active,
 :root[data-theme='dark'] .settings-view .settings-nav-tab[data-selected] {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--brand-gradient);
+  color: var(--brand-on-gradient, #fff);
+  border-color: transparent;
   box-shadow: none;
 }
 :root[data-theme='dark'] .settings-view .settings-hero-card,
@@ -26,7 +27,7 @@
   box-shadow: none;
 }
 :root[data-theme='dark'] .settings-view .settings-hero-card:hover { background: var(--surface-hover, var(--surface-raised)); }
-:root[data-theme='dark'] .settings-view .settings-hero-card:active { transform: scale(0.985); }
+:root[data-theme='dark'] .settings-view .settings-hero-card:active { }
 :root[data-theme='dark'] .settings-view .hero-card-icon {
   background: var(--surface-raised);
   border: 1px solid var(--border-subtle, var(--line));
@@ -34,9 +35,9 @@
 }
 :root[data-theme='dark'] .settings-view .hero-card-icon.status-live,
 :root[data-theme='dark'] .settings-view .config-status-chip.chip-active {
-  background: color-mix(in srgb, var(--chart-good) 12%, var(--surface));
-  border-color: var(--chart-good);
-  color: var(--chart-good);
+  background: var(--good-tint-hover);
+  border-color: var(--good-text);
+  color: var(--good-text);
 }
 :root[data-theme='dark'] .settings-view .hero-card-label,
 :root[data-theme='dark'] .settings-view .hero-card-sub,
@@ -84,7 +85,7 @@
 }
 :root[data-theme='dark'] .settings-view .settings-note svg { color: var(--info); }
 :root[data-theme='dark'] .settings-view .resource-limits-active { background: var(--surface-raised); color: var(--muted); }
-:root[data-theme='dark'] .settings-view .database-file-label:hover { background: var(--surface-hover, var(--surface-raised)); border-color: var(--accent); }
+:root[data-theme='dark'] .settings-view .database-file-label:hover { background: var(--surface-hover, var(--surface-raised)); border-color: var(--accent-text); }
 :root[data-theme='dark'] .settings-view .resource-limit-input input,
 :root[data-theme='dark'] .settings-view .resource-limit-input select {
   background: var(--surface);
@@ -107,20 +108,20 @@
 :root[data-theme='dark'] .api-key-summary span:not(.api-key-summary-icon),
 :root[data-theme='dark'] .api-key-card-dates span { color: var(--muted); }
 :root[data-theme='dark'] .api-key-card-heading code {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   border: none;
   box-shadow: none;
 }
 :root[data-theme='dark'] .api-key-summary-icon,
-:root[data-theme='dark'] .api-key-card-icon { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+:root[data-theme='dark'] .api-key-card-icon { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 :root[data-theme='dark'] .api-key-revoke {
   border: none;
   box-shadow: none;
   background: var(--surface-raised);
   color: var(--muted);
 }
-:root[data-theme='dark'] .api-key-revoke:hover { background: color-mix(in srgb, var(--chart-critical) 14%, var(--surface)); color: var(--chart-critical); }
+:root[data-theme='dark'] .api-key-revoke:hover { background: var(--critical-tint-hover); color: var(--chart-critical); }
 :root[data-theme='dark'] .resource-continuity-control { color: var(--ink); }
 :root[data-theme='dark'] .resource-limits-notice {
   color: var(--accent-strong);
@@ -130,18 +131,18 @@
 :root[data-theme='dark'] .resource-limits-error,
 :root[data-theme='dark'] .resource-limits-validation { color: var(--chart-critical); }
 :root[data-theme='dark'] .resource-limits-error {
-  background: color-mix(in srgb, var(--chart-critical) 12%, var(--surface));
+  background: var(--critical-tint-hover);
   border: 1px solid var(--chart-critical);
 }
 :root[data-theme='dark'] .resource-limits-success {
-  color: var(--chart-good);
-  background: color-mix(in srgb, var(--chart-good) 12%, var(--surface));
+  color: var(--good-text);
+  background: var(--good-tint-hover);
   border: 1px solid var(--chart-good);
 }
 
 /* Overview side columns and mini rows. */
 :root[data-theme='dark'] .compact-btn,
-:root[data-theme='dark'] .text-button { color: var(--accent); cursor: pointer; }
+:root[data-theme='dark'] .text-button { color: var(--accent-text); cursor: pointer; }
 :root[data-theme='dark'] .compact-btn:hover,
 :root[data-theme='dark'] .text-button:hover { color: var(--accent-strong); }
 :root[data-theme='dark'] .combo-mini-item,
@@ -152,13 +153,13 @@
   cursor: pointer;
 }
 :root[data-theme='dark'] .combo-mini-item:hover,
-:root[data-theme='dark'] .provider-mini-row:hover { background: var(--surface-hover, var(--surface-raised)); border: none; box-shadow: none; transform: none; }
+:root[data-theme='dark'] .provider-mini-row:hover { background: var(--surface-hover, var(--surface-raised)); border: none; box-shadow: none; }
 :root[data-theme='dark'] .combo-mini-item:active,
-:root[data-theme='dark'] .provider-mini-row:active { background: var(--surface-raised); border: none; box-shadow: none; transform: none; }
+:root[data-theme='dark'] .provider-mini-row:active { background: var(--surface-raised); border: none; box-shadow: none; }
 :root[data-theme='dark'] .combo-mini-top strong,
 :root[data-theme='dark'] .route-mini-main strong { color: var(--ink); }
 :root[data-theme='dark'] .strategy-pill {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   border: none;
   box-shadow: none;
@@ -172,7 +173,7 @@
 :root[data-theme='dark'] .mini-target-chip .target-idx,
 :root[data-theme='dark'] .route-mini-path,
 :root[data-theme='dark'] .side-empty-state p { color: var(--muted); }
-:root[data-theme='dark'] .mini-target-chip code { color: var(--accent); }
+:root[data-theme='dark'] .mini-target-chip code { color: var(--accent-text); }
 :root[data-theme='dark'] .route-target-pill {
   background: color-mix(in srgb, var(--info) 12%, var(--surface));
   border: 1px solid var(--border-subtle, var(--line));
@@ -193,7 +194,7 @@
 
 /* Keyboard focus and motion. */
 :root[data-theme='dark'] :focus-visible {
-  outline: 2px solid var(--focus-ring, var(--accent-soft));
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {

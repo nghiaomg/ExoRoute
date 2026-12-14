@@ -1,5 +1,5 @@
 use super::*;
-use std::time::SystemTime;
+use crate::state::Clock as _;
 
 /// Prefix of the temporary file a secret is written to before it is renamed
 /// over the settings file.
@@ -43,7 +43,10 @@ pub(crate) fn cleanup_stale_env_temp_files(app_dir: &Path) -> io::Result<usize> 
         let Ok(modified) = entry.metadata().and_then(|metadata| metadata.modified()) else {
             continue;
         };
-        let Ok(age) = SystemTime::now().duration_since(modified) else {
+        let Ok(age) = crate::state::clock::system_clock()
+            .now_system_time()
+            .duration_since(modified)
+        else {
             continue;
         };
         if age < ENV_TEMP_ORPHAN_AGE {

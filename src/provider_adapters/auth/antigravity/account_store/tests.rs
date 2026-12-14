@@ -37,7 +37,10 @@ async fn reconnecting_the_same_google_account_updates_one_credential() {
 
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
 
     save_account(
         &state,
@@ -70,7 +73,7 @@ async fn reconnecting_the_same_google_account_updates_one_credential() {
                 "id",
                 Field::Text("duplicate-antigravity-account".to_owned()),
             );
-            crate::admin::providers::store_provider_api_key(transaction, &duplicate)?;
+            crate::infra::db::providers::store_provider_api_key(transaction, &duplicate)?;
             let mut provider = transaction
                 .get::<Record>(Table::Providers, "antigravity-provider")?
                 .ok_or(StorageError::NotFound)?;

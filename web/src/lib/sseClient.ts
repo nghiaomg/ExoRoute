@@ -8,6 +8,10 @@ const MAX_REQUEST_EVENT_FRAME_CHARS = 256 * 1024;
 const UPSTREAM_EVENT_READ_CHUNK_BYTES = 4 * 1024;
 const UPSTREAM_EVENT_RETRY_INITIAL_MS = 500;
 const UPSTREAM_EVENT_RETRY_MAX_MS = 30_000;
+// Server `Retry-After` is honored on 429 but capped so a hostile or buggy
+// value cannot park the live stream forever; matches the cooldown cap in api/core.
+const RATE_LIMIT_RETRY_MAX_MS = 300_000;
+const RATE_LIMIT_RETRY_FALLBACK_MS = 5_000;
 
 export type AdminSseEventHandler = (eventName: string, data: string) => void;
 export type AdminSseErrorPayload = { detail: string; code: string; mustChangePassword: boolean };
@@ -86,6 +90,18 @@ async function readAdminEventStream(
   }
 }
 
+/** Delay before the next attempt after a 429, from `Retry-After` (delta-seconds or HTTP-date), capped defensively. */
+export function retryAfterDelayMs(value: string | null): number {
+  if (!value) return RATE_LIMIT_RETRY_FALLBACK_MS;
+  const numericValue = Number(value);
+  if (Number.isFinite(numericValue) && numericValue >= 0) {
+    return Math.min(numericValue * 1000, RATE_LIMIT_RETRY_MAX_MS);
+  }
+  const retryAt = Date.parse(value);
+  if (!Number.isFinite(retryAt)) return RATE_LIMIT_RETRY_FALLBACK_MS;
+  return Math.min(Math.max(0, retryAt - Date.now()), RATE_LIMIT_RETRY_MAX_MS);
+}
+
 function waitForAdminEventRetry(delayMs: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     if (signal.aborted) {
@@ -102,6 +118,71 @@ function waitForAdminEventRetry(delayMs: number, signal: AbortSignal): Promise<v
   });
 }
 
+export type SseEventCoalescer = {
+  handle: (eventName: string, data: string) => void;
+  flush: () => void;
+  dispose: () => void;
+};
+
+export function createSseEventCoalescer(
+  onEvent: AdminSseEventHandler,
+  options: { delayMs?: number } = {},
+): SseEventCoalescer {
+  const delayMs = options.delayMs ?? 1500;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let pending: { eventName: string; data: string } | null = null;
+  let paused = typeof document !== 'undefined' ? document.hidden : false;
+
+  const flush = (): void => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    if (pending) {
+      const event = pending;
+      pending = null;
+      onEvent(event.eventName, event.data);
+    }
+  };
+
+  const schedule = (): void => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (timer !== null) clearTimeout(timer);
+    timer = setTimeout(flush, delayMs);
+  };
+
+  const handle = (eventName: string, data: string): void => {
+    pending = { eventName, data };
+    schedule();
+  };
+
+  const onVisibilityChange = (): void => {
+    paused = typeof document !== 'undefined' ? document.hidden : false;
+    if (!paused && pending !== null && timer === null) {
+      timer = setTimeout(flush, delayMs);
+    }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
+
+  const dispose = (): void => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    pending = null;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    }
+  };
+
+  return { handle, flush, dispose };
+}
+
+export const coalesceSseEvents = createSseEventCoalescer;
+export const coalesceAdminEvents = createSseEventCoalescer;
+export const createSseCoalescer = createSseEventCoalescer;
+
 export async function streamAdminEvents(
   path: string,
   onEvent: AdminSseEventHandler,
@@ -111,6 +192,10 @@ export async function streamAdminEvents(
   onStatus?: (state: RequestLiveConnectionState) => void,
 ): Promise<void> {
   let retryDelay = UPSTREAM_EVENT_RETRY_INITIAL_MS;
+  // Set when the server answers 429/408 with `Retry-After`; the next wait
+  // uses it instead of the local exponential backoff so a quota-exhausted
+  // client does not keep knocking on the admin rate limit.
+  let serverRetryDelayMs: number | null = null;
   let connected = false;
   while (!signal.aborted) {
     const attemptStartedAt = Date.now();
@@ -121,6 +206,9 @@ export async function streamAdminEvents(
         signal,
       });
       if (!response.ok) {
+        if (response.status === 429 || response.status === 408) {
+          serverRetryDelayMs = retryAfterDelayMs(response.headers.get('Retry-After'));
+        }
         const payload = await dependencies.readErrorPayload(response);
         dependencies.announceMustChangePassword(path, payload);
         if (response.status === 401) {
@@ -151,8 +239,17 @@ export async function streamAdminEvents(
     if (signal.aborted) return;
     if (Date.now() - attemptStartedAt >= 30_000) retryDelay = UPSTREAM_EVENT_RETRY_INITIAL_MS;
     onStatus?.('reconnecting');
-    await waitForAdminEventRetry(retryDelay, signal);
-    retryDelay = Math.min(UPSTREAM_EVENT_RETRY_MAX_MS, retryDelay * 2);
+    // A 429/408 `Retry-After` wins over the local backoff; consuming it also
+    // resets the backoff so the next non-429 failure starts small again.
+    if (serverRetryDelayMs !== null) {
+      const waitMs = serverRetryDelayMs;
+      serverRetryDelayMs = null;
+      retryDelay = UPSTREAM_EVENT_RETRY_INITIAL_MS;
+      await waitForAdminEventRetry(waitMs, signal);
+    } else {
+      await waitForAdminEventRetry(retryDelay, signal);
+      retryDelay = Math.min(UPSTREAM_EVENT_RETRY_MAX_MS, retryDelay * 2);
+    }
   }
 }
 

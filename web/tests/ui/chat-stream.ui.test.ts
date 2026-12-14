@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
-import { api } from '../../src/lib/api';
-import { dashboardToast } from '../../src/lib/dashboard-ui';
+import { workspaceChatApi } from '../../src/lib/api';
+import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import type { WorkspaceChatStreamHandlers } from '../../src/lib/api/workspace-chat-stream';
 import { modelsResult, sendWithDefaultModel, tr } from './support/chat-page-harness';
 
@@ -29,6 +29,7 @@ function observeToasts(): string[] {
 
 afterEach(() => {
   toastUnsubscribers.splice(0).forEach((unsubscribe) => unsubscribe());
+  dismissDashboardToast();
   dashboardToast.set(null);
   vi.clearAllMocks();
   vi.restoreAllMocks();
@@ -36,7 +37,7 @@ afterEach(() => {
 
 describe('DashboardChatPage streaming turn', () => {
   test('streams assistant deltas into one bubble and finalizes the turn', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     const toasts = observeToasts();
     streamChat.mockImplementation(
       (
@@ -78,7 +79,7 @@ describe('DashboardChatPage streaming turn', () => {
   });
 
   test('a failed chunk marks the turn failed and the composer can retry it', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     let attempt = 0;
     streamChat.mockImplementation(
       (_input: unknown, handlers: WorkspaceChatStreamHandlers): Promise<void> => {
@@ -105,7 +106,7 @@ describe('DashboardChatPage streaming turn', () => {
     await sendWithDefaultModel('first');
 
     const failed = await screen.findByText('upstream stream broke');
-    expect(failed.classList.contains('error')).toBe(true);
+    expect(failed.closest('.chat-bubble')?.classList.contains('error')).toBe(true);
     // A failed chunk never leaves the send affordance stuck in Stop.
     expect(screen.getByTitle('Send')).toBeTruthy();
     expect((screen.getByPlaceholderText(composerPlaceholder) as HTMLTextAreaElement).disabled).toBe(false);

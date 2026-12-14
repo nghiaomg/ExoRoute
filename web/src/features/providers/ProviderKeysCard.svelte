@@ -2,155 +2,20 @@
   import Button from "../../components/ui/Button.svelte";
   import { AlertTriangle, LoaderCircle, KeyRound, RefreshCw } from '@lucide/svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
-  import { api } from '../../lib/api';
   import type { Locale } from '../../lib/i18n';
   import { type Translate } from '../../lib/format';
-import { localizedError } from '../../lib/errors';
-  import type { Provider, ProviderKey } from '../../lib/types';
+  import type { Provider } from '../../lib/types';
+  import { onDestroy, onMount } from 'svelte';
   import ProviderKeyList from './ProviderKeyList.svelte';
+  import { createProviderKeysStore } from './provider-keys.store.svelte';
 
-  const KEY_PAGE_SIZE = 50;
-
-  export let provider: Provider;
-  export let tr: Translate;
-  export let locale: Locale;
-  export let refreshToken = 0;
-  export let onProviderChanged: () => void;
-  export let onAddKey: () => void = () => {};
-
-  let keys: ProviderKey[] = [];
-  let keyToRemove: ProviderKey | null = null;
-  let nextCursor: string | null = null;
-  let pageCursors: Array<string | null> = [null];
-  let loading = true;
-  let errorMessage = '';
-  let busyId = '';
-  let deletingId = '';
-  let generation = 0;
-  let loadedProviderId = '';
-  let lastRefreshToken = 0;
-  let lastApiKeyCount: number | undefined = undefined;
-
-  $: isFreebuff = provider?.id === 'freebuff' || provider?.adapter_id === 'freebuff';
-
-  $: if (
-    provider.id !== loadedProviderId ||
-    (refreshToken !== 0 && refreshToken !== lastRefreshToken) ||
-    (provider.api_key_count !== undefined && lastApiKeyCount !== undefined && provider.api_key_count !== lastApiKeyCount)
-  ) {
-    loadedProviderId = provider.id;
-    lastRefreshToken = refreshToken;
-    lastApiKeyCount = provider.api_key_count;
-    pageCursors = [null];
-    nextCursor = null;
-    busyId = '';
-    deletingId = '';
-    loading = true;
-    void load();
-  } else if (lastApiKeyCount === undefined && provider.api_key_count !== undefined) {
-    lastApiKeyCount = provider.api_key_count;
-  }
-
-  async function load(): Promise<void> {
-    const providerId = provider.id;
-    const currentGeneration = ++generation;
-    const cursor = pageCursors[pageCursors.length - 1] ?? undefined;
-    loading = true;
-    try {
-      const page = await api.providerKeys(providerId, cursor, KEY_PAGE_SIZE);
-      if (currentGeneration !== generation) return;
-      keys = page.keys;
-      nextCursor = page.next_cursor ?? null;
-      errorMessage = '';
-    } catch (error) {
-      if (currentGeneration === generation) {
-        errorMessage = localizedError(error, 'Could not load provider keys.', tr);
-      }
-    } finally {
-      if (currentGeneration === generation) loading = false;
-    }
-  }
-
-  async function nextPage(): Promise<void> {
-    if (!nextCursor || loading) return;
-    pageCursors = [...pageCursors, nextCursor];
-    await load();
-  }
-
-  async function previousPage(): Promise<void> {
-    if (pageCursors.length <= 1 || loading) return;
-    pageCursors = pageCursors.slice(0, -1);
-    await load();
-  }
-
-  async function renameKey(key: ProviderKey, name: string): Promise<void> {
-    if (busyId) return;
-    busyId = key.id;
-    errorMessage = '';
-    try {
-      await api.updateProviderKey(provider.id, key.id, { name });
-      await load();
-    } catch (error) {
-      errorMessage = localizedError(error, 'Could not update this provider key.', tr);
-    } finally {
-      busyId = '';
-    }
-  }
-
-  async function toggleKey(key: ProviderKey, enabled: boolean): Promise<void> {
-    if (busyId) return;
-    busyId = key.id;
-    errorMessage = '';
-    try {
-      await api.updateProviderKey(provider.id, key.id, { enabled });
-      await load();
-    } catch (error) {
-      errorMessage = localizedError(error, 'Could not update this provider key.', tr);
-    } finally {
-      busyId = '';
-    }
-  }
-
-  async function moveKey(key: ProviderKey, direction: -1 | 1): Promise<void> {
-    if (busyId) return;
-    const index = keys.findIndex((item) => item.id === key.id);
-    const neighbor = keys[index + direction];
-    if (index < 0 || !neighbor) return;
-    busyId = key.id;
-    errorMessage = '';
-    try {
-      await api.swapProviderKeyOrder(provider.id, key.id, neighbor.id);
-      await load();
-    } catch (error) {
-      errorMessage = localizedError(error, 'Could not change the fallback order.', tr);
-    } finally {
-      busyId = '';
-    }
-  }
-
-  function remove(key: ProviderKey): void {
-    if (deletingId) return;
-    keyToRemove = key;
-  }
-
-  async function confirmRemove(): Promise<void> {
-    if (!keyToRemove || deletingId) return;
-    const key = keyToRemove;
-    deletingId = key.id;
-    errorMessage = '';
-    try {
-      await api.deleteProviderKey(provider.id, key.id);
-      keys = keys.filter((item) => item.id !== key.id);
-      if (!keys.length && pageCursors.length > 1) pageCursors = pageCursors.slice(0, -1);
-      keyToRemove = null;
-      await load();
-      onProviderChanged();
-    } catch (error) {
-      errorMessage = localizedError(error, 'Could not remove this provider key.', tr);
-    } finally {
-      deletingId = '';
-    }
-  }
+  interface Props { provider: Provider; tr: Translate; locale: Locale; refreshToken?: number; onProviderChanged: () => void; onAddKey?: () => void }
+  let { provider, tr, locale, refreshToken = 0, onProviderChanged, onAddKey = () => {} }: Props = $props();
+  const store = createProviderKeysStore(() => tr, () => provider, () => refreshToken, () => onProviderChanged());
+  let unmount = () => {};
+  onMount(() => { unmount = store.mount(); });
+  onDestroy(() => { unmount(); store.dispose(); });
+  $effect(() => { store.syncProvider(); });
 </script>
 
 <section class="provider-model-section provider-keys-section">
@@ -161,71 +26,75 @@ import { localizedError } from '../../lib/errors';
         ? 'Each request starts at the next enabled key, then falls back to the following keys.'
         : 'Keys are tried in this order. The first enabled key serves requests and the following keys are fallbacks.')}</p>
     </div>
-    <div class="key-header-actions"><Button class="primary-button compact" type="button" onclick={onAddKey}>+ {tr('Add API key')}</Button><Button class="secondary-button compact" type="button" disabled={loading} onclick={load}><RefreshCw size={14} />{tr('Refresh keys')}</Button></div>
+    <div class="key-header-actions"><Button class="primary-button compact" type="button" onclick={onAddKey}>+ {tr('Add API key')}</Button><Button class="secondary-button compact" type="button" disabled={store.loading} onclick={store.load}><RefreshCw size={14} />{tr('Refresh keys')}</Button></div>
   </div>
 
-  {#if isFreebuff}
+  {#if store.isFreebuff}
     <div class="provider-key-ban-notice" role="alert" style="margin-bottom: 12px;">
       <AlertTriangle size={15} />
       <span>{tr('High ban risk: Codebuff accounts may be banned when used with Freebuff. Use a secondary account.')}</span>
     </div>
   {/if}
 
-  {#if errorMessage}
-    <div class="provider-model-empty" role="alert"><p>{errorMessage}</p><Button class="secondary-button compact" onclick={load}><RefreshCw size={14} />{tr('Retry')}</Button></div>
-  {:else if loading}
+  {#if store.errorMessage}
+    <div class="provider-model-empty" role="alert"><p>{store.errorMessage}</p><Button class="secondary-button compact" onclick={store.load}><RefreshCw size={14} />{tr('Retry')}</Button></div>
+  {:else if store.loading}
     <div class="provider-keys-loading"><LoaderCircle size={15} class="spin" />{tr('Loading provider keys…')}</div>
-  {:else if keys.length}
+  {:else if store.keys.length}
     <ProviderKeyList
-      {keys}
+      keys={store.keys}
       {tr}
       {locale}
-      {busyId}
-      {deletingId}
-      positionOffset={(pageCursors.length - 1) * KEY_PAGE_SIZE}
-      hasPreviousPage={pageCursors.length > 1}
-      hasNextPage={nextCursor !== null}
-      onRemove={remove}
-      onRename={renameKey}
-      onToggle={toggleKey}
-      onMove={moveKey}
+      paging={{
+        busyId: store.busyId,
+        deletingId: store.deletingId,
+        positionOffset: (store.pageCursors.length - 1) * store.KEY_PAGE_SIZE,
+        hasPreviousPage: store.pageCursors.length > 1,
+        hasNextPage: store.nextCursor !== null,
+      }}
+      actions={{
+        onRemove: store.remove,
+        onRename: store.renameKey,
+        onToggle: store.toggleKey,
+        onMove: store.reorderKey,
+      }}
     />
   {:else}
     <div class="provider-model-empty"><KeyRound size={19} /><p>{tr('Add a key to start sending requests')}</p><Button class="primary-button compact" type="button" onclick={onAddKey}>+ {tr('Add API key')}</Button></div>
   {/if}
 
-  {#if pageCursors.length > 1 || nextCursor}
+  {#if store.pageCursors.length > 1 || store.nextCursor}
     <div class="provider-key-pagination">
-      <Button class="secondary-button compact" disabled={loading || pageCursors.length <= 1} onclick={previousPage}>{tr('Previous keys')}</Button>
-      <span>{tr('Page {current}', { current: pageCursors.length })}</span>
-      <Button class="secondary-button compact" disabled={loading || !nextCursor} onclick={nextPage}>{tr('Next keys')}</Button>
+      <Button class="secondary-button compact" disabled={store.loading || store.pageCursors.length <= 1} onclick={store.previousPage}>{tr('Previous keys')}</Button>
+      <span>{tr('Page {current}', { current: store.pageCursors.length })}</span>
+      <Button class="secondary-button compact" disabled={store.loading || !store.nextCursor} onclick={store.nextPage}>{tr('Next keys')}</Button>
     </div>
   {/if}
 </section>
 
-<Dialog
-  open={keyToRemove !== null}
+<Dialog copy={{ title: tr('Are you absolutely sure?'), kicker: tr('EXOROUTE CONTROL PLANE'), closeLabel: tr('Close dialog') }} 
+  open={store.keyToRemove !== null}
   role="alertdialog"
-  closeLabel={tr('Close dialog')}
-  title={tr('Are you absolutely sure?')}
-  kicker={tr('EXOROUTE CONTROL PLANE')}
-  onClose={() => { keyToRemove = null; }}
+ 
+ 
+ 
+  actions={{ onClose: () => { store.keyToRemove = null; } }}
 >
   <div class="modal-form">
     <p class="modal-description">
-      {tr('Remove provider key “{name}”?', { name: keyToRemove?.name ?? '' })}
+      {tr('Remove provider key “{name}”?', { name: store.keyToRemove?.name ?? '' })}
     </p>
     <div class="modal-actions">
-      <Button type="button" class="secondary-button" disabled={Boolean(deletingId)} onclick={() => { keyToRemove = null; }}>
+      <Button type="button" class="secondary-button" disabled={Boolean(store.deletingId)} onclick={() => { store.keyToRemove = null; }}>
         {tr('Cancel')}
       </Button>
       <Button
         type="button"
         class="primary-button danger"
-        disabled={Boolean(deletingId)}
-        onclick={confirmRemove}
+        disabled={Boolean(store.deletingId)}
+        onclick={store.confirmRemove}
       >
-        {#if deletingId}<LoaderCircle size={14} class="spin" />{tr('Removing…')}{:else}{tr('Remove key')}{/if}
+        {#if store.deletingId}<LoaderCircle size={14} class="spin" />{tr('Removing…')}{:else}{tr('Remove key')}{/if}
       </Button>
     </div>
   </div>

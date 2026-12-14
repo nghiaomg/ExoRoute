@@ -1,4 +1,9 @@
-use crate::infra::storage::{Database, Record, StorageError, Table};
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::infra::db::{
+    fields::{provider_api_key_fields as pkf, provider_fields as pf},
+    stores::ProviderStore,
+};
+use crate::infra::storage::{Database, Record, StorageError};
 
 /// Bounded-memory cursor over one provider's usable API keys. Keys are visited
 /// in the provider's fallback order, starting with the preferred key, so the
@@ -28,12 +33,12 @@ pub struct ProviderApiKeyCursor {
 pub const KEY_INVALIDATION_COOLDOWN_SECONDS: u64 = 5;
 
 fn is_key_cooldown_elapsed(record: &Record) -> Result<bool, StorageError> {
-    if !record.boolean("invalid")? {
+    if !record.boolean(pkf::INVALID)? {
         return Ok(false);
     }
     let timestamp_str = record
         .optional_text("invalidated_at")?
-        .or_else(|| record.optional_text("last_used_at").ok().flatten());
+        .or_else(|| record.optional_text(pkf::LAST_USED_AT).ok().flatten());
     let Some(timestamp_str) = timestamp_str else {
         return Ok(false);
     };
@@ -154,12 +159,10 @@ impl ProviderApiKeyCursor {
                 None
             };
             let recovering = self.recovering;
-            let prefix = crate::infra::db::provider_api_key_created_prefix(&provider_id)?;
             let (found, last_position, exhausted) = db
                 .read(move |transaction| {
-                    let entries = transaction.scan_prefix_after::<String>(
-                        Table::ProviderApiKeyCreatedIndex,
-                        &prefix,
+                    let entries = transaction.provider_keys_after(
+                        &provider_id,
                         after.as_deref(),
                         KEY_ORDER_SCAN_WINDOW,
                     )?;
@@ -173,17 +176,15 @@ impl ProviderApiKeyCursor {
                             return Ok((None, last_position, true));
                         }
                         last_position = Some(position.clone());
-                        let Some(record) =
-                            transaction.get::<Record>(Table::ProviderApiKeys, &id)?
-                        else {
+                        let Some(record) = transaction.provider_api_key(&id)? else {
                             continue;
                         };
-                        if record.text("provider_id")? != provider_id
-                            || !record.boolean("enabled")?
+                        if record.text(pkf::PROVIDER_ID)? != provider_id
+                            || !record.boolean(pkf::ENABLED)?
                         {
                             continue;
                         }
-                        let is_invalid = record.boolean("invalid")?;
+                        let is_invalid = record.boolean(pkf::INVALID)?;
                         if !recovering && is_invalid {
                             continue;
                         }
@@ -191,8 +192,8 @@ impl ProviderApiKeyCursor {
                             continue;
                         }
                         let adapter_id = transaction
-                            .get::<Record>(Table::Providers, &provider_id)?
-                            .map(|provider| provider.text("adapter_id").map(str::to_owned))
+                            .provider_record(&provider_id)?
+                            .map(|provider| provider.text(pf::ADAPTER_ID).map(str::to_owned))
                             .transpose()?;
                         return Ok((
                             Some((position, id, record, adapter_id)),
@@ -227,7 +228,7 @@ fn provider_api_key_row(
     record: Record,
     adapter_id: Option<&str>,
 ) -> Result<ProviderApiKeyRow, StorageError> {
-    let credential_type = match record.optional_text("credential_type")? {
+    let credential_type = match record.optional_text(pkf::CREDENTIAL_TYPE)? {
         Some("api_key") => ProviderCredentialType::ApiKey,
         Some("oauth") => ProviderCredentialType::OAuth,
         Some(_) => {
@@ -235,14 +236,18 @@ fn provider_api_key_row(
                 "provider credential type is invalid".to_owned(),
             ));
         }
-        None if adapter_id == Some(crate::provider_adapters::CODEX_ADAPTER_ID) => {
+        None if adapter_id.is_some_and(|adapter_id| {
+            crate::provider_adapters::adapter(adapter_id)
+                .is_some_and(|adapter| adapter.legacy_rows_are_oauth())
+        }) =>
+        {
             ProviderCredentialType::OAuth
         }
         None => ProviderCredentialType::ApiKey,
     };
     Ok(ProviderApiKeyRow {
         id,
-        encrypted_secret: record.bytes("secret")?.to_vec(),
+        encrypted_secret: record.bytes(pkf::SECRET)?.to_vec(),
         credential_type,
     })
 }
@@ -250,7 +255,7 @@ fn provider_api_key_row(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::storage::{Field, Record};
+    use crate::infra::storage::{Field, Record, Table};
     use std::fs;
 
     fn key_record(

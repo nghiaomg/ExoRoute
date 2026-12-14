@@ -298,7 +298,7 @@
   .provider-mini-row,
   .combo-card,
   .summary-metric-card {
-    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease, transform var(--motion-duration) ease;
   }
 }
 @media (prefers-reduced-motion: reduce) {

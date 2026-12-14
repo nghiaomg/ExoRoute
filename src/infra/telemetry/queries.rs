@@ -1,17 +1,12 @@
 use super::aggregate::{Counts, ProviderUsageBucketCounts};
-use super::api_key_metrics::{
-    api_key_history_metrics, api_key_model_metrics, validate_api_key_dimension_id,
-};
+use super::api_key_metrics::validate_api_key_dimension_id;
 use super::history::{HistoryScan, SeriesSpec, history_cutoff, scan_history, series_spec};
 use super::{
     MAX_PROVIDER_METER_READ_ROWS, PROVIDER_METER_RETENTION_MINUTES, STATISTICS_TOP_PREFIX,
     Telemetry, cache_ratio_percent, provider_usage_counts, record_counts, unix_minute,
     valid_provider_credential_id, window_key,
 };
-use crate::infra::{
-    db,
-    storage::{Database, Record, StorageError, Table, validate_key},
-};
+use crate::infra::storage::{Database, Record, StorageError, Table, validate_key};
 
 /// Reads bounded rolling aggregates for one provider credential. This is
 /// intentionally independent from request-history tables so the dashboard
@@ -378,6 +373,48 @@ pub(crate) async fn api_key_statistics_snapshot(
             fields.extend(history_fields(scan, series, &summary));
         }
         Ok(payload)
+    })
+    .await
+}
+
+/// Per-key window summaries for the loaded API-key page, in one read txn.
+///
+/// The dashboard used to fan out one statistics request per key (capped at
+/// 30, silently blank beyond that). This reads each key's pre-aggregated
+/// usage window directly, so cost is one point get per key on the loaded
+/// page — never a history scan and never the breakdown. Callers bound the
+/// id list to the page they already loaded.
+pub(crate) async fn api_key_summaries_snapshot(
+    db: &Database,
+    api_key_ids: &[String],
+    range: &'static str,
+    window_minutes: i64,
+) -> Result<serde_json::Value, StorageError> {
+    let ids = api_key_ids.to_vec();
+    db.read(move |transaction| {
+        let mut keys = Vec::with_capacity(ids.len());
+        for dimension_id in &ids {
+            validate_api_key_dimension_id(dimension_id)?;
+            let summary = transaction
+                .get::<Record>(
+                    Table::UsageWindows,
+                    &window_key(window_minutes, 1, dimension_id)?,
+                )?
+                .map(|record| record_counts(&record))
+                .transpose()?
+                .unwrap_or_default();
+            keys.push(serde_json::json!({
+                "api_key_id": dimension_id,
+                "total_requests": summary.requests,
+                "successes": summary.succeeded,
+                "failures": summary.failed,
+                "success_rate": if summary.requests > 0 { (summary.succeeded as f64 / summary.requests as f64) * 100.0 } else { 0.0 },
+                "input_tokens": summary.input_tokens,
+                "output_tokens": summary.output_tokens,
+                "cached_tokens": summary.cached_tokens,
+            }));
+        }
+        Ok(serde_json::json!({"range": range, "keys": keys}))
     })
     .await
 }

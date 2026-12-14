@@ -1,6 +1,4 @@
-use super::{
-    ApiResult, AppState, OutputStylesInput, ResetOutputStylesInput, fail, internal_message,
-};
+use super::{ApiResult, OutputStylesInput, ResetOutputStylesInput, fail, internal_message};
 use crate::support::output_styles::OutputStylesSnapshot;
 use axum::{Json, extract::State, http::StatusCode};
 use serde_json::{Value, json};
@@ -17,12 +15,14 @@ pub(crate) fn output_styles_response(snapshot: OutputStylesSnapshot) -> Value {
     })
 }
 
-pub(crate) async fn get_output_styles(State(state): State<AppState>) -> ApiResult {
-    Ok(Json(output_styles_response(state.output_styles())))
+pub(crate) async fn get_output_styles(
+    State(state): State<crate::state::SettingsService>,
+) -> ApiResult {
+    Ok(Json(output_styles_response(state.runtime.output_styles())))
 }
 
 pub(crate) async fn update_output_styles(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<OutputStylesInput>,
 ) -> ApiResult {
     let (styles, expected_revision) = input
@@ -42,7 +42,7 @@ pub(crate) async fn update_output_styles(
 }
 
 pub(crate) async fn reset_output_styles(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<ResetOutputStylesInput>,
 ) -> ApiResult {
     if input.expected_revision < 0 || input.expected_revision == i64::MAX {

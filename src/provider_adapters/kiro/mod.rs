@@ -32,6 +32,25 @@ impl ProviderAdapter for KiroAdapter {
         KIRO_ADAPTER_ID
     }
 
+    fn local_transport(
+        &self,
+    ) -> Option<fn(LocalTransportRequest<'_>) -> AdapterFuture<'_, Result<reqwest::Response, String>>>
+    {
+        Some(|request| {
+            Box::pin(transport::send_local_upstream(
+                request.services,
+                request.upstream_body,
+                request.model,
+                request.request_id,
+                request.streaming,
+                request.request_timeout,
+                request.oauth_auth,
+            ))
+        })
+    }
+}
+
+impl EndpointAdapter for KiroAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -62,18 +81,6 @@ impl ProviderAdapter for KiroAdapter {
         kiro_chat_url(base_url)
     }
 
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn apply_client_headers(
-        &self,
-        request: reqwest::RequestBuilder,
-        _client_headers: &HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        request
-            .header("User-Agent", "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0")
-            .header("X-Amz-User-Agent", "aws-sdk-js/3.0.0 kiro-ide/1.0.0")
-    }
-
     fn validate_config(
         &self,
         preset: &ProviderPreset,
@@ -94,7 +101,21 @@ impl ProviderAdapter for KiroAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for KiroAdapter {
+    fn apply_client_headers(
+        &self,
+        request: reqwest::RequestBuilder,
+        _client_headers: &HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        request
+            .header("User-Agent", "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0")
+            .header("X-Amz-User-Agent", "aws-sdk-js/3.0.0 kiro-ide/1.0.0")
+    }
+}
+
+impl RequestAuthAdapter for KiroAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -123,14 +144,16 @@ impl ProviderAdapter for KiroAdapter {
             auth.session_id,
         )
     }
+}
 
+impl OAuthAdapter for KiroAdapter {
     fn uses_device_authorization(&self) -> bool {
         true
     }
 
     fn start_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _base_url: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDeviceAuthorization, String>> {
         Box::pin(async move { device::start_authorization(state).await })
@@ -138,7 +161,7 @@ impl ProviderAdapter for KiroAdapter {
 
     fn poll_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _base_url: &'a str,
         device_code: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDevicePoll, String>> {
@@ -147,7 +170,7 @@ impl ProviderAdapter for KiroAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -162,7 +185,7 @@ impl ProviderAdapter for KiroAdapter {
 
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
@@ -171,7 +194,7 @@ impl ProviderAdapter for KiroAdapter {
 
     fn discover_oauth_models<'a>(
         &'a self,
-        _state: &'a AppState,
+        _state: &'a AdapterServices,
         _credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(async move { Ok(catalog::default_models().to_vec()) })
@@ -198,7 +221,7 @@ fn kiro_chat_url(base_url: &str) -> Result<reqwest::Url, String> {
 
 /// Validates a Kiro refresh token import for the admin endpoint.
 pub(crate) async fn import_token(
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     refresh_token: &str,
 ) -> Result<String, String> {
@@ -217,3 +240,15 @@ pub(crate) async fn import_token(
     .await?;
     Ok(display_name)
 }
+
+impl DiscoveryAdapter for KiroAdapter {}
+
+impl ProbeAdapter for KiroAdapter {}
+
+impl EventStreamAdapter for KiroAdapter {}
+
+impl UsageAdapter for KiroAdapter {}
+
+impl ApiKeyAuthAssistAdapter for KiroAdapter {}
+
+impl CredentialPolicyAdapter for KiroAdapter {}

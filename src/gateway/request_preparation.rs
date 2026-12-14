@@ -3,11 +3,14 @@ pub(super) use super::model_alias::{
 };
 use crate::{
     config::{GatewayResourceLimits, MAX_COMBO_NESTING_DEPTH, MAX_ROUTE_TARGETS},
-    infra::storage::{ReadTxn, Record, StorageError, Table},
+    infra::db::{
+        fields::{provider_model_fields as pmf, route_fields as rf, route_target_fields as rtf},
+        stores::{ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore},
+    },
+    infra::storage::{ReadTxn, Record, StorageError},
     infra::telemetry::RequestAnalytics,
     protocol::{self, Protocol, UpstreamProtocol},
     security::api_key_scope::ApiKeyScope,
-    state::AppState,
     support::output_styles,
 };
 use axum::{
@@ -37,7 +40,9 @@ pub(super) struct Target {
 
 pub(super) struct StoredRoute {
     pub(super) enabled: bool,
+    pub(super) route_id: String,
     pub(super) strategy: String,
+    pub(super) weights: std::collections::HashMap<String, u32>,
     pub(super) retry_until_success: bool,
     pub(super) accepted_protocols: Vec<String>,
     pub(super) targets: Vec<Target>,
@@ -75,6 +80,9 @@ impl FlattenIssue {
 
 pub(super) struct PreparedGatewayRequest {
     pub(super) request_id: String,
+    pub(super) combo_strategy: String,
+    pub(super) combo_weights: std::collections::HashMap<String, u32>,
+    pub(super) combo_route_id: String,
     pub(super) request_api_key_id: Option<String>,
     pub(super) adapter_session_id: String,
     pub(super) canonical: protocol::CanonicalRequest,
@@ -100,7 +108,7 @@ impl GatewayRequestPreparationError {
 }
 
 pub(super) struct GatewayRequestPreparation {
-    pub(super) state: AppState,
+    pub(super) state: crate::state::GatewayRuntime,
     pub(super) headers: HeaderMap,
     pub(super) body: Arc<Value>,
     pub(super) client_protocol: Protocol,
@@ -186,19 +194,23 @@ pub(super) async fn prepare_gateway_request(
     let route_alias = canonical.model.clone();
     let background_continuity =
         resource_limits.stream_continuity_enabled && !api_key_present && canonical.stream;
-    let (mut targets, retry_until_success) = resolve_gateway_targets(
-        &state,
-        &route_alias,
-        client_protocol,
-        target_rotation_offset,
-    )
-    .await?;
+    let (mut targets, retry_until_success, combo_strategy, combo_weights, combo_route_id) =
+        resolve_gateway_targets(
+            &state,
+            &route_alias,
+            client_protocol,
+            target_rotation_offset,
+        )
+        .await?;
     // Enforce the key scope before any target is prepared or dispatched, so a
     // denied request never reaches an upstream provider.
     apply_api_key_scope(api_key_scope.as_deref(), &route_alias, &mut targets)?;
 
     Ok(PreparedGatewayRequest {
         request_id,
+        combo_strategy,
+        combo_weights,
+        combo_route_id,
         request_api_key_id,
         adapter_session_id,
         canonical,
@@ -247,15 +259,25 @@ fn apply_api_key_scope(
 }
 
 async fn resolve_gateway_targets(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     route_alias: &str,
     client_protocol: Protocol,
     target_rotation_offset: usize,
-) -> Result<(Vec<Target>, bool), GatewayRequestPreparationError> {
-    let route = load_route_for_alias(&state.db, route_alias, client_protocol)
+) -> Result<
+    (
+        Vec<Target>,
+        bool,
+        String,
+        std::collections::HashMap<String, u32>,
+        String,
+    ),
+    GatewayRequestPreparationError,
+> {
+    let route = load_route_for_alias(&state.db(), route_alias, client_protocol)
         .await
         .map_err(GatewayRequestPreparationError::Database)?;
-    let (strategy, mut targets, retry_until_success) = if let Some(route) = route {
+    let (strategy, mut targets, retry_until_success, weights, route_id) = if let Some(route) = route
+    {
         if !route.enabled {
             return Err(GatewayRequestPreparationError::Client {
                 status: StatusCode::NOT_FOUND,
@@ -297,15 +319,27 @@ async fn resolve_gateway_targets(
                 message,
             });
         }
-        (route.strategy, route.targets, route.retry_until_success)
+        let route_weights = route.weights.clone();
+        let route_id = route.route_id.clone();
+        (
+            route.strategy,
+            route.targets,
+            route.retry_until_success,
+            route_weights,
+            route_id,
+        )
     } else {
-        match resolve_provider_model_alias(&state.db, route_alias)
+        match resolve_provider_model_alias(&state.db(), route_alias)
             .await
             .map_err(GatewayRequestPreparationError::Database)?
         {
-            ProviderModelAliasResolution::Found(target) => {
-                ("priority".to_owned(), vec![target], false)
-            }
+            ProviderModelAliasResolution::Found(target) => (
+                "priority".to_owned(),
+                vec![target],
+                false,
+                Default::default(),
+                String::new(),
+            ),
             ProviderModelAliasResolution::NotFound => {
                 return Err(GatewayRequestPreparationError::Client {
                     status: StatusCode::NOT_FOUND,
@@ -323,6 +357,11 @@ async fn resolve_gateway_targets(
             message: "route has no enabled targets".to_owned(),
         });
     }
+    // Round-robin owns its rotation and advances once per CLIENT request.
+    // Retry-until-success restarts pass an attempt offset instead: applying
+    // both rotations double-rotates (a,b,b,a instead of a,b,a,b). So a
+    // nonzero offset means "restart": rotate by the offset only and do not
+    // advance the shared gate. Priority order always uses the offset.
     // An unbounded retry cycle must restart with the same first configured
     // target; advancing round-robin state here would skip the combo's start.
     if strategy == "round_robin" && !retry_until_success {
@@ -334,7 +373,7 @@ async fn resolve_gateway_targets(
     } else {
         order_priority_targets(&mut targets, target_rotation_offset);
     }
-    Ok((targets, retry_until_success))
+    Ok((targets, retry_until_success, strategy, weights, route_id))
 }
 
 /// Rotates the target list for a retry.
@@ -372,18 +411,8 @@ async fn load_stored_route_by_name(
 ) -> Result<Option<StoredRoute>, StorageError> {
     let ids = {
         let name = name.to_owned();
-        db.read(move |transaction| {
-            let prefix = crate::admin::route_name_index_exact_prefix(&name)?;
-            // Values are the combo ids the name resolves to; key order is
-            // deterministic, so duplicates resolve stably.
-            let rows = transaction
-                .scan_prefix::<String>(Table::RouteNameIndex, &prefix, 16)?
-                .into_iter()
-                .map(|(_, id)| id)
-                .collect::<Vec<_>>();
-            Ok(rows)
-        })
-        .await?
+        db.read(move |transaction| transaction.route_ids_by_name(&name, 16))
+            .await?
     };
     let mut disabled = None;
     for id in ids {
@@ -421,15 +450,15 @@ pub(super) async fn load_stored_route(
 ) -> Result<Option<StoredRoute>, StorageError> {
     let route_id = route_id.to_owned();
     db.read(move |transaction| {
-        let Some(route) = transaction.get::<Record>(Table::Routes, &route_id)? else {
+        let Some(route) = transaction.route_record(&route_id)? else {
             return Ok(None);
         };
-        let accepted_protocols =
-            serde_json::from_str(route.text("accepted_protocols")?).map_err(|error| {
+        let accepted_protocols = serde_json::from_str(route.text(rf::ACCEPTED_PROTOCOLS)?)
+            .map_err(|error| {
                 StorageError::Codec(format!("route protocol list is invalid: {error}"))
             })?;
         let mut flattened = FlattenedTargets {
-            retry_until_success: crate::admin::stored_retry_until_success(&route)?,
+            retry_until_success: route.route_retry_until_success()?,
             ..FlattenedTargets::default()
         };
         let mut path = vec![route_id.clone()];
@@ -440,9 +469,30 @@ pub(super) async fn load_stored_route(
             &mut path,
             &mut flattened,
         )?;
+        let weights = {
+            let rows = transaction.route_targets(&route_id, MAX_ROUTE_TARGETS)?;
+            let mut map = std::collections::HashMap::with_capacity(rows.len());
+            for (_, record) in rows {
+                let Ok(provider_id) = record.text(rtf::PROVIDER_ID) else {
+                    continue;
+                };
+                let Ok(model) = record.text(rtf::MODEL) else {
+                    continue;
+                };
+                let weight = record
+                    .optional_integer(rtf::WEIGHT)?
+                    .and_then(|value| u32::try_from(value).ok())
+                    .filter(|value| *value > 0)
+                    .unwrap_or(100);
+                map.insert(format!("{provider_id}\u{0}{model}"), weight);
+            }
+            map
+        };
         Ok(Some(StoredRoute {
-            enabled: route.boolean("enabled")?,
-            strategy: route.text("strategy")?.to_owned(),
+            enabled: route.boolean(rf::ENABLED)?,
+            route_id: route_id.clone(),
+            strategy: route.text(rf::STRATEGY)?.to_owned(),
+            weights,
             retry_until_success: flattened.retry_until_success,
             accepted_protocols,
             targets: flattened.targets,
@@ -495,11 +545,7 @@ fn flatten_route_targets(
     path: &mut Vec<String>,
     out: &mut FlattenedTargets,
 ) -> Result<(), StorageError> {
-    let records = transaction.scan_prefix::<Record>(
-        Table::RouteTargets,
-        &route_target_prefix(route_id)?,
-        MAX_ROUTE_TARGETS + 1,
-    )?;
+    let records = transaction.route_targets(route_id, MAX_ROUTE_TARGETS + 1)?;
     if records.len() > MAX_ROUTE_TARGETS {
         // More stored rows than any combo may declare, including disabled ones.
         // Fail closed rather than routing a silently truncated list.
@@ -512,10 +558,10 @@ fn flatten_route_targets(
         if out.issue.is_some() {
             return Ok(());
         }
-        if !record.boolean("enabled")? {
+        if !record.boolean(rtf::ENABLED)? {
             continue;
         }
-        let Some(combo_id) = record.optional_text("combo_id")? else {
+        let Some(combo_id) = record.optional_text(rtf::COMBO_ID)? else {
             out.targets.push(build_target(transaction, &record)?);
             out.check_expanded();
             continue;
@@ -529,11 +575,11 @@ fn flatten_route_targets(
             out.issue = Some(FlattenIssue::Depth { combo_id });
             return Ok(());
         }
-        let Some(nested) = transaction.get::<Record>(Table::Routes, &combo_id)? else {
+        let Some(nested) = transaction.route_record(&combo_id)? else {
             out.issue = Some(FlattenIssue::Missing { combo_id });
             return Ok(());
         };
-        if !nested.boolean("enabled")? {
+        if !nested.boolean(rf::ENABLED)? {
             tracing::warn!(
                 combo = %combo_id,
                 referenced_by = %route_id,
@@ -541,7 +587,7 @@ fn flatten_route_targets(
             );
             continue;
         }
-        let accepted: Vec<String> = serde_json::from_str(nested.text("accepted_protocols")?)
+        let accepted: Vec<String> = serde_json::from_str(nested.text(rf::ACCEPTED_PROTOCOLS)?)
             .map_err(|error| {
                 StorageError::Codec(format!("nested combo protocol list is invalid: {error}"))
             })?;
@@ -557,7 +603,7 @@ fn flatten_route_targets(
             );
             continue;
         }
-        out.retry_until_success |= crate::admin::stored_retry_until_success(&nested)?;
+        out.retry_until_success |= nested.route_retry_until_success()?;
         path.push(combo_id.clone());
         flatten_route_targets(transaction, &combo_id, client_protocol, path, out)?;
         path.pop();
@@ -579,20 +625,19 @@ impl FlattenedTargets {
 /// Builds one provider target from its stored row.
 fn build_target(transaction: &ReadTxn<'_, '_>, target: &Record) -> Result<Target, StorageError> {
     let protocol = target
-        .optional_text("protocol")?
+        .optional_text(rtf::PROTOCOL)?
         .map(|value| {
             value.parse::<UpstreamProtocol>().map_err(|error| {
                 StorageError::Invalid(format!("route target protocol is invalid: {error}"))
             })
         })
         .transpose()?;
-    let provider_id = target.text("provider_id")?.to_owned();
-    let model = target.text("model")?.to_owned();
-    let model_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
+    let provider_id = target.text(rtf::PROVIDER_ID)?.to_owned();
+    let model = target.text(rtf::MODEL)?.to_owned();
     let model_protocol =
-        if let Some(model_record) = transaction.get::<Record>(Table::ProviderModels, &model_key)? {
+        if let Some(model_record) = transaction.provider_model_record(&provider_id, &model)? {
             model_record
-                .optional_text("upstream_protocol")?
+                .optional_text(pmf::UPSTREAM_PROTOCOL)?
                 .map(|value| {
                     value.parse::<UpstreamProtocol>().map_err(|error| {
                         StorageError::Invalid(format!(
@@ -609,7 +654,7 @@ fn build_target(transaction: &ReadTxn<'_, '_>, target: &Record) -> Result<Target
         model,
         protocol,
         model_protocol,
-        enabled: target.boolean("enabled")?,
+        enabled: target.boolean(rtf::ENABLED)?,
         effort: None,
     })
 }

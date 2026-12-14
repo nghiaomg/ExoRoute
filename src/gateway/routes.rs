@@ -1,22 +1,47 @@
 use super::*;
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::infra::db::{
+    fields::{
+        provider_fields as pf, provider_model_fields as pmf, route_fields as rf,
+        route_target_fields as rtf,
+    },
+    stores::ProviderStore,
+};
+
+const MODEL_SNAPSHOT_EPOCH: u64 = 1;
+fn model_scope_key(scope: Option<&ApiKeyScope>) -> String {
+    scope.map_or_else(
+        || "unscoped".to_owned(),
+        |scope| {
+            format!(
+                "{:?}|{:?}",
+                scope.allowed_provider_ids(),
+                scope.stored_model_rules()
+            )
+        },
+    )
+}
 
 pub async fn health() -> Json<Value> {
     Json(json!({"status":"ok","service":"exoroute","version":env!("CARGO_PKG_VERSION")}))
 }
 
-pub async fn readiness(State(state): State<AppState>) -> Response {
+pub async fn readiness(
+    State(db): State<crate::infra::storage::Database>,
+    State(telemetry): State<crate::infra::telemetry::Telemetry>,
+) -> Response {
     let database_ready = tokio::time::timeout(
         Duration::from_secs(1),
-        state.db.read(|transaction| {
+        db.read(|transaction| {
             transaction
-                .get::<u32>(Table::Meta, "storage_format_version")?
+                .storage_format_version()?
                 .map(|_| ())
                 .ok_or_else(|| StorageError::Invalid("LMDB storage version is missing".to_owned()))
         }),
     )
     .await
     .is_ok_and(|result| result.is_ok());
-    let workers_ready = state.background_workers_ready();
+    let workers_ready = !telemetry.is_closed();
     let ready = database_ready && workers_ready;
     let status = if ready {
         StatusCode::OK
@@ -40,12 +65,16 @@ pub async fn api_root() -> Json<Value> {
 }
 
 pub async fn require_api_key(
-    State(state): State<AppState>,
+    State(state): State<crate::state::GatewayRuntime>,
     mut request: Request<Body>,
     next: Next,
 ) -> Response {
-    if state
-        .admin
+    let admin = &state.admin;
+    let gates = &state.gates;
+    let runtime = &state.runtime;
+    let telemetry = &state.telemetry;
+    let process = &state.process;
+    if admin
         .admin_password_change_required
         .load(std::sync::atomic::Ordering::Acquire)
     {
@@ -62,8 +91,7 @@ pub async fn require_api_key(
                 scope,
             } = authenticated;
             let (operational_settings, permit, rate_limit_remaining, rate_limit_limit) = {
-                let runtime = state
-                    .runtime
+                let runtime = runtime
                     .operational_settings
                     .read()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -72,8 +100,7 @@ pub async fn require_api_key(
                     refill_tokens: runtime.settings.gateway_key_refill_tokens,
                     refill_interval: runtime.settings.gateway_key_refill_interval,
                 };
-                let decision = state
-                    .gates
+                let decision = gates
                     .gateway_key_limiter
                     .check_with_policy(&api_key_id, policy);
                 if !decision.allowed {
@@ -83,7 +110,7 @@ pub async fn require_api_key(
                         0,
                     );
                 }
-                let permit = match state.gates.gateway_in_flight.clone().try_acquire_owned() {
+                let permit = match gates.gateway_in_flight.clone().try_acquire_owned() {
                     Some(permit) => permit,
                     None => {
                         return gateway_error(
@@ -104,7 +131,7 @@ pub async fn require_api_key(
                     operational_settings
                         .upstream
                         .gateway_body_processing_queue_timeout,
-                    state.gates.gateway_body_processing.clone().acquire_owned(),
+                    gates.gateway_body_processing.clone().acquire_owned(),
                 )
                 .await
                 {
@@ -135,16 +162,18 @@ pub async fn require_api_key(
                     request.uri().path(),
                     "/v1/chat/completions" | "/v1/responses" | "/v1/messages"
                 ))
-            .then(|| state.telemetry.start_request(api_key_id.clone()));
+            .then(|| telemetry.start_request(api_key_id.clone()));
             request.extensions_mut().insert(GatewayRequestContext {
-                resource_limits: state.gateway_resource_limits(),
+                resource_limits: runtime.gateway_resource_limits(),
                 operational_settings,
                 api_key_id: api_key_id.clone(),
                 api_key_scope: scope,
                 analytics: analytics.clone(),
             });
-            state.request_count.fetch_add(1, Ordering::Relaxed);
-            state.record_api_key_request(api_key_id);
+            process
+                .request_count_handle()
+                .fetch_add(1, Ordering::Relaxed);
+            state.record_api_key_usage(api_key_id);
             let response = next.run(request).await;
             let response = match analytics {
                 Some(analytics) if !analytics.completion_is_deferred() => {
@@ -168,8 +197,8 @@ pub async fn require_api_key(
         }
         Err(response) if response.status() == StatusCode::UNAUTHORIZED => {
             let peer_ip =
-                crate::security::client_ip::client_ip(&request, state.config.trust_proxy_headers);
-            let decision = state.gates.gateway_auth_failure_limiter.check(&peer_ip);
+                crate::security::client_ip::client_ip(&request, admin.config.trust_proxy_headers);
+            let decision = gates.gateway_auth_failure_limiter.check(&peer_ip);
             if !decision.allowed {
                 rate_limited_response(decision.retry_after)
             } else {
@@ -180,145 +209,158 @@ pub async fn require_api_key(
     }
 }
 
-pub async fn models(State(state): State<AppState>, request: Request<Body>) -> Response {
+async fn build_public_models(
+    db: &crate::infra::storage::Database,
+    scope: Option<Arc<ApiKeyScope>>,
+) -> Result<Vec<Value>, StorageError> {
+    db.read(move |transaction| {
+        let routes = transaction.all_routes(MAX_PUBLIC_MODEL_RECORDS + 1)?;
+        let providers = transaction.all_providers(MAX_PUBLIC_MODEL_RECORDS + 1)?;
+        let provider_models = transaction.all_provider_models(MAX_PUBLIC_MODEL_RECORDS + 1)?;
+        if routes.len() > MAX_PUBLIC_MODEL_RECORDS
+            || providers.len() > MAX_PUBLIC_MODEL_RECORDS
+            || provider_models.len() > MAX_PUBLIC_MODEL_RECORDS
+        {
+            return Err(StorageError::Busy);
+        }
+        // Routes reachable through at least one allowed provider. The scan
+        // runs only for keys that restrict providers.
+        let scoped_route_ids = match &scope {
+            Some(scope) if !scope.allowed_provider_ids().is_empty() => {
+                let targets = transaction.all_route_targets(MAX_PUBLIC_MODEL_RECORDS + 1)?;
+                if targets.len() > MAX_PUBLIC_MODEL_RECORDS {
+                    return Err(StorageError::Busy);
+                }
+                let mut allowed = std::collections::HashSet::new();
+                for (_, target) in targets {
+                    if !target.boolean(rtf::ENABLED)? {
+                        continue;
+                    }
+                    if let Some(provider_id) = target.optional_text(rtf::PROVIDER_ID)?
+                        && scope.allows_provider(provider_id)
+                    {
+                        allowed.insert(target.text(rtf::ROUTE_ID)?.to_owned());
+                    }
+                }
+                Some(allowed)
+            }
+            _ => None,
+        };
+        let mut models = Vec::with_capacity(routes.len().saturating_add(provider_models.len()));
+        let mut seen = std::collections::HashSet::with_capacity(
+            routes.len().saturating_add(provider_models.len()),
+        );
+        for (_, route) in routes {
+            if route.boolean(rf::ENABLED)? {
+                let id = route.text(rf::ID)?.to_owned();
+                if scope
+                    .as_deref()
+                    .is_some_and(|scope| !scope.allows_model(&id))
+                {
+                    continue;
+                }
+                if scoped_route_ids
+                    .as_ref()
+                    .is_some_and(|allowed| !allowed.contains(&id))
+                {
+                    continue;
+                }
+                if seen.insert(id.clone()) {
+                    models
+                        .push(json!({"id":id,"object":"model","created":0,"owned_by":"exoroute"}));
+                }
+            }
+        }
+
+        let mut enabled_providers = std::collections::HashMap::with_capacity(providers.len());
+        for (_, provider) in providers {
+            if provider.boolean(pf::ENABLED)? {
+                let provider_id = provider.text(pf::ID)?.to_owned();
+                let prefix = provider
+                    .optional_text(pf::MODEL_PREFIX)?
+                    .filter(|value| !value.trim().is_empty())
+                    .map(str::trim)
+                    .map(str::to_ascii_lowercase)
+                    .unwrap_or_else(|| provider_id.to_ascii_lowercase());
+                enabled_providers.insert(provider_id, prefix);
+            }
+        }
+        let mut aliases = Vec::with_capacity(provider_models.len());
+        for (_, provider_model) in provider_models {
+            let provider_id = provider_model.text(pmf::PROVIDER_ID)?;
+            let Some(prefix) = enabled_providers.get(provider_id) else {
+                continue;
+            };
+            if scope
+                .as_deref()
+                .is_some_and(|scope| !scope.allows_provider(provider_id))
+            {
+                continue;
+            }
+            let model = provider_model.text(pmf::MODEL)?;
+            aliases.push((prefix.clone(), model.to_owned()));
+        }
+        aliases.sort_by(|left, right| {
+            (&left.0, left.1.to_lowercase(), &left.1).cmp(&(
+                &right.0,
+                right.1.to_lowercase(),
+                &right.1,
+            ))
+        });
+        for (prefix, model) in aliases {
+            let id = format!("{prefix}/{model}");
+            if scope
+                .as_deref()
+                .is_some_and(|scope| !scope.allows_model(&id))
+            {
+                continue;
+            }
+            if seen.insert(id.clone()) {
+                if models.len() == MAX_PUBLIC_MODEL_RECORDS {
+                    return Err(StorageError::Busy);
+                }
+                models.push(json!({"id":id,"object":"model","created":0,"owned_by":prefix}));
+            }
+        }
+        Ok(models)
+    })
+    .await
+}
+
+pub async fn models(
+    State(gates): State<crate::state::GatewayGates>,
+    request: Request<Body>,
+) -> Response {
+    let state = &gates;
     // The key scope is an authorization snapshot taken during authentication;
     // a scoped key only discovers models it may actually call.
     let scope = request
         .extensions()
         .get::<GatewayRequestContext>()
         .map(|context| context.api_key_scope.clone());
-    let models = state
-        .db
-        .read(move |transaction| {
-            let routes = transaction.scan_prefix::<Record>(
-                Table::Routes,
-                "",
-                MAX_PUBLIC_MODEL_RECORDS + 1,
-            )?;
-            let providers = transaction.scan_prefix::<Record>(
-                Table::Providers,
-                "",
-                MAX_PUBLIC_MODEL_RECORDS + 1,
-            )?;
-            let provider_models = transaction.scan_prefix::<Record>(
-                Table::ProviderModels,
-                "",
-                MAX_PUBLIC_MODEL_RECORDS + 1,
-            )?;
-            if routes.len() > MAX_PUBLIC_MODEL_RECORDS
-                || providers.len() > MAX_PUBLIC_MODEL_RECORDS
-                || provider_models.len() > MAX_PUBLIC_MODEL_RECORDS
-            {
-                return Err(StorageError::Busy);
-            }
-            // Routes reachable through at least one allowed provider. The scan
-            // runs only for keys that restrict providers.
-            let scoped_route_ids = match &scope {
-                Some(scope) if !scope.allowed_provider_ids().is_empty() => {
-                    let targets = transaction.scan_prefix::<Record>(
-                        Table::RouteTargets,
-                        "",
-                        MAX_PUBLIC_MODEL_RECORDS + 1,
-                    )?;
-                    if targets.len() > MAX_PUBLIC_MODEL_RECORDS {
-                        return Err(StorageError::Busy);
-                    }
-                    let mut allowed = std::collections::HashSet::new();
-                    for (_, target) in targets {
-                        if !target.boolean("enabled")? {
-                            continue;
-                        }
-                        if let Some(provider_id) = target.optional_text("provider_id")?
-                            && scope.allows_provider(provider_id)
-                        {
-                            allowed.insert(target.text("route_id")?.to_owned());
-                        }
-                    }
-                    Some(allowed)
-                }
-                _ => None,
-            };
-            let mut models = Vec::with_capacity(routes.len().saturating_add(provider_models.len()));
-            let mut seen = std::collections::HashSet::with_capacity(
-                routes.len().saturating_add(provider_models.len()),
-            );
-            for (_, route) in routes {
-                if route.boolean("enabled")? {
-                    let id = route.text("id")?.to_owned();
-                    if scope.as_ref().is_some_and(|scope| !scope.allows_model(&id)) {
-                        continue;
-                    }
-                    if scoped_route_ids
-                        .as_ref()
-                        .is_some_and(|allowed| !allowed.contains(&id))
-                    {
-                        continue;
-                    }
-                    if seen.insert(id.clone()) {
-                        models.push(
-                            json!({"id":id,"object":"model","created":0,"owned_by":"exoroute"}),
-                        );
-                    }
-                }
-            }
-
-            let mut enabled_providers = std::collections::HashMap::with_capacity(providers.len());
-            for (_, provider) in providers {
-                if provider.boolean("enabled")? {
-                    let provider_id = provider.text("id")?.to_owned();
-                    let prefix = provider
-                        .optional_text("model_prefix")?
-                        .filter(|value| !value.trim().is_empty())
-                        .map(str::trim)
-                        .map(str::to_ascii_lowercase)
-                        .unwrap_or_else(|| provider_id.to_ascii_lowercase());
-                    enabled_providers.insert(provider_id, prefix);
-                }
-            }
-            let mut aliases = Vec::with_capacity(provider_models.len());
-            for (_, provider_model) in provider_models {
-                let provider_id = provider_model.text("provider_id")?;
-                let Some(prefix) = enabled_providers.get(provider_id) else {
-                    continue;
-                };
-                if scope
-                    .as_ref()
-                    .is_some_and(|scope| !scope.allows_provider(provider_id))
-                {
-                    continue;
-                }
-                let model = provider_model.text("model")?;
-                aliases.push((prefix.clone(), model.to_owned()));
-            }
-            aliases.sort_by(|left, right| {
-                (&left.0, left.1.to_lowercase(), &left.1).cmp(&(
-                    &right.0,
-                    right.1.to_lowercase(),
-                    &right.1,
-                ))
-            });
-            for (prefix, model) in aliases {
-                let id = format!("{prefix}/{model}");
-                if scope.as_ref().is_some_and(|scope| !scope.allows_model(&id)) {
-                    continue;
-                }
-                if seen.insert(id.clone()) {
-                    if models.len() == MAX_PUBLIC_MODEL_RECORDS {
-                        return Err(StorageError::Busy);
-                    }
-                    models.push(json!({"id":id,"object":"model","created":0,"owned_by":prefix}));
-                }
-            }
-            Ok(models)
-        })
-        .await;
+    let epoch = MODEL_SNAPSHOT_EPOCH;
+    let key = format!("{}|{epoch}:{}", "db", model_scope_key(scope.as_deref()));
+    if let Some(snapshot) = state.model_snapshots.get(&key, epoch).await {
+        return Json(json!({"object":"list","data":snapshot.as_ref()})).into_response();
+    }
+    let models = build_public_models(&state.db, scope).await;
     match models {
-        Ok(models) => Json(json!({"object":"list","data":models})).into_response(),
+        Ok(models) => {
+            let models = Arc::new(models);
+            state
+                .model_snapshots
+                .insert(key, epoch, Arc::clone(&models))
+                .await;
+            Json(json!({"object":"list","data":models.as_ref()})).into_response()
+        }
         Err(error) => gateway_database_error(error),
     }
 }
 
-pub async fn chat_completions(State(state): State<AppState>, request: Request<Body>) -> Response {
+pub async fn chat_completions(
+    State(state): State<crate::state::GatewayRuntime>,
+    request: Request<Body>,
+) -> Response {
     let (headers, body, execution_settings) = match gateway_json_request(request).await {
         Ok(request) => request,
         Err(response) => return *response,
@@ -332,7 +374,10 @@ pub async fn chat_completions(State(state): State<AppState>, request: Request<Bo
     )
     .await
 }
-pub async fn responses(State(state): State<AppState>, request: Request<Body>) -> Response {
+pub async fn responses(
+    State(state): State<crate::state::GatewayRuntime>,
+    request: Request<Body>,
+) -> Response {
     let (headers, body, execution_settings) = match gateway_json_request(request).await {
         Ok(request) => request,
         Err(response) => return *response,
@@ -346,7 +391,10 @@ pub async fn responses(State(state): State<AppState>, request: Request<Body>) ->
     )
     .await
 }
-pub async fn messages(State(state): State<AppState>, request: Request<Body>) -> Response {
+pub async fn messages(
+    State(state): State<crate::state::GatewayRuntime>,
+    request: Request<Body>,
+) -> Response {
     let (headers, body, execution_settings) = match gateway_json_request(request).await {
         Ok(request) => request,
         Err(response) => return *response,
@@ -362,7 +410,9 @@ pub async fn messages(State(state): State<AppState>, request: Request<Body>) -> 
 }
 
 pub async fn resume_stream(
-    State(state): State<AppState>,
+    State(gates): State<crate::state::GatewayGates>,
+    State(runtime): State<crate::state::RuntimeState>,
+    State(state): State<crate::state::GatewayRuntime>,
     Path(run_id): Path<String>,
     Extension(context): Extension<GatewayRequestContext>,
     headers: HeaderMap,
@@ -384,10 +434,10 @@ pub async fn resume_stream(
         },
     };
     let snapshot = match continuity::load_run_with_settings(
-        &state.db,
+        &gates.db,
         &run_id,
         &context.api_key_id,
-        state.operational_settings().settings.upstream,
+        runtime.operational_settings().settings.upstream,
     )
     .await
     {
@@ -405,15 +455,16 @@ pub async fn resume_stream(
 }
 
 pub async fn cancel_stream(
-    State(state): State<AppState>,
+    State(gates): State<crate::state::GatewayGates>,
+    State(runtime): State<crate::state::RuntimeState>,
     Path(run_id): Path<String>,
     Extension(context): Extension<GatewayRequestContext>,
 ) -> Response {
     let snapshot = match continuity::load_run_with_settings(
-        &state.db,
+        &gates.db,
         &run_id,
         &context.api_key_id,
-        state.operational_settings().settings.upstream,
+        runtime.operational_settings().settings.upstream,
     )
     .await
     {
@@ -424,7 +475,7 @@ pub async fn cancel_stream(
     if snapshot.status != "running" {
         return gateway_error(StatusCode::CONFLICT, "stream is already finished");
     }
-    if !state.request_stream_cancellation(&run_id) {
+    if !gates.request_stream_cancellation(&run_id) {
         return gateway_error(StatusCode::CONFLICT, "stream task is no longer active");
     }
     (

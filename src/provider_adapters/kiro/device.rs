@@ -7,6 +7,7 @@
 //! `device_code` the gateway hands back to the poll step (base64url JSON,
 //! the same convention the Qoder adapter uses).
 use super::auth::kiro as kiro_oauth;
+use crate::provider_adapters::AdapterServices;
 use crate::{
     provider_adapters::{AdapterDeviceAuthorization, AdapterDevicePoll, AdapterOAuthAccount},
     state::AppState,
@@ -67,7 +68,7 @@ pub(crate) fn decode_device_code(device_code: &str) -> Result<KiroDeviceContext,
 }
 
 pub(crate) async fn start_authorization(
-    state: &AppState,
+    state: &AdapterServices,
 ) -> Result<AdapterDeviceAuthorization, String> {
     let (client_id, client_secret) = kiro_oauth::register_oidc_client(state).await?;
     let value = kiro_oauth::start_device_authorization(state, &client_id, &client_secret).await?;
@@ -135,7 +136,7 @@ fn parse_device_code_response(
 }
 
 pub(crate) async fn poll_authorization(
-    state: &AppState,
+    state: &AdapterServices,
     device_code: &str,
 ) -> Result<AdapterDevicePoll, String> {
     let context = decode_device_code(device_code)?;

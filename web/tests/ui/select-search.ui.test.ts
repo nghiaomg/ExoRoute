@@ -12,7 +12,7 @@ describe('shared SelectSearch', () => {
     const onValueChange = vi.fn();
     render(SelectSearch, { props: {
       items: [{ label: 'Alpha', value: 'a' }, { label: 'Beta', value: 'b', hint: 'prov-b' }],
-      value: 'a', ariaLabel: 'Provider', onValueChange,
+      value: 'a', display: { ariaLabel: 'Provider' }, onValueChange,
     } });
     // Closed with a selection the combobox is a single input showing the
     // selected label; opening swaps to the live query.
@@ -38,7 +38,7 @@ describe('shared SelectSearch', () => {
   test('forwards search queries to a caller-owned data source', async () => {
     const onSearch = vi.fn();
     render(SelectSearch, { props: {
-      items: [{ label: 'Alpha', value: 'a' }], ariaLabel: 'Provider', onSearch,
+      items: [{ label: 'Alpha', value: 'a' }], display: { ariaLabel: 'Provider' }, onSearch,
     } });
     // With no selection the search input renders directly, closed.
     const input = screen.getByRole('combobox', { name: 'Provider' });
@@ -57,7 +57,7 @@ describe('shared SelectSearch', () => {
 
   test('shows the empty text row when the filter matches nothing', async () => {
     render(SelectSearch, { props: {
-      items: [{ label: 'Alpha', value: 'a' }], ariaLabel: 'Provider', noOptionsText: 'Không có kết quả',
+      items: [{ label: 'Alpha', value: 'a' }], display: { ariaLabel: 'Provider', noOptionsText: 'Không có kết quả' },
     } });
     const input = screen.getByRole('combobox', { name: 'Provider' });
     await fireEvent.click(input);
@@ -69,8 +69,7 @@ describe('shared SelectSearch', () => {
   test('clears the selection with the named clear action', async () => {
     const onValueChange = vi.fn();
     render(SelectSearch, { props: {
-      items: [{ label: 'Alpha', value: 'a' }], value: 'a', ariaLabel: 'Provider',
-      clearLabel: 'Bỏ chọn', onValueChange,
+      items: [{ label: 'Alpha', value: 'a' }], value: 'a', display: { ariaLabel: 'Provider', clearLabel: 'Bỏ chọn' }, onValueChange,
     } });
     await fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }));
     expect(onValueChange).toHaveBeenCalledWith('');
@@ -81,8 +80,7 @@ describe('shared SelectSearch', () => {
   test('disables the localized clear action with the input', async () => {
     const onValueChange = vi.fn();
     render(SelectSearch, { props: {
-      items: [{ label: 'Alpha', value: 'a' }], value: 'a', disabled: true,
-      ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', onValueChange,
+      items: [{ label: 'Alpha', value: 'a' }], value: 'a', display: { disabled: true, ariaLabel: 'Provider', clearLabel: 'Bỏ chọn' }, onValueChange,
     } });
     const trigger = screen.getByRole('combobox', { name: 'Provider' }) as HTMLInputElement;
     expect(trigger.hasAttribute('disabled')).toBe(true);

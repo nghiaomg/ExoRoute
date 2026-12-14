@@ -30,7 +30,7 @@ async fn fallback_targets_receive_the_client_system_prompt() {
     seed_chat_priority_combo(&database.db).await;
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         system_prompt_request("coding", false),
         Protocol::ChatCompletions,
@@ -84,7 +84,7 @@ async fn fallback_targets_receive_the_client_system_prompt_on_streams() {
     seed_chat_priority_combo(&database.db).await;
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         system_prompt_request("coding", true),
         Protocol::ChatCompletions,

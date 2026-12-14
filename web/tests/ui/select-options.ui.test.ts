@@ -11,7 +11,7 @@ describe('shared SelectOptions', () => {
   test('renders a labelled native select and reports the chosen option', async () => {
     const onValueChange = vi.fn();
     render(SelectOptions, { props: {
-      ariaLabel: 'Provider', value: 'a', onValueChange,
+      display: { ariaLabel: 'Provider' }, value: 'a', onValueChange,
       items: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }],
     } });
     const select = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement;
@@ -23,7 +23,7 @@ describe('shared SelectOptions', () => {
   });
 
   test('renders the placeholder as the leading empty option', () => {
-    render(SelectOptions, { props: { ariaLabel: 'Provider', placeholder: 'Pick one', items: [{ value: 'a', label: 'Alpha' }] } });
+    render(SelectOptions, { props: { display: { ariaLabel: 'Provider', placeholder: 'Pick one' }, items: [{ value: 'a', label: 'Alpha' }] } });
     const select = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement;
     const first = select.options[0];
     expect(first.value).toBe('');
@@ -32,7 +32,7 @@ describe('shared SelectOptions', () => {
   });
 
   test('does not accept input when disabled', () => {
-    render(SelectOptions, { props: { ariaLabel: 'Provider', disabled: true, items: [{ value: 'a', label: 'Alpha' }] } });
+    render(SelectOptions, { props: { display: { ariaLabel: 'Provider', disabled: true }, items: [{ value: 'a', label: 'Alpha' }] } });
     const select = screen.getByRole('combobox', { name: 'Provider' });
     expect(select.hasAttribute('disabled')).toBe(true);
   });
@@ -40,7 +40,7 @@ describe('shared SelectOptions', () => {
   test('clears a selection with a named control', async () => {
     const onValueChange = vi.fn();
     render(SelectOptions, { props: {
-      ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', clearable: true, value: 'a', onValueChange,
+      display: { ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', clearable: true }, value: 'a', onValueChange,
       items: [{ value: 'a', label: 'Alpha' }],
     } });
     await fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }));
@@ -50,7 +50,7 @@ describe('shared SelectOptions', () => {
 
   test('renders no clear control until a value is chosen', () => {
     render(SelectOptions, { props: {
-      ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', clearable: true,
+      display: { ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', clearable: true },
       items: [{ value: 'a', label: 'Alpha' }],
     } });
     expect(screen.queryByRole('button', { name: 'Bỏ chọn' })).toBeNull();
@@ -58,7 +58,7 @@ describe('shared SelectOptions', () => {
 
   test('disables the clear control when the select is disabled', () => {
     render(SelectOptions, { props: {
-      ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', clearable: true, disabled: true, value: 'a',
+      display: { ariaLabel: 'Provider', clearLabel: 'Bỏ chọn', clearable: true, disabled: true }, value: 'a',
       items: [{ value: 'a', label: 'Alpha' }],
     } });
     expect(screen.getByRole('button', { name: 'Bỏ chọn' }).hasAttribute('disabled')).toBe(true);
@@ -66,7 +66,7 @@ describe('shared SelectOptions', () => {
 
   test('marks disabled options with the disabled attribute', () => {
     render(SelectOptions, { props: {
-      ariaLabel: 'Provider',
+      display: { ariaLabel: 'Provider' },
       items: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta', disabled: true }],
     } });
     const disabledOption = screen.getByRole('option', { name: 'Beta' });
@@ -76,7 +76,7 @@ describe('shared SelectOptions', () => {
 
   test('groups options under the group label', () => {
     render(SelectOptions, { props: {
-      ariaLabel: 'Provider', groupLabel: 'Targets', items: [{ value: 'a', label: 'Alpha' }],
+      display: { ariaLabel: 'Provider', groupLabel: 'Targets' }, items: [{ value: 'a', label: 'Alpha' }],
     } });
     expect(screen.getByRole('group', { name: 'Targets' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Alpha' })).toBeTruthy();

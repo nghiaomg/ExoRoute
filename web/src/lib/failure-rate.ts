@@ -1,6 +1,7 @@
-import { api } from './api';
 import { getIntlLocale, t, type Locale } from './i18n';
 import type { RequestStatistics } from './types';
+import { statisticsApi } from './api/statistics';
+import { storageGet, storageSet, storageSetBestEffort } from './storage';
 
 /**
  * Failure-rate alert for the dashboard shell.
@@ -13,7 +14,7 @@ import type { RequestStatistics } from './types';
  * re-notifies.
  */
 
-export const FAILURE_RATE_THRESHOLD = 0.9;
+export const FAILURE_RATE_THRESHOLD = 90;
 export const FAILURE_RATE_MIN_REQUESTS = 20;
 export const FAILURE_RATE_RANGE: RequestStatistics['range'] = '1d';
 export const FAILURE_RATE_POLL_MS = 60_000;
@@ -37,7 +38,7 @@ export function shouldAlertFailureRate(statistics: Pick<RequestStatistics, 'succ
 
 function readDismissed(): string | null {
   try {
-    const raw = localStorage.getItem(DISMISSED_STORAGE_KEY);
+    const raw = storageGet(DISMISSED_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     return typeof parsed === 'string' && parsed.length > 0 ? parsed : null;
@@ -49,8 +50,10 @@ function readDismissed(): string | null {
 /** Remembers which incident window the user dismissed. */
 export function dismissFailureAlert(incidentId: string): void {
   try {
-    localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify(incidentId));
-  } catch {}
+    storageSetBestEffort(DISMISSED_STORAGE_KEY, JSON.stringify(incidentId));
+  } catch {
+    // Best-effort dismissal: storageSetBestEffort records the failure.
+  }
 }
 
 export interface FailureCheckOptions {
@@ -65,7 +68,7 @@ export interface FailureCheckOptions {
 export async function checkFailureRate(options: FailureCheckOptions = {}): Promise<FailureAlert | null> {
   let statistics: RequestStatistics;
   try {
-    statistics = options.stats ? await options.stats() : await api.statistics(FAILURE_RATE_RANGE);
+    statistics = options.stats ? await options.stats() : await statisticsApi.statistics(FAILURE_RATE_RANGE);
   } catch {
     return null;
   }
@@ -84,7 +87,7 @@ export function formatFailureRate(alert: FailureAlert, locale: Locale): string {
   return new Intl.NumberFormat(getIntlLocale(locale), {
     style: 'percent',
     maximumFractionDigits: 0,
-  }).format(alert.successRate);
+  }).format(alert.successRate / 100);
 }
 
 export function failureAlertMessage(alert: FailureAlert, locale: Locale): string {

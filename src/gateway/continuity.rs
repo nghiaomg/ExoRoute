@@ -11,7 +11,9 @@ pub(in crate::gateway) use records::{
     BackgroundRequestSettings, create_run_with_settings, finish_run, load_run_with_settings,
 };
 #[cfg(test)]
-pub(in crate::gateway) use records::{append_event, create_run, load_run};
+pub(in crate::gateway) use records::{
+    append_event, append_event_with_settings, create_run, load_run,
+};
 #[cfg(test)]
 pub(in crate::gateway) use replay::live_response;
 pub(in crate::gateway) use replay::live_response_with_settings;

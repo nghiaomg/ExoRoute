@@ -11,7 +11,10 @@ use super::*;
 use super::input::{
     ChatAttachment, ChatHistoryRole, ChatTextInput, ChatThinkingMode, fail_request,
 };
-use crate::infra::storage::{Record, StorageError, Table};
+use crate::infra::db::stores::ProviderModelStore;
+use crate::infra::db::stores::ProviderReadStore;
+use crate::infra::db::stores::ProviderStore;
+use crate::infra::storage::{Record, StorageError};
 use crate::protocol::{
     CanonicalRequest, ContentBlock, DEFAULT_THINKING_MODE, DocumentSource, Message, Protocol, Role,
     ThinkingHandling, UpstreamProtocol, parse_thinking_handling,
@@ -38,7 +41,7 @@ pub(super) struct ProviderChatTarget {
 /// Loads the saved provider row, the saved-model flag, and the model's saved
 /// protocol override in one bounded read transaction.
 pub(super) async fn load_provider_chat_target(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     provider_id: &str,
     model: &str,
 ) -> Result<Option<ProviderChatTarget>, (StatusCode, Json<Value>)> {
@@ -47,20 +50,18 @@ pub(super) async fn load_provider_chat_target(
     let loaded = state
         .db
         .read(move |transaction| {
-            let Some(provider) = transaction.get::<Record>(Table::Providers, &provider_id)? else {
+            let Some(provider) = transaction.provider_record(&provider_id)? else {
                 return Ok(None);
             };
             if super::super::providers::provider_is_deleting(&provider)? {
                 return Ok(None);
             }
-            let index_key = crate::infra::db::provider_model_index_key(&provider_id, &model)?;
             let model_saved = transaction
-                .get::<String>(Table::ProviderModelIndex, &index_key)?
+                .provider_model_by_name(&provider_id, &model)?
                 .is_some_and(|stored| stored == model);
             let saved_model_protocol = if model_saved {
-                let model_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
                 transaction
-                    .get::<Record>(Table::ProviderModels, &model_key)?
+                    .provider_model_record(&provider_id, &model)?
                     .and_then(|record| {
                         record
                             .optional_text("upstream_protocol")
@@ -153,14 +154,35 @@ fn build_chat_request(
         });
     }
     for turn in &text.history {
+        let mut history_content = Vec::with_capacity(turn.attachments.len().saturating_add(1));
+        for attachment in &turn.attachments {
+            if attachment.is_image {
+                history_content.push(ContentBlock::Image {
+                    url: format!(
+                        "data:{};base64,{}",
+                        attachment.media_type, attachment.base64_data
+                    ),
+                    detail: None,
+                });
+            } else {
+                history_content.push(ContentBlock::Document {
+                    source: DocumentSource::Base64 {
+                        media_type: attachment.media_type.clone(),
+                        data: attachment.base64_data.clone(),
+                    },
+                    filename: attachment.filename.clone(),
+                });
+            }
+        }
+        history_content.push(ContentBlock::Text {
+            text: turn.text.clone(),
+        });
         messages.push(Message {
             role: match turn.role {
                 ChatHistoryRole::User => Role::User,
                 ChatHistoryRole::Assistant => Role::Assistant,
             },
-            content: vec![ContentBlock::Text {
-                text: turn.text.clone(),
-            }],
+            content: history_content,
             name: None,
         });
     }
@@ -239,7 +261,8 @@ pub(super) enum WorkspaceCredential {
 
 /// Resolves one usable credential in the provider's fallback order.
 async fn resolve_chat_credential(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     provider: &Record,
     provider_id: &str,
     adapter_id: &str,
@@ -260,11 +283,29 @@ async fn resolve_chat_credential(
     while let Some(key) = current.take() {
         match key.credential_type {
             crate::provider_adapters::keys::ProviderCredentialType::OAuth => {
-                if let Some(auth) =
-                    provider_adapters::resolve_oauth_request_auth(adapter_id, state, &key.id)
+                if let Some(auth) = match provider_adapters::adapter(adapter_id) {
+                    Some(adapter) => adapter
+                        .resolve_oauth_request_auth(
+                            &crate::provider_adapters::AdapterServices {
+                                db: state.db.clone(),
+                                config: state.config.clone(),
+                                runtime: gates.runtime.clone(),
+                                providers: gates.providers.clone(),
+                                clock: std::sync::Arc::new(crate::state::SystemClock),
+                                alerts: std::sync::Arc::new(crate::state::AlertsCell::new()),
+                                probe_permit: state.admin_provider_probe_in_flight.clone(),
+                            },
+                            &key.id,
+                        )
                         .await
-                        .map_err(|message| fail_request(StatusCode::BAD_GATEWAY, message))?
-                {
+                        .map_err(|message| fail_request(StatusCode::BAD_GATEWAY, message))?,
+                    None => {
+                        return Err(fail_request(
+                            StatusCode::BAD_GATEWAY,
+                            "provider adapter is not registered",
+                        ));
+                    }
+                } {
                     return Ok(WorkspaceCredential::OAuth(auth));
                 }
             }
@@ -291,7 +332,7 @@ async fn resolve_chat_credential(
 /// Falls back to the provider's own configured secret when no stored
 /// credential can serve the chat.
 fn provider_secret_credential(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     provider: &Record,
     auth_type: &str,
 ) -> Result<WorkspaceCredential, (StatusCode, Json<Value>)> {
@@ -333,7 +374,8 @@ pub(super) struct PreparedChatTurn {
 /// Prepares everything about one chat turn that can fail before the upstream
 /// call. Reads provider configuration only; nothing is persisted.
 pub(super) async fn prepare_chat_turn(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     provider_id: &str,
     model: &str,
     text: &ChatTextInput,
@@ -369,7 +411,7 @@ pub(super) async fn prepare_chat_turn(
     // A provider bound to a proxy must egress through it exactly like the
     // gateway's public API does; a disabled or empty proxy is a hard failure
     // instead of a silent direct connection.
-    let proxy_endpoints = match resolve_provider_proxy_egress(state, provider_id).await {
+    let proxy_endpoints = match resolve_provider_proxy_egress(state, gates, provider_id).await {
         Ok(resolved) => resolved
             .map(|resolved| resolved.endpoints)
             .unwrap_or_default(),
@@ -435,8 +477,20 @@ pub(super) async fn prepare_chat_turn(
             format!("provider adapter rejected the request: {error}"),
         ));
     }
-    if let Err(error) =
-        provider_adapters::prepare_provider_images(&adapter_id, state, &mut upstream_body).await
+    if let Err(error) = provider_adapters::prepare_provider_images(
+        &adapter_id,
+        &crate::provider_adapters::AdapterServices {
+            db: state.db.clone(),
+            config: state.config.clone(),
+            runtime: gates.runtime.clone(),
+            providers: gates.providers.clone(),
+            clock: std::sync::Arc::new(crate::state::SystemClock),
+            alerts: std::sync::Arc::new(crate::state::AlertsCell::new()),
+            probe_permit: state.admin_provider_probe_in_flight.clone(),
+        },
+        &mut upstream_body,
+    )
+    .await
     {
         return Err(fail_request(
             StatusCode::BAD_GATEWAY,
@@ -446,7 +500,7 @@ pub(super) async fn prepare_chat_turn(
     let base_url = provider.text("base_url").map_err(internal)?.to_owned();
     // Auth-none-only transports ignore stored auth material; normalize stale
     // records so credential resolution takes the unauthenticated path.
-    let auth_type = if super::super::providers::validation::adapter_is_auth_none_only(&adapter_id) {
+    let auth_type = if crate::infra::db::providers::adapter_is_auth_none_only(&adapter_id) {
         "none".to_owned()
     } else {
         provider.text("auth_type").map_err(internal)?.to_owned()
@@ -475,14 +529,15 @@ pub(super) async fn prepare_chat_turn(
 /// Resolves the credential for a prepared turn. Separated from
 /// [`prepare_chat_turn`] because the secret must not outlive the send.
 pub(super) async fn resolve_turn_credential(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     turn: &PreparedChatTurn,
 ) -> Result<WorkspaceCredential, (StatusCode, Json<Value>)> {
     let provider = state
         .db
         .read({
             let provider_id = turn.provider_id.clone();
-            move |transaction| transaction.get::<Record>(Table::Providers, &provider_id)
+            move |transaction| transaction.provider_record(&provider_id)
         })
         .await
         .map_err(internal)?
@@ -494,6 +549,7 @@ pub(super) async fn resolve_turn_credential(
         })?;
     resolve_chat_credential(
         state,
+        gates,
         &provider,
         &turn.provider_id,
         &turn.adapter_id,
@@ -531,18 +587,14 @@ impl WorkspaceCredential {
 /// models in `{prefix}/{model}` form, mirroring the gateway's public alias
 /// resolution. Read-only and bounded.
 pub(super) fn workspace_model_options(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
 ) -> impl std::future::Future<
     Output = Result<(Vec<WorkspaceModelOption>, bool), (StatusCode, Json<Value>)>,
 > + Send {
     let db = state.db.clone();
     async move {
         db.read(|transaction| {
-            let providers = transaction.scan_prefix::<Record>(
-                Table::Providers,
-                "",
-                MAX_WORKSPACE_PROVIDER_ROWS + 1,
-            )?;
+            let providers = transaction.all_providers(MAX_WORKSPACE_PROVIDER_ROWS + 1)?;
             let provider_truncated = providers.len() > MAX_WORKSPACE_PROVIDER_ROWS;
             let mut enabled = Vec::new();
             for (_, provider) in providers.into_iter().take(MAX_WORKSPACE_PROVIDER_ROWS) {
@@ -564,12 +616,8 @@ pub(super) fn workspace_model_options(
             let mut models = Vec::new();
             let mut truncated = provider_truncated;
             for (provider_id, prefix) in enabled {
-                let index_prefix = crate::infra::db::provider_model_index_prefix(&provider_id)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::ProviderModelIndex,
-                    &index_prefix,
-                    MAX_WORKSPACE_MODELS_PER_PROVIDER + 1,
-                )?;
+                let rows = transaction
+                    .provider_model_names(&provider_id, MAX_WORKSPACE_MODELS_PER_PROVIDER + 1)?;
                 if rows.len() > MAX_WORKSPACE_MODELS_PER_PROVIDER {
                     truncated = true;
                 }

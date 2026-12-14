@@ -4,8 +4,8 @@
 //! All auxiliary session/agent/probe calls go through this module so
 //! timeout and size budgets stay in one place.
 
-use super::{AdapterRequestError, egress, read_limited_response};
-use crate::state::AppState;
+use super::{AdapterRequestError, AdapterServices, read_limited_response};
+use crate::security::egress;
 
 pub(super) fn valid_internal_id(value: &str) -> bool {
     !value.trim().is_empty()
@@ -24,7 +24,7 @@ pub(super) fn header_value(
 }
 
 pub(super) async fn freebuff_client(
-    state: &AppState,
+    state: &AdapterServices,
     endpoint: &reqwest::Url,
 ) -> Result<(reqwest::Url, reqwest::Client), AdapterRequestError> {
     egress::provider_client(

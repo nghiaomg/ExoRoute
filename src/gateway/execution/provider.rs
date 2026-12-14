@@ -1,11 +1,13 @@
-use super::super::PROVIDER_KEY_LAST_USED_UPDATES;
+use crate::infra::db::fields::{provider_api_key_fields as pkf, provider_fields as pf};
+use crate::infra::db::stores::{
+    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
 use crate::{
     infra::storage::{Field, Record, StorageError, Table},
     protocol::{self, UpstreamProtocol},
     provider_adapters::keys::ProviderCredentialType,
     provider_adapters::{self, AdapterSseError},
     security::{SecretContext, decrypt_secret},
-    state::AppState,
 };
 use http::StatusCode;
 use serde_json::Value;
@@ -45,12 +47,17 @@ pub(super) enum ProviderUpstreamResult {
     AdapterSseFailure { error: AdapterSseError },
 }
 
-pub(super) async fn mark_provider_key_used(state: &AppState, credential: &ProviderCredential) {
-    if let Some(key_id) = credential
-        .id
-        .as_deref()
-        .filter(|key_id| PROVIDER_KEY_LAST_USED_UPDATES.check(key_id).allowed)
-    {
+pub(super) async fn mark_provider_key_used(
+    state: &crate::state::GatewayRuntime,
+    credential: &ProviderCredential,
+) {
+    if let Some(key_id) = credential.id.as_deref().filter(|key_id| {
+        state
+            .gates
+            .provider_key_last_used_updates
+            .check(key_id)
+            .allowed
+    }) {
         let id = key_id.to_owned();
         let timestamp = match crate::infra::db::utc_timestamp_now() {
             Ok(timestamp) => timestamp,
@@ -60,40 +67,30 @@ pub(super) async fn mark_provider_key_used(state: &AppState, credential: &Provid
             }
         };
         if let Err(error) = state
-            .db
+            .db()
             .write(move |transaction| {
-                let Some(mut record) = transaction.get::<Record>(Table::ProviderApiKeys, &id)?
-                else {
+                let Some(mut record) = transaction.provider_api_key(&id)? else {
                     return Ok(());
                 };
-                let provider_id = record.text("provider_id")?.to_owned();
-                let Some(provider) = transaction.get::<Record>(Table::Providers, &provider_id)?
-                else {
+                let provider_id = record.text(pkf::PROVIDER_ID)?.to_owned();
+                let Some(provider) = transaction.provider_record(&provider_id)? else {
                     return Ok(());
                 };
-                if crate::admin::providers::provider_is_deleting(&provider)? {
+                if crate::infra::db::providers::provider_is_deleting(&provider)? {
                     return Ok(());
                 }
                 if record.boolean("invalid")? {
-                    record.insert("invalid", Field::Bool(false));
-                    record.insert("invalidated_at", Field::Null);
-                    record.insert("last_error", Field::Null);
-                    let available_index =
-                        crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?;
-                    transaction.put(
-                        Table::ProviderApiKeyAvailabilityIndex,
-                        &available_index,
-                        &id,
-                    )?;
-                    if let Some(mut provider) =
-                        transaction.get::<Record>(Table::Providers, &provider_id)?
-                    {
+                    record.insert(pkf::INVALID, Field::Bool(false));
+                    record.insert(pkf::INVALIDATED_AT, Field::Null);
+                    record.insert(pkf::LAST_ERROR, Field::Null);
+                    transaction.put_provider_api_key_index(true, &provider_id, &id)?;
+                    if let Some(mut provider) = transaction.provider_record(&provider_id)? {
                         let invalid_count = provider
                             .integer("invalid_api_key_count")?
                             .saturating_sub(1)
                             .max(0);
                         provider.insert("invalid_api_key_count", Field::I64(invalid_count));
-                        transaction.put(Table::Providers, &provider_id, &provider)?;
+                        transaction.put_provider(&provider_id, &provider)?;
                     }
                     tracing::info!(
                         %provider_id,
@@ -101,8 +98,8 @@ pub(super) async fn mark_provider_key_used(state: &AppState, credential: &Provid
                         "provider API key recovered and marked usable after successful request"
                     );
                 }
-                record.insert("last_used_at", Field::Text(timestamp.clone()));
-                transaction.put(Table::ProviderApiKeys, &id, &record)
+                record.insert(pkf::LAST_USED_AT, Field::Text(timestamp.clone()));
+                transaction.put_provider_api_key(&id, &record)
             })
             .await
         {
@@ -112,7 +109,7 @@ pub(super) async fn mark_provider_key_used(state: &AppState, credential: &Provid
 }
 
 pub(super) async fn mark_provider_key_invalid(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     provider_id: &str,
     key_id: &str,
     status: Option<StatusCode>,
@@ -124,30 +121,26 @@ pub(super) async fn mark_provider_key_invalid(
         Some(code) => format!("provider API key received HTTP {}", code.as_u16()),
         None => "provider API key rejected by upstream".to_owned(),
     };
-    let available_index =
-        crate::infra::db::provider_api_key_index_key(&provider_id, &key_id, true)?;
     state
-        .db
+        .db()
         .write(move |transaction| {
-            let Some(mut key) = transaction.get::<Record>(Table::ProviderApiKeys, &key_id)? else {
+            let Some(mut key) = transaction.provider_api_key(&key_id)? else {
                 return Ok(());
             };
-            if key.text("provider_id")? != provider_id {
+            if key.text(pkf::PROVIDER_ID)? != provider_id {
                 return Err(StorageError::Invalid(
                     "provider API key belongs to a different provider".to_owned(),
                 ));
             }
-            let Some(provider) = transaction.get::<Record>(Table::Providers, &provider_id)? else {
+            let Some(provider) = transaction.provider_record(&provider_id)? else {
                 return Ok(());
             };
-            if crate::admin::providers::provider_is_deleting(&provider)? {
+            if crate::infra::db::providers::provider_is_deleting(&provider)? {
                 return Ok(());
             }
-            if key.boolean("enabled")? && !key.boolean("invalid")? {
-                transaction.delete(Table::ProviderApiKeyAvailabilityIndex, &available_index)?;
-                if let Some(mut provider) =
-                    transaction.get::<Record>(Table::Providers, &provider_id)?
-                {
+            if key.boolean(pf::ENABLED)? && !key.boolean("invalid")? {
+                transaction.delete_provider_api_key_availability(&provider_id, &key_id)?;
+                if let Some(mut provider) = transaction.provider_record(&provider_id)? {
                     let invalid_count = provider
                         .integer("invalid_api_key_count")?
                         .checked_add(1)
@@ -157,14 +150,14 @@ pub(super) async fn mark_provider_key_invalid(
                         )
                     })?;
                     provider.insert("invalid_api_key_count", Field::I64(invalid_count));
-                    transaction.put(Table::Providers, &provider_id, &provider)?;
+                    transaction.put_provider(&provider_id, &provider)?;
                 }
             }
-            key.insert("invalid", Field::Bool(true));
-            key.insert("invalidated_at", Field::Text(timestamp.clone()));
-            key.insert("last_error", Field::Text(last_error.clone()));
-            key.insert("last_used_at", Field::Text(timestamp.clone()));
-            transaction.put(Table::ProviderApiKeys, &key_id, &key)
+            key.insert(pkf::INVALID, Field::Bool(true));
+            key.insert(pkf::INVALIDATED_AT, Field::Text(timestamp.clone()));
+            key.insert(pkf::LAST_ERROR, Field::Text(last_error.clone()));
+            key.insert(pkf::LAST_USED_AT, Field::Text(timestamp.clone()));
+            transaction.put_provider_api_key(&key_id, &key)
         })
         .await
 }
@@ -174,65 +167,65 @@ pub(super) fn decode_provider(
     master_key: Option<&[u8; 32]>,
 ) -> Result<Provider, String> {
     let adapter_id = record
-        .text("adapter_id")
+        .text(pf::ADAPTER_ID)
         .map_err(|error| error.to_string())?;
     if provider_adapters::adapter(adapter_id).is_none() {
         return Err("provider adapter is not registered".to_owned());
     }
     let preferred = record
-        .text("preferred_protocol")
+        .text(pf::PREFERRED_PROTOCOL)
         .map_err(|error| error.to_string())?;
     let protocols = record
-        .text("supported_protocols")
+        .text(pf::SUPPORTED_PROTOCOLS)
         .map_err(|error| error.to_string())?;
     let thinking_mode = record
-        .optional_text("thinking_mode")
+        .optional_text(pf::THINKING_MODE)
         .map_err(|error| error.to_string())?
         .unwrap_or(protocol::DEFAULT_THINKING_MODE)
         .to_owned();
     let thinking_override = record
-        .optional_text("thinking_override")
+        .optional_text(pf::THINKING_OVERRIDE)
         .map_err(|error| error.to_string())?
         .map(str::to_owned);
     protocol::parse_thinking_handling(&thinking_mode, thinking_override.as_deref())
         .map_err(str::to_owned)?;
     let secret_bytes = record
-        .optional_bytes("secret")
+        .optional_bytes(pf::SECRET)
         .map_err(|error| error.to_string())?;
-    let custom_headers = crate::admin::providers::stored_custom_headers(record, master_key)?;
+    let custom_headers = crate::infra::db::providers::stored_custom_headers(record, master_key)?;
     Ok(Provider {
         id: record
-            .text("id")
+            .text(pf::ID)
             .map_err(|error| error.to_string())?
             .to_owned(),
         adapter_id: adapter_id.to_owned(),
         base_url: record
-            .text("base_url")
+            .text(pf::BASE_URL)
             .map_err(|error| error.to_string())?
             .to_owned(),
         enabled: record
-            .boolean("enabled")
+            .boolean(pf::ENABLED)
             .map_err(|error| error.to_string())?,
         // Auth-none-only transports (local CLI, env-var credentials) always
         // run unauthenticated at the HTTP layer; normalize stale records that
         // stored bearer/header before the preset dropped api_keys.
-        auth_type: if crate::admin::providers::validation::adapter_is_auth_none_only(adapter_id) {
+        auth_type: if crate::infra::db::providers::adapter_is_auth_none_only(adapter_id) {
             "none".to_owned()
         } else {
             record
-                .text("auth_type")
+                .text(pf::AUTH_TYPE)
                 .map_err(|error| error.to_string())?
                 .to_owned()
         },
         auth_header: record
-            .optional_text("auth_header")
+            .optional_text(pf::AUTH_HEADER)
             .map_err(|error| error.to_string())?
             .map(str::to_owned),
         custom_headers,
         secret: decrypt_secret(
             master_key,
             &SecretContext::provider(
-                record.text("id").map_err(|error| error.to_string())?,
+                record.text(pf::ID).map_err(|error| error.to_string())?,
                 "secret",
             ),
             secret_bytes,
@@ -241,10 +234,10 @@ pub(super) fn decode_provider(
         supported_protocols: serde_json::from_str(protocols).map_err(|e| e.to_string())?,
         thinking_mode,
         thinking_override,
-        key_strategy: crate::admin::providers::stored_key_strategy(record)
+        key_strategy: crate::infra::db::providers::stored_key_strategy(record)
             .map_err(|error| error.to_string())?,
         proxy_id: record
-            .optional_text("proxy_id")
+            .optional_text(pf::PROXY_ID)
             .map_err(|error| error.to_string())?
             .map(str::to_owned),
     })

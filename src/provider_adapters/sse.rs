@@ -1,4 +1,5 @@
-use super::{UpstreamProtocol, adapter};
+use super::adapter;
+use crate::protocol::UpstreamProtocol;
 use bytes::Bytes;
 use futures_util::StreamExt;
 use serde_json::Value;

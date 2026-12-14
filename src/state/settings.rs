@@ -1,5 +1,5 @@
 use super::AppState;
-use crate::state::CircuitBreakerRuntimeSettings;
+use crate::state::{CircuitBreakerRuntimeSettings, RuntimeState};
 use crate::{
     config::{GatewayResourceLimits, OperationalSettings},
     infra::db::OperationalSettingsRecord,
@@ -9,31 +9,31 @@ use crate::{
 };
 use std::{sync::atomic::Ordering, time::Instant};
 
-impl AppState {
+impl RuntimeState {
     pub fn gateway_resource_limits(&self) -> GatewayResourceLimits {
         *self
-            .runtime
             .gateway_resource_limits
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
-
     pub fn operational_settings(&self) -> OperationalSettingsRecord {
         *self
-            .runtime
             .operational_settings
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
-
     pub fn output_styles(&self) -> OutputStylesSnapshot {
-        self.runtime
-            .output_styles
+        self.output_styles
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone()
     }
+    pub fn record_output_styles_result(&self, result: ApplyResult) {
+        self.output_styles_metrics.record(result);
+    }
+}
 
+impl SettingsService {
     pub async fn save_output_styles(
         &self,
         styles: Vec<OutputStyleSelection>,
@@ -42,25 +42,16 @@ impl AppState {
     ) -> Result<Option<OutputStylesSnapshot>, StorageError> {
         let styles = output_styles::validate_styles(&styles).map_err(StorageError::Invalid)?;
         let state = self.clone();
-        // Keep the commit-and-publish operation in a detached task. If a
-        // client disconnects after LMDB commits, the task still publishes the
-        // same snapshot and releases the writer guard.
-        tokio::spawn(async move {
-            let _update_guard = state.runtime.output_styles_update_lock.lock().await;
-            let result = crate::infra::db::save_output_styles(
-                &state.db,
-                styles,
-                expected_revision,
-                overridden,
-            )
-            .await?;
-            if let Some(snapshot) = result.clone() {
-                state.apply_output_styles(snapshot);
-            }
-            Ok(result)
-        })
+        let db = state.admin.db.clone();
+        crate::infra::db::settings_service::commit_and_publish(
+            state.runtime.output_styles_update_lock.clone(),
+            async move {
+                crate::infra::db::save_output_styles(&db, styles, expected_revision, overridden)
+                    .await
+            },
+            move |snapshot| state.apply_output_styles(snapshot.clone()),
+        )
         .await
-        .map_err(|error| StorageError::Task(format!("output styles update task failed: {error}")))?
     }
 
     pub(crate) fn apply_output_styles(&self, snapshot: OutputStylesSnapshot) {
@@ -72,10 +63,6 @@ impl AppState {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = snapshot;
     }
 
-    pub fn record_output_styles_result(&self, result: ApplyResult) {
-        self.runtime.output_styles_metrics.record(result);
-    }
-
     pub async fn save_operational_settings(
         &self,
         settings: OperationalSettings,
@@ -84,34 +71,29 @@ impl AppState {
     ) -> Result<Option<OperationalSettingsRecord>, StorageError> {
         settings
             .validate()
-            .map_err(|message| StorageError::Invalid(message.to_owned()))?;
+            .map_err(|m| StorageError::Invalid(m.to_owned()))?;
         let state = self.clone();
-        // The detached task finishes commit-and-publish even if the dashboard
-        // disconnects after LMDB commits.
-        tokio::spawn(async move {
-            let _update_guard = state.runtime.operational_settings_update_lock.lock().await;
-            let revision = crate::infra::db::save_operational_settings(
-                &state.db,
-                settings,
-                expected_revision,
-                overridden,
-            )
-            .await?;
-            let Some(revision) = revision else {
-                return Ok(None);
-            };
-            let record = OperationalSettingsRecord {
-                settings,
-                revision,
-                overridden,
-            };
-            state.apply_operational_settings(record);
-            Ok(Some(record))
-        })
-        .await
-        .map_err(|error| {
-            StorageError::Task(format!("operational settings update task failed: {error}"))
-        })?
+        let db = state.admin.db.clone();
+        let result = crate::infra::db::settings_service::commit_and_publish(
+            state.runtime.operational_settings_update_lock.clone(),
+            async move {
+                let revision = crate::infra::db::save_operational_settings(
+                    &db,
+                    settings,
+                    expected_revision,
+                    overridden,
+                )
+                .await?;
+                Ok(revision.map(|revision| OperationalSettingsRecord {
+                    settings,
+                    revision,
+                    overridden,
+                }))
+            },
+            move |record| state.apply_operational_settings(*record),
+        )
+        .await?;
+        Ok(result)
     }
 
     pub(crate) fn spawn_gateway_resource_limits_update(
@@ -120,9 +102,10 @@ impl AppState {
         update_guard: tokio::sync::OwnedMutexGuard<()>,
     ) -> tokio::task::JoinHandle<Result<(), StorageError>> {
         let state = self.clone();
+        let db = state.admin.db.clone();
         tokio::spawn(async move {
-            let _update_guard = update_guard;
-            crate::infra::db::save_gateway_resource_limits(&state.db, limits).await?;
+            let _guard = update_guard;
+            crate::infra::db::save_gateway_resource_limits(&db, limits).await?;
             state.apply_gateway_resource_limits(limits);
             Ok(())
         })
@@ -171,7 +154,7 @@ impl AppState {
             .circuit_breaker_settings
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = breaker_settings;
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         let mut breakers = self
             .gates
             .circuit_breakers
@@ -188,7 +171,7 @@ impl AppState {
         *active = record;
         drop(active);
         self.log_runtime_registry_sizes();
-        self.request_log_retention_notify.notify_one();
+        self.retention_notify.notify_one();
     }
 
     /// Periodically surfaces the size of the runtime registries that grow with
@@ -243,5 +226,64 @@ impl AppState {
             .gateway_provider_max_concurrency
             .store(limits.provider_max_concurrency, Ordering::Release);
         *active = limits;
+    }
+}
+
+impl AppState {
+    pub async fn save_output_styles(
+        &self,
+        styles: Vec<OutputStyleSelection>,
+        expected_revision: i64,
+        overridden: bool,
+    ) -> Result<Option<OutputStylesSnapshot>, StorageError> {
+        SettingsService::from_app_state(self)
+            .save_output_styles(styles, expected_revision, overridden)
+            .await
+    }
+    pub(crate) fn apply_output_styles(&self, snapshot: OutputStylesSnapshot) {
+        SettingsService::from_app_state(self).apply_output_styles(snapshot)
+    }
+    pub async fn save_operational_settings(
+        &self,
+        settings: OperationalSettings,
+        expected_revision: i64,
+        overridden: bool,
+    ) -> Result<Option<OperationalSettingsRecord>, StorageError> {
+        SettingsService::from_app_state(self)
+            .save_operational_settings(settings, expected_revision, overridden)
+            .await
+    }
+    pub(crate) fn spawn_gateway_resource_limits_update(
+        &self,
+        limits: GatewayResourceLimits,
+        update_guard: tokio::sync::OwnedMutexGuard<()>,
+    ) -> tokio::task::JoinHandle<Result<(), StorageError>> {
+        SettingsService::from_app_state(self)
+            .spawn_gateway_resource_limits_update(limits, update_guard)
+    }
+    pub(crate) fn apply_operational_settings(&self, record: OperationalSettingsRecord) {
+        SettingsService::from_app_state(self).apply_operational_settings(record)
+    }
+    pub(crate) fn apply_gateway_resource_limits(&self, limits: GatewayResourceLimits) {
+        SettingsService::from_app_state(self).apply_gateway_resource_limits(limits)
+    }
+}
+
+#[derive(Clone)]
+pub struct SettingsService {
+    pub admin: crate::state::AdminRuntime,
+    pub gates: crate::state::GatewayGates,
+    pub runtime: crate::state::RuntimeState,
+    pub retention_notify: std::sync::Arc<tokio::sync::Notify>,
+}
+
+impl SettingsService {
+    pub fn from_app_state(state: &AppState) -> Self {
+        Self {
+            admin: state.admin.clone(),
+            gates: state.gates.clone(),
+            runtime: state.runtime.clone(),
+            retention_notify: state.request_log_retention_notify().clone(),
+        }
     }
 }

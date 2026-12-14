@@ -31,6 +31,25 @@ impl ProviderAdapter for DevinDesktopAdapter {
         DEVIN_DESKTOP_ADAPTER_ID
     }
 
+    fn local_transport(
+        &self,
+    ) -> Option<fn(LocalTransportRequest<'_>) -> AdapterFuture<'_, Result<reqwest::Response, String>>>
+    {
+        Some(|request| {
+            Box::pin(transport::send_local_upstream(
+                request.services,
+                request.upstream_body,
+                request.model,
+                request.request_id,
+                request.streaming,
+                request.request_timeout,
+                request.credential_secret,
+            ))
+        })
+    }
+}
+
+impl EndpointAdapter for DevinDesktopAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -51,8 +70,6 @@ impl ProviderAdapter for DevinDesktopAdapter {
         reqwest::Url::parse(connect::BASE_URL)
             .map_err(|error| format!("invalid Devin Desktop endpoint: {error}"))
     }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn validate_config(
         &self,
@@ -79,22 +96,24 @@ impl ProviderAdapter for DevinDesktopAdapter {
         }
         Ok(())
     }
+}
 
+impl ProbeAdapter for DevinDesktopAdapter {
     fn test_api_key_credential<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, AdapterKeyTestOutcome> {
         Box::pin(async move {
-            match auth_preflight(request.state, request.credential).await {
+            match auth_preflight(request.services, request.credential).await {
                 Ok(()) => AdapterKeyTestOutcome {
-                    test_passed: true,
+                    outcome: TestOutcomeKind::Passed,
                     status: None,
                     message:
                         "Devin Desktop authentication succeeded; the transport is reverse-engineered and may break when Cognition changes their backend."
                             .to_owned(),
                 },
                 Err(error) => AdapterKeyTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: None,
                     message: format!("Devin Desktop probe failed: {error}"),
                 },
@@ -109,7 +128,7 @@ impl ProviderAdapter for DevinDesktopAdapter {
         Box::pin(async move {
             let Some(credential) = request.credentials.first().and_then(Option::as_deref) else {
                 return AdapterModelTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: None,
                     message: "Devin Desktop requires an API key for the model probe.".to_owned(),
                     provider_response_body: None,
@@ -117,7 +136,7 @@ impl ProviderAdapter for DevinDesktopAdapter {
             };
             let body = model_probe_body(request.model, request.protocol);
             match send_local_upstream(
-                request.state,
+                request.services,
                 &body,
                 request.model,
                 "model-probe",
@@ -142,7 +161,11 @@ impl ProviderAdapter for DevinDesktopAdapter {
                                 })
                                 .is_some_and(|text| !text.trim().is_empty());
                             AdapterModelTestOutcome {
-                                test_passed: answered,
+                                outcome: if answered {
+                                    TestOutcomeKind::Passed
+                                } else {
+                                    TestOutcomeKind::Failed
+                                },
                                 status: None,
                                 message: if answered {
                                     "Devin Desktop answered the test prompt.".to_owned()
@@ -154,7 +177,7 @@ impl ProviderAdapter for DevinDesktopAdapter {
                             }
                         }
                         Err(error) => AdapterModelTestOutcome {
-                            test_passed: false,
+                            outcome: TestOutcomeKind::Failed,
                             status: None,
                             message: format!("Devin Desktop model probe failed: {error}"),
                             provider_response_body: None,
@@ -162,7 +185,7 @@ impl ProviderAdapter for DevinDesktopAdapter {
                     }
                 }
                 Err(error) => AdapterModelTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: None,
                     message: format!("Devin Desktop model probe failed: {error}"),
                     provider_response_body: None,
@@ -355,3 +378,19 @@ fn convert_tool_choice(body: &Value) -> Result<Option<connect::ToolChoiceRef<'st
     }
     Err("the Devin Desktop transport does not support named tool choices".to_owned())
 }
+
+impl DiscoveryAdapter for DevinDesktopAdapter {}
+
+impl EventStreamAdapter for DevinDesktopAdapter {}
+
+impl OAuthAdapter for DevinDesktopAdapter {}
+
+impl UsageAdapter for DevinDesktopAdapter {}
+
+impl ApiKeyAuthAssistAdapter for DevinDesktopAdapter {}
+
+impl CredentialPolicyAdapter for DevinDesktopAdapter {}
+
+impl BodyAdapter for DevinDesktopAdapter {}
+
+impl RequestAuthAdapter for DevinDesktopAdapter {}

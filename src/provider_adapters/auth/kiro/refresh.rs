@@ -6,6 +6,7 @@
 //! the refresh token.
 use super::account::{KiroAccount, email_from_jwt, unix_now};
 use super::{MAX_ACCOUNT_BYTES, MAX_TOKEN_BYTES};
+use crate::provider_adapters::AdapterServices;
 use crate::{security::egress, state::AppState};
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -37,7 +38,7 @@ pub(crate) fn oidc_base_url(region: Option<&str>) -> String {
     )
 }
 
-async fn oauth_client(url: &str, state: &AppState) -> Result<reqwest::Client, String> {
+async fn oauth_client(url: &str, state: &AdapterServices) -> Result<reqwest::Client, String> {
     let operational = state.operational_settings().settings;
     egress::provider_client(
         url,
@@ -54,7 +55,7 @@ async fn oauth_client(url: &str, state: &AppState) -> Result<reqwest::Client, St
 }
 
 async fn post_json(
-    state: &AppState,
+    state: &AdapterServices,
     url: &str,
     body: &Value,
 ) -> Result<(reqwest::StatusCode, Value), String> {
@@ -93,7 +94,9 @@ fn error_message(value: &Value, fallback: &str) -> String {
 }
 
 /// Registers a public OIDC client for the device-code flow.
-pub(crate) async fn register_oidc_client(state: &AppState) -> Result<(String, String), String> {
+pub(crate) async fn register_oidc_client(
+    state: &AdapterServices,
+) -> Result<(String, String), String> {
     let url = format!("{}{}", oidc_base_url(None), OIDC_REGISTER_PATH);
     let (status, value) = post_json(
         state,
@@ -130,7 +133,7 @@ pub(crate) async fn register_oidc_client(state: &AppState) -> Result<(String, St
 
 /// Requests a device authorization for an already-registered OIDC client.
 pub(crate) async fn start_device_authorization(
-    state: &AppState,
+    state: &AdapterServices,
     client_id: &str,
     client_secret: &str,
 ) -> Result<Value, String> {
@@ -157,7 +160,7 @@ pub(crate) async fn start_device_authorization(
 /// One device-authorization poll against the AWS SSO OIDC token endpoint.
 /// Returns the raw token payload on approval.
 pub(crate) async fn poll_device_token(
-    state: &AppState,
+    state: &AdapterServices,
     client_id: &str,
     client_secret: &str,
     device_code: &str,
@@ -196,7 +199,7 @@ pub(crate) async fn poll_device_token(
 /// endpoint with their registered client; everything else uses the Kiro auth
 /// service refresh endpoint.
 pub(crate) async fn refresh_account(
-    state: &AppState,
+    state: &AdapterServices,
     account: &mut KiroAccount,
 ) -> Result<(), String> {
     let Some(refresh_token) = account.refresh_token.clone() else {
@@ -282,7 +285,7 @@ fn apply_token_payload(account: &mut KiroAccount, value: &Value) {
 /// Validates a pasted Kiro IDE refresh token by exchanging it once, then
 /// returns the account payload ready for storage.
 pub(crate) async fn import_refresh_token(
-    state: &AppState,
+    state: &AdapterServices,
     refresh_token: &str,
 ) -> Result<Value, String> {
     let refresh_token = refresh_token.trim();

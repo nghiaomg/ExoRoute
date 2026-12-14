@@ -22,11 +22,11 @@ pub(crate) enum ApiKeyAuthApplyClaim {
 }
 
 pub(crate) async fn claim_api_key_auth_apply(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     provider_id: &str,
     flow_id: &str,
 ) -> Result<ApiKeyAuthApplyClaim, (StatusCode, Json<Value>)> {
-    let mut flows = state.admin.provider_api_key_auth_flows.lock().await;
+    let mut flows = state.provider_api_key_auth_flows.lock().await;
     let Some(flow) = flows
         .get_mut(flow_id)
         .filter(|flow| flow.provider_id == provider_id)
@@ -36,7 +36,7 @@ pub(crate) async fn claim_api_key_auth_apply(
             "provider sign-in flow not found",
         ));
     };
-    let now = Instant::now();
+    let now = crate::state::clock::shared_now_instant();
     if flow.status == ProviderApiKeyAuthFlowStatus::Applying
         && flow.applying_since.is_some_and(|started| {
             now.saturating_duration_since(started)

@@ -3,6 +3,7 @@ pub struct RequestLogRecord {
     pub id: String,
     pub request_id: String,
     pub route_alias: String,
+    pub route_id: Option<String>,
     pub provider_id: Option<String>,
     pub provider_credential_id: Option<String>,
     pub api_key_id: Option<String>,

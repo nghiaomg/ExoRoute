@@ -1,0 +1,27 @@
+/* Global reduced-motion coverage: disable non-essential animation and
+   smooth scrolling for users who prefer reduced motion. Component sheets
+   keep their own rules; this sheet is the safety net for spinners, toast
+   transitions, pulses and transitions declared across the legacy CSS. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .chat-caret, .animate-req-pulse, .animate-chat-blink, .animate-help-pulse, .spin, .auth-bootstrap-spinner {
+    animation: none !important;
+  }
+
+  /* Hover lifts must not move under reduced motion either: kill transform
+     on interactive elements, not just transition duration. */
+  button:hover, a:hover, [role="button"]:hover, .combo-card:hover,
+  .docs-primary-button:hover, .docs-secondary-button:hover, .docs-link-card:hover {
+    transform: none !important;
+  }
+  .dashboard-app .action-button:hover .button-icon,
+  .group-hover\/sidebar:hover .button-icon {
+    transform: none !important;
+  }
+  html { scroll-behavior: auto !important; }
+}

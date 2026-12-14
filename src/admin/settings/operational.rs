@@ -1,6 +1,5 @@
 use super::{
-    ApiResult, AppState, OperationalSettingsInput, ResetOperationalSettingsInput, fail,
-    internal_message,
+    ApiResult, OperationalSettingsInput, ResetOperationalSettingsInput, fail, internal_message,
 };
 use axum::{Json, extract::State, http::StatusCode};
 use serde_json::{Value, json};
@@ -71,17 +70,19 @@ pub(crate) fn operational_settings_response(
     })
 }
 
-pub(crate) async fn get_operational_settings(State(state): State<AppState>) -> ApiResult {
+pub(crate) async fn get_operational_settings(
+    State(state): State<crate::state::SettingsService>,
+) -> ApiResult {
     Ok(Json(operational_settings_response(
-        state.operational_settings(),
+        state.runtime.operational_settings(),
     )))
 }
 
 pub(crate) async fn update_operational_settings(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<OperationalSettingsInput>,
 ) -> ApiResult {
-    let current_upstream = state.operational_settings().settings.upstream;
+    let current_upstream = state.runtime.operational_settings().settings.upstream;
     let (settings, expected_revision, confirm_unlimited) = input
         .into_settings(current_upstream)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
@@ -105,7 +106,7 @@ pub(crate) async fn update_operational_settings(
 }
 
 pub(crate) async fn reset_operational_settings(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<ResetOperationalSettingsInput>,
 ) -> ApiResult {
     if input.expected_revision < 0 || input.expected_revision == i64::MAX {

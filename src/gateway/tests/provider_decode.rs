@@ -40,7 +40,7 @@ async fn undecodable_provider_body_reaches_the_client_with_its_diagnostic() {
     .expect("seed route");
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         system_prompt_request("coding", false),
         Protocol::ChatCompletions,

@@ -364,7 +364,7 @@ async fn resource_limit_save_publishes_after_the_request_handle_is_dropped() {
 
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
-            let saved = crate::infra::db::load_gateway_resource_limits(&state.db)
+            let saved = crate::infra::db::load_gateway_resource_limits(state.db())
                 .await
                 .expect("load persisted resource limits");
             if saved == updated && state.gateway_resource_limits() == updated {

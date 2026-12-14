@@ -1,5 +1,6 @@
 //! Antigravity CLI (`agy`) credential import endpoint.
 use super::*;
+use crate::state::clock::shared_now_instant;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -11,7 +12,8 @@ pub(crate) struct AntigravityCliImportRequest {
 }
 
 pub(crate) async fn import_antigravity_cli_login(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     body: Option<Json<AntigravityCliImportRequest>>,
 ) -> ApiResult {
@@ -44,7 +46,7 @@ pub(crate) async fn import_antigravity_cli_login(
     }
     let content = body.and_then(|body| body.0.content);
     match provider_adapters::auth::antigravity::import_cli_login(
-        &state,
+        &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
         &provider_id,
         content.as_deref(),
     )

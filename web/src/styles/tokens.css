@@ -17,11 +17,13 @@
      these (plus the surface tokens in the dark block below); semantic status
      colors such as --chart-good and --chart-critical stay fixed. */
   --accent: #f97316;
-  --accent-strong: #ea580c;
-  --accent-deep: #c2410c;
+  --accent-strong: #c2410c;
+  --accent-deep: #9a3412;
   --accent-soft: #fdba74;
   --accent-glow: #fb923c;
   --accent-contrast: #111827;
+  --accent-text: #b45309;
+  --accent-text-strong: #c2410c;
   --info: #4f46e5;
   --info-soft: #a5b4fc;
   --canvas: #f6f7fb;
@@ -36,7 +38,7 @@
   --surface-backdrop: rgba(24, 27, 40, 0.38);
   --border-subtle: #dfe3ec;
   --text-dim: #6b7185;
-  --focus-ring: var(--accent-strong);
+  --focus-ring: var(--accent-text-strong);
   --shadow-raised: none;
   --shadow-popover: none;
   --nb-shadow-sm: none;
@@ -44,8 +46,18 @@
   --nb-shadow-lg: none;
   --scrollbar-thumb: #cbcfdc;
   --scrollbar-thumb-hover: #81879b;
-  --violet: var(--accent);
-  --violet-dark: var(--accent-strong);
+  /* Brand gradient — the single highlight treatment for the whole product.
+     Defined once here and deliberately NOT overridden by any palette or
+     dark block in palettes.css / tokens.css, so switching theme changes
+     surfaces and accent text but never this gradient. Apply it only to
+     things that must stand out: primary actions at rest, the active
+     navigation item, emphasized hover states, and highlighted words.
+     Danger/error controls and ordinary body text never use it. */
+  --brand-gradient: linear-gradient(77.04deg, #3186ff 6.99%, #346bf1 45.46%, #4fa0ff 88.2%);
+  --brand-gradient-text: linear-gradient(77.04deg, #3186ff 6.99%, #346bf1 45.46%, #4fa0ff 88.2%);
+  --brand-on-gradient: #ffffff;
+  --violet: var(--accent-text);
+  --violet-dark: var(--accent-text-strong);
   --mint: #36c59b;
   --brand-orange: var(--accent);
 
@@ -59,29 +71,56 @@
      only thing distinguishing two marks. */
   --chart-series: var(--accent-strong);
   --chart-series-soft: var(--accent);
-  --chart-good: #0ca30c;
+  --chart-good: #067d06;
+  --good-text: #067d06;
   --chart-critical: #d03b3b;
-  --chart-grid: #e9eaf0;
+  --chart-warning: #b45309;
+  --chart-grid: var(--line);
+  /* Status tints: one mix per role instead of per-component percentages.
+     `soft` is the resting badge fill, `hover` its interactive step. */
+  --good-tint: color-mix(in srgb, var(--chart-good) 10%, var(--surface));
+  --good-tint-hover: color-mix(in srgb, var(--chart-good) 14%, var(--surface));
+  --critical-tint: color-mix(in srgb, var(--chart-critical) 9%, var(--surface));
+  --critical-tint-hover: color-mix(in srgb, var(--chart-critical) 12%, var(--surface));
+  --warning-tint: color-mix(in srgb, var(--chart-warning) 12%, var(--surface));
+  --warning-tint-hover: color-mix(in srgb, var(--chart-warning) 16%, var(--surface));
+  --good-tint-line: color-mix(in srgb, var(--chart-good) 28%, var(--line));
+  --critical-tint-line: color-mix(in srgb, var(--chart-critical) 28%, var(--line));
+  --critical-track: color-mix(in srgb, var(--chart-critical) 14%, var(--surface-sunken));
+  --danger-hover: color-mix(in srgb, var(--chart-critical) 85%, var(--ink));
+  --danger-active: color-mix(in srgb, var(--chart-critical) 78%, var(--ink));
 
   /* Typography Environment Tokens */
   --font-sans: 'Plus Jakarta Sans', sans-serif;
   --font-heading: 'Plus Jakarta Sans', sans-serif;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-  --text-2xs: 12px;
+  /* One true scale: every step is a distinct size so tokens can act as a
+     hierarchy instead of aliases of the same value. */
+  --text-2xs: 11px;
   --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 14px;
   --text-md: 15px;
   --text-lg: 16px;
-  --text-xl: 18px;
-  --text-2xl: 20px;
-  --text-3xl: 24px;
-  --text-4xl: 28px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 28px;
+  --text-4xl: 32px;
+  /* Responsive dashboard steps, derived from the scale above (the former
+     --type-* system in the generated shell CSS now lives here only). */
+  --text-page-title: clamp(var(--text-xl), 1.9vw, var(--text-4xl));
+  --text-section-title: clamp(var(--text-lg), 1.35vw, var(--text-xl));
+  --text-kpi: clamp(var(--text-3xl), 2.35vw, var(--text-4xl));
+  --text-label: clamp(var(--text-xs), 0.88vw, var(--text-sm));
+  --text-dash-body: clamp(var(--text-xs), 0.82vw, var(--text-sm));
+  --text-meta: clamp(var(--text-2xs), 0.72vw, var(--text-xs));
+  --text-eyebrow: var(--text-2xs);
 
-  /* Font Weights */
-  --font-light: 500;
-  --font-regular: 500;
+  /* Font Weights: regular is a real 400 (matching the shell regular step in the
+     dashboard shell); light stays available for quiet secondary text. */
+  --font-light: 300;
+  --font-regular: 400;
   --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
@@ -93,6 +132,16 @@
   --leading-snug: 1.375;
   --leading-normal: 1.5;
   --leading-relaxed: 1.625;
+
+  /* Section-label tracking: one value for eyebrows, modal kickers and
+     form-section labels alike. */
+  --tracking-eyebrow: 0.08em;
+  --tracking-wide: 0.04em;
+  --tracking-normal: 0.01em;
+
+  /* Motion scale: one duration/easing pair for interactive feedback. */
+  --motion-duration: 150ms;
+  --motion-easing: ease;
 
   /* Spacing Scale */
   --space-1: 4px;
@@ -109,14 +158,30 @@
   --content-max-width: 1440px;
   --content-gutter: 43px;
 
-  /* Border Radii */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-full: 9999px;
+  /* Border Radii: one step per surface level — control 8px, card 10px,
+     modal 16px, pill var(--radius-full). Legacy aliases resolve to the same steps. */
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-modal: 16px;
+  --radius-pill: 9999px;
+  --radius-xs: var(--radius-control);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-modal);
+  --radius-full: var(--radius-pill);
+  --nb-radius: var(--radius-card);
+  --model-list-max-height: min(60vh, 560px);
+
+  /* Control heights: 36px standard, 30px compact, 44px touch-only. */
+  --control-height: 36px;
+  --control-height-compact: 30px;
+  --control-height-touch: 44px;
+
+  /* The only backdrop blur in the app: sticky topbars. Everything else
+     is a flat surface color (detail cards, sheets, search boxes). */
+  --blur-surface: blur(10px);
 }
 
 :root[data-theme='dark'] {
@@ -127,26 +192,40 @@
   --muted: #8e93aa;
   --text-dim: #9aa0b6;
   --info: #818cf8;
-  --line: rgba(255, 255, 255, 0.07);
-  --border-subtle: rgba(255, 255, 255, 0.12);
-  --canvas: #07080c;
-  --surface: #111320;
-  --surface-hover: #181b2a;
-  --surface-raised: #1e2030;
-  --surface-sunken: #0f111a;
-  --surface-glass-base: #0e101a;
-  --surface-shell: #0c0d14;
-  --surface-popover: #1b1c29;
-  --surface-modal: #1a1d2b;
-  --surface-backdrop: rgba(4, 5, 8, 0.78);
+  /* Flat minimal dark: one plane. Canvas, card surface and shell share
+     #181818; separation comes from spacing and typography, never from a
+     visible border or shadow. Line and border-subtle stay transparent so
+     legacy frames paint nothing. Hover and raised keep one whisper step
+     for pointer feedback; popover and modal sit one step up so floating
+     layers stay readable without elevation. */
+  --line: transparent;
+  --border-subtle: transparent;
+  --canvas: #181818;
+  --surface: #181818;
+  --surface-hover: #202020;
+  --surface-raised: #212121;
+  --surface-sunken: #181818;
+  --surface-glass-base: #181818;
+  --surface-shell: #181818;
+  --surface-popover: #222222;
+  --surface-modal: #1e1e1e;
+  --surface-backdrop: rgba(0, 0, 0, 0.72);
   --focus-ring: var(--accent-soft);
   --shadow-raised: none;
   --shadow-popover: none;
   --nb-shadow-sm: none;
   --nb-shadow-md: none;
   --nb-shadow-lg: none;
-  --scrollbar-thumb: #353952;
-  --scrollbar-thumb-hover: #60657e;
-  --paper: color-mix(in srgb, var(--surface-glass-base) 72%, transparent);
+  --scrollbar-thumb: #3a3a3a;
+  --scrollbar-thumb-hover: #545454;
+  --paper: #181818;
   --chart-grid: rgba(255, 255, 255, 0.09);
+  --accent-text: #fb923c;
+  --accent-text-strong: #fdba74;
+  --good-text: #22c55e;
+  /* Status steps are re-derived per scheme so they keep contrast on dark
+     surfaces instead of reusing the light-scheme hues verbatim. */
+  --chart-good: #22c55e;
+  --chart-critical: #f87171;
+  --chart-warning: #fbbf24;
 }

@@ -13,13 +13,13 @@ export interface ChatAttachmentInput {
 }
 
 /**
- * One replayed prior turn. Text only by design: the relay accepts a bounded
- * slice of the in-memory scratchpad, and attachments belong to the turn that
- * uploaded them.
+ * One replayed prior turn. Attachments are replayed only on the user turn
+ * that uploaded them, under the same bounded relay limits as current turns.
  */
 export interface WorkspaceChatHistoryMessage {
   role: 'user' | 'assistant';
   text: string;
+  attachments?: ChatAttachmentInput[];
 }
 
 export interface WorkspaceChatInput {
@@ -74,6 +74,8 @@ export interface ChatConversationMessage {
   usage?: WorkspaceChatUsage | null;
   duration_ms?: number;
   attachmentCount?: number;
+  attachments?: ChatAttachmentInput[];
+  stopped?: boolean;
   error?: string | null;
   /** Set when a user turn was edited and resent, branching the thread. */
   edited?: boolean;

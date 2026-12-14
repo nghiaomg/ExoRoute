@@ -2,64 +2,31 @@ use super::*;
 use crate::infra::storage::{Record, StorageError};
 
 pub(crate) fn adapter_has_local_quota_tracking(adapter_id: &str) -> bool {
-    provider_adapters::capabilities(adapter_id)
-        .is_some_and(|capabilities| capabilities.local_quota_tracking)
+    crate::infra::db::providers::adapter_has_local_quota_tracking(adapter_id)
 }
 
 pub(crate) fn stored_local_rpm_target(
     record: &Record,
     adapter_id: &str,
 ) -> Result<Option<u32>, StorageError> {
-    if !adapter_has_local_quota_tracking(adapter_id) {
-        return Ok(None);
-    }
-    let target = record
-        .optional_integer("local_rpm_target")?
-        .map(u32::try_from)
-        .transpose()
-        .map_err(|_| StorageError::Invalid("stored local RPM target is invalid".to_owned()))?
-        .unwrap_or(DEFAULT_LOCAL_RPM_TARGET);
-    if target == 0 {
-        return Err(StorageError::Invalid(
-            "stored local RPM target must be positive".to_owned(),
-        ));
-    }
-    Ok(Some(target))
+    crate::infra::db::providers::stored_local_rpm_target(record, adapter_id)
 }
 
 pub(crate) fn stored_thinking_settings(
     record: &Record,
 ) -> Result<(String, Option<String>), StorageError> {
-    let mode = record
-        .optional_text("thinking_mode")?
-        .unwrap_or(crate::protocol::DEFAULT_THINKING_MODE)
-        .to_owned();
-    let override_text = record
-        .optional_text("thinking_override")?
-        .map(str::to_owned);
-    crate::protocol::parse_thinking_handling(&mode, override_text.as_deref())
-        .map_err(|error| StorageError::Invalid(error.to_owned()))?;
-    Ok((mode, override_text))
+    crate::infra::db::providers::stored_thinking_settings(record)
 }
 
 /// The key strategy a provider record without the field uses: the documented
 /// fallback order, where the preferred enabled key serves every request.
-pub(crate) const DEFAULT_KEY_STRATEGY: &str = "priority";
-pub(crate) const KEY_STRATEGY_ROUND_ROBIN: &str = "round_robin";
+pub(crate) use crate::infra::db::providers::DEFAULT_KEY_STRATEGY;
+pub(crate) use crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN;
 
 /// The stored key strategy of a provider, defaulted for records written before
 /// the setting existed and rejected when a record holds an unknown value.
 pub(crate) fn stored_key_strategy(record: &Record) -> Result<String, StorageError> {
-    let strategy = record
-        .optional_text("key_strategy")?
-        .unwrap_or(DEFAULT_KEY_STRATEGY)
-        .to_owned();
-    if strategy != DEFAULT_KEY_STRATEGY && strategy != KEY_STRATEGY_ROUND_ROBIN {
-        return Err(StorageError::Invalid(
-            "stored provider key strategy is invalid".to_owned(),
-        ));
-    }
-    Ok(strategy)
+    crate::infra::db::providers::stored_key_strategy(record)
 }
 
 pub(crate) fn create_local_rpm_target(input: &ProviderInput, adapter_id: &str) -> Option<u32> {
@@ -93,9 +60,7 @@ pub(crate) const DEFAULT_PROVIDER_AUTH_HEADER: &str = "x-api-key";
 /// credentials live outside ExoRoute (local CLI login, env-var key) and a
 /// stored key must never flip the provider to bearer/header auth.
 pub(crate) fn adapter_is_auth_none_only(adapter_id: &str) -> bool {
-    provider_adapters::preset_for_adapter(adapter_id).is_some_and(|preset| {
-        preset.supported_auth_types.len() == 1 && preset.supported_auth_types[0] == "none"
-    })
+    crate::infra::db::providers::adapter_is_auth_none_only(adapter_id)
 }
 
 /// Resolves the header name used for `header` authentication: the trimmed
@@ -319,31 +284,14 @@ pub(crate) fn validate_provider(
     Ok(())
 }
 
+/// Plain slug for a fallback model prefix: spaces and punctuation become
+/// hyphens and runs collapse, with no hash suffix. A routed prefix must be
+/// predictable from the provider name alone.
 pub(crate) fn normalized_provider_model_prefix(
     value: Option<&str>,
     provider_id: &str,
 ) -> Result<String, &'static str> {
-    let fallback;
-    let value = match value.map(str::trim).filter(|value| !value.is_empty()) {
-        Some(value) => value,
-        None => {
-            fallback = resource_id(provider_id);
-            fallback.as_str()
-        }
-    };
-    let normalized = value.to_ascii_lowercase();
-    let valid = normalized.len() <= MAX_PROVIDER_MODEL_PREFIX_BYTES
-        && normalized.bytes().enumerate().all(|(index, byte)| {
-            byte.is_ascii_lowercase()
-                || byte.is_ascii_digit()
-                || (index > 0 && b"._-".contains(&byte))
-        });
-    if !valid {
-        return Err(
-            "model prefix must start with a letter or number and contain only letters, numbers, dots, underscores, or hyphens (64 characters maximum)",
-        );
-    }
-    Ok(normalized)
+    crate::infra::db::providers::normalized_provider_model_prefix(value, provider_id)
 }
 
 pub(crate) fn normalized_provider_model_prefix_for_adapter(
@@ -351,8 +299,23 @@ pub(crate) fn normalized_provider_model_prefix_for_adapter(
     provider_id: &str,
     adapter_id: &str,
 ) -> Result<String, &'static str> {
-    let supplied = value.map(str::trim).filter(|value| !value.is_empty());
-    let default = provider_adapters::preset_for_adapter(adapter_id)
-        .and_then(|preset| preset.default_model_prefix);
-    normalized_provider_model_prefix(supplied.or(default), provider_id)
+    crate::infra::db::providers::normalized_provider_model_prefix_for_adapter(
+        value,
+        provider_id,
+        adapter_id,
+    )
+}
+
+/// Default auth type for an OAuth-only adapter. A registered OAuth adapter
+/// always declares one; absence means the adapter registry is inconsistent,
+/// which is a server configuration error (500), never a panic.
+pub(crate) fn oauth_default_auth_type(
+    adapter_id: &str,
+) -> Result<&'static str, (StatusCode, Json<Value>)> {
+    provider_adapters::default_auth_type(adapter_id).ok_or_else(|| {
+        fail(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "registered OAuth adapter has no default auth type",
+        )
+    })
 }

@@ -15,7 +15,9 @@
 //! endpoint records the way `target_preparation` does.
 
 use super::*;
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
+    infra::db::stores::ProviderStore,
     infra::storage::{Record, StorageError, Table},
     security::egress::ProxyEgress,
 };
@@ -80,14 +82,15 @@ enum LoadedProxyBinding {
 /// reaches egress (the provider spawns its own local CLI process), so the
 /// caller builds a direct client exactly as before.
 pub(crate) async fn resolve_provider_proxy_egress(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     provider_id: &str,
 ) -> Result<Option<ResolvedProxyEgress>, ProxyEgressError> {
     let lookup_id = provider_id.to_owned();
     let loaded = state
         .db
         .read(move |transaction| {
-            let Some(provider) = transaction.get::<Record>(Table::Providers, &lookup_id)? else {
+            let Some(provider) = transaction.provider_record(&lookup_id)? else {
                 return Ok(None);
             };
             let Some(proxy_id) = provider.optional_text("proxy_id")?.map(str::to_owned) else {
@@ -119,7 +122,7 @@ pub(crate) async fn resolve_provider_proxy_egress(
     }
     let mut endpoint_configs = group.endpoints;
     if group.strategy == "round_robin" && endpoint_configs.len() > 1 {
-        let start = state
+        let start = gates
             .advance_proxy_endpoint_cursor(&group.proxy_id, endpoint_configs.len())
             .await;
         endpoint_configs.rotate_left(start);
@@ -268,7 +271,7 @@ mod tests {
         seed_bound_provider(&database.db, "provider", "generic", Some("px-priority")).await;
 
         for _ in 0..2 {
-            let resolved = resolve_provider_proxy_egress(&state, "provider")
+            let resolved = resolve_provider_proxy_egress(&state.admin, &state.gates, "provider")
                 .await
                 .expect("priority resolution")
                 .expect("provider is bound to a proxy");
@@ -294,13 +297,13 @@ mod tests {
         .await;
         seed_bound_provider(&database.db, "provider", "generic", Some("px-rr")).await;
 
-        let first = resolve_provider_proxy_egress(&state, "provider")
+        let first = resolve_provider_proxy_egress(&state.admin, &state.gates, "provider")
             .await
             .expect("round-robin resolution")
             .expect("provider is bound to a proxy");
         assert_eq!(endpoint_ids(&first), ["ep-a", "ep-b"]);
 
-        let second = resolve_provider_proxy_egress(&state, "provider")
+        let second = resolve_provider_proxy_egress(&state.admin, &state.gates, "provider")
             .await
             .expect("round-robin resolution")
             .expect("provider is bound to a proxy");
@@ -312,7 +315,7 @@ mod tests {
         // The gateway advances the same cursor, so a gateway request after two
         // workspace selections starts at the third position.
         assert_eq!(
-            state.proxy_endpoint_cursor("px-rr").await,
+            state.gates.proxy_endpoint_cursor("px-rr").await,
             2,
             "the selection shares the gateway's endpoint cursor"
         );
@@ -333,7 +336,9 @@ mod tests {
         .await;
         seed_bound_provider(&database.db, "provider", "generic", Some("px-off")).await;
 
-        let Err(error) = resolve_provider_proxy_egress(&state, "provider").await else {
+        let Err(error) =
+            resolve_provider_proxy_egress(&state.admin, &state.gates, "provider").await
+        else {
             panic!("a disabled proxy must not resolve to a direct connection");
         };
         assert!(matches!(error, ProxyEgressError::ProxyDisabled));
@@ -358,7 +363,9 @@ mod tests {
         .await;
         seed_bound_provider(&database.db, "provider", "generic", Some("px-empty")).await;
 
-        let Err(error) = resolve_provider_proxy_egress(&state, "provider").await else {
+        let Err(error) =
+            resolve_provider_proxy_egress(&state.admin, &state.gates, "provider").await
+        else {
             panic!("an endpoint-less proxy must not resolve to a direct connection");
         };
         assert!(matches!(error, ProxyEgressError::NoEnabledEndpoints));
@@ -370,7 +377,9 @@ mod tests {
         let state = proxied_state(&database);
         seed_bound_provider(&database.db, "provider", "generic", Some("px-gone")).await;
 
-        let Err(error) = resolve_provider_proxy_egress(&state, "provider").await else {
+        let Err(error) =
+            resolve_provider_proxy_egress(&state.admin, &state.gates, "provider").await
+        else {
             panic!("a missing proxy row must fail instead of egressing directly");
         };
         assert!(matches!(error, ProxyEgressError::BindingMissing));
@@ -403,14 +412,14 @@ mod tests {
         .await;
 
         assert!(
-            resolve_provider_proxy_egress(&state, "provider")
+            resolve_provider_proxy_egress(&state.admin, &state.gates, "provider")
                 .await
                 .expect("unbound provider")
                 .is_none(),
             "a provider without a proxy binding resolves no proxy"
         );
         assert!(
-            resolve_provider_proxy_egress(&state, "local-provider")
+            resolve_provider_proxy_egress(&state.admin, &state.gates, "local-provider")
                 .await
                 .expect("local transport provider")
                 .is_none(),

@@ -32,7 +32,7 @@ describe('toast', () => {
       props: { toast: { tone: 'error', title: 'Could not save.' }, tr, onDismiss: () => {} },
     });
 
-    const toast = await screen.findByRole('status');
+    const toast = await screen.findByRole('alert');
     expect(toast.classList.contains('error')).toBe(true);
     expect(toast.textContent).toContain('Could not save.');
     expect(container.querySelector('.app-toast-copy small')).toBeNull();

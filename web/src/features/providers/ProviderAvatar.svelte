@@ -1,26 +1,27 @@
 <script lang="ts">
   import { providerLogo } from './provider-logo';
 
-  export let name: string;
-  export let logoUrl: string | null | undefined = null;
-  export let adapterId: string | null | undefined = null;
-  export let providerId: string | null | undefined = null;
-  export let className = '';
-
-  let imageFailed = false;
-
-  $: logoSrc = providerLogo(logoUrl, adapterId, providerId, name);
-  $: if (logoSrc) {
-    imageFailed = false;
+  interface Props {
+    name: string;
+    logoUrl?: string | null;
+    adapterId?: string | null;
+    providerId?: string | null;
+    className?: string;
   }
-  $: showImage = Boolean(logoSrc && !imageFailed);
-  $: initial = getInitial(name);
+  let { name, logoUrl = null, adapterId = null, providerId = null, className = '' }: Props = $props();
+
+  let imageFailed = $state(false);
+  const logoSrc = $derived(providerLogo(logoUrl, adapterId, providerId, name));
+  const showImage = $derived(Boolean(logoSrc && !imageFailed));
+  const initial = $derived(getInitial(name));
+
+  $effect(() => { if (logoSrc) imageFailed = false; });
 
   function getInitial(str?: string | null): string {
     if (!str) return 'P';
     const trimmed = str.trim();
     if (!trimmed) return 'P';
-    const match = trimmed.match(/[\p{L}\p{N}]/u);
+    const match = trimmed.match(/[p{L}p{N}]/u);
     return (match ? match[0] : trimmed.charAt(0)).toUpperCase();
   }
 </script>

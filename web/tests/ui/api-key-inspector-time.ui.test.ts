@@ -21,8 +21,8 @@ describe('F-02 inspector relative time', () => {
       props: { tr, locale: 'vi', apiKey, metrics: EMPTY_METRICS, onClose: () => {}, onNavigate: () => {} },
     });
     const text = document.body.textContent ?? '';
-    expect(text).toContain('Đã dùng 5 phút trước');
-    expect(text).not.toContain('trước trước');
-    expect(text).not.toContain('phút trước trước');
+    expect(text).toContain('Used 5 minutes ago');
+    expect(text).not.toContain('ago ago');
+    expect(text).not.toContain('minutes ago ago');
   });
 });

@@ -574,7 +574,10 @@ async fn an_auth_rejection_fails_before_the_chat_exchange() {
 #[tokio::test]
 async fn a_missing_api_key_is_rejected_before_any_network_call() {
     let database = crate::support::test_support::TestDatabase::open().await;
-    let state = AppState::new(database.config(), database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        database.config(),
+        database.db.clone(),
+    ));
     let error = send_local_upstream(
         &state,
         &sample_body(),

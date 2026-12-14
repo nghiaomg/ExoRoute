@@ -1,4 +1,6 @@
 use super::*;
+use crate::infra::db::stores::ProviderReadStore;
+use crate::provider_adapters::GatewayAttemptAdapter;
 use crate::state::{CircuitProbePermit, DynamicSemaphorePermit};
 use provider::{Provider, decode_provider};
 
@@ -8,7 +10,7 @@ use provider::{Provider, decode_provider};
 /// without threading eight parameters through every helper, mirroring the
 /// local variables the original pipeline kept in scope.
 pub(super) struct RequestScope {
-    pub(super) state: AppState,
+    pub(super) state: crate::state::GatewayRuntime,
     pub(super) request_id: String,
     pub(super) adapter_session_id: String,
     pub(super) adapter_base_url_override: Option<String>,
@@ -17,6 +19,12 @@ pub(super) struct RequestScope {
     pub(super) canonical_stream: bool,
     pub(super) client_protocol: Protocol,
     pub(super) client_headers: HeaderMap,
+}
+
+impl RequestScope {
+    pub(super) fn services(&self) -> provider_adapters::AdapterServices {
+        self.state.services()
+    }
 }
 
 /// The negotiated, encoded, permissioned context for one upstream attempt.
@@ -30,7 +38,7 @@ pub(super) struct AttemptContext<'a> {
     pub(super) provider: Provider,
     pub(super) proxy_id: Option<String>,
     pub(super) upstream_protocol: UpstreamProtocol,
-    pub(super) adapter: &'static dyn ProviderAdapter,
+    pub(super) adapter: &'static dyn GatewayAttemptAdapter,
     pub(super) endpoint: reqwest::Url,
     pub(super) provider_http: reqwest::Client,
     /// Remaining proxy endpoints, tried only when reqwest reports a connect error.
@@ -72,16 +80,16 @@ pub(super) async fn prepare_target<'a>(
     let state = &scope.state;
     let provider_id = target.provider_id.clone();
     let provider_data = match state
-        .db
+        .db()
         .read(move |transaction| {
-            let provider = transaction.get::<Record>(Table::Providers, &provider_id)?;
+            let provider = transaction.provider_record(&provider_id)?;
             let proxy_id = if let Some(record) = provider.as_ref() {
                 record.optional_text("proxy_id")?.map(str::to_owned)
             } else {
                 None
             };
             let proxy_group = if let Some(proxy_id) = proxy_id {
-                Some(crate::admin::load_proxy_endpoint_configs(
+                Some(crate::infra::db::proxies::load_proxy_endpoint_configs(
                     transaction,
                     &proxy_id,
                 )?)
@@ -102,7 +110,7 @@ pub(super) async fn prepare_target<'a>(
         )));
     };
     let proxy_group = provider_data.1;
-    let provider = match decode_provider(&provider_record, state.config.master_key.as_ref()) {
+    let provider = match decode_provider(&provider_record, state.config().master_key.as_ref()) {
         Ok(provider) => provider,
         Err(error) => return Err(TargetPreparationError::Skip(error)),
     };
@@ -219,9 +227,13 @@ pub(super) async fn prepare_target<'a>(
             provider.id
         )));
     }
-    if let Err(error) =
-        provider_adapters::prepare_provider_images(&provider.adapter_id, state, &mut upstream_body)
-            .await
+    let services = state.services();
+    if let Err(error) = provider_adapters::prepare_provider_images(
+        &provider.adapter_id,
+        &services,
+        &mut upstream_body,
+    )
+    .await
     {
         return Err(TargetPreparationError::SkipWithStatus(
             format!(
@@ -239,8 +251,7 @@ pub(super) async fn prepare_target<'a>(
     };
     let effective_effort = protocol::effective_effort(upstream_protocol, &upstream_body)
         .map(|effort| effort.as_str().to_owned());
-    let endpoint = match provider_adapters::upstream_endpoint(
-        &provider.adapter_id,
+    let endpoint = match adapter.upstream_endpoint(
         &provider.base_url,
         upstream_protocol,
         &target.model,
@@ -250,8 +261,7 @@ pub(super) async fn prepare_target<'a>(
         Ok(url) => url,
         Err(error) => return Err(TargetPreparationError::Skip(error)),
     };
-    let streaming =
-        scope.canonical_stream || provider_adapters::wants_event_stream(&provider.adapter_id);
+    let streaming = scope.canonical_stream || adapter.wants_event_stream();
     let mut proxy_fallbacks = Vec::new();
     let (endpoint, provider_http) = if provider_adapters::uses_local_transport(&provider.adapter_id)
     {
@@ -280,6 +290,7 @@ pub(super) async fn prepare_target<'a>(
         let mut endpoint_configs = proxy_group.endpoints;
         if proxy_group.strategy == "round_robin" && endpoint_configs.len() > 1 {
             let start = state
+                .gates
                 .advance_proxy_endpoint_cursor(&proxy_group.proxy_id, endpoint_configs.len())
                 .await;
             endpoint_configs.rotate_left(start);
@@ -291,8 +302,8 @@ pub(super) async fn prepare_target<'a>(
         let first_proxy = crate::security::egress::proxy_egress_from_record(
             &first_config.endpoint_id,
             &first_config.record,
-            state.config.master_key.as_ref(),
-            state.config.allow_private_provider_urls,
+            state.config().master_key.as_ref(),
+            state.config().allow_private_provider_urls,
         )
         .map_err(TargetPreparationError::Skip)?;
         for endpoint_config in endpoint_configs {
@@ -300,8 +311,8 @@ pub(super) async fn prepare_target<'a>(
                 crate::security::egress::proxy_egress_from_record(
                     &endpoint_config.endpoint_id,
                     &endpoint_config.record,
-                    state.config.master_key.as_ref(),
-                    state.config.allow_private_provider_urls,
+                    state.config().master_key.as_ref(),
+                    state.config().allow_private_provider_urls,
                 )
                 .map_err(TargetPreparationError::Skip)?,
             );
@@ -309,7 +320,7 @@ pub(super) async fn prepare_target<'a>(
         let (url, client) = egress::provider_client_with_proxy(
             endpoint.as_str(),
             egress::ProviderClientOptions {
-                allow_local: state.config.allow_private_provider_urls,
+                allow_local: state.config().allow_private_provider_urls,
                 connect_timeout: scope.operational_settings.connect_timeout,
                 request_timeout: scope.operational_settings.request_timeout,
                 streaming,
@@ -329,14 +340,14 @@ pub(super) async fn prepare_target<'a>(
     } else {
         match egress::provider_client(
             endpoint.as_str(),
-            state.config.allow_private_provider_urls,
+            state.config().allow_private_provider_urls,
             scope.operational_settings.connect_timeout,
             scope.operational_settings.request_timeout,
             // Streaming responses must not inherit the total request timeout:
             // reqwest's timeout spans the whole body and would abort a healthy
             // stream once `request_timeout` elapses. The SSE reader owns stream
             // liveness through its idle deadlines instead.
-            scope.canonical_stream || provider_adapters::wants_event_stream(&provider.adapter_id),
+            scope.canonical_stream || adapter.wants_event_stream(),
             concat!("ExoRoute/", env!("CARGO_PKG_VERSION")),
             scope.operational_settings.upstream,
         )
@@ -351,15 +362,16 @@ pub(super) async fn prepare_target<'a>(
             }
         }
     };
-    let Some(circuit_probe) =
-        state.permit_provider_with_settings(&provider.id, scope.operational_settings)
+    let Some(circuit_probe) = state
+        .gates
+        .permit_provider_with_settings(&provider.id, scope.operational_settings)
     else {
         return Err(TargetPreparationError::Skip(format!(
             "provider '{}' circuit is open",
             provider.id
         )));
     };
-    let provider_permit = match state.try_provider_permit(&provider.id).await {
+    let provider_permit = match state.gates.try_provider_permit(&provider.id).await {
         Some(permit) => permit,
         None => {
             return Err(TargetPreparationError::SkipWithStatus(
@@ -371,12 +383,14 @@ pub(super) async fn prepare_target<'a>(
     let proxy_id = (!provider_adapters::uses_local_transport(&provider.adapter_id))
         .then(|| provider.proxy_id.clone())
         .flatten();
+    let attempt_adapter = provider_adapters::gateway_attempt_adapter(&provider.adapter_id)
+        .expect("adapter resolved above");
     Ok(AttemptContext {
         scope,
         proxy_id,
         provider,
         upstream_protocol,
-        adapter,
+        adapter: attempt_adapter,
         endpoint,
         provider_http,
         proxy_fallbacks,

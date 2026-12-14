@@ -11,9 +11,9 @@
   /* Spacious Hero Card */
   .overview-view .overview-hero,
   .overview-view.cockpit-mode .overview-hero {
-    padding: 28px 34px;
+    padding: var(--space-8) 34px;
     gap: 28px;
-    border-radius: var(--radius-2xl);
+    border-radius: var(--radius-modal);
   }
   .overview-view .hero-status-pill,
   .overview-view.cockpit-mode .hero-status-pill {
@@ -22,14 +22,14 @@
   }
   .overview-view .hero-headline,
   .overview-view.cockpit-mode .hero-headline {
-    font-size: 26px;
+    font-size: var(--text-3xl);
     letter-spacing: -0.5px;
     line-height: 1.25;
     margin: 0;
   }
   .overview-view .hero-subtitle,
   .overview-view.cockpit-mode .hero-subtitle {
-    font-size: 13.5px;
+    font-size: var(--text-base);
     line-height: 1.55;
     max-width: 520px;
     display: block;
@@ -42,18 +42,18 @@
   }
   .overview-view .hero-actions-row .compact-btn,
   .overview-view.cockpit-mode .hero-actions-row .compact-btn {
-    height: 38px;
-    min-height: 38px;
+    height: var(--control-height);
+    min-height: var(--control-height);
     padding: 0 16px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     gap: 7px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
   }
   .overview-view .pipeline-card,
   .overview-view.cockpit-mode .pipeline-card {
     padding: 16px 20px;
     max-width: 440px;
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-card);
   }
   .overview-view .pipeline-header,
   .overview-view.cockpit-mode .pipeline-header {
@@ -63,13 +63,13 @@
   .overview-view.cockpit-mode .pipeline-node .node-icon {
     width: 40px;
     height: 40px;
-    border-radius: 10px;
+    border-radius: var(--radius-card);
   }
   .overview-view .core-node .core-logo-badge,
   .overview-view.cockpit-mode .core-node .core-logo-badge {
     width: 46px;
     height: 46px;
-    border-radius: 12px;
+    border-radius: var(--radius-card);
   }
   .overview-view .pipeline-stream,
   .overview-view.cockpit-mode .pipeline-stream {
@@ -83,7 +83,7 @@
   .overview-view .upstream-mini-chip,
   .overview-view.cockpit-mode .upstream-mini-chip {
     padding: 3px 8px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 
   /* Spacious Metric Cards Grid */
@@ -95,44 +95,44 @@
   .overview-view .metric-card,
   .overview-view.cockpit-mode .metric-card {
     min-height: 104px;
-    padding: 18px 20px 16px;
-    border-radius: var(--radius-xl);
+    padding: var(--space-5) 20px 16px;
+    border-radius: var(--radius-card);
   }
   .overview-view .metric-icon,
   .overview-view.cockpit-mode .metric-icon {
     width: 38px;
     height: 38px;
-    border-radius: 10px;
+    border-radius: var(--radius-card);
     flex-shrink: 0;
   }
   .overview-view .metric-label,
   .overview-view.cockpit-mode .metric-label {
-    font-size: 11px;
-    letter-spacing: 0.5px;
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
     font-weight: 700;
   }
   .overview-view .metric-trend,
   .overview-view.cockpit-mode .metric-trend {
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .overview-view .metric-value,
   .overview-view.cockpit-mode .metric-value {
-    font-size: 26px;
+    font-size: var(--text-3xl);
     margin: 4px 0 2px;
     line-height: 1.15;
   }
   .overview-view .metric-uptime,
   .overview-view.cockpit-mode .metric-uptime {
-    font-size: 19px;
+    font-size: var(--text-xl);
   }
   .overview-view .metric-pill,
   .overview-view.cockpit-mode .metric-pill {
-    font-size: 11px;
+    font-size: var(--text-xs);
     padding: 2px 7px;
   }
   .overview-view .metric-foot-desc,
   .overview-view.cockpit-mode .metric-foot-desc {
-    font-size: 11.5px;
+    font-size: var(--text-xs);
   }
 
   /* Dual Grid Workspace (Traffic & Routing) */
@@ -154,7 +154,7 @@
   .overview-view.cockpit-mode .overview-main-col .section-card {
     display: flex;
     flex-direction: column;
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-card);
     min-height: auto;
   }
   .overview-view .section-card-header,
@@ -164,11 +164,11 @@
   }
   .overview-view .section-card-header .section-title,
   .overview-view.cockpit-mode .section-card-header .section-title {
-    font-size: 15px;
+    font-size: var(--text-base);
   }
   .overview-view .section-card-header .section-caption,
   .overview-view.cockpit-mode .section-card-header .section-caption {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .overview-view .table-wrap,
   .overview-view.cockpit-mode .table-wrap {
@@ -178,13 +178,13 @@
   .overview-view.cockpit-mode table th {
     height: 42px;
     padding: 0 16px;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .overview-view table td,
   .overview-view.cockpit-mode table td {
     height: 52px;
     padding: 0 16px;
-    font-size: 12.5px;
+    font-size: var(--text-sm);
   }
   .overview-view .overview-side-col,
   .overview-view.cockpit-mode .overview-side-col {
@@ -197,7 +197,7 @@
   .overview-view.cockpit-mode .side-card {
     display: flex;
     flex-direction: column;
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-card);
     min-height: auto;
   }
   .overview-view .side-card-body,
@@ -210,29 +210,29 @@
   }
   .overview-view .side-card-title,
   .overview-view.cockpit-mode .side-card-title {
-    font-size: 14px;
+    font-size: var(--text-base);
   }
   .overview-view .side-card-caption,
   .overview-view.cockpit-mode .side-card-caption {
-    font-size: 11.5px;
+    font-size: var(--text-xs);
   }
   .overview-view .combo-mini-item,
   .overview-view.cockpit-mode .combo-mini-item,
   .overview-view .provider-mini-row,
   .overview-view.cockpit-mode .provider-mini-row {
     padding: 8px 12px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     margin-bottom: 2px;
   }
   .overview-view .combo-mini-top strong,
   .overview-view.cockpit-mode .combo-mini-top strong,
   .overview-view .provider-mini-info strong,
   .overview-view.cockpit-mode .provider-mini-info strong {
-    font-size: 12.5px;
+    font-size: var(--text-sm);
   }
   .overview-view .provider-mini-info small,
   .overview-view.cockpit-mode .provider-mini-info small {
-    font-size: 11.5px;
+    font-size: var(--text-xs);
   }
 }
 
@@ -244,9 +244,8 @@
     padding: 10px 12px;
   }
   .quick-strip-label {
-    border: none !important;
     padding-bottom: 4px;
-    padding-right: 0;
+    padding-inline-end: 0;
   }
   .quick-strip-items {
     flex-direction: column;
@@ -257,22 +256,22 @@
   }
 }
 
-.state-card { display: flex; align-items: flex-start; gap: 15px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.state-card { display: flex; align-items: flex-start; gap: 15px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
 .error-state { border-color: color-mix(in srgb, var(--chart-critical) 28%, var(--line)); background: linear-gradient(115deg, var(--surface), color-mix(in srgb, var(--chart-critical) 4%, var(--surface))); }
-.state-icon { display: grid; place-items: center; width: 39px; height: 39px; flex: 0 0 39px; border-radius: 11px; color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.error-icon { color: var(--chart-critical); background: color-mix(in srgb, var(--chart-critical) 10%, var(--surface)); }
+.state-icon { display: grid; place-items: center; width: 39px; height: 39px; flex: 0 0 39px; border-radius: var(--radius-card); color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.error-icon { color: var(--chart-critical); background: var(--critical-tint); }
 .state-copy { flex: 1; }
-.state-copy h2 { margin: 2px 0 5px; color: var(--ink); font: 700 13px var(--font-heading); }
-.state-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.state-hint { display: flex; gap: 9px; align-items: center; margin-top: 11px; color: var(--text-dim); font-size: 12px; }
-.state-hint code { padding: 4px 6px; color: var(--accent-strong); border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: 5px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); font-size: 12px; }
-.loading-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }.skeleton { height: 122px; border-radius: 11px; background: linear-gradient(90deg, var(--surface-sunken) 25%, var(--surface-raised) 45%, var(--surface-sunken) 65%); background-size: 220% 100%; animation: shimmer 1.45s infinite; }.hero-skeleton { grid-column: 1 / -1; height: 220px; }
-.inline-loading { display: flex; align-items: center; gap: 8px; min-height: 110px; justify-content: center; color: var(--muted); font-size: 12px; }.spin { animation: spin 1s linear infinite; }
+.state-copy h2 { margin: 2px 0 5px; color: var(--ink); font-weight: var(--font-bold); font-size: var(--text-sm); font-family: var(--font-heading); }
+.state-copy p { margin: 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.6; }
+.state-hint { display: flex; gap: 9px; align-items: center; margin-top: 11px; color: var(--text-dim); font-size: var(--text-xs); }
+.state-hint code { padding: 4px 6px; color: var(--accent-strong); border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: var(--radius-control); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); font-size: var(--text-xs); }
+.loading-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }.skeleton { height: 122px; border-radius: var(--radius-card); background: linear-gradient(90deg, var(--surface-sunken) 25%, var(--surface-raised) 45%, var(--surface-sunken) 65%); background-size: 220% 100%; animation: shimmer 1.45s infinite; }.hero-skeleton { grid-column: 1 / -1; height: 220px; }
+.inline-loading { display: flex; align-items: center; gap: 8px; min-height: 110px; justify-content: center; color: var(--muted); font-size: var(--text-xs); }.spin { animation: spin 1s linear infinite; }
 @keyframes shimmer { to { background-position: -220% 0; } } @keyframes spin { to { transform: rotate(360deg); } }
 
-.empty-state { min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; }
-.empty-illustration { position: relative; display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 17px; border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: 18px; color: var(--accent); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--accent) 14%, var(--surface))); box-shadow: 0 9px 25px color-mix(in srgb, var(--accent-strong) 8%, transparent); }
-.empty-orbit { position: absolute; inset: -9px; border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: 21px; transform: rotate(10deg); }
-.empty-state h2 { margin: 0 0 7px; color: var(--ink); font: 700 14px var(--font-heading); }
-.empty-state p { max-width: 340px; margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.empty-state { min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px 20px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); text-align: center; }
+.empty-illustration { position: relative; display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 17px; border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: var(--radius-modal); color: var(--accent-text); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--accent) 14%, var(--surface))); box-shadow: none; }
+.empty-orbit { position: absolute; inset: -9px; border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: var(--radius-modal); transform: rotate(10deg); }
+.empty-state h2 { margin: 0 0 7px; color: var(--ink); font-weight: var(--font-bold); font-size: var(--text-base); font-family: var(--font-heading); }
+.empty-state p { max-width: 340px; margin: 0 0 16px; color: var(--muted); font-size: var(--text-xs); line-height: 1.65; }
 

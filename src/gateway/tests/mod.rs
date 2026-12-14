@@ -15,6 +15,7 @@ use std::sync::{
 use tokio::sync::Mutex;
 
 mod analytics;
+mod antigravity_passthrough;
 mod api_key_scope;
 mod combo_fallback;
 mod cost_fallback;

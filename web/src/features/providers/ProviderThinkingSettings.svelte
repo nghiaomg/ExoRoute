@@ -3,31 +3,28 @@
   import { type Translate } from '../../lib/format';
   import type { ProviderThinkingMode } from '../../lib/types';
 
-  export let mode: ProviderThinkingMode = 'preserve';
-  export let overrideText = '';
-  export let disabled = false;
-  export let tr: Translate;
+  interface Props { mode?: ProviderThinkingMode; overrideText?: string; disabled?: boolean; tr: Translate }
+  let { mode = $bindable('preserve'), overrideText = $bindable(''), disabled = false, tr }: Props = $props();
 
   const MAX_OVERRIDE_BYTES = 4096;
-
-  $: thinkingOptions = [
+  const thinkingOptions = $derived([
     { label: tr('Preserve original'), value: 'preserve' },
     { label: tr('Override with custom text'), value: 'override' },
     { label: tr('Remove thinking blocks'), value: 'remove' },
-  ];
+  ]);
 </script>
 
 <div class="detail-form-section provider-thinking-settings">
   <div>
     <SelectOptions
-      label={tr('Thinking block handling')}
+     
       items={thinkingOptions}
       value={mode}
-      disabled={disabled}
+     
       onValueChange={(val) => {
         mode = (val as ProviderThinkingMode) || 'preserve';
       }}
-    />
+    display={{ label: tr('Thinking block handling'), disabled: disabled }} />
   </div>
 
   {#if mode === 'override'}

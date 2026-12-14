@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import ApiKeyScopeFields from '../../src/features/api-keys/ApiKeyScopeFields.svelte';
 import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
 import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
-import { api } from '../../src/lib/api';
+import { apiKeyApi, comboApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayApiKey } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
@@ -16,7 +16,7 @@ function source(feature: string, name: string): string {
 
 const scopeSource = source('api-keys', 'ApiKeyScopeFields.svelte');
 const keysPageSource = source('api-keys', 'DashboardApiKeysPage.svelte');
-const combosPageSource = source('combos', 'DashboardCombosPage.svelte');
+const combosPageSource = source('combos', 'DashboardCombosPage.svelte') + readFileSync(new URL('../../src/features/combos/combo-editor.css', import.meta.url), 'utf8');
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -26,17 +26,17 @@ const keys: GatewayApiKey[] = [
 ];
 
 function renderKeysPage() {
-  vi.spyOn(api, 'apiKeys').mockResolvedValue({ api_keys: keys, next_cursor: null });
-  vi.spyOn(api, 'statistics').mockResolvedValue(statisticsFixture({ total_requests: 10 }) as never);
-  vi.spyOn(api, 'providers').mockResolvedValue([{ id: 'provider-a', name: 'OpenAI' }] as never);
-  vi.spyOn(api, 'apiKeyStatistics').mockResolvedValue(statisticsFixture({ total_requests: 10 }) as never);
+  vi.spyOn(apiKeyApi, 'apiKeys').mockResolvedValue({ api_keys: keys, next_cursor: null });
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({ total_requests: 10 }) as never);
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([{ id: 'provider-a', name: 'OpenAI' }] as never);
+  vi.spyOn(apiKeyApi, 'apiKeySummaries').mockImplementation(async (ids) => ({ range: '1d', keys: ids.map((id) => ({ api_key_id: id, total_requests: 10, successes: 10, failures: 0, success_rate: 100, input_tokens: 0, output_tokens: 0, cached_tokens: 0 })) }) as never);
   return render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate: () => {} } });
 }
 
 function renderCombosPage() {
-  vi.spyOn(api, 'combos').mockResolvedValue([]);
-  vi.spyOn(api, 'comboProviderOptions').mockResolvedValue({ providers: [{ id: 'provider-a', name: 'OpenAI', enabled: true }], next_cursor: null });
-  vi.spyOn(api, 'statistics').mockResolvedValue(statisticsFixture({ total_requests: 10 }) as never);
+  vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+  vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [{ id: 'provider-a', name: 'OpenAI', enabled: true }], next_cursor: null });
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({ total_requests: 10 }) as never);
   return render(DashboardCombosPage, {
     props: {
       tr,
@@ -162,6 +162,8 @@ describe('api-keys and combos design-system standardization', () => {
 
   test('API-key delete confirmation opens and closes on the native close event', async () => {
     renderKeysPage();
+    // The page defaults to table view; wait for the rows (and their actions)
+    // to arrive instead of clicking the already-active view switch.
     await fireEvent.click(await screen.findByRole('button', { name: 'Delete permanently' }));
     expect(await screen.findByRole('heading', { name: 'Delete API key?' })).toBeTruthy();
     await closeOpenDialog();

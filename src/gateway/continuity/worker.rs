@@ -5,7 +5,7 @@ use super::records::{BackgroundRequestSettings, JournalBatch};
 use crate::gateway::streaming::StreamOutcome;
 use crate::{
     infra::telemetry::AnalyticsCompletionGuard,
-    state::{AppState, DynamicSemaphorePermit, RequestLiveGuard},
+    state::{DynamicSemaphorePermit, GatewayRuntime, RequestLiveGuard},
 };
 use axum::{body::to_bytes, http::header, response::Response};
 use bytes::Bytes;
@@ -18,7 +18,7 @@ use tokio::sync::{mpsc, watch};
 /// panic while unwinding). Individual exit paths may still call
 /// `remove_stream_cancellation` explicitly; the guard makes that a no-op.
 struct StreamCancellationGuard {
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     run_id: String,
 }
 
@@ -43,14 +43,14 @@ impl StreamWorkerControl {
 
 #[cfg(test)]
 pub(in crate::gateway) async fn start_background_stream(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     run_id: String,
     producer: Response,
     live_sender: mpsc::Sender<Bytes>,
     cancellation: watch::Receiver<bool>,
     permit: DynamicSemaphorePermit,
 ) {
-    let journal = state.continuity_journal.clone();
+    let journal = state.continuity_journal().clone();
     tokio::spawn(async move {
         let mut control = StreamWorkerControl {
             live_sender,
@@ -67,7 +67,7 @@ pub(in crate::gateway) async fn start_background_stream(
 }
 
 pub(in crate::gateway) async fn start_background_request<F>(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     run_id: String,
     request: F,
     live_sender: mpsc::Sender<Bytes>,
@@ -83,7 +83,7 @@ pub(in crate::gateway) async fn start_background_request<F>(
     } = settings;
     let upstream = state.operational_settings().settings.upstream;
     let app_shutdown = state.shutdown_receiver();
-    let journal = state.continuity_journal.clone();
+    let journal = state.continuity_journal().clone();
     // Construct this before spawning so an unpolled task dropped at shutdown
     // still records the admitted request as unsuccessful.
     let mut analytics_completion = analytics.map(|analytics| analytics.completion_guard());
@@ -216,7 +216,7 @@ fn is_successful_sse(response: &Response) -> bool {
 }
 
 async fn fail_before_stream(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     run_id: &str,
     control: &mut StreamWorkerControl,
     response: Option<Response>,
@@ -267,7 +267,9 @@ async fn fail_before_stream(
         if *control.app_shutdown.borrow() {
             return;
         }
-        let _ = journal.mark_incomplete(run_id, 1).await;
+        if let Err(error) = journal.mark_incomplete(run_id, 1).await {
+            tracing::warn!(%error, %run_id, "could not mark stream setup incomplete after journal failure");
+        }
     }
     if *control.app_shutdown.borrow() {
         return;
@@ -314,7 +316,7 @@ async fn fail_before_stream(
 }
 
 async fn consume_producer(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     run_id: String,
     producer: Response,
     control: &mut StreamWorkerControl,
@@ -403,8 +405,11 @@ async fn consume_producer(
                                     journal_available = false;
                                     let fallback = sequence.saturating_add(1);
                                     tracing::warn!(%error, %run_id, "stream replay journal stopped accepting events; live stream will continue");
-                                    if !*control.app_shutdown.borrow() {
-                                        let _ = journal.mark_incomplete(&run_id, fallback).await;
+                                    if !*control.app_shutdown.borrow()
+                                        && let Err(error) =
+                                            journal.mark_incomplete(&run_id, fallback).await
+                                    {
+                                        tracing::warn!(%error, %run_id, "could not mark replay stream incomplete after journal failure");
                                     }
                                     fallback
                                 }
@@ -448,13 +453,16 @@ async fn consume_producer(
                             break;
                         }
                         tracing::warn!(%error, %run_id, "translated stream body failed");
-                        let _ = tokio::select! {
+                        let completion = tokio::select! {
                             _ = wait_for_cancellation(&mut control.app_shutdown) => {
                                 shutting_down = true;
                                 None
                             }
                             result = journal.finish(&run_id, "failed", Some("translated stream body failed"), upstream) => Some(result),
                         };
+                        if let Some(Err(error)) = completion {
+                            tracing::warn!(%error, %run_id, "could not save failed stream status");
+                        }
                         if let Some(completion) = analytics_completion.as_mut() {
                             completion.finish(false);
                         }
@@ -501,7 +509,7 @@ async fn consume_producer(
 }
 
 async fn finish_cancelled_run(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     run_id: &str,
     sequence: i64,
     live_sender: &mpsc::Sender<Bytes>,
@@ -518,12 +526,16 @@ async fn finish_cancelled_run(
     if *journal_available && let Err(error) = journal.append(run_id, &payload, upstream).await {
         *journal_available = false;
         tracing::warn!(%error, %run_id, "stream replay journal failed while cancelling a stream");
-        let _ = journal.mark_incomplete(run_id, cancellation_sequence).await;
+        if let Err(error) = journal.mark_incomplete(run_id, cancellation_sequence).await {
+            tracing::warn!(%error, %run_id, "could not mark cancelled stream incomplete after journal failure");
+        }
     }
     // Cancellation must release the upstream body and its permit even if a
     // client has stopped reading and the bounded live channel is full. The
     // journal keeps this terminal event available for the next connection.
-    let _ = live_sender.try_send(payload);
+    if let Err(error) = live_sender.try_send(payload) {
+        tracing::warn!(%error, %run_id, "live SSE channel dropped the cancellation event; replay journal retains it");
+    }
     if let Err(error) = journal
         .finish(run_id, "cancelled", Some("cancelled by user"), upstream)
         .await

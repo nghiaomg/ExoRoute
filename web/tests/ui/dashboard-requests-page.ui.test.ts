@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
-import { api } from '../../src/lib/api';
+import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { RequestLiveEvent, RequestLog, RequestLogPage } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
@@ -23,9 +23,9 @@ describe('dashboard requests live statistics', () => {
     const requests: RequestLog[] = [];
     let statisticsCalls = 0;
 
-    vi.spyOn(api, 'requests').mockImplementation(async () => page(requests));
-    vi.spyOn(api, 'providers').mockResolvedValue([]);
-    vi.spyOn(api, 'statistics').mockImplementation(async () => {
+    vi.spyOn(requestApi, 'requests').mockImplementation(async () => page(requests));
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(statisticsApi, 'statistics').mockImplementation(async () => {
       statisticsCalls += 1;
       return statisticsFixture(statisticsCalls === 1
         ? {
@@ -49,7 +49,7 @@ describe('dashboard requests live statistics', () => {
             cached_tokens: 200,
           });
     });
-    vi.spyOn(api, 'streamRequestLive').mockImplementation(async (onEvent) => {
+    vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async (onEvent) => {
       emit = onEvent;
     });
 
@@ -101,7 +101,7 @@ describe('dashboard requests live statistics', () => {
 });
 
 function statCardValue(container: HTMLElement, heading: string): string | undefined {
-  const title = Array.from(container.querySelectorAll('h2.stat-title'))
+  const title = Array.from(container.querySelectorAll('.stat-title'))
     .find((node) => node.textContent?.trim() === heading);
   // The KPI span precedes the heading; its unit is a nested span with CSS
   // spacing, so join the value text and unit explicitly for display text.

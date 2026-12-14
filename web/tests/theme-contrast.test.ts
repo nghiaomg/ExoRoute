@@ -5,6 +5,7 @@ import { THEMES } from '../src/lib/theme';
 
 const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const palettesCss = readFileSync(new URL('../src/styles/palettes.css', import.meta.url), 'utf8');
+const paletteClaudeCss = readFileSync(new URL('../src/styles/palette-claude.css', import.meta.url), 'utf8');
 
 type Cascade = Record<string, string>;
 
@@ -56,7 +57,7 @@ function cascadeFor(themeId: string, scheme: 'light' | 'dark'): Cascade {
   if (themeId !== 'light' && themeId !== 'dark') {
     Object.assign(
       cascade,
-      declarations(palettesCss, `:root[data-theme='${scheme}'][data-palette='${themeId}']`),
+      declarations(palettesCss + paletteClaudeCss, `:root[data-theme='${scheme}'][data-palette='${themeId}']`),
     );
   }
   return cascade;

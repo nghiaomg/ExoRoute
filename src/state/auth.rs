@@ -114,6 +114,7 @@ pub struct AdminRequestContext {
 pub enum AdminStepUpScope {
     DatabaseExport,
     DatabaseImport,
+    RequestLogDeletion,
 }
 
 #[derive(Clone)]

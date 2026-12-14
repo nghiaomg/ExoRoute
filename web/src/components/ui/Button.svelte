@@ -13,10 +13,14 @@
     children?: Snippet;
   }
 
-  let { variant = 'custom', size = 'default', class: className = '', stateClasses = {}, children, ...attributes }: Props = $props();
+  // No implicit type: HEAD contract renders no type attribute unless the
+  // caller passes one, so buttons inside <form> submit natively. Callers
+  // that must not submit pass type="button" explicitly.
+  let { variant = 'custom', size = 'default', type, class: className = '', stateClasses = {}, children, ...attributes }: Props = $props();
 </script>
 
 <button
+  {type}
   class={'shared-button button-control button-' + variant + ' button-size-' + size + (variant === 'primary' ? ' primary-button' : variant === 'secondary' ? ' secondary-button' : '') + (className ? ' ' + className : '')}
   class:active={stateClasses.active}
   class:is-active={stateClasses['is-active']}

@@ -7,6 +7,7 @@ import {
   modelRulesText,
   parseModelRules,
   toggleProviderScope,
+  validateModelRules,
 } from '../src/features/api-keys/scope';
 
 function provider(id: string, name: string): Provider {
@@ -29,6 +30,28 @@ test('model rules are parsed one per line and trimmed', () => {
   ]);
   assert.deepEqual(parseModelRules(''), []);
   assert.deepEqual(parseModelRules('   \n\t\n'), []);
+});
+
+test('model rules validate like the backend bounds', () => {
+  globalThis.tr = (key: string) => key;
+  assert.equal(validateModelRules('gpt-4*\nclaude-3-5-sonnet', tr), '');
+  assert.match(validateModelRules('gpt 4', tr), /whitespace or control/);
+  assert.match(validateModelRules('gpt\u0001-4', tr), /whitespace or control/);
+  assert.match(validateModelRules('a'.repeat(129), tr), /too long/);
+  assert.match(validateModelRules('*', tr), /wildcard/);
+  assert.match(validateModelRules('gpt-*x', tr), /last character/);
+  assert.match(validateModelRules(Array.from({ length: 65 }, (_, i) => 'm' + i).join('\n'), tr), /Too many/);
+});
+
+test('usdToMicros rejects invalid budgets instead of dropping the cap', async () => {
+  const { usdToMicros } = await import('../src/lib/api/api-keys');
+  assert.equal(usdToMicros(''), null);
+  assert.equal(usdToMicros('  '), null);
+  assert.equal(usdToMicros(null), null);
+  assert.equal(usdToMicros('25.50'), 25500000);
+  assert.throws(() => usdToMicros('abc'));
+  assert.throws(() => usdToMicros('-1'));
+  assert.throws(() => usdToMicros('1e999'));
 });
 
 test('stored model rules round-trip back into the editor text', () => {

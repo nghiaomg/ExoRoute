@@ -1,3 +1,37 @@
+.key-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.actions-cell,
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.key-action-pill,
+.btn-xs-outline {
+  width: auto;
+  min-width: fit-content;
+  white-space: nowrap;
+  height: 28px;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.key-action-pill:hover,
+.btn-xs-outline:hover {
+  border-color: var(--line-strong, var(--accent));
+  color: var(--accent-text);
+}
+
 /* ── API Keys View Responsive Rules ── */
 @media (min-width: 1440px) {
   .api-key-grid {
@@ -25,7 +59,7 @@
   }
   .api-keys-view .heading-actions .search-box {
     width: 100%;
-    height: 40px;
+    height: var(--control-height-touch);
   }
   /* The box is full width here, so the field fills it; the fixed base width
      would otherwise leave the typing area narrow inside a wide frame. */
@@ -36,30 +70,30 @@
   }
   .api-keys-view .heading-actions .primary-button {
     width: 100%;
-    height: 40px;
-    min-height: 40px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
     justify-content: center;
   }
   .api-key-summary {
     padding: 12px 14px;
     gap: 10px;
-    border-radius: 12px;
+    border-radius: var(--radius-card);
   }
   .api-key-summary-icon {
     width: 36px;
     height: 36px;
     flex: 0 0 36px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
   }
   .api-key-summary strong {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .api-key-summary span:not(.api-key-summary-icon) {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .api-key-card {
     padding: 14px 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     gap: 12px;
   }
   .api-key-card-heading {
@@ -67,15 +101,15 @@
   }
   .api-key-card-icon {
     width: 34px;
-    height: 34px;
+    height: var(--control-height-compact);
     flex: 0 0 34px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
   }
   .api-key-card-heading h2 {
-    font-size: 14px;
+    font-size: var(--text-base);
   }
   .api-key-card-heading code {
-    font-size: 12px;
+    font-size: var(--text-xs);
     max-width: 100%;
   }
   .api-key-card-dates {
@@ -87,33 +121,33 @@
     justify-content: space-between;
     align-items: center;
     padding: 6px 0;
-    border: none !important;
+    border: none;
     border-radius: 0;
-    background: transparent !important;
-    box-shadow: none !important;
+    background: transparent;
+    box-shadow: none;
   }
   .api-key-card-dates span {
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 500;
   }
   .api-key-card-dates strong {
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    text-align: right;
+    text-align: end;
   }
   .api-key-revoke {
     width: 100%;
     justify-self: stretch;
     justify-content: center;
-    height: 38px;
-    min-height: 38px;
-    font-size: 12px;
-    border-radius: 8px;
+    height: var(--control-height);
+    min-height: var(--control-height);
+    font-size: var(--text-xs);
+    border-radius: var(--radius-control);
   }
   .key-reveal-field code {
     word-break: break-all;
     overflow-wrap: anywhere;
-    font-size: 12px;
+    font-size: var(--text-xs);
     padding: 10px 12px;
   }
   .modal-actions {
@@ -125,15 +159,15 @@
   .modal-actions > .primary-button,
   .modal-actions > .secondary-button {
     width: 100%;
-    height: 42px;
-    min-height: 42px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
     justify-content: center;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .modal-actions .clipboard-trigger {
     width: 100%;
     justify-content: center;
-    height: 42px;
+    height: var(--control-height-touch);
   }
   .api-keys-view .provider-key-pagination {
     margin-top: 10px;
@@ -141,12 +175,12 @@
   }
   .api-keys-view .provider-key-pagination button {
     flex: 1;
-    height: 38px;
-    font-size: 12px;
+    height: var(--control-height);
+    font-size: var(--text-xs);
     justify-content: center;
   }
   .api-keys-view .provider-key-pagination > span {
-    font-size: 12px;
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
 }
@@ -154,10 +188,10 @@
 /* ─── 7. Mobile Large / Phablet (min-width: 401px) and (max-width: 650px) [414px iPhone Plus, 428px iPhone 14 Pro Max] ─── */
 @media (min-width: 401px) and (max-width: 650px) {
   :root {
-    --content-gutter: 14px !important;
+    --content-gutter: 14px;
   }
   .content-wrap {
-    padding: 14px var(--content-gutter) calc(76px + env(safe-area-inset-bottom)) !important;
+    padding: 14px var(--content-gutter) calc(76px + env(safe-area-inset-bottom));
   }
   .providers-metrics-banner {
     gap: 10px;
@@ -173,30 +207,30 @@
     flex: 0 0 36px;
   }
   .metric-chip-info strong {
-    font-size: 17px;
+    font-size: var(--text-lg);
   }
   .metric-chip-info span {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .preset-card {
     padding: 16px;
   }
   .detail-hero-banner {
-    padding: 18px 16px;
+    padding: var(--space-5) 16px;
   }
   .detail-avatar {
-    width: 52px !important;
-    height: 52px !important;
+    width: 52px;
+    height: 52px;
   }
   .detail-title {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
   .detail-hero-actions .primary-button,
   .detail-hero-actions .secondary-button,
   .detail-hero-actions .detail-delete-btn {
-    height: 42px;
-    min-height: 42px;
-    font-size: 13px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    font-size: var(--text-sm);
   }
   .target-model-chip {
     max-width: 180px;
@@ -209,10 +243,10 @@
 /* ─── 8. Mobile Standard & Small (min-width: 361px) and (max-width: 400px) [375px iPhone SE / mini, 390px iPhone 12/13/14] ─── */
 @media (min-width: 361px) and (max-width: 400px) {
   :root {
-    --content-gutter: 10px !important;
+    --content-gutter: 10px;
   }
   .content-wrap {
-    padding: 12px var(--content-gutter) calc(76px + env(safe-area-inset-bottom)) !important;
+    padding: 12px var(--content-gutter) calc(76px + env(safe-area-inset-bottom));
   }
   .providers-metrics-banner {
     gap: 8px;
@@ -228,47 +262,47 @@
     flex: 0 0 32px;
   }
   .metric-chip-info strong {
-    font-size: 15px;
+    font-size: var(--text-base);
   }
   .metric-chip-info span {
-    font-size: 11.5px;
+    font-size: var(--text-xs);
   }
   .preset-card {
-    padding: 13px 12px;
+    padding: var(--space-3) 12px;
   }
   .detail-hero-banner {
     padding: 14px 12px;
     gap: 12px;
   }
   .detail-avatar {
-    width: 48px !important;
-    height: 48px !important;
+    width: 48px;
+    height: 48px;
   }
   .detail-title {
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
   .detail-url-text {
     max-width: calc(100% - 85px);
-    font-size: 11.5px;
+    font-size: var(--text-xs);
   }
   .detail-copy-btn {
     height: 24px;
     min-height: 24px;
     padding: 0 8px;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .detail-hero-actions .primary-button,
   .detail-hero-actions .secondary-button,
   .detail-hero-actions .detail-delete-btn {
-    height: 40px;
-    min-height: 40px;
-    font-size: 12.5px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    font-size: var(--text-sm);
   }
   .detail-card {
-    padding: 14px 12px !important;
+    padding: 14px 12px;
   }
   .combos-summary-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 12px;
   }
@@ -282,10 +316,10 @@
     flex: 0 0 28px;
   }
   .summary-metric-card .metric-count {
-    font-size: 14px;
+    font-size: var(--text-base);
   }
   .summary-metric-card .metric-name {
-    font-size: 10px;
+    font-size: var(--text-xs);
   }
   .combos-view .combo-card {
     padding: 12px 10px;
@@ -299,39 +333,39 @@
   }
   .strategy-badge {
     order: 3;
-    font-size: 10px;
+    font-size: var(--text-xs);
     padding: 3px 6px;
   }
   .combo-card-actions {
     order: 2;
-    margin-left: auto;
+    margin-inline-start: auto;
   }
   .target-model-chip {
     max-width: 140px;
-    font-size: 10.5px;
+    font-size: var(--text-xs);
   }
   .pipeline-connector {
     padding: 1px 0 1px 12px;
   }
   .pipeline-connector .connector-line {
-    left: 20px;
+    inset-inline-start: 20px;
   }
   .pipeline-connector .connector-badge {
-    margin-left: 12px;
-    font-size: 8.5px;
+    margin-inline-start: 12px;
+    font-size: var(--text-xs);
   }
 }
 
 /* ─── 9. Ultra-compact Displays (max-width: 360px) [360px Galaxy, Android nhỏ] ─── */
 @media (max-width: 360px) {
   :root {
-    --content-gutter: 8px !important;
+    --content-gutter: 8px;
   }
   .content-wrap {
-    padding: 10px var(--content-gutter) calc(76px + env(safe-area-inset-bottom)) !important;
+    padding: 10px var(--content-gutter) calc(76px + env(safe-area-inset-bottom));
   }
   .providers-metrics-banner {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 12px;
   }
@@ -343,17 +377,17 @@
     width: 28px;
     height: 28px;
     flex: 0 0 28px;
-    border-radius: 7px;
+    border-radius: var(--radius-control);
   }
   .metric-chip-icon svg {
     width: 14px;
     height: 14px;
   }
   .metric-chip-info strong {
-    font-size: 13.5px;
+    font-size: var(--text-base);
   }
   .metric-chip-info span {
-    font-size: 10.5px;
+    font-size: var(--text-xs);
   }
   .preset-cards-grid {
     grid-template-columns: 1fr;
@@ -373,50 +407,50 @@
     flex: 0 0 30px;
   }
   .api-key-summary strong {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .api-key-summary span:not(.api-key-summary-icon) {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .api-key-card {
     padding: 12px 10px;
   }
   .api-key-card-dates > div {
     padding: 4px 0;
-    border: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
+    border: none;
+    box-shadow: none;
+    background: transparent;
   }
   .api-key-card-dates span {
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 500;
   }
   .api-key-card-dates strong {
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 600;
   }
   .api-key-revoke {
-    font-size: 12px;
+    font-size: var(--text-xs);
     height: 36px;
     min-height: 36px;
   }
   .page-heading h1 {
-    font-size: 19px;
+    font-size: var(--text-xl);
   }
   .detail-hero-banner,
   .detail-card,
   .preset-card,
   .provider-card {
-    padding: 12px 10px !important;
-    border-radius: 12px !important;
+    padding: 12px 10px;
+    border-radius: var(--radius-card);
   }
   .detail-avatar {
-    width: 42px !important;
-    height: 42px !important;
-    font-size: 16px !important;
+    width: 42px;
+    height: var(--control-height-touch);
+    font-size: var(--text-lg);
   }
   .detail-title {
-    font-size: 16.5px;
+    font-size: var(--text-lg);
     word-break: break-word;
   }
   .detail-url-row {
@@ -424,14 +458,14 @@
     gap: 4px;
   }
   .detail-url-text {
-    font-size: 11px;
+    font-size: var(--text-xs);
     max-width: calc(100% - 66px);
   }
   .detail-copy-btn {
     height: 24px;
     min-height: 24px;
     padding: 0 6px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     gap: 3px;
   }
   .detail-tags-row {
@@ -441,24 +475,24 @@
   .detail-tags-row .protocol-pill,
   .detail-tags-row .provider-key-warning,
   .detail-tags-row .provider-ban-risk-badge {
-    font-size: 10.5px;
+    font-size: var(--text-xs);
     padding: 2px 5px;
   }
   .detail-hero-actions .primary-button,
   .detail-hero-actions .secondary-button,
   .detail-hero-actions .detail-delete-btn {
-    height: 38px;
-    min-height: 38px;
-    font-size: 12px;
+    height: var(--control-height);
+    min-height: var(--control-height);
+    font-size: var(--text-xs);
   }
   .provider-key-item {
-    padding: 10px 10px !important;
+    padding: 10px 10px;
   }
   .provider-model-card {
-    padding: 10px 10px !important;
+    padding: 10px 10px;
   }
   .combos-summary-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 10px;
   }
@@ -470,17 +504,17 @@
     width: 26px;
     height: 26px;
     flex: 0 0 26px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
   }
   .summary-metric-card .metric-icon svg {
     width: 13px;
     height: 13px;
   }
   .summary-metric-card .metric-count {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .summary-metric-card .metric-name {
-    font-size: 9.5px;
+    font-size: var(--text-xs);
   }
   .combos-view .combo-card {
     padding: 10px 8px;
@@ -489,16 +523,16 @@
     width: 28px;
     height: 28px;
     flex: 0 0 28px;
-    border-radius: 7px;
+    border-radius: var(--radius-control);
   }
   .combo-title h3 {
-    font-size: 12.5px;
+    font-size: var(--text-sm);
   }
   .combo-id {
-    font-size: 10.5px;
+    font-size: var(--text-xs);
   }
   .strategy-badge {
-    font-size: 9.5px;
+    font-size: var(--text-xs);
     padding: 2px 5px;
   }
   .pipeline-target-item {
@@ -506,15 +540,15 @@
     gap: 6px;
   }
   .step-tag {
-    font-size: 9px;
+    font-size: var(--text-xs);
     padding: 1px 5px;
   }
   .target-provider-name {
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .target-model-chip {
     max-width: 115px;
-    font-size: 10px;
+    font-size: var(--text-xs);
     padding: 1px 5px;
   }
   .target-arrow svg {

@@ -22,6 +22,12 @@ impl ProviderAdapter for OpenAiCodexAdapter {
         CODEX_ADAPTER_ID
     }
 
+    fn legacy_rows_are_oauth(&self) -> bool {
+        true
+    }
+}
+
+impl EndpointAdapter for OpenAiCodexAdapter {
     fn endpoint(
         &self,
         _base_url: &str,
@@ -36,6 +42,27 @@ impl ProviderAdapter for OpenAiCodexAdapter {
             })
     }
 
+    fn validate_config(
+        &self,
+        preset: &ProviderPreset,
+        auth_type: &str,
+        base_url: &str,
+        preferred_protocol: &str,
+        supported_protocols: &[String],
+        api_keys_present: bool,
+    ) -> Result<(), &'static str> {
+        validate_codex_config(
+            preset,
+            auth_type,
+            base_url,
+            preferred_protocol,
+            supported_protocols,
+            api_keys_present,
+        )
+    }
+}
+
+impl BodyAdapter for OpenAiCodexAdapter {
     fn prepare_body(&self, body: &mut Value, request_id: &str) {
         body["stream"] = json!(true);
         body["store"] = json!(false);
@@ -93,29 +120,19 @@ impl ProviderAdapter for OpenAiCodexAdapter {
         }
     }
 
-    fn allows_missing_event_stream_content_type(&self) -> bool {
-        true
+    fn prepare_images<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        body: &'a mut Value,
+    ) -> AdapterFuture<'a, Result<(), String>> {
+        Box::pin(prepare_codex_images(
+            body,
+            state.operational_settings().settings.upstream,
+        ))
     }
+}
 
-    fn validate_config(
-        &self,
-        preset: &ProviderPreset,
-        auth_type: &str,
-        base_url: &str,
-        preferred_protocol: &str,
-        supported_protocols: &[String],
-        api_keys_present: bool,
-    ) -> Result<(), &'static str> {
-        validate_codex_config(
-            preset,
-            auth_type,
-            base_url,
-            preferred_protocol,
-            supported_protocols,
-            api_keys_present,
-        )
-    }
-
+impl RequestAuthAdapter for OpenAiCodexAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -127,16 +144,11 @@ impl ProviderAdapter for OpenAiCodexAdapter {
     ) -> Result<reqwest::RequestBuilder, String> {
         apply_codex_request_auth(request, oauth_auth, session_id)
     }
+}
 
-    fn prepare_images<'a>(
-        &'a self,
-        state: &'a AppState,
-        body: &'a mut Value,
-    ) -> AdapterFuture<'a, Result<(), String>> {
-        Box::pin(prepare_codex_images(
-            body,
-            state.operational_settings().settings.upstream,
-        ))
+impl EventStreamAdapter for OpenAiCodexAdapter {
+    fn allows_missing_event_stream_content_type(&self) -> bool {
+        true
     }
 
     fn read_event_stream<'a>(
@@ -146,7 +158,9 @@ impl ProviderAdapter for OpenAiCodexAdapter {
     ) -> AdapterFuture<'a, Result<Value, AdapterSseError>> {
         Box::pin(read_codex_event_stream(response, max_bytes))
     }
+}
 
+impl OAuthAdapter for OpenAiCodexAdapter {
     fn authorization_url(
         &self,
         state: &str,
@@ -191,7 +205,7 @@ impl ProviderAdapter for OpenAiCodexAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -204,17 +218,9 @@ impl ProviderAdapter for OpenAiCodexAdapter {
         })
     }
 
-    fn fetch_oauth_usage<'a>(
-        &'a self,
-        state: &'a AppState,
-        credential_id: &'a str,
-    ) -> AdapterFuture<'a, Result<ProviderUsageSnapshot, String>> {
-        Box::pin(codex_oauth::fetch_usage(state, credential_id))
-    }
-
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(discover_codex_models(state, credential_id))
@@ -222,7 +228,7 @@ impl ProviderAdapter for OpenAiCodexAdapter {
 
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -238,11 +244,21 @@ impl ProviderAdapter for OpenAiCodexAdapter {
 
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
         Box::pin(save_codex_account(state, provider_id, account))
+    }
+}
+
+impl UsageAdapter for OpenAiCodexAdapter {
+    fn fetch_oauth_usage<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        credential_id: &'a str,
+    ) -> AdapterFuture<'a, Result<ProviderUsageSnapshot, String>> {
+        Box::pin(codex_oauth::fetch_usage(state, credential_id))
     }
 }
 
@@ -300,3 +316,11 @@ async fn prepare_codex_images(
     .map_err(|_| "Codex image preparation timed out".to_owned())??;
     Ok(())
 }
+
+impl DiscoveryAdapter for OpenAiCodexAdapter {}
+
+impl ProbeAdapter for OpenAiCodexAdapter {}
+
+impl ApiKeyAuthAssistAdapter for OpenAiCodexAdapter {}
+
+impl CredentialPolicyAdapter for OpenAiCodexAdapter {}

@@ -19,10 +19,10 @@
 :root[data-theme='dark'] ::-webkit-scrollbar-track { background: transparent; }
 :root[data-theme='dark'] ::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 :root[data-theme='dark'] ::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
-:root[data-theme='dark'] ::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb:active { background-color: var(--accent-text); }
 
 /* Login and session-check surfaces. */
 :root[data-theme='dark'] .login-screen,
@@ -41,7 +41,7 @@
   border: 1px solid var(--border-subtle, var(--line));
   box-shadow: none;
 }
-:root[data-theme='dark'] .session-check-retry { color: var(--accent); }
+:root[data-theme='dark'] .session-check-retry { color: var(--accent-text); }
 :root[data-theme='dark'] .session-check-retry:disabled { color: var(--muted); }
 :root[data-theme='dark'] .login-heading h1,
 :root[data-theme='dark'] .session-check-card h1 { color: var(--ink); }
@@ -50,7 +50,7 @@
 :root[data-theme='dark'] .login-footnote { color: var(--muted); }
 :root[data-theme='dark'] .login-footnote { border-top: 1px solid var(--border-subtle, var(--line)); }
 :root[data-theme='dark'] .login-icon {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   border: 1px solid var(--border-subtle, var(--line));
   box-shadow: none;
@@ -73,7 +73,7 @@
 :root[data-theme='dark'] .language-select-root[data-state="open"] .language-select-control {
   color: var(--ink);
   background: var(--surface-hover, var(--surface-raised));
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   box-shadow: none;
 }
 :root[data-theme='dark'] .login-screen .language-select,
@@ -81,7 +81,7 @@
 :root[data-theme='dark'] .language-select,
 :root[data-theme='dark'] .language-select-trigger { color: inherit; }
 :root[data-theme='dark'] .language-select-root[data-state="open"] .language-select-indicator,
-:root[data-theme='dark'] .language-select-item-indicator { color: var(--accent); }
+:root[data-theme='dark'] .language-select-item-indicator { color: var(--accent-text); }
 
 /* Form controls and buttons. */
 :root[data-theme='dark'] .login-screen .modal-form input {
@@ -110,12 +110,12 @@
 :root[data-theme='dark'] .login-screen .secondary-button:hover {
   background: var(--surface-hover, var(--surface-raised));
   color: var(--ink);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   box-shadow: none;
 }
 :root[data-theme='dark'] .login-screen .form-error,
 :root[data-theme='dark'] .form-error {
-  background: color-mix(in srgb, var(--chart-critical) 12%, var(--surface));
+  background: var(--critical-tint-hover);
   border: 1px solid var(--chart-critical);
   color: var(--ink);
   box-shadow: none;
@@ -124,13 +124,13 @@
 /* Navigation and chrome. */
 :root[data-theme='dark'] .sidebar {
   background: var(--surface-shell);
-  border-right: 1px solid var(--border-subtle, var(--line));
+  border-inline-end: 1px solid var(--border-subtle, var(--line));
 }
 :root[data-theme='dark'] .brand-word { color: var(--ink); }
-:root[data-theme='dark'] .brand-word span { color: var(--accent); }
+:root[data-theme='dark'] .brand-word span { color: var(--accent-text); }
 :root[data-theme='dark'] .brand-version,
 :root[data-theme='dark'] .nav-count {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   border: 1px solid var(--border-subtle, var(--line));
 }
@@ -163,9 +163,9 @@
 :root[data-theme='dark'] .sidebar-footer,
 :root[data-theme='dark'] .crumb-slash { color: var(--muted); border-color: var(--border-subtle, var(--line)); }
 :root[data-theme='dark'] .avatar {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 :root[data-theme='dark'] .topbar {
   background: var(--surface-raised);
@@ -200,7 +200,7 @@
 
 /* Keyboard focus remains visible without elevation. */
 :root[data-theme='dark'] :focus-visible {
-  outline: 2px solid var(--focus-ring, var(--accent-soft));
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

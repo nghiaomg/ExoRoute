@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import GatewayResourceLimitsPanel from '../../src/features/settings/GatewayResourceLimitsPanel.svelte';
 import OutputStylesPanel from '../../src/features/settings/OutputStylesPanel.svelte';
-import { api } from '../../src/lib/api';
+import { settingsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type {
   GatewayResourceLimitValues,
@@ -37,7 +37,7 @@ async function chooseOption(select: HTMLSelectElement, label: string): Promise<v
 }
 
 function loadedLimits(): ReturnType<typeof vi.spyOn> {
-  return vi.spyOn(api, 'gatewayResourceLimits').mockResolvedValue(limits(savedLimits));
+  return vi.spyOn(settingsApi, 'gatewayResourceLimits').mockResolvedValue(limits(savedLimits));
 }
 
 afterEach(() => {
@@ -58,7 +58,7 @@ describe('the gateway resource limits panel', () => {
 
   test('the chosen concurrency is what the panel saves', async () => {
     loadedLimits();
-    const update = vi.spyOn(api, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, gateway_body_processing_concurrency: 8 }));
+    const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, gateway_body_processing_concurrency: 8 }));
 
     render(GatewayResourceLimitsPanel, { props: { tr } });
 
@@ -72,7 +72,7 @@ describe('the gateway resource limits panel', () => {
   });
 
   test('a saved value of zero reads as unlimited', async () => {
-    vi.spyOn(api, 'gatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, gateway_body_processing_concurrency: 0 }));
+    vi.spyOn(settingsApi, 'gatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, gateway_body_processing_concurrency: 0 }));
 
     render(GatewayResourceLimitsPanel, { props: { tr } });
 
@@ -83,19 +83,17 @@ describe('the gateway resource limits panel', () => {
 
   test('stream continuity is the shared checkbox and saves what it reports', async () => {
     loadedLimits();
-    const update = vi.spyOn(api, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, stream_continuity_enabled: true }));
+    const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, stream_continuity_enabled: true }));
 
     render(GatewayResourceLimitsPanel, { props: { tr } });
 
-    const input = await screen.findByRole('checkbox', { name: 'Stream continuity' }) as HTMLInputElement;
+    const input = await screen.findByRole('checkbox', { name: 'Enable stream continuity' }) as HTMLInputElement;
     expect(input.tagName).toBe('INPUT');
     expect(input.checked).toBe(false);
-    expect(screen.getByText('Disabled')).toBeTruthy();
 
     await fireEvent.click(input);
 
     expect(input.checked).toBe(true);
-    expect(screen.getByText('Enabled')).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());
@@ -107,8 +105,8 @@ describe('the output styles panel', () => {
   const snapshot: OutputStylesSnapshot = { styles: [], revision: 7, overridden: false, source: 'default' };
 
   test('a style level is chosen through the shared select, which waits for its style', async () => {
-    vi.spyOn(api, 'outputStyles').mockResolvedValue(snapshot);
-    const update = vi.spyOn(api, 'updateOutputStyles').mockResolvedValue({
+    vi.spyOn(settingsApi, 'outputStyles').mockResolvedValue(snapshot);
+    const update = vi.spyOn(settingsApi, 'updateOutputStyles').mockResolvedValue({
       ...snapshot,
       styles: [{ id: 'terse-prose', level: 'ultra' }],
       revision: 8,

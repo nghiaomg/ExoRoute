@@ -232,66 +232,23 @@ pub(super) fn encode_google_tool_call_events(
 ) -> Result<(Vec<Bytes>, Vec<Value>), String> {
     let mut events = Vec::with_capacity(tool_calls.len().saturating_mul(4));
     let mut response_output = Vec::with_capacity(tool_calls.len());
+    let encoder = client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder");
     for (index, call) in tool_calls.iter().enumerate() {
         let arguments = serde_json::to_string(&call.arguments)
             .map_err(|_| "Google streamed function arguments could not be encoded".to_owned())?;
-        match client_protocol {
-            Protocol::ChatCompletions => events.push(Bytes::from(format!(
-                "data: {}\n\n",
-                json!({"id":response_id,"object":"chat.completion.chunk","model":model,"choices":[{"index":0,"delta":{"tool_calls":[{"index":index,"id":call.id,"type":"function","function":{"name":call.name,"arguments":arguments}}]},"finish_reason":null}]})
-            ))),
-            Protocol::Responses => {
-                let output_index = usize::from(has_response_text) + index;
-                let item_id = format!("fc_{output_index}");
-                let initial_item = json!({
-                    "id":item_id,
-                    "type":"function_call",
-                    "status":"in_progress",
-                    "call_id":call.id,
-                    "name":call.name,
-                    "arguments":""
-                });
-                let final_item = json!({
-                    "id":item_id,
-                    "type":"function_call",
-                    "status":"completed",
-                    "call_id":call.id,
-                    "name":call.name,
-                    "arguments":arguments
-                });
-                events.push(Bytes::from(format!(
-                    "event: response.output_item.added\ndata: {}\n\n",
-                    json!({"type":"response.output_item.added","output_index":output_index,"item":initial_item})
-                )));
-                events.push(Bytes::from(format!(
-                    "event: response.function_call_arguments.delta\ndata: {}\n\n",
-                    json!({"type":"response.function_call_arguments.delta","item_id":item_id,"output_index":output_index,"delta":arguments})
-                )));
-                events.push(Bytes::from(format!(
-                    "event: response.function_call_arguments.done\ndata: {}\n\n",
-                    json!({"type":"response.function_call_arguments.done","item_id":item_id,"output_index":output_index,"arguments":arguments})
-                )));
-                events.push(Bytes::from(format!(
-                    "event: response.output_item.done\ndata: {}\n\n",
-                    json!({"type":"response.output_item.done","output_index":output_index,"item":final_item})
-                )));
-                response_output.push(final_item);
-            }
-            Protocol::Messages => {
-                let output_index = usize::from(message_text_started) + index;
-                events.push(Bytes::from(format!(
-                    "event: content_block_start\ndata: {}\n\n",
-                    json!({"type":"content_block_start","index":output_index,"content_block":{"type":"tool_use","id":call.id,"name":call.name,"input":{}}})
-                )));
-                events.push(Bytes::from(format!(
-                    "event: content_block_delta\ndata: {}\n\n",
-                    json!({"type":"content_block_delta","index":output_index,"delta":{"type":"input_json_delta","partial_json":arguments}})
-                )));
-                events.push(Bytes::from(format!(
-                    "event: content_block_stop\ndata: {}\n\n",
-                    json!({"type":"content_block_stop","index":output_index})
-                )));
-            }
+        let (call_events, output_item) = encoder.tool_call_events(
+            call,
+            index,
+            response_id,
+            model,
+            has_response_text,
+            message_text_started,
+            &arguments,
+        );
+        events.extend(call_events);
+        if let Some(output_item) = output_item {
+            response_output.push(output_item);
         }
     }
     Ok((events, response_output))
@@ -363,7 +320,8 @@ pub(super) fn encode_responses_image_event(
     event: &str,
     value: &Value,
 ) -> Option<String> {
-    if upstream_protocol != UpstreamProtocol::Responses || client_protocol != Protocol::Responses {
+    let extractor = crate::protocol::stream_frame_extractor(upstream_protocol)?;
+    if !extractor.forwards_responses_image_events() || client_protocol != Protocol::Responses {
         return None;
     }
 

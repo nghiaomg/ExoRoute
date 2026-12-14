@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
-  import { Check, ChevronDown } from '@lucide/svelte';
+    import { Check, ChevronDown } from '@lucide/svelte';
   import type { Translate } from '../../lib/format';
   interface Option { value: string; label: string; disabled?: boolean; hint?: string }
   interface Props { tr: Translate; value: string; options: ReadonlyArray<Option>; label: string; onChange: (value: string) => void; class?: string }
@@ -20,9 +19,8 @@
     else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(options[focusIndex]); }
   }
   function onWindowClick(event: MouseEvent): void { if (root && !root.contains(event.target as Node)) open = false; }
-  $effect(() => { if (!open) return; window.addEventListener('click', onWindowClick); return () => window.removeEventListener('click', onWindowClick); });
-  onDestroy(() => window.removeEventListener('click', onWindowClick));
 </script>
+<svelte:window onclick={open ? onWindowClick : undefined} />
 <div class={`custom-select ${className}`} bind:this={root}>
   <span class="cs-label">{label}</span>
   <button type="button" class="cs-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${selected?.label ?? ''}`} onclick={toggle} onkeydown={onKeydown}>

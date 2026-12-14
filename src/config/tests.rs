@@ -27,9 +27,11 @@ fn operational_defaults_and_limits_are_validated() {
     assert_eq!(defaults.request_timeout, Duration::from_secs(300));
     assert_eq!(defaults.gateway_max_in_flight, 64);
     assert_eq!(defaults.upstream.server_retry_max_attempts, 3);
-    assert_eq!(defaults.upstream.continuity_replay_bytes_per_run, 8 * MIB);
+    assert_eq!(defaults.upstream.continuity_replay_bytes_per_run, MIB);
+    assert_eq!(defaults.upstream.continuity_replay_bytes_total, 4 * MIB);
+    assert_eq!(defaults.upstream.continuity_retained_runs, 16);
     assert_eq!(defaults.upstream.usage_response_max_bytes, 256 * KIB);
-    assert_eq!(defaults.upstream.provider_client_cache_max_entries, 256);
+    assert_eq!(defaults.upstream.provider_client_cache_max_entries, 32);
     assert!(defaults.validate().is_ok());
 
     assert!(
@@ -67,7 +69,7 @@ fn operational_defaults_and_limits_are_validated() {
     assert!(
         OperationalSettings {
             upstream: UpstreamSettings {
-                continuity_replay_bytes_total: 4 * MIB,
+                continuity_replay_bytes_total: 0,
                 ..defaults.upstream
             },
             ..defaults

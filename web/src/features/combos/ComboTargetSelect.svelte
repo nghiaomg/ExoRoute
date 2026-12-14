@@ -5,25 +5,44 @@
 
   const MAX_VISIBLE_TARGETS = 40;
 
-  export let providers: ComboProviderOption[];
-  /** Combos this row may nest; the caller excludes the edited combo and its descendants. */
-  export let combos: GatewayCombo[];
-  export let kind: '' | 'provider' | 'combo';
-  export let providerId: string;
-  export let comboId: string;
-  export let targetKey: number;
-  export let tr: Translate;
-  export let onTargetChange: (
-    targetKey: number,
-    kind: 'provider' | 'combo',
-    providerId: string,
-    comboId: string,
-  ) => void;
+  export interface ComboTargetSelection {
+    kind: '' | 'provider' | 'combo';
+    providerId: string;
+    comboId: string;
+    targetKey: number;
+  }
+
+  export interface ComboTargetActions {
+    onTargetChange: (targetKey: number, kind: 'provider' | 'combo', providerId: string, comboId: string) => void;
+  }
+
+  let {
+    providers,
+    combos,
+    selection,
+    tr,
+    actions,
+  }: {
+    providers: ComboProviderOption[];
+    /** Combos this row may nest; the caller excludes the edited combo and its descendants. */
+    combos: GatewayCombo[];
+    selection: ComboTargetSelection;
+    tr: Translate;
+    actions: ComboTargetActions;
+  } = $props();
+
+  const onTargetChange = $derived(actions.onTargetChange);
+  const kind = $derived(selection.kind);
+  const providerId = $derived(selection.providerId);
+  const comboId = $derived(selection.comboId);
+  const targetKey = $derived(selection.targetKey);
 
   // One searchable field replaces the former kind select plus provider select:
   // picking a provider makes the row a provider target, picking a combo entry
   // (hinted "combo") makes it a nested-combo target.
-  let searchQuery = '';
+  // Reactive: SelectSearch reports every keystroke here and the filtering
+  // below is `$derived` — a plain variable would never re-run it.
+  let searchQuery = $state('');
 
   interface TargetItem {
     label: string;
@@ -35,40 +54,40 @@
   const PROVIDER_PREFIX = 'provider:';
   const COMBO_PREFIX = 'combo:';
 
-  $: normalizedQuery = searchQuery.trim().toLocaleLowerCase();
-  $: providerItems = providers
+  const normalizedQuery = $derived(searchQuery.trim().toLocaleLowerCase());
+  const providerItems = $derived(providers
     .filter((provider) => provider.enabled)
     .map((provider) => ({
       label: provider.name,
       value: `${PROVIDER_PREFIX}${provider.id}`,
       keywords: provider.id,
-    }));
+    })));
   // Keep a disabled provider that the row already references visible, so the
   // selection never displays as an empty field after a provider is disabled.
-  $: disabledSelectedItem = kind === 'provider' && providerId && providers.some((provider) => provider.id === providerId && !provider.enabled)
+  const disabledSelectedItem = $derived(kind === 'provider' && providerId && providers.some((provider) => provider.id === providerId && !provider.enabled)
     ? [{
         label: `${providers.find((provider) => provider.id === providerId)?.name ?? providerId} (${tr('disabled')})`,
         value: `${PROVIDER_PREFIX}${providerId}`,
         keywords: providerId,
       }]
-    : [];
-  $: comboItems = combos.map((combo) => ({
+    : []);
+  const comboItems = $derived(combos.map((combo) => ({
     label: combo.name,
     value: `${COMBO_PREFIX}${combo.id}`,
     keywords: combo.id,
     hint: tr('combo'),
-  }));
-  $: allItems = [...providerItems, ...disabledSelectedItem, ...comboItems];
-  $: matchingItems = allItems.filter((item) =>
+  })));
+  const allItems = $derived([...providerItems, ...disabledSelectedItem, ...comboItems]);
+  const matchingItems = $derived(allItems.filter((item) =>
     !normalizedQuery
     || item.label.toLocaleLowerCase().includes(normalizedQuery)
-    || (item.keywords ?? '').toLocaleLowerCase().includes(normalizedQuery));
-  $: pickerItems = matchingItems.slice(0, MAX_VISIBLE_TARGETS);
-  $: selectedValue = kind === 'combo' && comboId
+    || (item.keywords ?? '').toLocaleLowerCase().includes(normalizedQuery)));
+  const pickerItems = $derived(matchingItems.slice(0, MAX_VISIBLE_TARGETS));
+  const selectedValue = $derived(kind === 'combo' && comboId
     ? `${COMBO_PREFIX}${comboId}`
     : kind === 'provider' && providerId
       ? `${PROVIDER_PREFIX}${providerId}`
-      : '';
+      : '');
 
   function handleSearch(query: string): void {
     searchQuery = query;
@@ -87,13 +106,13 @@
   <SelectSearch
     items={pickerItems}
     value={selectedValue}
-    ariaLabel={tr('Search providers and combos')}
-    placeholder={tr('Search providers and combos')}
-    clearable={false}
-    noOptionsText={tr('No matching providers or combos')}
+   
+   
+   
+   
     onSearch={handleSearch}
     onValueChange={handleValueChange}
-  />
+  display={{ placeholder: tr('Search providers and combos'), ariaLabel: tr('Search providers and combos'), clearable: false, noOptionsText: tr('No matching providers or combos') }} />
   {#if matchingItems.length > MAX_VISIBLE_TARGETS}
     <p class="combo-picker-limit-hint">{tr('Showing the first {count} provider matches. Type to narrow results.', { count: MAX_VISIBLE_TARGETS })}</p>
   {/if}

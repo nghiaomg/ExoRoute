@@ -16,9 +16,13 @@ vi.mock('../../src/lib/auth-flow', () => ({
   createSessionRetryCountdown: () => ({ start: () => {}, stop: () => {} }),
 }));
 
-vi.mock('../../src/lib/feature-registry', () => ({
-  featureComponentLoader: (page: string) => () => loadFeature(page),
-}));
+vi.mock('../../src/lib/feature-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/feature-registry')>();
+  return {
+    ...actual,
+    featureComponentLoader: (page: string) => () => loadFeature(page),
+  };
+});
 
 const AUTHENTICATED: SessionRestoreOutcome = {
   kind: 'ready',

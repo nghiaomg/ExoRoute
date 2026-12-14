@@ -12,7 +12,7 @@ export function statisticsFixture(overrides: Partial<RequestStatistics> = {}): R
     total_requests: 100,
     successes: 95,
     failures: 5,
-    success_rate: 0.95,
+    success_rate: 95,
     average_latency_ms: 300,
     input_tokens: 0,
     output_tokens: 0,

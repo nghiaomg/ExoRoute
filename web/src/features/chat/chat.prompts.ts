@@ -1,3 +1,4 @@
+import { storageGet, storageRemove, storageSet } from '../../lib/storage';
 import { nextId } from './chat.ids';
 
 /* ------------------------------------------------------------------ */
@@ -19,9 +20,8 @@ const MAX_PROMPT_BODY_CHARS = 32 * 1024;
 
 /** Loads the saved prompt library; corrupt entries are dropped. */
 export function loadPrompts(): SavedPrompt[] {
-  if (typeof localStorage === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(PROMPT_STORAGE_KEY);
+    const raw = storageGet(PROMPT_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
@@ -47,9 +47,8 @@ export function loadPrompts(): SavedPrompt[] {
 
 /** Persists the prompt library; failures keep the in-memory copy. */
 export function savePrompts(prompts: SavedPrompt[]): void {
-  if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(
+    storageSet(
       PROMPT_STORAGE_KEY,
       JSON.stringify(prompts.slice(0, MAX_SAVED_PROMPTS)),
     );

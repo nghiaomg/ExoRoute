@@ -4,7 +4,7 @@ use crate::{
     infra::telemetry::RequestAnalytics,
     protocol::{Protocol, UpstreamProtocol, inclusive_input_tokens, uncached_input_tokens},
     provider_adapters::ResponsesStreamAccumulator,
-    state::{AppState, DynamicSemaphore, DynamicSemaphorePermit, RequestLiveGuard},
+    state::{DynamicSemaphore, DynamicSemaphorePermit, GatewayRuntime, RequestLiveGuard},
 };
 use axum::{
     body::Body,
@@ -33,6 +33,7 @@ mod google;
 mod messages;
 mod preflight;
 mod reader;
+mod tool_calls;
 mod translate;
 mod translation;
 
@@ -74,9 +75,10 @@ impl StreamOutcome {
 }
 
 pub(super) struct StreamLog {
-    pub(super) state: AppState,
+    pub(super) state: crate::state::GatewayRuntime,
     pub(super) request_id: String,
     pub(super) route_alias: String,
+    pub(super) route_id: Option<String>,
     pub(super) provider_id: String,
     pub(super) proxy_id: Option<String>,
     pub(super) proxy_traffic_sample: Option<Arc<crate::state::ProxyTrafficSample>>,
@@ -149,6 +151,7 @@ pub(crate) use finalize::*;
 pub(crate) use messages::*;
 pub(crate) use preflight::*;
 pub(crate) use reader::*;
+pub(crate) use tool_calls::*;
 pub(crate) use translate::*;
 
 #[cfg(test)]

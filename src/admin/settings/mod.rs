@@ -22,7 +22,11 @@ pub(super) use operational::{
 pub(super) use output_styles::{get_output_styles, reset_output_styles, update_output_styles};
 pub(super) use resource_limits::{get_gateway_resource_limits, update_gateway_resource_limits};
 
-pub(super) async fn settings(State(state): State<AppState>) -> ApiResult {
+pub(super) async fn settings(
+    State(admin): State<crate::state::AdminRuntime>,
+    State(runtime): State<crate::state::RuntimeState>,
+) -> ApiResult {
+    let state = &admin;
     let stored_auth = crate::infra::db::has_admin_auth(&state.db)
         .await
         .map_err(internal)?;
@@ -30,10 +34,18 @@ pub(super) async fn settings(State(state): State<AppState>) -> ApiResult {
         .await
         .map_err(internal)?
         .unwrap_or(false);
-    let admin_password_configured = stored_auth || state.admin_key.read().await.is_some();
-    let operational = state.operational_settings().settings;
+    let admin_password_configured = stored_auth || state.admin_key_handle.read().await.is_some();
+    let operational = runtime.operational_settings().settings;
+    // Only the file name is exposed: the absolute path would leak the OS
+    // username and directory layout into screenshots and support logs.
+    let database_file_name = state
+        .config
+        .database_path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "exoroute.lmdb".to_owned());
     Ok(Json(
-        json!({"host":state.config.bind.ip().to_string(),"port":state.config.bind.port(),"database_path":state.config.database_path.to_string_lossy(),"admin_password_configured":admin_password_configured,"must_change_password":must_change_password,"master_key_configured":state.config.master_key.is_some(),"connect_timeout_ms":operational.connect_timeout.as_millis(),"request_timeout_ms":operational.request_timeout.as_millis(),"circuit_breaker_enabled":operational.circuit_breaker_enabled}),
+        json!({"host":state.config.bind.ip().to_string(),"port":state.config.bind.port(),"database_path":database_file_name,"admin_password_configured":admin_password_configured,"must_change_password":must_change_password,"master_key_configured":state.config.master_key.is_some(),"connect_timeout_ms":operational.connect_timeout.as_millis(),"request_timeout_ms":operational.request_timeout.as_millis(),"circuit_breaker_enabled":operational.circuit_breaker_enabled}),
     ))
 }
 
@@ -66,7 +78,7 @@ mod resource_limit_tests {
         let state = AppState::new(database.config(), database.db.clone());
 
         let response = update_gateway_resource_limits(
-            State(state.clone()),
+            State(crate::state::SettingsService::from_app_state(&state)),
             Json(resource_limits_input(
                 GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY as u64,
                 false,
@@ -77,7 +89,7 @@ mod resource_limit_tests {
         let (status, _) = response.expect_err("unlimited requires explicit confirmation");
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(
-            crate::infra::db::load_gateway_resource_limits(&state.db)
+            crate::infra::db::load_gateway_resource_limits(state.db())
                 .await
                 .expect("load unchanged resource limits")
                 .provider_max_concurrency,
@@ -85,7 +97,7 @@ mod resource_limit_tests {
         );
 
         update_gateway_resource_limits(
-            State(state.clone()),
+            State(crate::state::SettingsService::from_app_state(&state)),
             Json(resource_limits_input(
                 GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY as u64,
                 true,
@@ -96,7 +108,7 @@ mod resource_limit_tests {
         .map(|_| ())
         .expect("confirmed unlimited setting is saved and applied");
         assert_eq!(
-            crate::infra::db::load_gateway_resource_limits(&state.db)
+            crate::infra::db::load_gateway_resource_limits(state.db())
                 .await
                 .expect("load saved resource limits")
                 .provider_max_concurrency,
@@ -108,7 +120,7 @@ mod resource_limit_tests {
         );
 
         update_gateway_resource_limits(
-            State(state.clone()),
+            State(crate::state::SettingsService::from_app_state(&state)),
             Json(resource_limits_input(
                 GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY as u64,
                 false,
@@ -127,6 +139,7 @@ mod resource_limit_tests {
         for _ in 0..64 {
             permits.push(
                 state
+                    .gates
                     .try_provider_permit("provider")
                     .await
                     .expect("confirmed unlimited provider gate admits requests"),
@@ -141,10 +154,13 @@ mod resource_limit_tests {
 
         let mut input = resource_limits_input(32, false, 16);
         input.stream_continuity_max_concurrency = Some(64);
-        update_gateway_resource_limits(State(state.clone()), Json(input))
-            .await
-            .map(|_| ())
-            .expect("finite continuity capacity is accepted");
+        update_gateway_resource_limits(
+            State(crate::state::SettingsService::from_app_state(&state)),
+            Json(input),
+        )
+        .await
+        .map(|_| ())
+        .expect("finite continuity capacity is accepted");
         assert_eq!(
             state
                 .gateway_resource_limits()
@@ -173,12 +189,15 @@ mod resource_limit_tests {
 
         let mut invalid = resource_limits_input(32, false, 16);
         invalid.stream_continuity_max_concurrency = Some(0);
-        let (status, _) = update_gateway_resource_limits(State(state.clone()), Json(invalid))
-            .await
-            .expect_err("zero continuity capacity must be rejected");
+        let (status, _) = update_gateway_resource_limits(
+            State(crate::state::SettingsService::from_app_state(&state)),
+            Json(invalid),
+        )
+        .await
+        .expect_err("zero continuity capacity must be rejected");
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(
-            crate::infra::db::load_gateway_resource_limits(&state.db)
+            crate::infra::db::load_gateway_resource_limits(state.db())
                 .await
                 .expect("load unchanged resource limits")
                 .stream_continuity_max_concurrency,
@@ -269,14 +288,17 @@ mod output_styles_settings_tests {
             }],
             expected_revision: 0,
         };
-        let Json(saved) = update_output_styles(State(state.clone()), Json(input))
-            .await
-            .expect("save output styles");
+        let Json(saved) = update_output_styles(
+            State(crate::state::SettingsService::from_app_state(&state)),
+            Json(input),
+        )
+        .await
+        .expect("save output styles");
         assert_eq!(saved["revision"], 1);
         assert_eq!(saved["source"], "database");
         assert_eq!(state.output_styles().revision, 1);
         assert_eq!(
-            crate::infra::db::load_output_styles(&state.db)
+            crate::infra::db::load_output_styles(state.db())
                 .await
                 .expect("read committed styles"),
             state.output_styles()
@@ -286,9 +308,12 @@ mod output_styles_settings_tests {
             styles: Vec::new(),
             expected_revision: 0,
         };
-        let (status, _) = update_output_styles(State(state.clone()), Json(stale))
-            .await
-            .expect_err("stale revision conflicts");
+        let (status, _) = update_output_styles(
+            State(crate::state::SettingsService::from_app_state(&state)),
+            Json(stale),
+        )
+        .await
+        .expect_err("stale revision conflicts");
         assert_eq!(status, StatusCode::CONFLICT);
         assert_eq!(state.output_styles().revision, 1);
     }
@@ -297,7 +322,7 @@ mod output_styles_settings_tests {
     async fn output_styles_commit_and_publish_survive_caller_cancellation() {
         let database = TestDatabase::open().await;
         let state = AppState::new(database.config(), database.db.clone());
-        let database_for_blocker = state.db.clone();
+        let database_for_blocker = state.db().clone();
         let (writer_started_sender, mut writer_started_receiver) =
             tokio::sync::watch::channel(false);
         let writer_barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
@@ -334,7 +359,12 @@ mod output_styles_settings_tests {
         });
         tokio::time::timeout(std::time::Duration::from_secs(2), async {
             loop {
-                if state.runtime.output_styles_update_lock.try_lock().is_err() {
+                if state
+                    .runtime()
+                    .output_styles_update_lock
+                    .try_lock()
+                    .is_err()
+                {
                     break;
                 }
                 tokio::task::yield_now().await;
@@ -352,7 +382,7 @@ mod output_styles_settings_tests {
 
         tokio::time::timeout(std::time::Duration::from_secs(3), async {
             loop {
-                let persisted = crate::infra::db::load_output_styles(&state.db)
+                let persisted = crate::infra::db::load_output_styles(state.db())
                     .await
                     .expect("read output styles after cancelled request");
                 if persisted.revision == 1 && state.output_styles() == persisted {

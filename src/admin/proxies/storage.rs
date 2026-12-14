@@ -9,6 +9,7 @@
 //! cannot mistake it for a server endpoint.
 
 use super::*;
+use crate::infra::db::proxies::ProxyStoreMut;
 use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
 
 /// The stored shape of one proxy row.
@@ -230,15 +231,11 @@ pub(super) fn save_proxy(
     update: bool,
 ) -> Result<(), StorageError> {
     // A concurrent proxy deletion must not be resurrected by this write.
-    if let Some(current) = transaction.get::<Record>(Table::Proxies, id)? {
+    if let Some(current) = transaction.proxy_record(id)? {
         super::ensure_proxy_not_deleting(&current)?;
     }
     if update {
-        let old_endpoints = transaction.scan_prefix::<Record>(
-            Table::ProxyEndpoints,
-            &proxy_endpoint_prefix(id)?,
-            MAX_PROXY_ENDPOINTS_PAGE,
-        )?;
+        let old_endpoints = transaction.proxy_endpoints_page(id, MAX_PROXY_ENDPOINTS_PAGE)?;
         let mut old_secrets = std::collections::HashMap::with_capacity(old_endpoints.len());
         for (old_key, old_endpoint) in old_endpoints {
             let stable_id = old_endpoint
@@ -249,17 +246,16 @@ pub(super) fn save_proxy(
             {
                 old_secrets.insert(stable_id, secret.clone());
             }
-            transaction.delete(Table::ProxyEndpoints, &old_key)?;
+            transaction.delete_proxy_endpoint(&old_key)?;
             if let Some(reference) = old_endpoint.optional_text("ref_proxy_id")? {
-                transaction.delete(
-                    Table::ProxyEndpointRefIndex,
-                    &proxy_endpoint_ref_index_key(reference, &old_key)?,
-                )?;
+                transaction.delete_proxy_endpoint_ref_index(&proxy_endpoint_ref_index_key(
+                    reference, &old_key,
+                )?)?;
             }
         }
-        transaction.put(Table::Proxies, id, proxy)?;
+        transaction.put_proxy(id, proxy)?;
         let proxy_id = id.to_owned();
-        transaction.put(Table::ProxyNameIndex, name_index, &proxy_id)?;
+        transaction.put_proxy_name_index(name_index, &proxy_id)?;
         for endpoint in endpoints {
             let mut record = endpoint.record.clone();
             if endpoint.preserve_secret
@@ -267,24 +263,20 @@ pub(super) fn save_proxy(
             {
                 record.insert("secret", secret.clone());
             }
-            transaction.put_if_absent(Table::ProxyEndpoints, &endpoint.endpoint_key, &record)?;
+            transaction.put_proxy_endpoint_if_absent(&endpoint.endpoint_key, &record)?;
             if let Some(reference_index) = endpoint.reference_index.as_deref() {
-                transaction.put(Table::ProxyEndpointRefIndex, reference_index, &proxy_id)?;
+                transaction.put_proxy_endpoint_ref_index(reference_index, &proxy_id)?;
             }
         }
         return Ok(());
     }
-    transaction.put(Table::Proxies, id, proxy)?;
+    transaction.put_proxy(id, proxy)?;
     let proxy_id = id.to_owned();
-    transaction.put(Table::ProxyNameIndex, name_index, &proxy_id)?;
+    transaction.put_proxy_name_index(name_index, &proxy_id)?;
     for endpoint in endpoints {
-        transaction.put_if_absent(
-            Table::ProxyEndpoints,
-            &endpoint.endpoint_key,
-            &endpoint.record,
-        )?;
+        transaction.put_proxy_endpoint_if_absent(&endpoint.endpoint_key, &endpoint.record)?;
         if let Some(reference_index) = endpoint.reference_index.as_deref() {
-            transaction.put(Table::ProxyEndpointRefIndex, reference_index, &proxy_id)?;
+            transaction.put_proxy_endpoint_ref_index(reference_index, &proxy_id)?;
         }
     }
     Ok(())

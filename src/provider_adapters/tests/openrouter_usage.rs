@@ -22,29 +22,30 @@ async fn openrouter_key_test_quota_and_discovery_use_only_documented_get_endpoin
     let (_database, state) = test_state().await;
     let base_url = format!("http://{address}/api/v1");
 
-    let key_test = test_api_key_credential(
-        OPENROUTER_ADAPTER_ID,
-        AdapterApiKeyRequest {
-            state: &state,
+    let key_test = adapter(OPENROUTER_ADAPTER_ID)
+        .expect("registered adapter")
+        .test_api_key_credential(AdapterApiKeyRequest {
+            services: &state,
             base_url: &base_url,
             auth_type: "bearer",
             auth_header: None,
             custom_headers: &BTreeMap::new(),
             preferred_protocol: "chat_completions",
             credential: "test-secret",
-        },
-    )
-    .await;
-    assert!(key_test.test_passed);
+        })
+        .await;
+    assert!(key_test.test_passed());
     assert_eq!(key_test.status, Some(200));
-    let usage = fetch_api_key_usage(OPENROUTER_ADAPTER_ID, &state, &base_url, "test-secret")
+    let usage = adapter(OPENROUTER_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &base_url, "test-secret")
         .await
         .expect("OpenRouter key usage");
     assert_eq!(usage.quotas[0].used_amount, Some(25.5));
     let discovery = discover_api_key_models(
         OPENROUTER_ADAPTER_ID,
         AdapterApiKeyRequest {
-            state: &state,
+            services: &state,
             base_url: &base_url,
             auth_type: "bearer",
             auth_header: None,
@@ -104,7 +105,9 @@ async fn openrouter_usage_errors_are_redacted_and_return_http_statuses() {
         (429, "HTTP 429"),
         (503, "HTTP 503"),
     ] {
-        let error = fetch_api_key_usage(OPENROUTER_ADAPTER_ID, &state, &base_url, "test-secret")
+        let error = adapter(OPENROUTER_ADAPTER_ID)
+            .expect("registered")
+            .fetch_api_key_usage(&state, &base_url, "test-secret")
             .await
             .expect_err("non-success status must preserve an unavailable quota state");
         assert!(error.contains(expected));
@@ -134,11 +137,15 @@ async fn openrouter_usage_rejects_invalid_json_and_oversized_bodies() {
     let (_database, state) = test_state().await;
     let base_url = format!("http://{address}/api/v1");
 
-    let invalid = fetch_api_key_usage(OPENROUTER_ADAPTER_ID, &state, &base_url, "test-secret")
+    let invalid = adapter(OPENROUTER_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &base_url, "test-secret")
         .await
         .expect_err("invalid JSON should be rejected");
     assert!(invalid.contains("invalid API key usage response"));
-    let too_large = fetch_api_key_usage(OPENROUTER_ADAPTER_ID, &state, &base_url, "test-secret")
+    let too_large = adapter(OPENROUTER_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &base_url, "test-secret")
         .await
         .expect_err("oversized usage responses must be rejected");
     assert!(too_large.contains("configured size limit"));
@@ -154,14 +161,11 @@ async fn openrouter_usage_rejects_invalid_json_and_oversized_bodies() {
 #[tokio::test]
 async fn openrouter_egress_validation_error_is_sanitized() {
     let (_database, state) = test_state().await;
-    let error = fetch_api_key_usage(
-        OPENROUTER_ADAPTER_ID,
-        &state,
-        "file:///not-a-provider",
-        "test-secret",
-    )
-    .await
-    .expect_err("unsupported provider URL schemes are rejected");
+    let error = adapter(OPENROUTER_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, "file:///not-a-provider", "test-secret")
+        .await
+        .expect_err("unsupported provider URL schemes are rejected");
     assert_eq!(error, "OpenRouter provider egress validation failed");
     assert!(!error.contains("test-secret"));
 }
@@ -177,14 +181,11 @@ async fn openrouter_usage_timeout_is_bounded_and_sanitized() {
         .settings
         .request_timeout
         .min(Duration::from_secs(8));
-    let error = fetch_api_key_usage(
-        OPENROUTER_ADAPTER_ID,
-        &state,
-        &format!("http://{address}/api/v1"),
-        "test-secret",
-    )
-    .await
-    .expect_err("silent upstream must time out");
+    let error = adapter(OPENROUTER_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &format!("http://{address}/api/v1"), "test-secret")
+        .await
+        .expect_err("silent upstream must time out");
     assert_eq!(error, "OpenRouter usage request timed out");
     assert!(started.elapsed() >= configured_timeout.saturating_sub(Duration::from_millis(500)));
     assert!(started.elapsed() < configured_timeout + Duration::from_secs(2));
@@ -198,7 +199,9 @@ async fn cancelling_openrouter_usage_read_drops_the_in_flight_request() {
     let (_database, state) = test_state().await;
     let base_url = format!("http://{address}/api/v1");
     {
-        let usage = fetch_api_key_usage(OPENROUTER_ADAPTER_ID, &state, &base_url, "test-secret");
+        let usage = adapter(OPENROUTER_ADAPTER_ID)
+            .expect("registered")
+            .fetch_api_key_usage(&state, &base_url, "test-secret");
         tokio::pin!(usage);
         tokio::select! {
             request_line = &mut upstream.request_line => {

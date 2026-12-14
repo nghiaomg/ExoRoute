@@ -1,5 +1,5 @@
 use super::{
-    AdapterRequestContext, AdapterRequestError, AdapterRequestPreparation, AppState,
+    AdapterRequestContext, AdapterRequestError, AdapterRequestPreparation, AdapterServices,
     UpstreamAuthContext, adapter,
 };
 use http::{HeaderValue, StatusCode};
@@ -20,7 +20,7 @@ pub fn prepare_request_body(
 
 pub async fn prepare_provider_images(
     adapter_id: &str,
-    state: &AppState,
+    state: &AdapterServices,
     body: &mut Value,
 ) -> Result<(), String> {
     let Some(adapter) = adapter(adapter_id) else {
@@ -68,7 +68,7 @@ pub fn retry_upstream_response_as_key_rejection(adapter_id: &str) -> bool {
 /// means the caller keeps the standard invalidation behavior.
 pub async fn repair_rejected_credential(
     adapter_id: &str,
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     credential_id: &str,
     status: StatusCode,
@@ -85,7 +85,7 @@ pub async fn repair_rejected_credential(
 
 pub async fn finish_upstream_request<'a>(
     adapter_id: &str,
-    state: &'a AppState,
+    state: &'a AdapterServices,
     preparation: AdapterRequestPreparation,
     auth: UpstreamAuthContext<'a>,
     status: Option<StatusCode>,

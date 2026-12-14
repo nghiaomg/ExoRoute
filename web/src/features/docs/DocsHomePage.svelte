@@ -4,10 +4,9 @@
   import type { DocsPage } from '../../lib/navigation';
   import { docsCopy } from './docsCopy';
 
-  export let locale: Locale;
-  export let onNavigate: (page: DocsPage) => void;
+  let { locale, onNavigate }: { locale: Locale; onNavigate: (page: DocsPage) => void } = $props();
 
-  $: copy = docsCopy(locale);
+  const copy = $derived(docsCopy(locale));
 
   const cardIcons = [Route, Boxes, Server];
 

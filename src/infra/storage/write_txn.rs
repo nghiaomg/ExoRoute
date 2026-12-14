@@ -98,6 +98,35 @@ impl WriteTxn<'_, '_> {
         Ok(values)
     }
 
+    pub fn scan_prefix_reverse_after<T: DeserializeOwned>(
+        &self,
+        table: Table,
+        prefix: &str,
+        after: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<(String, T)>, StorageError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+        keys::validate_prefix(prefix)?;
+        if let Some(cursor) = after {
+            keys::validate_key(cursor)?;
+        }
+        let database = self.database(table)?;
+        let mut values = Vec::with_capacity(limit.min(256));
+        for item in database.rev_prefix_iter(&*self.txn, prefix)? {
+            let (key, value) = item?;
+            if after.is_some_and(|cursor| key >= cursor) {
+                continue;
+            }
+            values.push((key.to_owned(), codec::decode_stored_record(table, value)?));
+            if values.len() == limit {
+                break;
+            }
+        }
+        Ok(values)
+    }
+
     pub fn put<T: Serialize>(
         &mut self,
         table: Table,

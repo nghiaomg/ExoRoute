@@ -84,27 +84,6 @@ struct GatewayExecutionSettings {
 #[derive(Clone, Copy)]
 pub(super) struct RetryableComboExhaustion;
 
-static API_KEY_LAST_USED_UPDATES: LazyLock<RateLimiter> = LazyLock::new(|| {
-    RateLimiter::new(RateLimiterConfig::new(
-        RateLimitPolicy::FixedWindow {
-            max_requests: 1,
-            window: Duration::from_secs(60),
-        },
-        100_000,
-    ))
-    .expect("static API key last-used limiter settings are valid")
-});
-static PROVIDER_KEY_LAST_USED_UPDATES: LazyLock<RateLimiter> = LazyLock::new(|| {
-    RateLimiter::new(RateLimiterConfig::new(
-        RateLimitPolicy::FixedWindow {
-            max_requests: 1,
-            window: Duration::from_secs(60),
-        },
-        100_000,
-    ))
-    .expect("static provider key last-used limiter settings are valid")
-});
-
 // The handler layer and the request pipeline share the gateway's configuration
 // and types, so they are re-exported here as one namespace.
 pub(in crate::gateway) use errors::{

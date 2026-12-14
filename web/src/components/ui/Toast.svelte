@@ -3,9 +3,15 @@
   import { Check, X } from '@lucide/svelte';
   import { type Translate } from '../../lib/format';
 
-  export let toast: { tone: 'success' | 'error'; title: string; message?: string } | null = null;
-  export let tr: Translate;
-  export let onDismiss: () => void = () => {};
+  let {
+    toast = null,
+    tr,
+    onDismiss = () => {},
+  }: {
+    toast?: { tone: 'success' | 'error'; title: string; message?: string } | null;
+    tr: Translate;
+    onDismiss?: () => void;
+  } = $props();
 </script>
 
 {#if toast}
@@ -14,7 +20,7 @@
     class:success={toast.tone === 'success'}
     class:error={toast.tone === 'error'}
     class:compact={!toast.message}
-    role="status"
+    role={toast.tone === 'error' ? 'alert' : 'status'} aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
   >
     <span class="app-toast-mark">
       {#if toast.tone === 'success'}

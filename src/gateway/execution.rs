@@ -1,18 +1,51 @@
-use super::request_preparation::GatewayRequestPreparation;
+use super::model_alias::apply_combo_routing;
+use super::request_preparation::{
+    GatewayRequestPreparation, GatewayRequestPreparationError, Target,
+};
+
+/// Preparation plus pluggable combo ordering. The stored strategy is read
+/// once per request; storage failures are logged and leave the already-valid
+/// priority order untouched rather than failing a routable request.
+pub(super) async fn prepare_gateway_request(
+    preparation: GatewayRequestPreparation,
+) -> Result<PreparedGatewayRequest, GatewayRequestPreparationError> {
+    let state = preparation.state.clone();
+    let mut prepared = crate::gateway::prepare_gateway_request(preparation).await?;
+    let alias = prepared.route_alias.clone();
+    let request_id = prepared.request_id.clone();
+    let key_id = prepared.request_api_key_id.clone();
+    // Strategy and weights come from the same flattened route read that
+    // produced the targets, so duplicate combo names cannot cross-apply.
+    if let Err(error) = apply_combo_routing(
+        &state,
+        &prepared.combo_strategy.clone(),
+        &prepared.combo_weights.clone(),
+        &mut prepared.targets,
+        &request_id,
+    ) {
+        tracing::warn!(%error, route = %alias, "could not apply combo routing strategy");
+    }
+    if let Some(key_id) = key_id {
+        state.alert(crate::state::AlertEvent::BudgetThreshold {
+            key_id: key_id.clone(),
+        });
+    }
+    Ok(prepared)
+}
 use super::{
     ApiKeyScope, GatewayExecutionSettings, GatewayRequestLog, GatewayResourceLimits,
     OperationalSettings, PreparedGatewayRequest, RequestAnalytics, RequestLiveGuard, StreamLog,
     StreamOutcome, StreamTranslationConfig, UpstreamChunkStream, attach_request_live_guard,
     can_fail_over_after_provider_rejection, gateway_database_error, gateway_error_for,
-    is_retryable, log_request, preflight_stream, prepare_gateway_request,
-    provider_http_error_message, read_provider_error_detail, stream_translation_from_chunks,
+    is_retryable, log_request, preflight_stream, provider_http_error_message,
+    read_provider_error_detail, stream_translation_from_chunks,
 };
 use crate::{
     infra::storage::{Record, StorageError, Table},
     protocol::{self, Protocol, UpstreamProtocol},
-    provider_adapters::{self, AdapterSseError, ProviderAdapter},
+    provider_adapters::{self, AdapterSseError, GatewayAttemptAdapter, ProviderAdapter},
     security::egress,
-    state::{AppState, DynamicSemaphorePermit},
+    state::DynamicSemaphorePermit,
 };
 use axum::{
     Json,
@@ -37,7 +70,6 @@ mod respond;
 mod send;
 mod target_preparation;
 
-use super::request_preparation::Target;
 use credential_rotation::CredentialRotation;
 use errors::TargetLoopFailures;
 use log_payload::RequestLogPayload;
@@ -57,18 +89,12 @@ fn retry_after_duration(value: &HeaderValue) -> Option<Duration> {
         .map(|seconds| Duration::from_secs(seconds.min(24 * 60 * 60)))
 }
 
-fn is_quota_rejection(adapter_id: &str, status: StatusCode) -> bool {
-    status == StatusCode::TOO_MANY_REQUESTS
-        || (adapter_id == provider_adapters::ANTIGRAVITY_ADAPTER_ID
-            && status == StatusCode::CONFLICT)
-}
-
 /// Facade for the gateway execution pipeline. The request lifecycle is
 /// intentionally kept here as a small boundary; preparation, credential
 /// rotation, dispatch, response decoding, and logging live in dedicated
 /// execution stages.
 pub(super) async fn handle_request_inner_with_adapter_base_url_override_and_limits(
-    state: AppState,
+    state: crate::state::GatewayRuntime,
     headers: HeaderMap,
     body: Arc<Value>,
     client_protocol: Protocol,

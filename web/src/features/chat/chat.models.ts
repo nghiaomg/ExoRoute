@@ -1,3 +1,4 @@
+import { storageGet, storageRemove, storageSet } from '../../lib/storage';
 import type { WorkspaceChatModelOption } from '../../lib/types';
 
 /* ------------------------------------------------------------------ */
@@ -31,9 +32,8 @@ const MAX_MODEL_ID_CHARS = 256;
 
 /** The model the operator picked last visit; empty when unset or unreadable. */
 export function loadLastModelId(): string {
-  if (typeof localStorage === 'undefined') return '';
   try {
-    const raw = localStorage.getItem(MODEL_STORAGE_KEY);
+    const raw = storageGet(MODEL_STORAGE_KEY);
     return raw && raw.length <= MAX_MODEL_ID_CHARS ? raw : '';
   } catch {
     return '';
@@ -42,10 +42,9 @@ export function loadLastModelId(): string {
 
 /** Remembers the choice so the next visit opens on the same target. */
 export function saveLastModelId(modelId: string): void {
-  if (typeof localStorage === 'undefined') return;
   try {
-    if (modelId) localStorage.setItem(MODEL_STORAGE_KEY, modelId.slice(0, MAX_MODEL_ID_CHARS));
-    else localStorage.removeItem(MODEL_STORAGE_KEY);
+    if (modelId) storageSet(MODEL_STORAGE_KEY, modelId.slice(0, MAX_MODEL_ID_CHARS));
+    else storageRemove(MODEL_STORAGE_KEY);
   } catch {
     // Storage may be unavailable (private mode, quota); keep memory only.
   }

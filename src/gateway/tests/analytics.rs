@@ -5,7 +5,7 @@ async fn analytics_marks_disconnected_response_as_failed() {
     use axum::body::Body;
     let database = TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
-    let analytics = state.telemetry.start_request("test-key".to_owned());
+    let analytics = state.telemetry().start_request("test-key".to_owned());
     let body = Body::from_stream(async_stream::stream! {
         yield Ok::<Bytes, std::io::Error>(Bytes::from_static(b"partial"));
         std::future::pending::<()>().await;
@@ -15,12 +15,12 @@ async fn analytics_marks_disconnected_response_as_failed() {
     assert!(chunks.next().await.is_some());
     drop(chunks);
     state
-        .telemetry
+        .telemetry()
         .flush()
         .await
         .expect("flush disconnected request");
     let stats =
-        crate::infra::telemetry::statistics_snapshot(&database.db, "24h", 1440, &state.telemetry)
+        crate::infra::telemetry::statistics_snapshot(&database.db, "24h", 1440, &state.telemetry())
             .await;
     let stats = stats.expect("statistics reflect the disconnected body");
     assert_eq!(stats["total_requests"], 1);

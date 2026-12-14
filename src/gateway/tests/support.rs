@@ -277,7 +277,7 @@ pub(super) async fn store_key_strategy(
     let provider_id = provider_id.to_owned();
     let strategy = strategy.to_owned();
     state
-        .db
+        .db()
         .write(move |transaction| {
             let mut provider = transaction
                 .get::<Record>(Table::Providers, &provider_id)?
@@ -372,7 +372,7 @@ pub(super) async fn counted_stream_upstream(
 
 pub(super) async fn gateway_completion(state: &AppState) -> StatusCode {
     let response = handle_request_inner_with_adapter_base_url_override(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,

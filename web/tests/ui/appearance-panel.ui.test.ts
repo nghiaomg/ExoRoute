@@ -30,7 +30,7 @@ describe('appearance theme radio group', () => {
     const radios = within(group).getAllByRole('radio');
     const selected = screen.getByRole('radio', { name: 'System theme' });
 
-    expect(radios).toHaveLength(8);
+    expect(radios).toHaveLength(10);
     expect(selected.getAttribute('aria-checked')).toBe('true');
     expect(selected.getAttribute('tabindex')).toBe('0');
     expect(radios.filter((radio) => radio.getAttribute('tabindex') === '0')).toEqual([selected]);
@@ -58,11 +58,11 @@ describe('appearance theme radio group', () => {
     expect(onThemePreferenceChange).toHaveBeenLastCalledWith('system');
 
     await fireEvent.keyDown(system, { key: 'End' });
-    const minimalLight = screen.getByRole('radio', { name: /Minimal Light/ });
-    expect(document.activeElement).toBe(minimalLight);
-    expect(minimalLight.getAttribute('aria-checked')).toBe('false');
-    expect(minimalLight.getAttribute('tabindex')).toBe('0');
-    expect(onThemeChange).toHaveBeenLastCalledWith('minimal-light');
+    const claudeDark = screen.getByRole('radio', { name: /Claude Dark/ });
+    expect(document.activeElement).toBe(claudeDark);
+    expect(claudeDark.getAttribute('aria-checked')).toBe('false');
+    expect(claudeDark.getAttribute('tabindex')).toBe('0');
+    expect(onThemeChange).toHaveBeenLastCalledWith('claude-dark');
   });
 
   test('pointer selection routes System and explicit themes through their respective callbacks', async () => {

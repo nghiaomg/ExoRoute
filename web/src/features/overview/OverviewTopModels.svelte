@@ -30,7 +30,7 @@
     const samples = new Map<string, { total: number; count: number }>();
     for (const request of recent) {
       if (!request.model || request.duration_ms == null || !Number.isFinite(request.duration_ms)) continue;
-      const key = `${request.model}\u0000${request.provider_id ?? ''}`;
+      const key = `${request.model}u0000${request.provider_id ?? ''}`;
       const sample = samples.get(key) ?? { total: 0, count: 0 };
       sample.total += request.duration_ms;
       sample.count += 1;
@@ -45,11 +45,11 @@
       .sort((a, b) => b.requests - a.requests)
       .slice(0, 8)
       .map((row, index) => {
-        const key = `${row.model}\u0000${row.provider ?? ''}`;
+        const key = `${row.model}u0000${row.provider ?? ''}`;
         const sample = latencySamples.get(key);
         const share = total > 0 ? (row.requests / total) * 100 : 0;
         return {
-          key: `${key}\u0000${index}`,
+          key: `${key}u0000${index}`,
           model: row.model,
           provider: row.provider ?? '',
           rank: index + 1,
@@ -111,7 +111,7 @@
   .model-head {
     margin: 10px 0 2px;
     color: var(--muted);
-    font-size: var(--text-2xs, 12px);
+    font-size: var(--text-sm);
   }
   .model-head span {
     white-space: nowrap;
@@ -128,7 +128,7 @@
   .model-row {
     padding: 12px 8px;
     border-top: 1px solid var(--border-subtle, var(--line));
-    font-size: var(--text-2xs, 12px);
+    font-size: var(--text-sm);
     background: transparent;
     border-left: 0;
     border-right: 0;
@@ -162,7 +162,7 @@
     border: 1px solid var(--line);
     background: var(--surface-sunken);
     color: var(--muted);
-    font-size: var(--text-2xs, 12px);
+    font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
     flex: 0 0 22px;
   }
@@ -173,6 +173,7 @@
     min-width: 0;
   }
   .model-name strong {
+    font-size: var(--text-base);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -185,7 +186,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--muted);
-    font-size: var(--text-2xs, 12px);
+    font-size: var(--text-sm);
   }
   .metric {
     color: var(--ink);
@@ -215,7 +216,7 @@
   }
   .share-value {
     color: var(--muted);
-    font-size: var(--text-2xs, 12px);
+    font-size: var(--text-sm);
     text-align: right;
     flex: 0 0 auto;
   }

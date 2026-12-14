@@ -15,6 +15,7 @@ pub(super) fn excluded_from_snapshot(table: Table, include_request_logs: bool) -
         Table::AdminSessionFamilies
             | Table::AdminRefreshTokens
             | Table::SessionIndex
+            | Table::KeyPortalRevokedSessions
             | Table::StreamRuns
             | Table::StreamEvents
             | Table::StreamRunApiKeyIndex

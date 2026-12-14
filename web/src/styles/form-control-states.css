@@ -1,31 +1,53 @@
-/* Sketch Input.html control language: one shared state treatment for every
-   editable control (native inputs, textareas, and selects). Geometry lives
-   with each component (the Input component utilities, base.css); this file
-   owns the interaction states: focus = full accent border + 15% accent ring,
-   invalid = danger border + 8% danger ring. The previous hover tint and focus
-   background wash are intentionally gone — the sketch has neither. */
+/* Shared interaction states for every editable control and interactive
+   element. One focus mechanism everywhere: 2px solid var(--focus-ring)
+   with 2px offset. --focus-ring itself is theme-derived (tokens.css +
+   palettes.css), so light/dark/palette all resolve through the same token.
+   Editable fields keep the accent border on focus; the outline is the
+   keyboard signal. Invalid = chart-critical border + ring. */
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select) {
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color var(--motion-duration) ease;
+}
+:where(button, a, [role="button"], [tabindex], input, select, textarea, summary, label.switch-wrap, .row-icon, .button-icon, .button-text):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select):not(:disabled):not([readonly]):focus,
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select):not(:disabled):not([readonly]):focus-visible {
-  border-color: var(--accent);
-  outline: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: var(--accent-text);
 }
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select)[aria-invalid="true"] {
-  border-color: #b84935 !important;
-  box-shadow: 0 0 0 4px rgb(184 73 53 / 8%) !important;
+  border-color: var(--chart-critical);
+  outline: 2px solid var(--chart-critical);
+  outline-offset: 2px;
 }
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select):disabled,
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select)[data-disabled] {
   cursor: not-allowed;
 }
+/* Fields nested in a framed container (search boxes, chat composer): the
+   frame owns the focus signal; inner fields stay outline-free by design. */
+.search-box input,
+.top-search input,
+.chat-history-search input,
+.chat-textarea,
+.help-search-box input,
+.provider-model-filter .search-box :global(input) {
+  outline: 2px solid transparent;
+}
+.search-box:focus-within,
+.top-search:focus-within,
+.chat-history-search:focus-within,
+.help-search-box:focus-within,
+.chat-composer:focus-within {
+  border-color: var(--accent-text);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
-  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select) { transition: none; }
+  :where(input, textarea, select) { transition: none; }
 }
 
 :root[data-theme='dark'] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select) {
-  background-color: color-mix(in srgb, var(--surface) 92%, transparent);
+  background-color: var(--surface);
   border-color: var(--line);
 }

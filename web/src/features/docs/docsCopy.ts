@@ -98,6 +98,7 @@ export interface DocsCopy {
     modelCode: DocsCodeSample;
     environmentTitle: string;
     environmentBody: string;
+    environmentHeaders: string[];
     environmentRows: Array<{ name: string; value: string; description: string }>;
     safetyTitle: string;
     safetyItems: string[];
@@ -462,6 +463,7 @@ Content-Type: application/json`,
     },
     environmentTitle: 'Runtime configuration',
     environmentBody: 'These values configure the gateway process. They are not client integration settings and should stay on the host running ExoRoute.',
+    environmentHeaders: ['Variable', 'Typical value', 'Purpose'],
     environmentRows: [
       { name: 'EXOROUTE_HOST', value: '127.0.0.1', description: 'Listener bind address. Keep loopback unless a supported deployment boundary is in place.' },
       { name: 'EXOROUTE_PORT', value: '8686', description: 'HTTP listener port used by the dashboard and gateway.' },
@@ -587,6 +589,7 @@ const vietnamese: DocsCopy = {
     modelBody: 'Combo là contract ổn định phía client. Một combo có thể trỏ tới nhiều provider target theo priority hoặc round-robin. Thay credential và fallback trong dashboard mà không phải đổi cấu hình mọi client.',
     environmentTitle: 'Cấu hình runtime',
     environmentBody: 'Các giá trị này cấu hình process gateway. Chúng không phải setting tích hợp client và phải nằm trên host chạy ExoRoute.',
+    environmentHeaders: ['Biến', 'Giá trị điển hình', 'Mục đích'],
     safetyTitle: 'Ranh giới vận hành',
     safetyItems: [
       'Đặt ExoRoute sau TLS reverse proxy khi truy cập từ xa; listener tích hợp là HTTP thuần và mặc định bind loopback.',

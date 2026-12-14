@@ -1,6 +1,8 @@
 //! Pure selectors for the API key governance console. All figures derive from
 //! existing backend payloads (`/api-keys`, `/api-keys/{id}/statistics`); no mock data.
 
+import { parseUtcTimestamp } from '../../lib/format';
+import { apiKeyApi } from '../../lib/api';
 import type { GatewayApiKey, GatewayApiKeyStatistics, RequestStatistics } from '../../lib/types';
 
 export type KeyRange = '1d' | '7d' | '30d';
@@ -19,7 +21,7 @@ export type KeyScopeFilter = 'all' | 'any' | 'restricted';
 
 export function parseUtc(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const parsed = new Date(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
+  const parsed = parseUtcTimestamp(value);
   return Number.isNaN(parsed.valueOf()) ? null : parsed;
 }
 
@@ -177,4 +179,9 @@ export function connectSnippet(kind: SnippetKind, model: string): string {
   ].join('\n');
   if (kind === 'openai') return `from openai import OpenAI\n\nclient = OpenAI(base_url="${url}", api_key="${KEY_PLACEHOLDER}")\nresponse = client.chat.completions.create(\n    model="${model}",\n    messages=[{"role": "user", "content": "Hello"}],\n)`;
   return `import Anthropic from '@anthropic-ai/sdk';\n\nconst client = new Anthropic({ baseURL: '${url}', apiKey: '${KEY_PLACEHOLDER}' });\nconst message = await client.messages.create({\n  model: '${model}',\n  max_tokens: 1024,\n  messages: [{ role: 'user', content: 'Hello' }],\n});`;
+}
+
+/** Fetches per-key statistics through the api-keys client (store/data owner). */
+export function fetchApiKeyStatistics(id: string, r: KeyRange, signal?: AbortSignal) {
+  return apiKeyApi.apiKeyStatistics(id, r, signal);
 }

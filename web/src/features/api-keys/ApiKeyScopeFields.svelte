@@ -1,7 +1,6 @@
 <script lang="ts">
   import Button from "../../components/ui/Button.svelte";
-  import { onDestroy, onMount } from 'svelte';
-  import { ChevronsUpDown, X } from '@lucide/svelte';
+    import { ChevronsUpDown, X } from '@lucide/svelte';
   import Input from '../../components/ui/Input.svelte';
   import type { Translate } from '../../lib/format';
   import type { Provider } from '../../lib/types';
@@ -12,25 +11,20 @@
     toggleProviderScope,
   } from './scope';
 
-  export let tr: Translate;
-  export let providers: Array<Pick<Provider, 'id' | 'name'>> = [];
-  export let selectedProviderIds: string[] = [];
-  export let modelRules = '';
-  export let modelRulesId = 'api-key-model-rules';
-  export let loadingProviders = false;
-  export let disabled = false;
+  interface Props { tr: Translate; providers?: Array<Pick<Provider, 'id' | 'name'>>; selectedProviderIds?: string[]; modelRules?: string; modelRulesId?: string; loadingProviders?: boolean; disabled?: boolean }
+  let { tr, providers = [], selectedProviderIds = $bindable([]), modelRules = $bindable(''), modelRulesId = 'api-key-model-rules', loadingProviders = false, disabled = false }: Props = $props();
 
-  let query = '';
-  let open = false;
-  let activeIndex = 0;
-  let containerRef: HTMLDivElement | null = null;
-  let inputElement: HTMLInputElement | null = null;
+  let query = $state('');
+  let open = $state(false);
+  let activeIndex = $state(0);
+  let containerRef = $state<HTMLDivElement | null>(null);
+  let inputElement = $state<HTMLInputElement | null>(null);
 
-  $: providersById = new Map(providers.map((provider) => [provider.id, provider]));
-  $: addable = addableScopeProviders(providers, selectedProviderIds, query);
-  $: ruleCount = parseModelRules(modelRules).length;
+  const providersById = $derived(new Map(providers.map((provider) => [provider.id, provider])));
+  const addable = $derived(addableScopeProviders(providers, selectedProviderIds, query));
+  const ruleCount = $derived(parseModelRules(modelRules).length);
   // Keep the highlight inside the match list.
-  $: activeIndex = Math.min(activeIndex, Math.max(0, addable.options.length - 1));
+  $effect(() => { activeIndex = Math.min(activeIndex, Math.max(0, addable.options.length - 1)); });
 
   function providerLabel(providerId: string): string {
     return providersById.get(providerId)?.name ?? providerId;
@@ -96,17 +90,9 @@
     if (event.key === 'Escape') open = false;
   }
 
-  onMount(() => {
-    document.addEventListener('click', handleDocumentClick, true);
-    document.addEventListener('keydown', handleDocumentKeydown);
-  });
-
-  onDestroy(() => {
-    document.removeEventListener('click', handleDocumentClick, true);
-    document.removeEventListener('keydown', handleDocumentKeydown);
-  });
 </script>
 
+<svelte:window onclickcapture={handleDocumentClick} onkeydown={handleDocumentKeydown} />
 <div class="scope-fields">
   <div class="scope-field api-key-scope-providers wide">
     <span class="scope-label">{tr('Allowed providers')}</span>
@@ -212,7 +198,7 @@
       id={modelRulesId}
       class="scope-rules"
       rows="4"
-      placeholder={'gpt-4*\nclaude-3-5-sonnet'}
+      placeholder={'gpt-4*nclaude-3-5-sonnet'}
       bind:value={modelRules}
       {disabled}
     ></textarea>

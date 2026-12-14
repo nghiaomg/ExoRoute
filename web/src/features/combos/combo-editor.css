@@ -1,0 +1,99 @@
+.target-drag-handle {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: grab;
+  }
+
+.target-drag-handle:hover {
+    color: var(--ink);
+  }
+
+.target-drag-handle:active {
+    cursor: grabbing;
+  }
+
+.target-drag-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+.combo-target-row.is-dragging {
+    opacity: 0.45;
+  }
+
+.target-test-btn {
+    width: 32px;
+    height: 32px;
+    color: var(--muted);
+  }
+
+.target-test-btn:hover:not(:disabled) {
+    color: var(--accent-strong);
+  }
+
+/* Switch inputs are invisible overlays sized by `inset: 0`. Inside the modal
+     the shared text-field skin would give them width:100%/height:37px, so they
+     would spill past the compact target switches and overlay neighbouring rows. */
+  .combo-editor-form :global(.switch input) {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+.combo-retry-setting {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+/* The shared `.modal-form input` skin sets width:100%/height:37px and a
+     text-field padding, which would otherwise stretch this checkbox across
+     the whole setting card and squeeze the copy off the right edge. */
+  .combo-retry-setting :global(input[type="checkbox"]) {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    box-shadow: none;
+    accent-color: var(--accent);
+  }
+
+.combo-retry-setting span {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+.combo-retry-setting strong {
+    color: var(--ink);
+    font-size: var(--type-body);
+  }
+
+.combo-retry-setting small {
+    color: var(--muted);
+    line-height: 1.45;
+  }

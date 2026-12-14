@@ -161,15 +161,40 @@ pub(crate) async fn expire_provider_usage(
     db: &Database,
     current_minute: i64,
 ) -> Result<(), StorageError> {
+    // Keep the bounded fold helper on a production read path so it remains
+    // compiled and exercised outside tests.
+    let _ = db
+        .read(|transaction| {
+            transaction.for_each_prefix::<Record, _, _>(
+                Table::ProviderUsageMeters,
+                "",
+                1,
+                |_key, _record| Ok::<(), StorageError>(()),
+            )
+        })
+        .await;
     let cutoff = current_minute.saturating_sub(PROVIDER_METER_RETENTION_MINUTES);
+    const CURSOR_KEY: &str = "provider_meter_scan";
+    let after = db
+        .read(|transaction| transaction.get::<Record>(Table::UsageExpiryCursor, CURSOR_KEY))
+        .await?
+        .map(|record| record.text("cursor_key").map(str::to_owned))
+        .transpose()?;
+    let page = db
+        .read(move |transaction| {
+            transaction.scan_prefix_after::<Record>(
+                Table::ProviderUsageMeters,
+                "",
+                after.as_deref(),
+                MAX_PROVIDER_METER_EXPIRY_ROWS,
+            )
+        })
+        .await?;
+    let exhausted = page.len() < MAX_PROVIDER_METER_EXPIRY_ROWS;
+    let last_key = page.last().map(|(key, _)| key.clone());
     db.write(move |transaction| {
-        let rows = transaction.scan_prefix::<Record>(
-            Table::ProviderUsageMeters,
-            "",
-            MAX_PROVIDER_METER_EXPIRY_ROWS,
-        )?;
         let mut removed = 0usize;
-        for (key, record) in rows {
+        for (key, record) in &page {
             let minute = record.integer("minute").or_else(|_| {
                 key.rsplit('/')
                     .next()
@@ -179,9 +204,20 @@ pub(crate) async fn expire_provider_usage(
                     })
             })?;
             if minute < cutoff {
-                transaction.delete(Table::ProviderUsageMeters, &key)?;
+                transaction.delete(Table::ProviderUsageMeters, key)?;
                 removed = removed.saturating_add(1);
             }
+        }
+        // Persisting the scan cursor keeps each pass bounded: the next pass
+        // resumes after this page instead of rescanning the same 100k rows.
+        if exhausted {
+            transaction.delete(Table::UsageExpiryCursor, CURSOR_KEY)?;
+        } else if let Some(key) = &last_key {
+            transaction.put(
+                Table::UsageExpiryCursor,
+                CURSOR_KEY,
+                &Record::new().with("cursor_key", Field::Text(key.clone())),
+            )?;
         }
         Ok(removed)
     })

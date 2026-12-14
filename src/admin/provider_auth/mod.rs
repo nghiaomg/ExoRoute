@@ -3,6 +3,7 @@
 //! and flow unit tests.
 
 use super::*;
+use crate::state::clock::shared_now_instant;
 
 mod antigravity_cli;
 mod callback;
@@ -38,13 +39,17 @@ pub(crate) struct ProviderAuthStartRequest {
     callback_url: Option<String>,
 }
 
-pub(crate) async fn list_provider_presets(State(state): State<AppState>) -> ApiResult {
+pub(crate) async fn list_provider_presets(
+    State(state): State<crate::state::AdminRuntime>,
+) -> ApiResult {
     Ok(Json(
         json!({"presets":state.provider_presets_snapshot().all()}),
     ))
 }
 
-pub(crate) async fn reload_provider_presets(State(state): State<AppState>) -> ApiResult {
+pub(crate) async fn reload_provider_presets(
+    State(state): State<crate::state::AdminRuntime>,
+) -> ApiResult {
     match state.reload_provider_presets() {
         Ok(summary) => Ok(Json(json!(summary))),
         Err(error) => Err(fail(
@@ -55,7 +60,9 @@ pub(crate) async fn reload_provider_presets(State(state): State<AppState>) -> Ap
 }
 
 pub(crate) async fn start_provider_auth(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+    State(app): State<crate::state::CallbackRuntime>,
     Path(id): Path<String>,
     request: Option<Json<ProviderAuthStartRequest>>,
 ) -> ApiResult {
@@ -101,7 +108,8 @@ pub(crate) async fn start_provider_auth(
     }
 
     let requested_callback_url = request.and_then(|request| request.0.callback_url);
-    if provider_adapters::uses_device_authorization(&adapter_id) {
+    let adapter = provider_adapters::adapter(&adapter_id);
+    if adapter.is_some_and(|adapter| adapter.uses_device_authorization()) {
         // A device sign-in has no redirect URI, so a caller-supplied callback
         // URL is a client error rather than something to ignore.
         if requested_callback_url.is_some() {
@@ -110,12 +118,12 @@ pub(crate) async fn start_provider_auth(
                 "this provider signs in with a device code and does not accept a callback URL",
             ));
         }
-        return start_provider_device_auth(state, id, adapter_id, base_url).await;
+        return start_provider_device_auth(state, gates, id, adapter_id, base_url).await;
     }
     let redirect_uri = if let Some(callback_url) = requested_callback_url {
         let redirect_uri = validate_provider_auth_redirect_uri(&callback_url)
             .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
-        if !provider_adapters::supports_custom_oauth_redirect_uri(&adapter_id) {
+        if !adapter.is_some_and(|adapter| adapter.supports_custom_oauth_redirect_uri()) {
             return Err(fail(
                 StatusCode::BAD_REQUEST,
                 "provider adapter does not support custom OAuth callback URLs",
@@ -132,18 +140,20 @@ pub(crate) async fn start_provider_auth(
     OsRng.fill_bytes(&mut state_bytes);
     let verifier = URL_SAFE_NO_PAD.encode(verifier_bytes);
     let oauth_state = URL_SAFE_NO_PAD.encode(state_bytes);
-    let challenge = provider_adapters::pkce_challenge(&adapter_id, &verifier).map_err(|_| {
+    let challenge = match adapter {
+        Some(adapter) => adapter.pkce_challenge(&verifier),
+        None => Err("provider adapter is not registered".to_owned()),
+    }
+    .map_err(|_| {
         fail(
             StatusCode::INTERNAL_SERVER_ERROR,
             "could not prepare provider OAuth",
         )
     })?;
-    let authorization_url = provider_adapters::authorization_url(
-        &adapter_id,
-        &oauth_state,
-        &challenge,
-        Some(&redirect_uri),
-    )
+    let authorization_url = match adapter {
+        Some(adapter) => adapter.authorization_url(&oauth_state, &challenge, Some(&redirect_uri)),
+        None => Err("provider adapter is not registered".to_owned()),
+    }
     .map_err(|error| {
         tracing::warn!(adapter_id = %adapter_id, error = %error, "could not build provider authorization URL");
         fail(StatusCode::BAD_REQUEST, error)
@@ -152,9 +162,9 @@ pub(crate) async fn start_provider_auth(
     // Serialize flow registration with idle listener shutdown. If shutdown
     // wins this lock, this start will create a fresh listener after it exits;
     // if this start wins, shutdown observes the newly registered active flow.
-    let _callback_guard = state.admin.provider_auth_callback_lock.lock().await;
+    let _callback_guard = state.provider_auth_callback_lock.lock().await;
     if redirect_uri == LEGACY_PROVIDER_AUTH_CALLBACK_URL {
-        ensure_provider_auth_callback_listener_locked(&state).await?;
+        ensure_provider_auth_callback_listener_locked(&app).await?;
     }
     let provider_id_for_flow = id.clone();
     state
@@ -168,7 +178,7 @@ pub(crate) async fn start_provider_auth(
                     verifier,
                     redirect_uri,
                 },
-                expires_at: std::time::Instant::now() + PROVIDER_AUTH_FLOW_TTL,
+                expires_at: shared_now_instant() + PROVIDER_AUTH_FLOW_TTL,
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
             },
@@ -184,13 +194,12 @@ pub(crate) async fn start_provider_auth(
 
 /// Publishes a failure the dashboard can show for a provider sign-in that is
 /// still pending, so a failed attempt never leaves the panel spinning.
-pub(super) async fn fail_provider_auth_flow(state: &AppState, flow_id: &str, message: &str) {
-    if let Some(flow) = state
-        .admin
-        .provider_auth_flows
-        .lock()
-        .await
-        .get_mut(flow_id)
+pub(super) async fn fail_provider_auth_flow(
+    state: &crate::state::AdminRuntime,
+    flow_id: &str,
+    message: &str,
+) {
+    if let Some(flow) = state.provider_auth_flows.lock().await.get_mut(flow_id)
         && matches!(
             flow.status,
             ProviderAuthFlowStatus::Pending | ProviderAuthFlowStatus::Processing
@@ -198,19 +207,18 @@ pub(super) async fn fail_provider_auth_flow(state: &AppState, flow_id: &str, mes
     {
         flow.status = ProviderAuthFlowStatus::Failed;
         flow.message = Some(message.to_owned());
-        flow.expires_at = std::time::Instant::now() + PROVIDER_AUTH_FLOW_TTL;
+        flow.expires_at = shared_now_instant() + PROVIDER_AUTH_FLOW_TTL;
     }
 }
 
 /// Records a progress note on a pending sign-in without changing its status.
 /// An empty message clears a previous note.
-pub(super) async fn note_provider_auth_flow(state: &AppState, flow_id: &str, message: &str) {
-    if let Some(flow) = state
-        .admin
-        .provider_auth_flows
-        .lock()
-        .await
-        .get_mut(flow_id)
+pub(super) async fn note_provider_auth_flow(
+    state: &crate::state::AdminRuntime,
+    flow_id: &str,
+    message: &str,
+) {
+    if let Some(flow) = state.provider_auth_flows.lock().await.get_mut(flow_id)
         && matches!(
             flow.status,
             ProviderAuthFlowStatus::Pending | ProviderAuthFlowStatus::Processing
@@ -221,11 +229,10 @@ pub(super) async fn note_provider_auth_flow(state: &AppState, flow_id: &str, mes
 }
 
 pub(crate) async fn provider_auth_status(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path((provider_id, flow_id)): Path<(String, String)>,
 ) -> ApiResult {
     let flow = state
-        .admin
         .provider_auth_flows
         .lock()
         .await
@@ -234,7 +241,7 @@ pub(crate) async fn provider_auth_status(
     let Some(flow) = flow.filter(|flow| flow.provider_id == provider_id) else {
         return Ok(Json(json!({"status":"expired"})));
     };
-    if flow.expires_at <= std::time::Instant::now()
+    if flow.expires_at <= shared_now_instant()
         && matches!(flow.status, ProviderAuthFlowStatus::Pending)
     {
         return Ok(Json(json!({"status":"expired"})));

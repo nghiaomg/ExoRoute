@@ -50,7 +50,7 @@ async fn unknown_opencode_model_uses_provider_preferred_protocol() {
         .expect("seed provider key");
 
     let response = execute_with_server_retries(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model": "ocg/hungerg-free",

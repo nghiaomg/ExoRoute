@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ApiKeyDetailPage from '../../src/features/api-keys/ApiKeyDetailPage.svelte';
-import { api } from '../../src/lib/api';
+import { apiKeyApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
 
@@ -21,39 +21,41 @@ const stats = statisticsFixture({
 function renderPage() {
   return render(ApiKeyDetailPage, { props: {
     apiKey: key, keyId: key.id, loading: false, error: '', tr, locale: 'en',
-    onBack: vi.fn(), onEdit: vi.fn(), onToggle: vi.fn(), onNavigate: vi.fn(), onRetry: vi.fn(),
+    actions: { onBack: vi.fn(), onEdit: vi.fn(), onToggle: vi.fn(), onNavigate: vi.fn(), onRetry: vi.fn() },
   } });
 }
 afterEach(() => vi.restoreAllMocks());
 
 describe('API key detail page', () => {
   test('loads per-key statistics and renders three donut charts', async () => {
-    vi.spyOn(api, 'apiKeyStatistics').mockResolvedValue(stats);
+    vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Request outcomes' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Token mix' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Model distribution' })).toBeTruthy();
     expect(screen.getAllByRole('img').length).toBeGreaterThanOrEqual(3);
-    expect(api.apiKeyStatistics).toHaveBeenCalledWith('key-detail', '1d', expect.anything());
+    expect(apiKeyApi.apiKeyStatistics).toHaveBeenCalledWith('key-detail', '1d', expect.anything());
   });
   test('range buttons reload statistics', async () => {
-    const spy = vi.spyOn(api, 'apiKeyStatistics').mockResolvedValue(stats);
+    const spy = vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     renderPage();
     await screen.findByRole('heading', { name: 'Request outcomes' });
     await fireEvent.click(screen.getByRole('button', { name: '7 days' }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith('key-detail', '7d', expect.anything()));
   });
   test('renders token stat cards, activity heatmap and usage ranking', async () => {
-    vi.spyOn(api, 'apiKeyStatistics').mockResolvedValue(stats);
+    vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Activity heatmap' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Usage ranking' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'By provider' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Activity heatmap' })).toBeTruthy();
+    // Heatmap is a roving-tabindex list, not an image: one tab stop total.
+    expect(screen.getByRole('list', { name: 'Activity heatmap' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Activity heatmap' }).querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
     expect(screen.getAllByText('Token usage').length).toBeGreaterThan(0);
   });
   test('renders a safe empty state when statistics fail', async () => {
-    vi.spyOn(api, 'apiKeyStatistics').mockRejectedValue(new Error('offline'));
+    vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockRejectedValue(new Error('offline'));
     renderPage();
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Request outcomes' })).toBeNull();

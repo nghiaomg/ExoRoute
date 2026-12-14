@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
-    admin::key_portal::{api_key_is_expired, api_key_spent_cost},
+    infra::db::api_keys::{api_key_is_expired, api_key_spent_cost},
+    infra::db::stores::ApiKeyStore,
     security::api_key_scope::ApiKeyScope,
 };
 use std::sync::Arc;
@@ -13,7 +14,7 @@ pub(super) struct AuthenticatedClient {
 }
 
 pub(super) async fn authenticate_client(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     headers: &HeaderMap,
 ) -> Result<AuthenticatedClient, Box<Response>> {
     let token = headers
@@ -34,29 +35,21 @@ pub(super) async fn authenticate_client(
         )));
     }
     let candidate = token_hash(token);
-    let token_index = format!("token/{}", hex_bytes(&candidate));
     let lookup_hash = candidate.to_vec();
     let authenticated = state
-        .db
+        .db()
         .read(move |transaction| {
-            let Some(id) = transaction.get::<String>(Table::ApiKeyTokenIndex, &token_index)? else {
+            let Some((id, record)) = transaction.api_key_by_token_hash(&lookup_hash)? else {
                 return Ok(None);
-            };
-            let Some(record) = transaction.get::<Record>(Table::ApiKeys, &id)? else {
-                return Err(StorageError::Invalid(
-                    "API key token index points to a missing key".to_owned(),
-                ));
             };
             if !record.boolean("enabled")? || !secure_eq(record.bytes("token_hash")?, &lookup_hash)
             {
                 return Ok(None);
             }
-            // The scope is parsed before the key is accepted so a corrupt
-            // record fails closed instead of granting unrestricted access.
             let scope = ApiKeyScope::from_record(&record)?;
             let max_cost = record
                 .optional_integer("max_cost_micro_usd")?
-                .and_then(|value| u64::try_from(value).ok());
+                .and_then(|v| u64::try_from(v).ok());
             Ok(Some((id, scope, max_cost, api_key_is_expired(&record))))
         })
         .await
@@ -74,7 +67,7 @@ pub(super) async fn authenticate_client(
         )));
     }
     if let Some(cap) = max_cost.filter(|cap| *cap > 0)
-        && api_key_spent_cost(state, &key_id).await >= cap
+        && api_key_spent_cost(&state.db(), &state.telemetry, &key_id).await >= cap
     {
         return Err(Box::new(gateway_error(
             StatusCode::FORBIDDEN,
@@ -83,19 +76,12 @@ pub(super) async fn authenticate_client(
     }
     // `last_used_at` is an administrative hint; throttle writes so it does not
     // turn every accepted gateway request into a serialized LMDB writer.
-    if API_KEY_LAST_USED_UPDATES.check(&key_id).allowed {
+    if state.gates.api_key_last_used_updates.check(&key_id).allowed {
         let update_id = key_id.clone();
         let timestamp = crate::infra::db::utc_timestamp_now().map_err(gateway_database_error)?;
         if let Err(error) = state
-            .db
-            .write(move |transaction| {
-                let Some(mut record) = transaction.get::<Record>(Table::ApiKeys, &update_id)?
-                else {
-                    return Ok(());
-                };
-                record.insert("last_used_at", Field::Text(timestamp.clone()));
-                transaction.put(Table::ApiKeys, &update_id, &record)
-            })
+            .db()
+            .write(move |transaction| transaction.touch_api_key_last_used(&update_id, &timestamp))
             .await
         {
             tracing::debug!(%error, api_key_id = %key_id, "could not persist API key usage timestamp");
@@ -150,7 +136,7 @@ mod tests {
             .expect("seed key");
         let key_id = "key-a".to_owned();
         state
-            .db
+            .db()
             .write(move |transaction| {
                 let mut record = transaction
                     .get::<Record>(Table::ApiKeys, &key_id)?
@@ -161,7 +147,12 @@ mod tests {
             .await
             .expect("expire key");
 
-        let error = match authenticate_client(&state, &headers("exo_test")).await {
+        let error = match authenticate_client(
+            &<crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+            &headers("exo_test"),
+        )
+        .await
+        {
             Ok(_) => panic!("expired key must be rejected"),
             Err(error) => error,
         };
@@ -178,7 +169,7 @@ mod tests {
             .expect("seed key");
         let key_id = "key-a".to_owned();
         state
-            .db
+            .db()
             .write(move |transaction| {
                 let mut record = transaction
                     .get::<Record>(Table::ApiKeys, &key_id)?
@@ -192,6 +183,7 @@ mod tests {
             id: "log-cost".to_owned(),
             request_id: "log-cost".to_owned(),
             route_alias: "coding".to_owned(),
+            route_id: None,
             provider_id: Some("provider".to_owned()),
             provider_credential_id: None,
             api_key_id: Some("key-a".to_owned()),
@@ -209,9 +201,14 @@ mod tests {
             cost_micro_usd: Some(250),
             error: None,
         });
-        state.telemetry.flush().await.expect("flush telemetry");
+        state.telemetry().flush().await.expect("flush telemetry");
 
-        let error = match authenticate_client(&state, &headers("exo_test")).await {
+        let error = match authenticate_client(
+            &<crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+            &headers("exo_test"),
+        )
+        .await
+        {
             Ok(_) => panic!("budget-capped key must be rejected"),
             Err(error) => error,
         };

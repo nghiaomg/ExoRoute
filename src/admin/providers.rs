@@ -21,6 +21,7 @@ pub(crate) mod provider_view;
 #[cfg(test)]
 mod tests;
 pub(crate) mod usage;
+pub(crate) mod usage_fetch;
 pub(crate) mod validation;
 
 const MAX_PROVIDER_KEYS_PER_REQUEST: usize = 8;
@@ -40,23 +41,28 @@ const MAX_PROVIDER_SCAN_ROWS: usize = 100_000;
 const PROVIDER_DELETE_BATCH_SIZE: usize = 64;
 const PROVIDER_DELETE_RECOVERY_INTERVAL: Duration = Duration::from_secs(60);
 const PROVIDER_DELETE_RETRY_INTERVAL: Duration = Duration::from_secs(5);
-pub(crate) const DEFAULT_LOCAL_RPM_TARGET: u32 = 40;
+pub(crate) use crate::infra::db::providers::DEFAULT_LOCAL_RPM_TARGET;
 const MAX_PROVIDER_CUSTOM_HEADER_NAME_BYTES: usize = 128;
 const MAX_PROVIDER_CUSTOM_HEADER_VALUE_BYTES: usize = 4096;
 const MAX_PROVIDER_CUSTOM_HEADERS_BYTES: usize = 256 * 1024;
 
+pub(crate) use crate::infra::db::providers::stored_custom_headers;
+pub(crate) use crate::infra::db::providers::{
+    ProviderApiKeyRecordData, provider_api_key_identity_index_key, provider_api_key_index_keys,
+    provider_api_key_order_position, provider_api_key_record, store_provider_api_key,
+};
+pub(crate) use crate::infra::db::providers::{
+    ProviderDeletionPhase, ensure_provider_not_deleting, provider_deletion_index_key,
+    provider_is_deleting, provider_model_prefix_value, provider_name_index_key,
+    provider_prefix_index_key, validate_provider_deletion_state,
+};
 pub(crate) use budgets::update_provider_usage_budget;
 pub(crate) use crud_create::create_provider;
 pub(crate) use crud_update::{
     update_provider, update_provider_key_strategy, update_provider_thinking_settings,
 };
-pub(crate) use custom_headers::{stored_custom_headers, validate_custom_header_entries};
+pub(crate) use custom_headers::validate_custom_header_entries;
 pub(crate) use deletion::{delete_provider, provider_deletion_recovery_worker};
-pub(crate) use indexing::{
-    ProviderDeletionPhase, ensure_provider_not_deleting, provider_deletion_index_key,
-    provider_is_deleting, provider_model_prefix_value, provider_name_index_key,
-    provider_prefix_index_key, validate_provider_deletion_state,
-};
 pub(crate) use keys::{
     add_provider_key_with_id, create_provider_key, delete_provider_key, list_provider_keys,
     swap_provider_key_order, update_provider_key,
@@ -74,24 +80,17 @@ pub(crate) use overview::{
     upstream_events,
 };
 pub(crate) use probes::test_provider_credential;
-pub(crate) use provider_keys::{
-    ProviderApiKeyRecordData, provider_api_key_identity_index_key, provider_api_key_index_keys,
-    provider_api_key_order_position, provider_api_key_record, store_provider_api_key,
-};
 pub(crate) use provider_view::ProviderInput;
 // The gateway reads the stored key strategy while decoding a provider record.
+#[cfg(test)]
+pub(crate) use crate::infra::db::providers::normalized_provider_model_prefix;
+pub(crate) use crate::infra::db::providers::normalized_provider_model_prefix_for_adapter;
+pub(crate) use crate::infra::db::providers::stored_thinking_settings;
+pub(crate) use crate::infra::db::providers::{
+    DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, stored_key_strategy,
+};
 pub(crate) use usage::{
     provider_key_usage, provider_usage, refresh_provider_key_usage, refresh_provider_usage,
 };
 #[cfg(test)]
-pub(crate) use validation::stored_thinking_settings;
-pub(crate) use validation::{DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, stored_key_strategy};
-#[cfg(test)]
-pub(crate) use validation::{
-    normalized_provider_model_prefix, normalized_provider_model_prefix_for_adapter,
-    validate_provider,
-};
-#[cfg(not(test))]
-pub(crate) use validation::{
-    normalized_provider_model_prefix_for_adapter, stored_thinking_settings,
-};
+pub(crate) use validation::validate_provider;

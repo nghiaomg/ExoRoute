@@ -5,9 +5,12 @@
  * is driven by two attributes on <html>: `data-theme` holds the base scheme
  * ('light' | 'dark') so every scheme-scoped stylesheet keeps applying, and
  * `data-palette` selects the palette layer that overrides the color tokens
- * (styles/palettes.css). Classic light and dark share their id with their
- * scheme; the other palettes map onto one of the two schemes.
+ * (styles/palettes.css; the Claude pair lives in styles/palette-claude.css).
+ * Classic light and dark share their id with their scheme; the other palettes
+ * map onto one of the two schemes. Claude contributes one id per scheme.
  */
+
+import { storageGet, storageRemove, storageSet } from './storage';
 
 export type ThemeScheme = 'light' | 'dark';
 
@@ -28,6 +31,8 @@ export interface ThemeDefinition {
   previewRadius: string;
   /** Mini-preview accent-button text color; mirrors --accent-contrast. */
   previewAccentContrast: string;
+  /** Quick-toggle counterpart id; classic themes toggle within the light/dark pair. */
+  toggleId?: ThemeId;
 }
 
 export type ThemePreference = ThemeId | 'system';
@@ -39,7 +44,9 @@ export type ThemeId =
   | 'catppuccin'
   | 'linear'
   | 'cyber-neon'
-  | 'minimal-light';
+  | 'minimal-light'
+  | 'claude-light'
+  | 'claude-dark';
 
 export const THEMES: readonly ThemeDefinition[] = [
   {
@@ -57,10 +64,10 @@ export const THEMES: readonly ThemeDefinition[] = [
     id: 'dark',
     scheme: 'dark',
     name: 'Classic Dark',
-    styleTag: 'Glassmorphic',
-    descriptionKey: 'Glassy dark surfaces with the signature orange accent.',
-    metaColor: '#11121b',
-    swatches: ['#07080c', '#111320', '#f97316', '#f0f2f8'],
+    styleTag: 'Minimal',
+    descriptionKey: 'Flat minimal dark on one #181818 plane with the signature orange accent.',
+    metaColor: '#181818',
+    swatches: ['#181818', '#181818', '#f97316', '#f0f2f8'],
     previewRadius: '10px',
     previewAccentContrast: '#111827',
   },
@@ -70,8 +77,8 @@ export const THEMES: readonly ThemeDefinition[] = [
     name: 'Tokyo Night',
     styleTag: 'IDE Terminal',
     descriptionKey: 'Cool Tokyo-night blues for long developer sessions.',
-    metaColor: '#1a1b26',
-    swatches: ['#1a1b26', '#24283b', '#7aa2f7', '#c0caf5'],
+    metaColor: '#181818',
+    swatches: ['#181818', '#181818', '#7aa2f7', '#c0caf5'],
     previewRadius: '6px',
     previewAccentContrast: '#0b1220',
   },
@@ -81,8 +88,8 @@ export const THEMES: readonly ThemeDefinition[] = [
     name: 'Catppuccin Mocha',
     styleTag: 'Cozy Pastels',
     descriptionKey: 'Soft dark pastels that stay easy on the eyes.',
-    metaColor: '#1e1e2e',
-    swatches: ['#1e1e2e', '#313244', '#89b4fa', '#cdd6f4'],
+    metaColor: '#181818',
+    swatches: ['#181818', '#181818', '#89b4fa', '#cdd6f4'],
     previewRadius: '10px',
     previewAccentContrast: '#11111b',
   },
@@ -92,8 +99,8 @@ export const THEMES: readonly ThemeDefinition[] = [
     name: 'Linear',
     styleTag: 'Precision SaaS',
     descriptionKey: 'Quiet greys with a single indigo accent.',
-    metaColor: '#111111',
-    swatches: ['#111111', '#1a1a1c', '#5e6ad2', '#e5e5e5'],
+    metaColor: '#181818',
+    swatches: ['#181818', '#181818', '#5e6ad2', '#e5e5e5'],
     previewRadius: '6px',
     previewAccentContrast: '#ffffff',
   },
@@ -103,8 +110,8 @@ export const THEMES: readonly ThemeDefinition[] = [
     name: 'Cyber Neon',
     styleTag: 'Cyberpunk HUD',
     descriptionKey: 'High-energy neon glow on deep space black.',
-    metaColor: '#0a0a0f',
-    swatches: ['#0a0a0f', '#12121a', '#00f5d5', '#e0e0ff'],
+    metaColor: '#181818',
+    swatches: ['#181818', '#181818', '#00f5d5', '#e0e0ff'],
     previewRadius: '3px',
     previewAccentContrast: '#052019',
   },
@@ -119,6 +126,30 @@ export const THEMES: readonly ThemeDefinition[] = [
     previewRadius: '8px',
     previewAccentContrast: '#0f172a',
   },
+  {
+    toggleId: 'claude-dark',
+    id: 'claude-light',
+    scheme: 'light',
+    name: 'Claude Light',
+    styleTag: 'Warm Editorial',
+    descriptionKey: 'Warm cream canvas, serif reading text, and a coral accent.',
+    metaColor: '#faf9f5',
+    swatches: ['#faf9f5', '#ffffff', '#b85c38', '#141413'],
+    previewRadius: '12px',
+    previewAccentContrast: '#ffffff',
+  },
+  {
+    toggleId: 'claude-light',
+    id: 'claude-dark',
+    scheme: 'dark',
+    name: 'Claude Dark',
+    styleTag: 'Warm Editorial',
+    descriptionKey: 'Warm-black canvas with a coral accent and serif reading text.',
+    metaColor: '#181715',
+    swatches: ['#181715', '#252320', '#d97757', '#faf9f5'],
+    previewRadius: '12px',
+    previewAccentContrast: '#181715',
+  },
 ];
 
 const THEME_BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
@@ -129,6 +160,13 @@ export function themeById(id: ThemeId): ThemeDefinition {
   // from this catalog or getStoredTheme, both of which validate it.
   if (!theme) throw new Error(`Unknown theme id: ${id}`);
   return theme;
+}
+
+/** Next explicit theme for the quick toggle, declared per theme family. */
+export function toggledThemeId(current: ThemeId): ThemeId {
+  const declared = themeById(current).toggleId;
+  if (declared) return declared;
+  return themeScheme(current) === 'light' ? 'dark' : 'light';
 }
 
 export function themeScheme(id: ThemeId): ThemeScheme {
@@ -157,7 +195,7 @@ export function currentSystemScheme(): ThemeScheme {
 
 export function getStoredThemePreference(): ThemePreference {
   try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    const saved = storageGet(THEME_STORAGE_KEY);
     if (isThemePreference(saved)) return saved;
   } catch {
     // Storage may be unavailable; use the live system preference instead.
@@ -182,8 +220,8 @@ export function getStoredTheme(): ThemeId {
 
 export function setStoredThemePreference(preference: ThemePreference): void {
   try {
-    if (preference === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
-    else localStorage.setItem(THEME_STORAGE_KEY, preference);
+    if (preference === 'system') storageRemove(THEME_STORAGE_KEY);
+    else storageSet(THEME_STORAGE_KEY, preference);
   } catch {
     // The selected theme still applies for this page if storage is unavailable.
   }

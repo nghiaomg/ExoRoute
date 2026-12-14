@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
-import { dashboardToast } from '../../src/lib/dashboard-ui';
-import { api } from '../../src/lib/api';
+import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { ProviderPreset } from '../../src/lib/types';
 
@@ -37,22 +37,24 @@ function renderPage(): void {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  dismissDashboardToast();
+  dashboardToast.set(null);
   window.history.pushState(null, '', '/providers');
 });
 
 describe('providers.yaml reload action', () => {
   test('renders the Reload YAML action button', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([]);
-    vi.spyOn(api, 'providerPresets').mockResolvedValue([preset]);
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([preset]);
     renderPage();
     expect(await screen.findByRole('button', { name: 'Reload YAML' })).toBeTruthy();
   });
 
   test('calls the reload endpoint, refreshes presets and shows a success toast', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([]);
-    vi.spyOn(api, 'providerPresets').mockResolvedValueOnce([preset]).mockResolvedValueOnce([reloadedPreset]);
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(providerApi, 'providerPresets').mockResolvedValueOnce([preset]).mockResolvedValueOnce([reloadedPreset]);
     let resolveReload!: (value: { reloaded: boolean; provider_count: number; overlaid_providers: string[] }) => void;
-    const reload = vi.spyOn(api, 'reloadProviderPresets').mockImplementation(
+    const reload = vi.spyOn(providerApi, 'reloadProviderPresets').mockImplementation(
       () => new Promise((resolve) => { resolveReload = resolve; }),
     );
     renderPage();
@@ -73,9 +75,9 @@ describe('providers.yaml reload action', () => {
   });
 
   test('shows the server error and re-enables the button when reload fails', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([]);
-    vi.spyOn(api, 'providerPresets').mockResolvedValue([preset]);
-    vi.spyOn(api, 'reloadProviderPresets').mockRejectedValue(new Error('invalid YAML at line 4'));
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([preset]);
+    vi.spyOn(providerApi, 'reloadProviderPresets').mockRejectedValue(new Error('invalid YAML at line 4'));
     renderPage();
     const button = await screen.findByRole('button', { name: 'Reload YAML' }) as HTMLButtonElement;
 

@@ -1,9 +1,5 @@
-use super::super::*;
 use super::*;
-use crate::{
-    state::AppState,
-    support::test_support::{TestDatabase, seed_api_key},
-};
+use crate::state::AppState;
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -28,6 +24,7 @@ async fn model_breakdown_endpoint_shapes_cache_metrics_and_not_found() {
         id: "model-log".to_owned(),
         request_id: "model-log".to_owned(),
         route_alias: "combo".to_owned(),
+        route_id: None,
         provider_id: Some("opencode-go".to_owned()),
         provider_credential_id: None,
         api_key_id: Some("key-models".to_owned()),
@@ -49,7 +46,7 @@ async fn model_breakdown_endpoint_shapes_cache_metrics_and_not_found() {
     telemetry.flush().await.expect("flush model telemetry");
 
     let Json(payload) = list_api_key_models(
-        State(state.clone()),
+        State(state.admin.clone()),
         Path("key-models".to_owned()),
         Query(ApiKeyModelsQuery {
             range: ApiKeyModelsRange::OneDay,
@@ -67,7 +64,7 @@ async fn model_breakdown_endpoint_shapes_cache_metrics_and_not_found() {
     assert_eq!(payload["models"][0]["cache_hit_rate"], json!(90.0));
 
     let missing = list_api_key_models(
-        State(state),
+        State(state.admin.clone()),
         Path("missing-key".to_owned()),
         Query(ApiKeyModelsQuery::default()),
     )
@@ -92,6 +89,7 @@ async fn paginated_api_key_list_attaches_single_pass_model_metrics() {
             id: id.to_owned(),
             request_id: id.to_owned(),
             route_alias: "coding".to_owned(),
+            route_id: None,
             provider_id: Some("provider".to_owned()),
             provider_credential_id: None,
             api_key_id: Some(key_id.to_owned()),
@@ -115,11 +113,13 @@ async fn paginated_api_key_list_attaches_single_pass_model_metrics() {
     telemetry.flush().await.expect("flush request logs");
 
     let Json(payload) = list_api_keys(
-        State(state),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Query(ApiKeyPageQuery {
             cursor: None,
             limit: Some(50),
             q: None,
+            range: None,
         }),
     )
     .await

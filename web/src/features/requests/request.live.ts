@@ -1,4 +1,4 @@
-import { api } from '../../lib/api';
+import { overviewApi } from '../../lib/api';
 import type { RequestLiveConnectionState, RequestLiveEvent, RequestLog, RequestLogFilters } from '../../lib/types';
 import { applyRequestLiveEvent, createRequestLiveState, type RequestLiveState } from './request.state';
 
@@ -49,7 +49,7 @@ export function createRequestLiveController(options: RequestLiveControllerOption
     const controller = new AbortController();
     liveController = controller;
     options.onConnectionChange?.('connecting');
-    void api.streamRequestLive(applyEvent, controller.signal, (connectionState) => {
+    void overviewApi.streamRequestLive(applyEvent, controller.signal, (connectionState) => {
       if (!controller.signal.aborted) {
         options.onConnectionChange?.(connectionState);
         if (connectionState === 'unavailable') clearUnavailableState();

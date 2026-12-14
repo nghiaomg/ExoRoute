@@ -8,7 +8,9 @@ impl ProviderAdapter for GenericProviderAdapter {
     fn adapter_id(&self) -> &'static str {
         GENERIC_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for GenericProviderAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -33,9 +35,9 @@ impl ProviderAdapter for GenericProviderAdapter {
         url.set_path(&full);
         Ok(url)
     }
+}
 
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
+impl DiscoveryAdapter for GenericProviderAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
@@ -43,3 +45,19 @@ impl ProviderAdapter for GenericProviderAdapter {
         Box::pin(discover_generic_api_key_models(self, request))
     }
 }
+
+impl ProbeAdapter for GenericProviderAdapter {}
+
+impl EventStreamAdapter for GenericProviderAdapter {}
+
+impl OAuthAdapter for GenericProviderAdapter {}
+
+impl UsageAdapter for GenericProviderAdapter {}
+
+impl ApiKeyAuthAssistAdapter for GenericProviderAdapter {}
+
+impl CredentialPolicyAdapter for GenericProviderAdapter {}
+
+impl BodyAdapter for GenericProviderAdapter {}
+
+impl RequestAuthAdapter for GenericProviderAdapter {}

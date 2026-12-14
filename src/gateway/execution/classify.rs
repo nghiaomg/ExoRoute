@@ -17,17 +17,12 @@ pub(super) async fn classify_response(
     match response {
         Ok(response)
             if credential.id.is_some()
-                && provider_adapters::retry_upstream_response_as_key_rejection(
-                    &attempt.provider.adapter_id,
-                )
-                && provider_adapters::is_key_rejection_status(
-                    &attempt.provider.adapter_id,
-                    response.status(),
-                ) =>
+                && attempt.adapter.retry_upstream_response_as_key_rejection()
+                && attempt.adapter.is_key_rejection_status(response.status()) =>
         {
             let status = response.status();
             failures.last_key_rejection = Some(status);
-            if is_quota_rejection(&attempt.provider.adapter_id, status) {
+            if attempt.adapter.is_quota_rejection(status) {
                 failures.upstream_retry_after = response
                     .headers()
                     .get(header::RETRY_AFTER)
@@ -44,25 +39,19 @@ pub(super) async fn classify_response(
             )
             .await;
             let logged_error = provider_http_error_message(provider_id, status, &provider_error);
-            let should_mark_invalid = provider_adapters::should_mark_api_key_invalid(
-                &attempt.provider.adapter_id,
-                status,
-                &provider_error,
-            );
+            let should_mark_invalid = attempt
+                .adapter
+                .should_mark_api_key_invalid(status, &provider_error);
             if should_mark_invalid
                 && let Some(key_id) = credential.id.as_deref()
                 // An adapter may be able to replace the rejected secret in
                 // place — Muse mints a fresh inference key from the durable
                 // device token stored beside it — and a repaired credential
                 // must stay in rotation instead of being marked invalid.
-                && !provider_adapters::repair_rejected_credential(
-                    &attempt.provider.adapter_id,
-                    &attempt.scope.state,
-                    provider_id,
-                    key_id,
-                    status,
-                )
-                .await
+                && !attempt
+                    .adapter
+                    .repair_rejected_credential(&attempt.scope.services(), provider_id, key_id, status)
+                    .await
                 && let Err(storage_error) =
                     mark_provider_key_invalid(&attempt.scope.state, provider_id, key_id, Some(status)).await
             {
@@ -98,15 +87,16 @@ pub(super) async fn classify_response(
                 &response,
                 attempt.adapter.allows_missing_event_stream_content_type(),
             ) {
-                match provider_adapters::read_adapter_event_stream(
-                    &attempt.provider.adapter_id,
-                    response,
-                    attempt
-                        .scope
-                        .operational_settings
-                        .upstream_response_limit_bytes,
-                )
-                .await
+                match attempt
+                    .adapter
+                    .read_event_stream(
+                        response,
+                        attempt
+                            .scope
+                            .operational_settings
+                            .upstream_response_limit_bytes,
+                    )
+                    .await
                 {
                     Ok(value) => {
                         SendStep::Completed(ProviderUpstreamResult::AdapterResponse { value })
@@ -159,21 +149,27 @@ pub(super) async fn classify_response(
         Ok(response) => {
             mark_provider_key_used(&attempt.scope.state, credential).await;
             failures.selected_credential_id = credential.id.clone();
-            if response.status().is_success()
-                && attempt.provider.adapter_id == provider_adapters::ANTIGRAVITY_ADAPTER_ID
-                && let Some(key_id) = credential.id.as_deref()
-            {
+            if response.status().is_success() {
                 attempt
-                    .scope
-                    .state
-                    .clear_antigravity_quota_breaker(
+                    .adapter
+                    .on_success_clear_breaker(
+                        &attempt.scope.services(),
                         &attempt.provider.id,
-                        key_id,
+                        credential.id.as_deref(),
                         attempt.target_model,
                     )
                     .await;
             }
             if response.status().is_success() {
+                let latency_ms =
+                    u64::try_from(log.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+                attempt.scope.state.record_routing_latency(
+                    &crate::gateway::model_alias::routing_key(
+                        &attempt.provider.id,
+                        attempt.target_model,
+                    ),
+                    latency_ms,
+                );
                 SendStep::Completed(ProviderUpstreamResult::Response(response))
             } else {
                 let status = response.status();
@@ -196,23 +192,14 @@ async fn record_quota_rejection(
     failures: &mut TargetLoopFailures,
     credential: &ProviderCredential,
 ) {
-    if attempt.provider.adapter_id != provider_adapters::ANTIGRAVITY_ADAPTER_ID {
-        return;
-    }
-    let Some(key_id) = credential.id.as_deref() else {
-        return;
-    };
     attempt
-        .scope
-        .state
-        .record_antigravity_quota_rejection(
+        .adapter
+        .on_quota_rejection(
+            &attempt.scope.services(),
             &attempt.provider.id,
-            key_id,
+            credential.id.as_deref(),
             attempt.target_model,
-            failures
-                .upstream_retry_after
-                .as_ref()
-                .and_then(retry_after_duration),
+            failures.upstream_retry_after.as_ref(),
         )
         .await;
 }

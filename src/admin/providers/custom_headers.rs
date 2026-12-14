@@ -92,31 +92,7 @@ pub(crate) fn stored_custom_headers(
     record: &Record,
     master_key: Option<&[u8; 32]>,
 ) -> Result<BTreeMap<String, String>, String> {
-    let Some(stored) = record
-        .optional_bytes("custom_headers")
-        .map_err(|error| error.to_string())?
-    else {
-        return Ok(BTreeMap::new());
-    };
-    let serialized = crate::security::decrypt_secret(
-        master_key,
-        &crate::security::SecretContext::provider(
-            record.text("id").map_err(|error| error.to_string())?,
-            "custom_headers",
-        ),
-        Some(stored),
-    )?
-    .ok_or_else(|| "stored provider custom headers are empty".to_owned())?;
-    let headers: BTreeMap<String, String> = serde_json::from_str(&serialized)
-        .map_err(|_| "stored provider custom headers are invalid".to_owned())?;
-    let entries = headers
-        .iter()
-        .map(|(name, value)| ProviderCustomHeaderInput {
-            name: name.clone(),
-            value: Some(value.clone()),
-        })
-        .collect::<Vec<_>>();
-    normalize_custom_headers(&entries, &BTreeMap::new()).map_err(str::to_owned)
+    crate::infra::db::providers::stored_custom_headers(record, master_key)
 }
 
 pub(crate) fn custom_headers_for_input(

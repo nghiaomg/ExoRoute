@@ -1,8 +1,7 @@
 <script lang="ts">
   import Button from "../../components/ui/Button.svelte";
   import Checkbox from "../../components/ui/Checkbox.svelte";
-  import { onDestroy, onMount } from 'svelte';
-  import { Eye, EyeOff } from '@lucide/svelte';
+    import { Eye, EyeOff } from '@lucide/svelte';
   import type { Translate } from '../../lib/format';
   import {
     countHiddenColumns,
@@ -11,15 +10,13 @@
     type HiddenRequestColumns,
   } from './request.visibility';
 
-  export let tr: Translate;
-  export let hiddenColumns: HiddenRequestColumns;
-  export let onToggleColumn: (column: HideableRequestColumn) => void;
+  let { tr, hiddenColumns, onToggleColumn }: { tr: Translate; hiddenColumns: HiddenRequestColumns; onToggleColumn: (column: HideableRequestColumn) => void } = $props();
 
-  let open = false;
+  let open = $state(false);
   let menuRef: HTMLDivElement | null = null;
 
-  $: hiddenCount = countHiddenColumns(hiddenColumns);
-  $: isAnyHidden = hiddenCount > 0;
+  const hiddenCount = $derived(countHiddenColumns(hiddenColumns));
+  const isAnyHidden = $derived(hiddenCount > 0);
 
   function toggleMenu(): void {
     open = !open;
@@ -39,17 +36,9 @@
     }
   }
 
-  onMount(() => {
-    document.addEventListener('click', handleDocumentClick, true);
-    document.addEventListener('keydown', handleDocumentKeydown);
-  });
-
-  onDestroy(() => {
-    document.removeEventListener('click', handleDocumentClick, true);
-    document.removeEventListener('keydown', handleDocumentKeydown);
-  });
 </script>
 
+<svelte:window onclickcapture={handleDocumentClick} onkeydown={handleDocumentKeydown} />
 <div class="req-vis-container" bind:this={menuRef}>
   <Button
     type="button"

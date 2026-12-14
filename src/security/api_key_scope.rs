@@ -139,6 +139,27 @@ impl ApiKeyScope {
                 allowed_models.push(parsed);
             }
         }
+        // The 8 KB read limit applies to each stored field. Check the same
+        // serialized sizes on write so a scope that would fail closed at
+        // gateway time is rejected here instead of minting a dead key.
+        let providers_json =
+            serde_json::to_string(&allowed_provider_ids).map_err(|error| error.to_string())?;
+        if providers_json.len() > MAX_SCOPE_JSON_BYTES {
+            return Err(format!(
+                "an API key scope exceeds {MAX_SCOPE_JSON_BYTES} bytes"
+            ));
+        }
+        let model_rules_serialized = allowed_models
+            .iter()
+            .map(ModelRule::to_stored)
+            .collect::<Vec<_>>();
+        let models_json =
+            serde_json::to_string(&model_rules_serialized).map_err(|error| error.to_string())?;
+        if models_json.len() > MAX_SCOPE_JSON_BYTES {
+            return Err(format!(
+                "an API key scope exceeds {MAX_SCOPE_JSON_BYTES} bytes"
+            ));
+        }
         Ok(Self {
             allowed_provider_ids,
             allowed_models,
@@ -279,6 +300,28 @@ mod tests {
         assert!(ApiKeyScope::from_entries(&[], &too_many_rules).is_err());
         assert!(ApiKeyScope::from_entries(&["".to_owned()], &[]).is_err());
         assert!(ApiKeyScope::from_entries(&[], &["".to_owned()]).is_err());
+    }
+
+    #[test]
+    fn scope_over_eight_kib_is_rejected_on_write() {
+        // 64 long provider ids pass the count/entry bounds yet serialize
+        // past the 8 KB read limit; writing such a scope would mint a key
+        // the gateway then rejects forever, so it must fail here.
+        let long_providers: Vec<String> = (0..MAX_ALLOWED_PROVIDERS)
+            .map(|index| format!("provider-{index:02}-"))
+            .map(|prefix| prefix + &"p".repeat(120))
+            .collect();
+        assert!(ApiKeyScope::from_entries(&long_providers, &[]).is_err());
+        let long_rules: Vec<String> = (0..MAX_ALLOWED_MODEL_RULES)
+            .map(|index| format!("m{index:02}-"))
+            .map(|prefix| prefix + &"m".repeat(124))
+            .collect();
+        assert!(ApiKeyScope::from_entries(&[], &long_rules).is_err());
+        // A scope just under the limit still writes and round-trips.
+        let ok_providers: Vec<String> = (0..MAX_ALLOWED_PROVIDERS)
+            .map(|index| format!("provider-{index}"))
+            .collect();
+        assert!(ApiKeyScope::from_entries(&ok_providers, &[]).is_ok());
     }
 
     #[test]

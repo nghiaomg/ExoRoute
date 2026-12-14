@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
-import { ApiError, api } from '../../src/lib/api';
-import { dashboardToast } from '../../src/lib/dashboard-ui';
+import { ApiError, workspaceChatStreamApi, workspaceChatApi } from '../../src/lib/api';
+import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import type { Translate } from '../../src/lib/format';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 
-// The production page uses the dedicated SSE transport rather than api.chatStream.
+// The production page uses the dedicated SSE transport rather than workspaceChatStreamApi.chatStream.
 // Keep its real module exports (the shared api client spreads them) and replace
 // only the transport function the page imports.
 const { streamChat } = vi.hoisted(() => ({ streamChat: vi.fn() }));
@@ -42,6 +42,9 @@ function observeToasts(): string[] {
 
 afterEach(() => {
   toastUnsubscribers.splice(0).forEach((unsubscribe) => unsubscribe());
+  // Drain the module-level toast queue/timer so one test's toast cannot
+  // delay the next test's message behind a stale timer.
+  dismissDashboardToast();
   dashboardToast.set(null);
   vi.clearAllMocks();
   vi.restoreAllMocks();
@@ -49,7 +52,7 @@ afterEach(() => {
 
 describe('DashboardChatPage', () => {
   test('renders the searchable picker pill, composer, and the hero suggestions', async () => {
-    const load = vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    const load = vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
 
     render(DashboardChatPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
 
@@ -81,7 +84,7 @@ describe('DashboardChatPage', () => {
   });
 
   test('starts on a model, shown as the readable name instead of the raw id', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
 
     render(DashboardChatPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
 
@@ -93,7 +96,7 @@ describe('DashboardChatPage', () => {
   });
 
   test('sends the saved provider id rather than the model alias prefix', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     streamChat.mockResolvedValue(undefined);
 
     render(DashboardChatPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
@@ -116,7 +119,7 @@ describe('DashboardChatPage', () => {
   });
 
   test('shows the relay failure instead of a generic chat error', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     streamChat.mockRejectedValue(
       new ApiError("provider 'opencode-go' returned HTTP 404: model not found", 502),
     );
@@ -135,7 +138,8 @@ describe('DashboardChatPage', () => {
       "provider 'opencode-go' returned HTTP 404: model not found",
     );
     expect(failures.length).toBeGreaterThanOrEqual(1);
-    expect(failures[0]?.classList.contains('error')).toBe(true);
+    // The error flag lives on the bubble wrapping the markdown-rendered text.
+    expect(failures[0]?.closest('.chat-bubble')?.classList.contains('error')).toBe(true);
     expect(screen.queryByText('Chat stream failed')).toBeNull();
     expect(screen.getByTitle('Send')).toBeTruthy();
   });
@@ -145,7 +149,7 @@ describe('DashboardChatPage', () => {
     // cross-tab session refresh never observes the signal, so the page must not
     // hide the composer behind a permanent loading screen.
     let rejectModels: (error: Error) => void = () => {};
-    vi.spyOn(api, 'chatModels').mockImplementation(
+    vi.spyOn(workspaceChatApi, 'chatModels').mockImplementation(
       () => new Promise<WorkspaceChatModelsResult>((_resolve, reject) => { rejectModels = reject; }),
     );
     const toasts = observeToasts();
@@ -170,7 +174,7 @@ describe('DashboardChatPage', () => {
 
   test('a failed model list is recoverable on the next load', async () => {
     const load = vi
-      .spyOn(api, 'chatModels')
+      .spyOn(workspaceChatApi, 'chatModels')
       .mockRejectedValueOnce(new Error('gateway down'))
       .mockResolvedValue(modelsResult);
     const toasts = observeToasts();
@@ -180,7 +184,7 @@ describe('DashboardChatPage', () => {
     const first = render(DashboardChatPage, { props });
     const picker = await screen.findByPlaceholderText('Select a model');
     await waitFor(() => expect(onConnectionChange).toHaveBeenCalledWith('error'));
-    expect(toasts).toContain('gateway down');
+    await waitFor(() => expect(toasts).toContain('gateway down'));
     // With no models loaded the pill has no preselection, but chat stays usable.
     expect((picker as HTMLInputElement).value).toBe('');
     expect(screen.getByPlaceholderText(composerPlaceholder)).toBeTruthy();

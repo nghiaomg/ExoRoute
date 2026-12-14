@@ -22,6 +22,25 @@ impl ProviderAdapter for DevinCliAdapter {
         DEVIN_CLI_ADAPTER_ID
     }
 
+    fn local_transport(
+        &self,
+    ) -> Option<fn(LocalTransportRequest<'_>) -> AdapterFuture<'_, Result<reqwest::Response, String>>>
+    {
+        Some(|request| {
+            Box::pin(send_local_upstream(
+                request.services,
+                request.upstream_body,
+                request.model,
+                request.request_id,
+                request.streaming,
+                request.request_timeout,
+                request.credential_secret,
+            ))
+        })
+    }
+}
+
+impl EndpointAdapter for DevinCliAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -42,8 +61,6 @@ impl ProviderAdapter for DevinCliAdapter {
         reqwest::Url::parse(acp::DEVIN_ENDPOINT_URL)
             .map_err(|error| format!("invalid Devin CLI endpoint: {error}"))
     }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn validate_config(
         &self,
@@ -70,7 +87,9 @@ impl ProviderAdapter for DevinCliAdapter {
         }
         Ok(())
     }
+}
 
+impl ProbeAdapter for DevinCliAdapter {
     fn test_api_key_credential<'a>(
         &'a self,
         _request: AdapterApiKeyRequest<'a>,
@@ -79,14 +98,14 @@ impl ProviderAdapter for DevinCliAdapter {
             // Credentials are decorative here (auth is `none`); the probe
             // validates that the local CLI exists, is signed in, and speaks
             // the ACP handshake.
-            match acp::handshake_probe(HANDSHAKE_TIMEOUT).await {
+            match acp::handshake_probe(&_request.services.providers.acp_sessions, HANDSHAKE_TIMEOUT).await {
                 Ok(()) => AdapterKeyTestOutcome {
-                    test_passed: true,
+                    outcome: TestOutcomeKind::Passed,
                     status: None,
                     message: "Devin CLI session started; requests run locally via `devin acp` with no file or shell tools.".to_owned(),
                 },
                 Err(error) => AdapterKeyTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: None,
                     message: format!("Devin CLI probe failed: {error}"),
                 },
@@ -99,15 +118,22 @@ impl ProviderAdapter for DevinCliAdapter {
         request: AdapterModelTestRequest<'a>,
     ) -> AdapterFuture<'a, AdapterModelTestOutcome> {
         Box::pin(async move {
-            match acp::model_probe(request.model, PROBE_PROMPT, PROBE_TIMEOUT).await {
+            match acp::model_probe(
+                &request.services.providers.acp_sessions,
+                request.model,
+                PROBE_PROMPT,
+                PROBE_TIMEOUT,
+            )
+            .await
+            {
                 Ok(_) => AdapterModelTestOutcome {
-                    test_passed: true,
+                    outcome: TestOutcomeKind::Passed,
                     status: None,
                     message: "Devin CLI answered the test prompt.".to_owned(),
                     provider_response_body: None,
                 },
                 Err(error) => AdapterModelTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: None,
                     message: format!("Devin CLI model probe failed: {error}"),
                     provider_response_body: None,
@@ -123,7 +149,7 @@ impl ProviderAdapter for DevinCliAdapter {
 /// exactly like any OpenAI-compatible upstream. Non-streaming clients get a
 /// buffered `chat.completion` JSON response.
 pub(super) async fn send_local_upstream(
-    _state: &AppState,
+    state: &AdapterServices,
     upstream_body: &Value,
     model: &str,
     request_id: &str,
@@ -132,7 +158,7 @@ pub(super) async fn send_local_upstream(
     _credential_secret: Option<&str>,
 ) -> Result<reqwest::Response, String> {
     let prompt = acp::flatten_chat_messages(upstream_body)?;
-    let permit = acp::acquire_session_permit()?;
+    let permit = acp::acquire_session_permit(&state.providers.acp_sessions)?;
     let spawned = acp::spawn_session().await?;
     let mut session = spawned.session;
     let handshake =
@@ -233,3 +259,19 @@ fn json_response(completion: &Value) -> Result<reqwest::Response, String> {
         .map(reqwest::Response::from)
         .map_err(|error| format!("could not build the Devin CLI response: {error}"))
 }
+
+impl DiscoveryAdapter for DevinCliAdapter {}
+
+impl EventStreamAdapter for DevinCliAdapter {}
+
+impl OAuthAdapter for DevinCliAdapter {}
+
+impl UsageAdapter for DevinCliAdapter {}
+
+impl ApiKeyAuthAssistAdapter for DevinCliAdapter {}
+
+impl CredentialPolicyAdapter for DevinCliAdapter {}
+
+impl BodyAdapter for DevinCliAdapter {}
+
+impl RequestAuthAdapter for DevinCliAdapter {}

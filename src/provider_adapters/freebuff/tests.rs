@@ -117,12 +117,18 @@ fn spawn_mock_server(responses: Vec<(u16, String)>) -> MockServer {
     MockServer { root, handle }
 }
 
-async fn test_state() -> (crate::support::test_support::TestDatabase, AppState) {
+async fn test_state() -> (
+    crate::support::test_support::TestDatabase,
+    crate::provider_adapters::AdapterServices,
+) {
     let database = crate::support::test_support::TestDatabase::open().await;
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     (database, state)
 }
 
@@ -139,7 +145,7 @@ fn test_auth<'a>(secret: &'a str) -> UpstreamAuthContext<'a> {
 }
 
 fn test_request_context<'a>(
-    state: &'a AppState,
+    state: &'a AdapterServices,
     root: &'a str,
     model: &'a str,
     request_id: &'a str,
@@ -147,7 +153,7 @@ fn test_request_context<'a>(
     streaming: bool,
 ) -> AdapterRequestContext<'a> {
     AdapterRequestContext {
-        state,
+        services: state,
         base_url: FREEBUFF_BASE_URL,
         adapter_base_url_override: Some(root),
         model,
@@ -334,7 +340,7 @@ async fn key_validation_rejects_invalid_input_before_network() {
             None,
         )
         .await;
-        assert!(!outcome.test_passed);
+        assert!(!outcome.test_passed());
         assert_eq!(outcome.message, message);
     }
 }
@@ -680,7 +686,7 @@ async fn key_validation_handles_accepted_and_rejected_session_statuses() {
             Some(&server.root),
         )
         .await;
-        assert_eq!(outcome.test_passed, expected_passed, "HTTP {status}");
+        assert_eq!(outcome.test_passed(), expected_passed, "HTTP {status}");
         assert_eq!(outcome.status, Some(status), "HTTP {status}");
         if status == 401 || status == 403 {
             assert_eq!(outcome.message, "Invalid or expired Freebuff Auth Token");

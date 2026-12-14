@@ -4,6 +4,7 @@
 //! instead of running the AWS Builder ID device flow. The token is validated
 //! once against the Kiro auth service before it is stored.
 use super::*;
+use crate::state::clock::shared_now_instant;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -13,7 +14,8 @@ pub(crate) struct KiroImportRequest {
 }
 
 pub(crate) async fn import_kiro_login(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(body): Json<KiroImportRequest>,
 ) -> ApiResult {
@@ -44,8 +46,12 @@ pub(crate) async fn import_kiro_login(
             "set EXOROUTE_MASTER_KEY before connecting a provider account",
         ));
     }
-    match crate::provider_adapters::kiro::import_token(&state, &provider_id, &body.refresh_token)
-        .await
+    match crate::provider_adapters::kiro::import_token(
+        &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
+        &provider_id,
+        &body.refresh_token,
+    )
+    .await
     {
         Ok(account) => Ok(Json(json!({
             "status": "connected",

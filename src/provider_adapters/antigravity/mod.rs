@@ -28,6 +28,16 @@ impl ProviderAdapter for AntigravityAdapter {
         ANTIGRAVITY_ADAPTER_ID
     }
 
+    fn prunes_stale_oauth_models(&self) -> bool {
+        true
+    }
+
+    fn wants_event_stream(&self) -> bool {
+        true
+    }
+}
+
+impl EndpointAdapter for AntigravityAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -59,8 +69,6 @@ impl ProviderAdapter for AntigravityAdapter {
         )
     }
 
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
     fn validate_config(
         &self,
         preset: &ProviderPreset,
@@ -86,7 +94,9 @@ impl ProviderAdapter for AntigravityAdapter {
         }
         Ok(())
     }
+}
 
+impl RequestAuthAdapter for AntigravityAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -107,7 +117,9 @@ impl ProviderAdapter for AntigravityAdapter {
                 antigravity_oauth::antigravity_ide_version(),
             ))
     }
+}
 
+impl BodyAdapter for AntigravityAdapter {
     fn apply_client_headers(
         &self,
         request: reqwest::RequestBuilder,
@@ -116,29 +128,6 @@ impl ProviderAdapter for AntigravityAdapter {
         // Prevent forwarding proxy tracing, Chromium/Electron headers (e.g. sec-ch-ua-*),
         // or SDK headers (e.g. x-stainless-*) to Google Cloud Code API to avoid fingerprint detection.
         request
-    }
-
-    fn wants_event_stream(&self) -> bool {
-        true
-    }
-
-    fn allows_missing_event_stream_content_type(&self) -> bool {
-        true
-    }
-
-    fn is_key_rejection_status(&self, status: StatusCode) -> bool {
-        matches!(
-            status,
-            StatusCode::UNAUTHORIZED
-                | StatusCode::FORBIDDEN
-                | StatusCode::CONFLICT
-                | StatusCode::TOO_MANY_REQUESTS
-        )
-    }
-
-    fn should_mark_api_key_invalid(&self, status: StatusCode, error_message: &str) -> bool {
-        status == StatusCode::UNAUTHORIZED
-            || (status == StatusCode::FORBIDDEN && is_permanent_antigravity_ban(error_message))
     }
 
     fn prepare_upstream_request<'a>(
@@ -200,6 +189,95 @@ impl ProviderAdapter for AntigravityAdapter {
             Ok(AdapterRequestPreparation::new(HeaderMap::new(), None, None))
         })
     }
+}
+
+impl DiscoveryAdapter for AntigravityAdapter {
+    fn allows_catalog_passthrough(&self) -> bool {
+        true
+    }
+}
+
+impl CredentialPolicyAdapter for AntigravityAdapter {
+    fn is_quota_rejection(&self, status: StatusCode) -> bool {
+        status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::CONFLICT
+    }
+
+    fn on_quota_rejection<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        provider_id: &'a str,
+        credential_id: Option<&'a str>,
+        model: &'a str,
+        retry_after: Option<&'a HeaderValue>,
+    ) -> AdapterFuture<'a, ()> {
+        Box::pin(async move {
+            let Some(key_id) = credential_id else { return };
+            state
+                .record_antigravity_quota_rejection(
+                    provider_id,
+                    key_id,
+                    model,
+                    retry_after
+                        .and_then(|value| value.to_str().ok())
+                        .and_then(|seconds| seconds.trim().parse::<u64>().ok())
+                        .map(|seconds| std::time::Duration::from_secs(seconds.min(24 * 60 * 60))),
+                )
+                .await;
+            state.alert(crate::state::AlertEvent::CircuitBreakerOpen {
+                detail: format!("{provider_id} quota cooldown for {model} via credential {key_id}"),
+            });
+        })
+    }
+
+    fn on_success_clear_breaker<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        provider_id: &'a str,
+        credential_id: Option<&'a str>,
+        model: &'a str,
+    ) -> AdapterFuture<'a, ()> {
+        Box::pin(async move {
+            let Some(key_id) = credential_id else { return };
+            state
+                .clear_antigravity_quota_breaker(provider_id, key_id, model)
+                .await;
+        })
+    }
+
+    fn quota_cooldown_blocks<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        provider_id: &'a str,
+        credential_id: &'a str,
+        model: &'a str,
+    ) -> AdapterFuture<'a, bool> {
+        Box::pin(async move {
+            state
+                .antigravity_quota_is_blocked(provider_id, credential_id, model)
+                .await
+        })
+    }
+
+    fn is_key_rejection_status(&self, status: StatusCode) -> bool {
+        matches!(
+            status,
+            StatusCode::UNAUTHORIZED
+                | StatusCode::FORBIDDEN
+                | StatusCode::CONFLICT
+                | StatusCode::TOO_MANY_REQUESTS
+        )
+    }
+
+    fn should_mark_api_key_invalid(&self, status: StatusCode, error_message: &str) -> bool {
+        status == StatusCode::UNAUTHORIZED
+            || (status == StatusCode::FORBIDDEN && is_permanent_antigravity_ban(error_message))
+    }
+}
+
+impl EventStreamAdapter for AntigravityAdapter {
+    fn allows_missing_event_stream_content_type(&self) -> bool {
+        true
+    }
 
     fn read_event_stream<'a>(
         &'a self,
@@ -213,10 +291,12 @@ impl ProviderAdapter for AntigravityAdapter {
             parse_antigravity_event_stream(&bytes)
         })
     }
+}
 
+impl OAuthAdapter for AntigravityAdapter {
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(antigravity_oauth::discover_models(state, credential_id))
@@ -224,7 +304,7 @@ impl ProviderAdapter for AntigravityAdapter {
 
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -285,7 +365,7 @@ impl ProviderAdapter for AntigravityAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -298,17 +378,9 @@ impl ProviderAdapter for AntigravityAdapter {
         })
     }
 
-    fn fetch_oauth_usage<'a>(
-        &'a self,
-        state: &'a AppState,
-        credential_id: &'a str,
-    ) -> AdapterFuture<'a, Result<ProviderUsageSnapshot, String>> {
-        Box::pin(antigravity_oauth::fetch_usage(state, credential_id))
-    }
-
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
@@ -319,6 +391,16 @@ impl ProviderAdapter for AntigravityAdapter {
                 })?;
             antigravity_oauth::save_account(state, provider_id, account).await
         })
+    }
+}
+
+impl UsageAdapter for AntigravityAdapter {
+    fn fetch_oauth_usage<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        credential_id: &'a str,
+    ) -> AdapterFuture<'a, Result<ProviderUsageSnapshot, String>> {
+        Box::pin(antigravity_oauth::fetch_usage(state, credential_id))
     }
 }
 
@@ -386,3 +468,7 @@ pub(super) fn format_antigravity_session_id(session_id: &str) -> String {
     }
     hash.to_string()
 }
+
+impl ProbeAdapter for AntigravityAdapter {}
+
+impl ApiKeyAuthAssistAdapter for AntigravityAdapter {}

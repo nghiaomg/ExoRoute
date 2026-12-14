@@ -1,5 +1,8 @@
 use super::auth::cline::ClineAccount;
 use super::*;
+use crate::infra::db::stores::{
+    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
 use crate::{
     infra::storage::{Field, Record, StorageError, Table},
     security,
@@ -7,7 +10,7 @@ use crate::{
 use serde_json::Value;
 pub(super) async fn save_cline_account(
     adapter_id: &str,
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     account: AdapterOAuthAccount,
 ) -> Result<(), String> {
@@ -19,7 +22,7 @@ pub(super) async fn save_cline_account(
         .db
         .read(move |transaction| {
             transaction
-                .get::<Record>(Table::Providers, &provider_id_owned)?
+                .provider_record(&provider_id_owned)?
                 .map(|record| record.text("adapter_id").map(str::to_owned))
                 .transpose()
         })
@@ -41,14 +44,15 @@ pub(super) async fn save_cline_account(
     .ok_or_else(|| "Cline returned an empty account credential".to_owned())?;
     let now = crate::infra::db::utc_timestamp_now()
         .map_err(|_| "could not save Cline account credentials".to_owned())?;
-    let mut record = crate::admin::providers::provider_api_key_record(
-        crate::admin::providers::ProviderApiKeyRecordData {
+    let mut record = crate::infra::db::providers::provider_api_key_record(
+        crate::infra::db::providers::ProviderApiKeyRecordData {
             id: &key_id,
             provider_id,
             name: &account.display_name(),
             secret: &encrypted,
             last_error: None,
             last_test_passed: true,
+            last_test_state: "completed",
             last_test_status: Some(200),
             tested_at: &now,
             created_at: &now,
@@ -67,9 +71,9 @@ pub(super) async fn save_cline_account(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             if provider.text("adapter_id")? != adapter_id {
                 return Err(StorageError::Conflict);
             }
@@ -110,9 +114,7 @@ pub(super) async fn save_cline_account(
                 after_index = entries.last().map(|(index, _)| index.clone());
                 let mut found = None;
                 for (_, candidate_id) in entries {
-                    let Some(existing) =
-                        transaction.get::<Record>(Table::ProviderApiKeys, &candidate_id)?
-                    else {
+                    let Some(existing) = transaction.provider_api_key(&candidate_id)? else {
                         continue;
                     };
                     if existing.text("provider_id")? != provider_id
@@ -151,10 +153,10 @@ pub(super) async fn save_cline_account(
 
             if let Some(existing_id) = matching_id {
                 let mut existing = transaction
-                    .get::<Record>(Table::ProviderApiKeys, &existing_id)?
+                    .provider_api_key(&existing_id)?
                     .ok_or(StorageError::NotFound)?;
                 let previous_identity_index =
-                    crate::admin::providers::provider_api_key_identity_index_key(&existing)?;
+                    crate::infra::db::providers::provider_api_key_identity_index_key(&existing)?;
                 let was_invalid = existing.boolean("invalid")?;
                 existing.insert("name", Field::Text(record.text("name")?.to_owned()));
                 existing.insert(
@@ -177,9 +179,9 @@ pub(super) async fn save_cline_account(
                 existing.insert("last_test_passed", Field::Bool(true));
                 existing.insert("last_test_status", Field::I64(200));
                 existing.insert("last_tested_at", Field::Text(now.clone()));
-                transaction.put(Table::ProviderApiKeys, &existing_id, &existing)?;
+                transaction.put_provider_api_key(&existing_id, &existing)?;
                 if let Some(previous_index) = previous_identity_index {
-                    transaction.delete(Table::ProviderApiKeyIndex, &previous_index)?;
+                    transaction.delete_provider_api_key_from_index(&previous_index)?;
                 }
                 if let Some(identity) = account_identity.as_deref() {
                     transaction.put(
@@ -213,7 +215,7 @@ pub(super) async fn save_cline_account(
                                 .max(0),
                         ),
                     );
-                    transaction.put(Table::Providers, &provider_id, &provider)?;
+                    transaction.put_provider(&provider_id, &provider)?;
                 }
                 return Ok(());
             }
@@ -225,8 +227,8 @@ pub(super) async fn save_cline_account(
                     StorageError::Invalid("provider credential count overflowed".to_owned())
                 })?;
             provider.insert("api_key_count", Field::I64(count));
-            transaction.put(Table::Providers, &provider_id, &provider)?;
-            crate::admin::providers::store_provider_api_key(transaction, &record)
+            transaction.put_provider(&provider_id, &provider)?;
+            crate::infra::db::providers::store_provider_api_key(transaction, &record)
         })
         .await
         .map_err(|_| "could not save Cline account credentials".to_owned())

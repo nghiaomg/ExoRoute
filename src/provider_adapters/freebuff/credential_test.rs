@@ -7,12 +7,14 @@
 use super::catalog::{FREEBUFF_BASE_URL, FREEBUFF_SESSION_PATH, FREEBUFF_SESSION_USER_AGENT};
 use super::client::{freebuff_client, read_auxiliary_body, send_bounded};
 use super::{AdapterKeyTestOutcome, endpoint_from_root, validate_base_url};
+use crate::provider_adapters::AdapterServices;
+use crate::provider_adapters::TestOutcomeKind;
 use crate::state::AppState;
 use http::StatusCode;
 use serde_json::json;
 
 pub(super) async fn test_freebuff_credential(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     auth_type: &str,
     preferred_protocol: &str,
@@ -32,7 +34,7 @@ pub(super) async fn test_freebuff_credential(
 }
 
 pub(super) async fn test_freebuff_credential_at(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     auth_type: &str,
     preferred_protocol: &str,
@@ -41,7 +43,7 @@ pub(super) async fn test_freebuff_credential_at(
     endpoint_root: Option<&str>,
 ) -> AdapterKeyTestOutcome {
     let failed = |status, message: String| AdapterKeyTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status,
         message,
     };
@@ -105,7 +107,7 @@ pub(super) async fn test_freebuff_credential_at(
     .await;
     if status.is_success() || status == StatusCode::CONFLICT {
         return AdapterKeyTestOutcome {
-            test_passed: true,
+            outcome: TestOutcomeKind::Passed,
             status: Some(status.as_u16()),
             message: "Freebuff Auth Token was accepted by the session endpoint".to_owned(),
         };

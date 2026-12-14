@@ -190,6 +190,7 @@ pub(crate) fn scan_history(
 ) -> Result<HistoryScan, StorageError> {
     let mut models = BTreeMap::<(String, Option<String>), GroupCounts>::new();
     let mut routes = BTreeMap::<String, GroupCounts>::new();
+    let mut counts_alias = std::collections::HashMap::<String, String>::new();
     let mut routes_incomplete = false;
     let mut providers = BTreeMap::<Option<String>, GroupCounts>::new();
     let mut statuses = BTreeMap::<i64, GroupCounts>::new();
@@ -235,18 +236,31 @@ pub(crate) fn scan_history(
             totals.add(&row);
             statuses.entry(row.status).or_default().add(&row);
             providers.entry(row.provider.clone()).or_default().add(&row);
-            if let Some(route_alias) = record
+            let route_alias_opt = record
                 .optional_text("route_alias")?
-                .filter(|alias| !alias.is_empty())
-            {
-                if let Some(counts) = routes.get_mut(route_alias) {
+                .filter(|alias| !alias.is_empty());
+            let route_id_opt = record
+                .optional_text("route_id")?
+                .filter(|id| !id.is_empty());
+            if let Some(route_alias) = route_alias_opt {
+                // Group by stable route_id when the log carries one so a
+                // combo rename does not orphan its history; legacy rows
+                // without route_id group by alias as before.
+                let group_key: String = route_id_opt
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| route_alias.to_owned());
+                if let Some(counts) = routes.get_mut(&group_key) {
                     counts.add(&row);
+                    if !counts_alias.contains_key(&group_key) {
+                        counts_alias.insert(group_key.clone(), route_alias.to_owned());
+                    }
                 } else if routes.len() < MAX_HISTORY_ROUTE_ROWS {
-                    routes.insert(route_alias.to_owned(), {
+                    routes.insert(group_key.clone(), {
                         let mut counts = GroupCounts::default();
                         counts.add(&row);
                         counts
                     });
+                    counts_alias.insert(group_key, route_alias.to_owned());
                 } else {
                     routes_incomplete = true;
                 }
@@ -280,11 +294,13 @@ pub(crate) fn scan_history(
                 "requests": c.requests,
                 "successes": c.successes,
                 "success_rate": c.success_rate(),
+                "average_latency_ms": c.average_latency_ms(),
             })
         });
-    let (routes, routes_cut) = group_rows(routes, MAX_HISTORY_ROUTE_ROWS, |route_alias, c| {
+    let (routes, routes_cut) = group_rows(routes, MAX_HISTORY_ROUTE_ROWS, |group_key, c| {
         let mut value = serde_json::json!({
-            "route_alias": route_alias,
+            "route_id": group_key,
+            "route_alias": counts_alias.get(&group_key).cloned().unwrap_or_else(|| group_key.to_owned()),
             "requests": c.requests,
             "successes": c.successes,
             "failures": c.requests.saturating_sub(c.successes),

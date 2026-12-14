@@ -8,13 +8,14 @@ use super::lifecycle::{family_is_active, revoke_family_in_database, rotate_refre
 use super::records::digest_key;
 use super::*;
 use crate::{
+    infra::db::stores::AdminAuthStore,
     infra::storage::{Record, Table},
     state::{AdminRequestContext, AdminStepUpScope},
 };
 use axum::extract::Extension;
 
 pub(crate) async fn logout(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     request: Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
     if let Some(reason) = same_origin_rejection(&state, &request) {
@@ -24,7 +25,7 @@ pub(crate) async fn logout(
             "same-origin browser request required",
         ));
     }
-    let _auth_guard = state.admin.admin_auth_lock.lock().await;
+    let _auth_guard = state.admin_auth_lock.lock().await;
     let mut family_ids = Vec::with_capacity(2);
     if let Some(token) = refresh_cookie(request.headers(), &state) {
         let hash = token_digest(&token);
@@ -33,7 +34,7 @@ pub(crate) async fn logout(
             .db
             .read(move |transaction| {
                 transaction
-                    .get::<Record>(Table::AdminRefreshTokens, &hash_key)?
+                    .refresh_token_record(&hash_key)?
                     .map(|record| record.text("family_id").map(str::to_owned))
                     .transpose()
             })
@@ -69,7 +70,7 @@ pub(crate) async fn logout(
 }
 
 pub(crate) async fn refresh(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     request: Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
     if let Some(reason) = same_origin_rejection(&state, &request) {
@@ -85,14 +86,14 @@ pub(crate) async fn refresh(
         return Ok(response);
     };
     let peer_ip = crate::security::client_ip::client_ip(&request, state.config.trust_proxy_headers);
-    let decision = state.admin.admin_refresh_limiter.check(&peer_ip);
+    let decision = state.admin_refresh_limiter.check(&peer_ip);
     if !decision.allowed {
         return Ok(super::super::errors::admin_rate_limited_response(
             "admin session refresh rate limit exceeded",
             decision,
         ));
     }
-    let _auth_guard = state.admin.admin_auth_lock.lock().await;
+    let _auth_guard = state.admin_auth_lock.lock().await;
     match rotate_refresh_token(&state, &refresh_token)
         .await
         .map_err(session_database_error)?
@@ -136,7 +137,7 @@ pub(crate) struct ReauthInput {
 }
 
 pub(crate) async fn reauthenticate(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Extension(context): Extension<AdminRequestContext>,
     mut request: Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
@@ -144,6 +145,7 @@ pub(crate) async fn reauthenticate(
     let scope = match input.scope.as_str() {
         "database_export" => AdminStepUpScope::DatabaseExport,
         "database_import" => AdminStepUpScope::DatabaseImport,
+        "request_log_deletion" => AdminStepUpScope::RequestLogDeletion,
         _ => {
             return Err(fail(
                 StatusCode::BAD_REQUEST,
@@ -155,7 +157,6 @@ pub(crate) async fn reauthenticate(
         return Err(reauth_password_invalid());
     }
     let _password_work_permit = state
-        .admin
         .admin_login_in_flight
         .clone()
         .try_acquire_owned()
@@ -165,7 +166,7 @@ pub(crate) async fn reauthenticate(
                 "admin password service is busy; retry shortly",
             )
         })?;
-    let _auth_guard = state.admin.admin_auth_lock.lock().await;
+    let _auth_guard = state.admin_auth_lock.lock().await;
     let family_is_active = family_is_active(&state, &context.family_id)
         .await
         .map_err(session_database_error)?;
@@ -176,7 +177,7 @@ pub(crate) async fn reauthenticate(
         .db
         .read(|transaction| {
             transaction
-                .get::<Record>(Table::AdminAuth, "singleton")?
+                .admin_auth_record()?
                 .map(|record| record.text("password_hash").map(str::to_owned))
                 .transpose()
         })
@@ -223,7 +224,7 @@ fn reauth_password_invalid() -> (StatusCode, Json<Value>) {
 }
 
 pub(crate) async fn require_step_up(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     headers: &HeaderMap,
     context: Option<&AdminRequestContext>,
     scope: AdminStepUpScope,

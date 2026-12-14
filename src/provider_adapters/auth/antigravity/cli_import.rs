@@ -11,6 +11,7 @@ use super::{
     AntigravityAccount, MAX_TOKEN_BYTES, bounded_text, bounded_token, enrich_account, save_account,
     unix_now,
 };
+use crate::provider_adapters::AdapterServices;
 use crate::provider_adapters::command_code::parse_rfc3339_epoch;
 use crate::state::AppState;
 use serde_json::Value;
@@ -139,7 +140,7 @@ async fn read_cli_file(path: &std::path::Path) -> Option<String> {
 /// pasted token-file JSON; when `None`, the well-known CLI credential paths
 /// under the user's home directory are probed in order.
 pub async fn import_cli_login(
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     content: Option<&str>,
 ) -> Result<String, String> {

@@ -8,7 +8,9 @@ impl ProviderAdapter for CommandCodeAdapter {
     fn adapter_id(&self) -> &'static str {
         COMMAND_CODE_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for CommandCodeAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -27,10 +29,6 @@ impl ProviderAdapter for CommandCodeAdapter {
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         command_code_url(base_url, "provider/v1", "models")
-    }
-
-    fn prepare_body(&self, body: &mut Value, _request_id: &str) {
-        normalize_command_code_reasoning_effort(body);
     }
 
     fn validate_config(
@@ -60,35 +58,49 @@ impl ProviderAdapter for CommandCodeAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for CommandCodeAdapter {
+    fn prepare_body(&self, body: &mut Value, _request_id: &str) {
+        normalize_command_code_reasoning_effort(body);
+    }
+}
+
+impl DiscoveryAdapter for CommandCodeAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, Result<ModelDiscoveryResult, String>> {
         Box::pin(discover_generic_api_key_models(self, request))
     }
+}
 
+impl ProbeAdapter for CommandCodeAdapter {
     fn test_api_key_credential<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, AdapterKeyTestOutcome> {
         Box::pin(test_command_code_api_key(
-            request.state,
+            request.services,
             request.base_url,
             request.custom_headers,
             request.credential,
         ))
     }
+}
 
+impl UsageAdapter for CommandCodeAdapter {
     fn fetch_api_key_usage<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         credential: &'a str,
     ) -> AdapterFuture<'a, Result<ProviderUsageSnapshot, String>> {
         Box::pin(fetch_command_code_usage(state, base_url, credential))
     }
+}
 
+impl ApiKeyAuthAssistAdapter for CommandCodeAdapter {
     fn api_key_auth_assist_start_url(
         &self,
         callback_url: &str,
@@ -206,13 +218,13 @@ fn command_code_aux_url(base_url: &str, endpoint: &str) -> Result<reqwest::Url, 
 }
 
 pub(super) async fn test_command_code_api_key(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     custom_headers: &std::collections::BTreeMap<String, String>,
     credential: &str,
 ) -> AdapterKeyTestOutcome {
     let failed = |status, message: String| AdapterKeyTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status,
         message,
     };
@@ -256,7 +268,7 @@ pub(super) async fn test_command_code_api_key(
     .await
     {
         Ok(Ok(response)) if response.status().is_success() => AdapterKeyTestOutcome {
-            test_passed: true,
+            outcome: TestOutcomeKind::Passed,
             status: Some(response.status().as_u16()),
             message: "Command Code API key was verified by the account endpoint".to_owned(),
         },
@@ -282,7 +294,7 @@ pub(super) async fn test_command_code_api_key(
 }
 
 pub(super) async fn fetch_command_code_usage(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     credential: &str,
 ) -> Result<ProviderUsageSnapshot, String> {
@@ -702,3 +714,11 @@ pub(super) fn parse_rfc3339_epoch(value: &str) -> Option<i64> {
     let days_since_epoch = era * 146_097 + day_of_era - 719_468;
     Some(days_since_epoch * 86_400 + hour * 3600 + minute * 60 + second - offset_seconds)
 }
+
+impl EventStreamAdapter for CommandCodeAdapter {}
+
+impl OAuthAdapter for CommandCodeAdapter {}
+
+impl CredentialPolicyAdapter for CommandCodeAdapter {}
+
+impl RequestAuthAdapter for CommandCodeAdapter {}

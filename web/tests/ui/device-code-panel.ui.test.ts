@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DeviceCodeOAuthPanel from '../../src/features/providers/DeviceCodeOAuthPanel.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -37,7 +37,7 @@ function renderPanel(onConnected: () => void) {
 }
 
 function startDeviceFlow(intervalSeconds: number) {
-  return vi.spyOn(api, 'startProviderAuth').mockResolvedValue({
+  return vi.spyOn(providerApi, 'startProviderAuth').mockResolvedValue({
     flow_id: 'flow-1',
     authorization_url: 'https://app.kilo.ai/device',
     method: 'device_code',
@@ -54,7 +54,7 @@ afterEach(() => {
 describe('DeviceCodeOAuthPanel', () => {
   test('shows the approval code, keeps polling, and reports the connected account', async () => {
     startDeviceFlow(1);
-    vi.spyOn(api, 'pollProviderAuth')
+    vi.spyOn(providerApi, 'pollProviderAuth')
       .mockResolvedValueOnce({ status: 'pending', message: 'Waiting for approval' })
       .mockResolvedValue({ status: 'connected' });
     stubPopup();
@@ -84,12 +84,12 @@ describe('DeviceCodeOAuthPanel', () => {
     ).toBeTruthy();
     // The code and link are cleared once the account is connected.
     expect(screen.queryByText('code-1')).toBeNull();
-    expect(api.pollProviderAuth).toHaveBeenCalledWith(PROVIDER_ID, 'flow-1');
+    expect(providerApi.pollProviderAuth).toHaveBeenCalledWith(PROVIDER_ID, 'flow-1');
   }, 15000);
 
   test('surfaces a denied sign-in and offers to start again', async () => {
     startDeviceFlow(1);
-    vi.spyOn(api, 'pollProviderAuth').mockResolvedValue({
+    vi.spyOn(providerApi, 'pollProviderAuth').mockResolvedValue({
       status: 'failed',
       message: 'The Kilo Code request was denied; start sign-in again',
     });
@@ -107,7 +107,7 @@ describe('DeviceCodeOAuthPanel', () => {
 
   test('copies the approval code from the dashboard', async () => {
     startDeviceFlow(3000);
-    vi.spyOn(api, 'pollProviderAuth').mockResolvedValue({ status: 'pending' });
+    vi.spyOn(providerApi, 'pollProviderAuth').mockResolvedValue({ status: 'pending' });
     stubPopup();
     const writeText = stubClipboard();
 

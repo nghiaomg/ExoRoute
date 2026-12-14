@@ -12,7 +12,7 @@ pub(super) struct CompletedUpstream {
     pub(super) result: ProviderUpstreamResult,
     pub(super) circuit_probe: crate::state::CircuitProbePermit,
     pub(super) provider_permit: DynamicSemaphorePermit,
-    pub(super) adapter: &'static dyn provider_adapters::ProviderAdapter,
+    pub(super) adapter: &'static dyn provider_adapters::GatewayAttemptAdapter,
     pub(super) adapter_id: String,
     pub(super) provider_id: String,
     pub(super) proxy_id: Option<String>,
@@ -49,7 +49,7 @@ pub(super) async fn all_credentials_rejected(
     let Some(status) = failures.last_key_rejection else {
         return adapter_sse_failure_outcome(attempt, failures, log, live).await;
     };
-    failures.last_status = if is_quota_rejection(&attempt.provider.adapter_id, status) {
+    failures.last_status = if attempt.adapter.is_quota_rejection(status) {
         StatusCode::TOO_MANY_REQUESTS
     } else {
         StatusCode::BAD_GATEWAY
@@ -93,29 +93,23 @@ pub(super) async fn record_credential_rejection(
 ) -> Result<(), StorageError> {
     let status = error.status.unwrap_or(StatusCode::BAD_GATEWAY);
     failures.last_key_rejection = Some(status);
-    if is_quota_rejection(&attempt.provider.adapter_id, status) {
+    if attempt.adapter.is_quota_rejection(status) {
         failures.upstream_retry_after = error.retry_after.clone();
-        if attempt.provider.adapter_id == provider_adapters::ANTIGRAVITY_ADAPTER_ID
-            && let Some(key_id) = credential.id.as_deref()
-        {
-            attempt
-                .scope
-                .state
-                .record_antigravity_quota_rejection(
-                    &attempt.provider.id,
-                    key_id,
-                    attempt.target_model,
-                    error.retry_after.as_ref().and_then(retry_after_duration),
-                )
-                .await;
-        }
+        attempt
+            .adapter
+            .on_quota_rejection(
+                &attempt.scope.services(),
+                &attempt.provider.id,
+                credential.id.as_deref(),
+                attempt.target_model,
+                error.retry_after.as_ref(),
+            )
+            .await;
     }
     let logged_error = provider_http_error_message(&attempt.provider.id, status, &error.message);
-    let should_mark_invalid = provider_adapters::should_mark_api_key_invalid(
-        &attempt.provider.adapter_id,
-        status,
-        &error.message,
-    );
+    let should_mark_invalid = attempt
+        .adapter
+        .should_mark_api_key_invalid(status, &error.message);
     if should_mark_invalid && let Some(key_id) = credential.id.as_deref() {
         mark_provider_key_invalid(
             &attempt.scope.state,
@@ -124,6 +118,15 @@ pub(super) async fn record_credential_rejection(
             Some(status),
         )
         .await?;
+        attempt
+            .scope
+            .state
+            .alert(crate::state::AlertEvent::ProviderAuthError {
+                detail: format!(
+                    "{} rejected credential {key_id} with HTTP {status}",
+                    attempt.provider.id
+                ),
+            });
     }
     log_request(
         &attempt.scope.state,
@@ -221,7 +224,7 @@ pub(super) async fn unsuccessful_status(
     status: StatusCode,
 ) -> DispatchOutcome {
     let provider_id = &attempt.provider.id;
-    if is_quota_rejection(&attempt.provider.adapter_id, status) {
+    if attempt.adapter.is_quota_rejection(status) {
         failures.upstream_retry_after = upstream
             .headers()
             .get(header::RETRY_AFTER)
@@ -233,7 +236,7 @@ pub(super) async fn unsuccessful_status(
     } else {
         attempt.circuit_probe.abort();
     }
-    failures.last_status = if is_quota_rejection(&attempt.provider.adapter_id, status) {
+    failures.last_status = if attempt.adapter.is_quota_rejection(status) {
         StatusCode::TOO_MANY_REQUESTS
     } else if status == StatusCode::UNAUTHORIZED
         || status == StatusCode::FORBIDDEN

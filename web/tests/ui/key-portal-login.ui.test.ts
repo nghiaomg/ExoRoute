@@ -35,7 +35,7 @@ const stats: KeyPortalStats = {
     total_requests: 128,
     success_requests: 124,
     failed_requests: 4,
-    success_rate: 0.969,
+    success_rate: 96.9,
     input_tokens: 12000,
     output_tokens: 3000,
     cached_tokens: 2000,
@@ -59,11 +59,8 @@ function renderLogin(onKeyPortalLogin = vi.fn()) {
     props: {
       tr,
       preferences,
-      mustChangePassword: false,
-      currentPassword: '',
-      onLogin: vi.fn(),
-      onPasswordChanged: vi.fn(),
-      onKeyPortalLogin,
+      session: { mustChangePassword: false, currentPassword: '' },
+      actions: { onLogin: vi.fn(), onPasswordChanged: vi.fn(), onKeyPortalLogin },
     },
   });
   return { ...result, onKeyPortalLogin };

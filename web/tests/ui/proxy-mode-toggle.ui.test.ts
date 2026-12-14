@@ -8,7 +8,7 @@ const endpoint: ProxyEndpoint = { endpoint_id: 'e1', url: 'http://10.0.0.1:8080'
 describe('proxy endpoint mode toggle', () => {
   test('active segment exposes aria-pressed and data-active, click switches mode', async () => {
     const onChange = vi.fn();
-    render(ProxyEndpointEditor, { props: { endpoint, index: 0, options: [], tr, optionsLoading: false, optionsQuery: '', hasMoreOptions: false, onOptionsSearch: () => {}, onOptionsMore: () => {}, onChange, onMove: () => {}, onRemove: () => {} } });
+    render(ProxyEndpointEditor, { props: { endpoint, index: 0, tr, optionsState: { options: [], loading: false, query: '', hasMore: false, onSearch: () => {}, onMore: () => {} }, onChange, onMove: () => {}, onRemove: () => {} } });
     const url = screen.getByRole('button', { name: 'Proxy URL' });
     const embed = screen.getByRole('button', { name: 'Embed proxy group' });
     expect(url.getAttribute('data-active')).toBe('true');

@@ -46,7 +46,7 @@ impl FreebuffSessionRuntime {
     }
 
     pub(crate) async fn cached(&self, key: [u8; 32]) -> Option<FreebuffSessionCacheEntry> {
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         let mut cache = self.cache.lock().await;
         cache.retain(|_, entry| {
             now.saturating_duration_since(entry.last_used_at) < FREEBUFF_SESSION_CACHE_MAX_AGE
@@ -57,7 +57,7 @@ impl FreebuffSessionRuntime {
     }
 
     pub(crate) async fn insert(&self, key: [u8; 32], mut entry: FreebuffSessionCacheEntry) {
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         entry.last_used_at = now;
         let mut cache = self.cache.lock().await;
         cache.retain(|_, current| {

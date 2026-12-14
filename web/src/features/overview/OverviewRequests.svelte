@@ -45,7 +45,7 @@
     {/each}
   </div>
 </section>
-<Dialog open={selected !== null} title={tr('Request details')} closeLabel={tr('Close')} class="request-drawer-card" onClose={() => (selected = null)}>
+<Dialog copy={{ title: tr('Request details'), closeLabel: tr('Close') }}  open={selected !== null} variant='drawer' class="request-drawer-card" actions={{ onClose: () => (selected = null) }}>
   {#if selected}
     <dl class="request-drawer-fields">
       <div><dt>{tr('Status')}</dt><dd class="tabular-nums">{statusText(selected)}</dd></div>

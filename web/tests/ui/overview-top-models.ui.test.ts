@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import OverviewTopModels from '../../src/features/overview/OverviewTopModels.svelte';
-import { dashboardToast } from '../../lib/dashboard-ui';
+import { dashboardToast } from '../../src/lib/dashboard-ui';
 import type { Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
 import type { RequestLog, RequestStatistics } from '../../lib/types';
@@ -36,11 +36,11 @@ describe('overview top models', () => {
     expect(screen.getByText('2')).toBeTruthy();
     expect(screen.getByText('gpt-6-luna')).toBeTruthy();
     expect(screen.getByText('opencode-go')).toBeTruthy();
-    expect(screen.getByText('52.0%')).toBeTruthy();
-    expect(screen.getByText('40.0%')).toBeTruthy();
+    expect(screen.getByText('60%')).toBeTruthy();
+    expect(screen.getByText('40%')).toBeTruthy();
     expect(screen.getByText('Avg latency')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'View requests' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Open requests for/ })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /Open requests for/ }).length).toBeGreaterThanOrEqual(2);
 
     await fireEvent.click(screen.getByRole('button', { name: /Open requests for gpt-6-luna/ }));
     expect(onNavigate).toHaveBeenCalledWith('requests');

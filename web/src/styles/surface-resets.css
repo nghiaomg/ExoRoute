@@ -6,7 +6,7 @@
   --nb-shadow-sm: none;
   --nb-shadow-md: none;
   --nb-shadow-lg: none;
-  --nb-radius: var(--radius-md, 8px);
+  --nb-radius: var(--radius-control);
 }
 
 /* View-level cards and controls keep one flat frame. */
@@ -56,7 +56,7 @@
 .api-keys-view .api-key-revoke,
 .api-keys-view .detail-id-chip,
 .api-keys-view .detail-meta-pill,
-.providers-view .provider-key-item,
+/* provider-key-item keeps its border from provider-management-responsive (.providers-view .provider-key-item) */
 .providers-view .model-routing-table tr,
 .combos-view .strategy-badge,
 .combos-view .pipeline-target-item,
@@ -80,7 +80,7 @@
 .target-icon-btn:hover,
 .add-target-dashed-btn:hover {
   background: var(--surface-hover, var(--surface-raised));
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   box-shadow: none;
 }
 .api-keys-view .api-key-card:active,

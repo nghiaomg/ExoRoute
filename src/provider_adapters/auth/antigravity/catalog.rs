@@ -32,6 +32,20 @@ const ANTIGRAVITY_RETIRED_MODEL_IDS: &[&str] = &[
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
     "gemini-2.5-computer-use-preview-10-2025",
+    "gpt-oss-120b-medium",
+    "gemini-3.7-flash",
+    "gemini-3.7-flash-high",
+    "gemini-3.7-flash-medium",
+    "gemini-3.7-flash-low",
+    "gemini-3.7-flash-tiered",
+    "gemini-pro-agent",
+    "gemini-3.1-pro-low",
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash-tiered",
+    "gemini-3.8-flash-tiered",
+    "gemini-3-flash",
+    "claude-opus-4-6-thinking",
+    "claude-sonnet-4-6",
 ];
 
 const ANTIGRAVITY_NON_CHAT_MODALITIES: &[&str] = &[
@@ -97,26 +111,33 @@ pub(super) fn parse_model_list(value: &Value) -> Vec<String> {
 }
 
 fn is_hidden_catalog_row(row: &Value) -> bool {
-    row.get("isInternal").and_then(Value::as_bool) == Some(true)
-        || row.get("is_internal").and_then(Value::as_bool) == Some(true)
-        || row.get("hidden").and_then(Value::as_bool) == Some(true)
-        || row.get("disabled").and_then(Value::as_bool) == Some(true)
-}
-
-/// Mirrors the reference quota views: a discovery entry without `quotaInfo`
-/// is a catalog slot rather than an enabled model. String rows carry no
-/// per-row metadata, so keep them and let the id filter below decide.
-fn has_quota_signal(row: &Value) -> bool {
-    if row.is_string() {
+    const HIDDEN_FLAGS: &[&str] = &[
+        "isInternal",
+        "is_internal",
+        "hidden",
+        "disabled",
+        "deprecated",
+        "isDeprecated",
+        "is_deprecated",
+        "unsupported",
+        "isUnsupported",
+        "is_unsupported",
+    ];
+    if HIDDEN_FLAGS
+        .iter()
+        .any(|flag| row.get(*flag).and_then(Value::as_bool) == Some(true))
+    {
         return true;
     }
-    let quota_info = row.get("quotaInfo").or_else(|| row.get("quota_info"));
-    match quota_info {
-        None => false,
-        Some(info) if info.is_null() => false,
-        Some(info) if info.is_object() => !info.as_object().is_some_and(|map| map.is_empty()),
-        Some(_) => true,
-    }
+    // Some catalogs encode lifecycle in a status/state string instead of a flag.
+    matches!(
+        row.get("status")
+            .or_else(|| row.get("state"))
+            .and_then(Value::as_str)
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some("deprecated" | "unsupported" | "disabled" | "retired")
+    )
 }
 
 /// Redacted discovery-shape log: ids only, no tokens, quota payloads, or
@@ -171,12 +192,15 @@ pub(super) fn model_id(value: &Value, fallback: Option<&str>) -> Option<String> 
 }
 
 fn discovered_model_id(value: &Value, fallback: Option<&str>) -> Option<String> {
-    if !has_quota_signal(value) {
-        return None;
-    }
+    // Current upstream rows are often plain `{modelId, displayName}` entries
+    // without quota metadata; requiring quotaInfo made discovery look empty and
+    // triggered the stale bundled-list fallback. The id filter below still
+    // rejects raw enum slots and placeholders.
     let raw = raw_model_id(value, fallback)?;
     let model = normalize_discovered_model_id(raw)?;
-    if !is_supported_chat_model_id(&model) {
+    if ANTIGRAVITY_RETIRED_MODEL_IDS.contains(&model.as_str())
+        || !is_supported_chat_model_id(&model)
+    {
         return None;
     }
     Some(model)
@@ -199,6 +223,10 @@ pub(crate) fn normalize_model_id(model: &str) -> String {
     }
 }
 
+/// Discovery keeps the upstream id verbatim (after prefix trimming). The old
+/// alias table renamed freshly published ids to retired names such as
+/// `gpt-oss-120b-medium` or `gemini-3.7-flash-tiered`, which made new models
+/// impossible to import and kept obsolete ones alive.
 fn normalize_discovered_model_id(model: &str) -> Option<String> {
     let model = model
         .strip_prefix("antigravity/")
@@ -208,35 +236,28 @@ fn normalize_discovered_model_id(model: &str) -> Option<String> {
     if model.is_empty() {
         return None;
     }
-    let alias = match model {
-        "gemini-3.7-flash" => "gemini-3.7-flash-tiered",
-        "gpt-oss-120b" => "gpt-oss-120b-medium",
-        "gemini-3.1-pro-high" => "gemini-pro-agent",
-        "gemini-claude-sonnet-4-5" | "gemini-claude-sonnet-4-5-thinking" => "claude-sonnet-4-6",
-        "gemini-claude-opus-4-5-thinking" => "claude-opus-4-6-thinking",
-        "MODEL_OPENAI_GPT_OSS_120B_MEDIUM" => "gpt-oss-120b-medium",
-        other => other,
-    };
-    // Upstream enum slots (`MODEL_*`) carry no lowercase chat id beyond the
-    // explicitly mapped ones above; drop the rest instead of guessing.
-    if alias
+    // Uppercase `MODEL_*` enum slots carry no lowercase chat id; drop them
+    // instead of guessing which new model they mean.
+    if model
         .bytes()
         .any(|byte| byte.is_ascii_uppercase() || byte == b' ')
     {
         return None;
     }
-    Some(alias.to_owned())
+    Some(model.to_owned())
 }
 
 fn is_supported_chat_model_id(model: &str) -> bool {
     if model.is_empty() || model.len() > 256 {
         return false;
     }
-    if ANTIGRAVITY_NON_CHAT_MODEL_IDS.contains(&model)
-        || ANTIGRAVITY_RETIRED_MODEL_IDS.contains(&model)
-    {
+    if ANTIGRAVITY_NON_CHAT_MODEL_IDS.contains(&model) {
         return false;
     }
+    // Retired ids stay rejected for discovery callers, which check the list
+    // explicitly. The shared chat-shape predicate itself must not reject
+    // them, or quota alias buckets (`gemini-3.7-flash-tiered`,
+    // `gpt-oss-120b-medium`) vanish before aggregation.
     let lower = model.to_ascii_lowercase();
     if lower.starts_with("model_")
         || lower.contains("placeholder")
@@ -250,9 +271,13 @@ fn is_supported_chat_model_id(model: &str) -> bool {
 }
 
 pub(super) fn is_supported_model(model: &str) -> bool {
-    // Shared with the quota path, which normalizes through normalize_model_id
-    // rather than the discovery alias table.
-    is_supported_chat_model_id(model)
+    // The quota path normalizes through `normalize_model_id`, whose alias
+    // targets (`gemini-3.7-flash-tiered`, `gpt-oss-120b-medium`,
+    // `gemini-pro-agent`) are retired for DISCOVERY but are the live quota
+    // buckets. Discovery applies the retired list separately via
+    // `discovered_model_id`; here only chat-shape rules apply, so quota
+    // aggregation keeps seeing its alias buckets.
+    !ANTIGRAVITY_NON_CHAT_MODEL_IDS.contains(&model) && is_supported_chat_model_id(model)
 }
 
 /// Returns true for catalog rows that were already normalized and stored before
@@ -267,6 +292,9 @@ pub(crate) fn is_stale_unsupported_model(model: &str) -> bool {
         .bytes()
         .any(|byte| byte.is_ascii_uppercase() || byte == b' ')
     {
+        return true;
+    }
+    if ANTIGRAVITY_RETIRED_MODEL_IDS.contains(&trimmed) {
         return true;
     }
     let normalized = normalize_model_id(trimmed);

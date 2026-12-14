@@ -1,20 +1,25 @@
 use super::super::{ApiResult, fail, internal};
 use super::{
     ProviderRecordData,
-    custom_headers::{custom_headers_for_input, encrypt_custom_headers, stored_custom_headers},
+    custom_headers::{custom_headers_for_input, encrypt_custom_headers},
     ensure_provider_not_deleting, notify_enabled_provider_count_changed,
-    provider_keys::{ProviderApiKeyRecordData, provider_api_key_record, store_provider_api_key},
     provider_model_prefix_value, provider_name_index_key, provider_prefix_index_key,
     provider_record,
     provider_view::{ProviderInput, ProviderKeyStrategyInput, ProviderThinkingSettingsInput},
     validation::{
-        DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, adapter_is_auth_none_only,
         effective_adapter_id, normalized_provider_auth_header, normalized_provider_logo_url,
-        normalized_provider_model_prefix_for_adapter, provider_keys, stored_key_strategy,
-        stored_thinking_settings, updated_local_rpm_target, validate_provider,
+        provider_keys, updated_local_rpm_target, validate_provider,
     },
 };
+use crate::infra::db::providers::{
+    DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, ProviderApiKeyRecordData,
+    adapter_is_auth_none_only, normalized_provider_model_prefix_for_adapter,
+    provider_api_key_record, store_provider_api_key, stored_custom_headers, stored_key_strategy,
+    stored_thinking_settings,
+};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore};
 use crate::{
+    infra::db::stores::{ProviderStore, ProviderStoreMut},
     infra::storage::{Field, Record, StorageError, Table},
     provider_adapters,
     security::{SecretContext, encrypt_secret},
@@ -28,7 +33,8 @@ use axum::{
 use serde_json::json;
 
 pub(crate) async fn update_provider(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ProviderInput>,
 ) -> ApiResult {
@@ -47,7 +53,7 @@ pub(crate) async fn update_provider(
     let provider_id = id.clone();
     let provider_state = state
         .db
-        .read(move |transaction| transaction.get::<Record>(Table::Providers, &provider_id))
+        .read(move |transaction| transaction.provider_record(&provider_id))
         .await
         .map_err(internal)?
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, "provider not found"))?;
@@ -90,8 +96,7 @@ pub(crate) async fn update_provider(
         // auth_type "none" even if stray keys were supplied.
         "none"
     } else if provider_adapters::is_oauth_only_adapter(&adapter_id) {
-        provider_adapters::default_auth_type(&adapter_id)
-            .expect("registered OAuth adapter has a default auth type")
+        crate::admin::providers::validation::oauth_default_auth_type(&adapter_id)?
     } else if input.auth_type != "none" {
         input.auth_type.as_str()
     } else if provider_state.integer("api_key_count").map_err(internal)? > 0 {
@@ -104,6 +109,37 @@ pub(crate) async fn update_provider(
         "bearer"
     } else {
         "none"
+    };
+    // Optional thinking/key-strategy updates ride the same request so a
+    // failure cannot leave a half-saved provider: validation happens here,
+    // before any write, and the write transaction below applies all fields.
+    let requested_thinking = match (&input.thinking_mode, &input.thinking_override) {
+        (Some(mode), _) => Some(
+            crate::protocol::parse_thinking_handling(mode, input.thinking_override.as_deref())
+                .map(|_| (mode.clone(), input.thinking_override.clone()))
+                .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?,
+        ),
+        (None, Some(_)) => {
+            return Err(fail(
+                StatusCode::BAD_REQUEST,
+                "thinking_override requires thinking_mode",
+            ));
+        }
+        (None, None) => None,
+    };
+    let requested_key_strategy = match &input.key_strategy {
+        Some(strategy)
+            if strategy == DEFAULT_KEY_STRATEGY || strategy == KEY_STRATEGY_ROUND_ROBIN =>
+        {
+            Some(strategy.clone())
+        }
+        Some(_) => {
+            return Err(fail(
+                StatusCode::BAD_REQUEST,
+                "strategy must be priority or round_robin",
+            ));
+        }
+        None => None,
     };
     let auth_header =
         normalized_provider_auth_header(input.auth_header.as_deref(), effective_auth_type);
@@ -130,7 +166,7 @@ pub(crate) async fn update_provider(
         let test = super::probes::test_provider_credential(
             &adapter_id,
             provider_adapters::AdapterApiKeyRequest {
-                state: &state,
+                services: &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
                 base_url: &input.base_url,
                 auth_type: effective_auth_type,
                 auth_header: auth_header.as_deref(),
@@ -140,7 +176,7 @@ pub(crate) async fn update_provider(
             },
         )
         .await;
-        key_tests.push(json!({"index":index,"test_passed":test.test_passed,"status":test.status,"message":test.message,"warning":test.warning}));
+        key_tests.push(json!({"index":index,"test_passed":test.test_passed,"test_state":test.test_state,"status":test.status,"message":test.message,"warning":test.warning}));
     }
     let timestamp = crate::infra::db::utc_timestamp_now().map_err(internal)?;
     let name_index = provider_name_index_key(&input.name, &id).map_err(internal)?;
@@ -200,6 +236,11 @@ pub(crate) async fn update_provider(
                 .as_str()
                 .filter(|_| test["test_passed"] == false),
             last_test_passed: test["test_passed"].as_bool().unwrap_or(false),
+            last_test_state: if test["test_state"] == "deferred" {
+                "deferred"
+            } else {
+                "completed"
+            },
             last_test_status: test["status"].as_i64(),
             tested_at: &timestamp,
             created_at: &timestamp,
@@ -209,11 +250,19 @@ pub(crate) async fn update_provider(
         .db
         .write(move |transaction| {
             let current = transaction
-                .get::<Record>(Table::Providers, &id)?
+                .provider_record(&id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&current)?;
-            let (thinking_mode, thinking_override) = stored_thinking_settings(&current)?;
-            let key_strategy = stored_key_strategy(&current)?;
+            let (stored_thinking_mode, stored_thinking_override) =
+                stored_thinking_settings(&current)?;
+            let stored_key_strategy = stored_key_strategy(&current)?;
+            let (thinking_mode, thinking_override) = match &requested_thinking {
+                Some((mode, override_text)) => (mode.clone(), override_text.clone()),
+                None => (stored_thinking_mode, stored_thinking_override),
+            };
+            let key_strategy = requested_key_strategy
+                .clone()
+                .unwrap_or(stored_key_strategy);
             if current.text("adapter_id")? != adapter_id {
                 return Err(StorageError::Invalid(
                     "provider adapter cannot be changed after the provider is created".to_owned(),
@@ -240,7 +289,7 @@ pub(crate) async fn update_provider(
             let old_name_index = provider_name_index_key(current.text("name")?, &id)?;
             let old_prefix = provider_model_prefix_value(&current, &id)?;
             let old_prefix_index = provider_prefix_index_key(&old_prefix)?;
-            if let Some(existing_id) = transaction.get::<String>(Table::Indexes, &prefix_index)?
+            if let Some(existing_id) = transaction.provider_prefix_owner(&prefix_index)?
                 && existing_id != id
             {
                 return Err(StorageError::Conflict);
@@ -276,15 +325,15 @@ pub(crate) async fn update_provider(
             if let Some(secret) = current.field("secret") {
                 updated.insert("secret", secret.clone());
             }
-            transaction.delete(Table::ProviderNameIndex, &old_name_index)?;
-            transaction.delete(Table::Indexes, &old_prefix_index)?;
-            transaction.put(Table::Providers, &id, &updated)?;
-            transaction.put_if_absent(Table::ProviderNameIndex, &name_index, &id)?;
-            transaction.put(Table::Indexes, &prefix_index, &id)?;
+            transaction.delete_provider_name_index(&old_name_index)?;
+            transaction.delete_provider_prefix_index(&old_prefix_index)?;
+            transaction.put_provider(&id, &updated)?;
+            transaction.put_provider_name_index_if_absent_for_id(&name_index, &id)?;
+            transaction.put_provider_prefix_index(&prefix_index, &id)?;
             for record in &key_records {
                 store_provider_api_key(transaction, record)?;
                 let mut provider = transaction
-                    .get::<Record>(Table::Providers, &id)?
+                    .provider_record(&id)?
                     .ok_or(StorageError::NotFound)?;
                 let count = provider
                     .integer("api_key_count")?
@@ -293,7 +342,7 @@ pub(crate) async fn update_provider(
                         StorageError::Invalid("provider API key count overflowed".to_owned())
                     })?;
                 provider.insert("api_key_count", Field::I64(count));
-                transaction.put(Table::Providers, &id, &provider)?;
+                transaction.put_provider(&id, &provider)?;
             }
             Ok(())
         })
@@ -307,13 +356,14 @@ pub(crate) async fn update_provider(
             other => internal(other),
         })?;
     if live_state_changed {
-        notify_enabled_provider_count_changed(&state).await;
+        notify_enabled_provider_count_changed(&state, &gates).await;
     }
     Ok(Json(json!({"ok":true,"key_tests":key_tests})))
 }
 
 pub(crate) async fn update_provider_thinking_settings(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(input): Json<ProviderThinkingSettingsInput>,
 ) -> ApiResult {
@@ -328,7 +378,7 @@ pub(crate) async fn update_provider_thinking_settings(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             provider.insert("thinking_mode", Field::Text(mode.clone()));
@@ -340,7 +390,7 @@ pub(crate) async fn update_provider_thinking_settings(
                     .unwrap_or(Field::Null),
             );
             provider.insert("updated_at", Field::Text(timestamp.clone()));
-            transaction.put(Table::Providers, &provider_id, &provider)
+            transaction.put_provider(&provider_id, &provider)
         })
         .await
         .map_err(|error| match error {
@@ -358,7 +408,8 @@ pub(crate) async fn update_provider_thinking_settings(
 /// stored value is read per request, so the change applies to the next request
 /// without restarting the process.
 pub(crate) async fn update_provider_key_strategy(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(input): Json<ProviderKeyStrategyInput>,
 ) -> ApiResult {
@@ -375,12 +426,12 @@ pub(crate) async fn update_provider_key_strategy(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             provider.insert("key_strategy", Field::Text(strategy.clone()));
             provider.insert("updated_at", Field::Text(timestamp.clone()));
-            transaction.put(Table::Providers, &provider_id, &provider)
+            transaction.put_provider(&provider_id, &provider)
         })
         .await
         .map_err(|error| match error {
@@ -413,7 +464,7 @@ mod tests {
                     provider.insert("deleting", Field::Bool(true));
                     provider.insert("deletion_phase", Field::Text("api_keys".to_owned()));
                 }
-                transaction.put(Table::Providers, &id, &provider)
+                transaction.put_provider(&id, &provider)
             })
             .await
             .expect("seed provider");
@@ -422,10 +473,9 @@ mod tests {
     async fn stored_strategy(state: &AppState, provider_id: &str) -> Option<String> {
         let provider_id = provider_id.to_owned();
         state
-            .db
+            .db()
             .read(move |transaction| {
-                let Some(record) = transaction.get::<Record>(Table::Providers, &provider_id)?
-                else {
+                let Some(record) = transaction.provider_record(&provider_id)? else {
                     return Ok(None);
                 };
                 Ok(record.optional_text("key_strategy")?.map(str::to_owned))
@@ -447,7 +497,8 @@ mod tests {
         seed_strategy_provider(&database, "provider", false).await;
 
         let (status, _) = update_provider_key_strategy(
-            State(state.clone()),
+            State(state.admin.clone()),
+            State(state.gates.clone()),
             Path("provider".to_owned()),
             strategy_input("random"),
         )
@@ -457,7 +508,8 @@ mod tests {
         assert_eq!(stored_strategy(&state, "provider").await, None);
 
         let response = update_provider_key_strategy(
-            State(state.clone()),
+            State(state.admin.clone()),
+            State(state.gates.clone()),
             Path("provider".to_owned()),
             strategy_input(KEY_STRATEGY_ROUND_ROBIN),
         )
@@ -470,7 +522,8 @@ mod tests {
         );
 
         let response = update_provider_key_strategy(
-            State(state.clone()),
+            State(state.admin.clone()),
+            State(state.gates.clone()),
             Path("provider".to_owned()),
             strategy_input(DEFAULT_KEY_STRATEGY),
         )
@@ -483,7 +536,8 @@ mod tests {
         );
 
         let (status, _) = update_provider_key_strategy(
-            State(state.clone()),
+            State(state.admin.clone()),
+            State(state.gates.clone()),
             Path("missing".to_owned()),
             strategy_input(KEY_STRATEGY_ROUND_ROBIN),
         )
@@ -493,7 +547,8 @@ mod tests {
 
         seed_strategy_provider(&database, "deleting", true).await;
         let (status, _) = update_provider_key_strategy(
-            State(state),
+            State(state.admin.clone()),
+            State(state.gates.clone()),
             Path("deleting".to_owned()),
             strategy_input(KEY_STRATEGY_ROUND_ROBIN),
         )

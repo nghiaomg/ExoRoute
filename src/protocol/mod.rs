@@ -4,10 +4,17 @@
 //! provider response decoding/encoding. Provider-only codecs such as Google
 //! Generate Content stay under their protocol module instead of leaking into
 //! the gateway orchestration layer.
+//!
+//! Dispatch is registry-driven: each direction resolves its codec through a
+//! static table keyed by protocol, so adding a protocol registers one row
+//! instead of opening a new match arm in every consumer. The registries live
+//! with their traits: request encoders in `request_encode`, thinking
+//! rewriters in `thinking`, stream-frame extractors in `stream_extract`.
 
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+mod effort;
 mod google;
 mod model;
 mod parse;
@@ -16,6 +23,7 @@ mod request_encode;
 mod request_metadata;
 mod response_decoding;
 mod response_encode;
+mod stream_extract;
 mod thinking;
 #[cfg(test)]
 use model::MAX_THINKING_OVERRIDE_BYTES;
@@ -28,20 +36,22 @@ pub use model::{
 // The canonical types are the protocol's public surface. The remaining helpers
 // live in the submodules above and stay crate-visible here so the gateway, the
 // decoders, and the tests all resolve them through one path.
-pub use parse::parse_cost_micro_usd;
+pub(crate) use effort::{apply_model_effort, effective_effort, split_model_effort_suffix};
+pub(crate) use parse::parse_cost_micro_usd;
 pub(crate) use parse::{
     cache_input_token_total, inclusive_input_tokens, optional_bool, optional_f32, optional_u32,
     parse_cached_input_tokens, parse_chat_tools, parse_content, parse_messages_tools,
     parse_response_tools, parse_role, parse_string_list, parse_usage, string_field,
     uncached_input_tokens,
 };
-pub(crate) use request_encode::encode_openai_family_request;
 #[cfg(test)]
 pub(crate) use request_encode::{anthropic_content_block_is_empty, chat_content_part_is_empty};
-pub(crate) use request_metadata::{
-    apply_model_effort, effective_effort, split_model_effort_suffix,
-};
+pub(crate) use request_encode::{encode_openai_family_request, upstream_request_encoder};
 pub use response_encode::encode_response;
+pub(crate) use stream_extract::{
+    GatewayFrame, StreamFrameExtractor, UpstreamDelta, extract_upstream_delta,
+    extract_upstream_delta_with_event, stream_frame_extractor,
+};
 #[cfg(test)]
 pub(crate) use thinking::INTERNAL_THINKING_BLOCK_TYPE;
 pub(crate) use thinking::{
@@ -76,7 +86,9 @@ pub fn encode_upstream_request_with_thinking(
     model: &str,
     thinking_handling: ThinkingHandling<'_>,
 ) -> Result<Value, String> {
-    if protocol == UpstreamProtocol::Messages
+    let encoder =
+        upstream_request_encoder(protocol).ok_or("upstream protocol cannot encode this request")?;
+    if encoder.restricts_thinking_to_assistant()
         && request.messages.iter().any(|message| {
             !matches!(message.role, Role::Assistant)
                 && message.content.iter().any(|block| {
@@ -89,7 +101,7 @@ pub fn encode_upstream_request_with_thinking(
     {
         return Err("Anthropic thinking blocks are only valid in assistant messages".to_owned());
     }
-    if protocol != UpstreamProtocol::Messages
+    if !encoder.preserves_redacted_thinking()
         && matches!(thinking_handling, ThinkingHandling::Preserve)
         && request.messages.iter().any(|message| {
             message
@@ -103,16 +115,7 @@ pub fn encode_upstream_request_with_thinking(
                 .to_owned(),
         );
     }
-    let mut encoded = match protocol {
-        UpstreamProtocol::GoogleGenerateContent => google::encode_request(request, model)?,
-        protocol => encode_openai_family_request(
-            protocol
-                .client_protocol()
-                .ok_or("upstream protocol cannot encode this request")?,
-            request,
-            model,
-        )?,
-    };
+    let mut encoded = encoder.encode_upstream_request(request, model)?;
     if request
         .messages
         .iter()
@@ -143,7 +146,7 @@ pub fn decode_upstream_response(
 /// Returns whether a decoded assistant response contains output that can be
 /// represented to a client. A terminal status alone is not enough: providers
 /// can send an empty completed response, and a tool-call finish reason can be
-/// present even when the tool-call payload was lost.
+/// written even when the tool-call payload was lost.
 #[cfg(test)]
 pub fn response_has_output(response: &CanonicalResponse) -> bool {
     response_decoding::response_has_output(response)

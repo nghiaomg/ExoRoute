@@ -75,15 +75,7 @@ pub(super) fn google_generate_content_endpoint(
     Ok(url)
 }
 
-pub(crate) fn model_protocol(adapter_id: &str, model: &str) -> Option<UpstreamProtocol> {
-    match adapter_id {
-        OPENCODE_GO_ADAPTER_ID => go_model_protocol(model),
-        OPENCODE_ZEN_ADAPTER_ID => zen_model_protocol(model),
-        _ => None,
-    }
-}
-
-fn go_model_protocol(model: &str) -> Option<UpstreamProtocol> {
+pub(crate) fn go_model_protocol(model: &str) -> Option<UpstreamProtocol> {
     use UpstreamProtocol::{ChatCompletions, Messages, Responses};
     let protocol = match model {
         "grok-4.7"
@@ -123,7 +115,7 @@ fn go_model_protocol(model: &str) -> Option<UpstreamProtocol> {
     Some(protocol)
 }
 
-fn zen_model_protocol(model: &str) -> Option<UpstreamProtocol> {
+pub(crate) fn zen_model_protocol(model: &str) -> Option<UpstreamProtocol> {
     use UpstreamProtocol::{ChatCompletions, GoogleGenerateContent, Messages, Responses};
     let protocol = match model {
         "gpt-6-astra"

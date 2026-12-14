@@ -28,6 +28,44 @@ mod driver;
 
 use super::*;
 
+/// Per-protocol frame-handler registry: the single dispatch table from
+/// upstream protocol to its translation handler. The driver resolves the
+/// handler here instead of matching on the protocol itself.
+pub(in crate::gateway::streaming) fn handle_upstream_frame(
+    upstream_protocol: UpstreamProtocol,
+    frame: &StreamFrame,
+    state: &mut TranslationState,
+    config: &StreamTranslationConfig,
+    output: &mut Vec<bytes::Bytes>,
+) -> Result<(), StreamError> {
+    const HANDLERS: &[(
+        UpstreamProtocol,
+        fn(
+            &StreamFrame,
+            &mut TranslationState,
+            &StreamTranslationConfig,
+            &mut Vec<bytes::Bytes>,
+        ) -> Result<(), StreamError>,
+    )] = &[
+        (UpstreamProtocol::ChatCompletions, chat::handle_chat_frame),
+        (
+            UpstreamProtocol::Responses,
+            responses::handle_responses_frame,
+        ),
+        (UpstreamProtocol::Messages, messages::handle_messages_frame),
+        (
+            UpstreamProtocol::GoogleGenerateContent,
+            google::handle_google_frame,
+        ),
+    ];
+    let handler = HANDLERS
+        .iter()
+        .find(|(candidate, _)| *candidate == upstream_protocol)
+        .map(|(_, handler)| *handler)
+        .expect("every upstream protocol registers a frame handler");
+    handler(frame, state, config, output)
+}
+
 pub(in crate::gateway::streaming) use chat::handle_chat_frame;
 #[cfg(test)]
 pub(in crate::gateway::streaming) use driver::stream_keepalive_frame;

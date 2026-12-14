@@ -3,13 +3,11 @@ import { describe, expect, test } from 'vitest';
 import StatsCard from '../../src/components/ui/StatsCard.svelte';
 
 describe('shared StatsCard', () => {
-  test('renders the indexed eyebrow, badge, value, title and trend', () => {
+  test('renders the eyebrow, badge, value, title and trend', () => {
     const { container } = render(StatsCard, {
       props: {
         eyebrow: 'Network',
-        index: 2,
-        badge: 'Live',
-        badgeTone: 'pill',
+        badge: { text: 'Live', tone: 'pill' },
         value: '42',
         unit: 'ms',
         title: 'Providers',
@@ -17,12 +15,12 @@ describe('shared StatsCard', () => {
       },
     });
 
-    expect(screen.getByText('02 / Network')).toBeTruthy();
+    expect(screen.getByText('Network')).toBeTruthy();
     expect(screen.getByText('Live')).toBeTruthy();
     const kpi = screen.getByText('42');
     expect(screen.getByText('ms')).toBeTruthy();
     expect(kpi.textContent).toContain('ms');
-    expect(screen.getByRole('heading', { name: 'Providers', level: 2 })).toBeTruthy();
+    expect(screen.getByText('Providers')).toBeTruthy();
     expect(screen.getByText('Configured')).toBeTruthy();
     expect(container.querySelector('.stat-title')?.textContent).toBe('Providers');
     // The details-link action and icon were removed by design; no button remains.
@@ -30,7 +28,7 @@ describe('shared StatsCard', () => {
   });
 
   test('renders a status-dot badge as a titled dot with no badge text', () => {
-    render(StatsCard, { props: { eyebrow: 'Health', badge: 'Healthy', badgeTone: 'dot' } });
+    render(StatsCard, { props: { eyebrow: 'Health', badge: { text: 'Healthy', tone: 'dot' } } });
     expect(screen.getByTitle('Healthy')).toBeTruthy();
     expect(screen.queryByText('Healthy')).toBeNull();
   });
@@ -38,11 +36,9 @@ describe('shared StatsCard', () => {
   test('loading placeholder hides all content and keeps its requested height', () => {
     const { container } = render(StatsCard, {
       props: {
-        skeleton: true,
-        skeletonHeight: 180,
+        skeleton: { height: 180 },
         eyebrow: 'Network',
-        index: 2,
-        badge: 'Live',
+        badge: { text: 'Live' },
         value: '42',
         title: 'Providers',
         trend: 'Configured',
@@ -52,9 +48,9 @@ describe('shared StatsCard', () => {
     const placeholder = container.firstElementChild as HTMLElement;
     expect(placeholder.getAttribute('aria-hidden')).toBe('true');
     expect(placeholder.style.minHeight).toBe('180px');
-    expect(screen.queryByText('02 / Network')).toBeNull();
+    expect(screen.queryByText('Network')).toBeNull();
     expect(screen.queryByText('42')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Providers' })).toBeNull();
+    expect(screen.queryByText('Providers')).toBeNull();
     expect(screen.queryByText('Configured')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });

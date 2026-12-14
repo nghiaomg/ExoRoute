@@ -6,6 +6,7 @@
 use super::policy::{
     MAX_KEY_BYTES, RateLimitDecision, RateLimitPolicy, RateLimiterConfig, RateLimiterConfigError,
 };
+use crate::state::clock::shared_now_instant;
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -78,7 +79,7 @@ impl RateLimiter {
             }
         }
 
-        let now = Instant::now();
+        let now = shared_now_instant();
         Ok(Self {
             config,
             state: Mutex::new(State {
@@ -92,14 +93,14 @@ impl RateLimiter {
 
     /// Check and consume one request using the current monotonic time.
     pub fn check(&self, key: &str) -> RateLimitDecision {
-        self.check_at(key, Instant::now())
+        self.check_at(key, shared_now_instant())
     }
 
     /// Check and consume one request using a caller-supplied policy snapshot.
     /// This lets runtime settings change without replacing the bounded identity
     /// map or resetting active quotas.
     pub fn check_with_policy(&self, key: &str, policy: RateLimitPolicy) -> RateLimitDecision {
-        self.check_at_with_policy(key, Instant::now(), policy)
+        self.check_at_with_policy(key, shared_now_instant(), policy)
     }
 
     /// Check at an explicit monotonic time. This is public to make integration
@@ -123,7 +124,7 @@ impl RateLimiter {
     /// window at the change instant. Token buckets are refilled under the old
     /// policy up to this instant, then clamped to the new capacity.
     pub(crate) fn reconfigure(&self, policy: RateLimitPolicy) {
-        let now = Instant::now();
+        let now = shared_now_instant();
         let mut state = self
             .state
             .lock()

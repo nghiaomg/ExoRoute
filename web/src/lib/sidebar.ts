@@ -1,11 +1,11 @@
+import { storageGet, storageSet } from './storage';
+
 const SIDEBAR_STORAGE_KEY = 'exoroute.sidebar-collapsed';
 
 /** Reads the stored sidebar preference; the sidebar defaults to expanded. */
 export function getStoredSidebarCollapsed(): boolean {
   try {
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
-    }
+    return storageGet(SIDEBAR_STORAGE_KEY) === 'true';
   } catch {
     // Storage can be unavailable in private browsing or restricted contexts.
   }
@@ -14,9 +14,7 @@ export function getStoredSidebarCollapsed(): boolean {
 
 export function saveSidebarCollapsed(collapsed: boolean): void {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? 'true' : 'false');
-    }
+    storageSet(SIDEBAR_STORAGE_KEY, collapsed ? 'true' : 'false');
   } catch {
     // The collapsed layout still applies for this page even if it cannot be persisted.
   }

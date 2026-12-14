@@ -164,7 +164,7 @@ where
             None,
             None,
         ));
-        let deadline = tokio::time::Instant::now() + request_timeout;
+        let deadline = crate::state::clock::shared_tokio_deadline_after(request_timeout);
         loop {
             match tokio::time::timeout_at(deadline, session.next_turn_event(prompt_id)).await {
                 Err(_) => {
@@ -276,7 +276,7 @@ where
         prompt_chars,
         request_timeout,
     } = render;
-    let deadline = tokio::time::Instant::now() + request_timeout;
+    let deadline = crate::state::clock::shared_tokio_deadline_after(request_timeout);
     let mut session_id = session_id;
     let mut prompt_id = prompt_id;
     // Same transient-refusal retry as the streaming loop: one fresh-session

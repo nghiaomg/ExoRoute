@@ -5,6 +5,10 @@ use crate::provider_adapters::{
 use http::{HeaderMap, HeaderValue};
 use serde_json::json;
 
+fn model_protocol(adapter_id: &str, model: &str) -> Option<UpstreamProtocol> {
+    crate::provider_adapters::adapter(adapter_id)?.model_upstream_protocol(model)
+}
+
 #[test]
 fn endpoints_match_opencode_prefixes_and_google_actions() {
     for (adapter_id, base_url) in [
@@ -17,11 +21,11 @@ fn endpoints_match_opencode_prefixes_and_google_actions() {
             (UpstreamProtocol::Messages, "messages"),
         ] {
             assert_eq!(
-                super::super::upstream_endpoint(
-                    adapter_id, base_url, protocol, "model", false, None,
-                )
-                .expect("documented OpenCode endpoint")
-                .as_str(),
+                crate::provider_adapters::adapter(adapter_id)
+                    .expect("registered adapter")
+                    .upstream_endpoint(base_url, protocol, "model", false, None)
+                    .expect("documented OpenCode endpoint")
+                    .as_str(),
                 format!("{base_url}/{suffix}")
             );
         }
@@ -53,15 +57,16 @@ fn endpoints_match_opencode_prefixes_and_google_actions() {
         "https://opencode.ai/zen/v1/models/gemini-3.7-flash:streamGenerateContent?alt=sse"
     );
     assert!(
-        super::super::upstream_endpoint(
-            OPENCODE_GO_ADAPTER_ID,
-            "https://opencode.ai/zen/go/v1",
-            UpstreamProtocol::GoogleGenerateContent,
-            "gemini-3.7-flash",
-            false,
-            None,
-        )
-        .is_err()
+        crate::provider_adapters::adapter(OPENCODE_GO_ADAPTER_ID)
+            .expect("registered adapter")
+            .upstream_endpoint(
+                "https://opencode.ai/zen/go/v1",
+                UpstreamProtocol::GoogleGenerateContent,
+                "gemini-3.7-flash",
+                false,
+                None,
+            )
+            .is_err()
     );
     assert!(google_generate_content_endpoint("https://opencode.ai/zen/v1", "", true).is_err());
 }
@@ -218,22 +223,23 @@ fn auth_header_selection_matches_open_code_contract() {
         ),
     ];
     for (adapter_id, protocol, authorization, api_key, google_key) in cases {
-        let request = super::super::apply_upstream_request_auth(
-            adapter_id,
-            reqwest::Client::new().post("https://example.test"),
-            UpstreamAuthContext {
-                auth_type: "bearer",
-                auth_header: None,
-                secret: Some("key-value"),
-                oauth_auth: None,
-                session_id: "ignored",
-                protocol,
-                model: None,
-            },
-        )
-        .expect("upstream auth should be supported")
-        .build()
-        .expect("build authenticated request");
+        let request = crate::provider_adapters::adapter(adapter_id)
+            .expect("registered adapter")
+            .apply_upstream_request_auth(
+                reqwest::Client::new().post("https://example.test"),
+                UpstreamAuthContext {
+                    auth_type: "bearer",
+                    auth_header: None,
+                    secret: Some("key-value"),
+                    oauth_auth: None,
+                    session_id: "ignored",
+                    protocol,
+                    model: None,
+                },
+            )
+            .expect("upstream auth should be supported")
+            .build()
+            .expect("build authenticated request");
         assert_eq!(
             request
                 .headers()
@@ -486,7 +492,10 @@ fn opencode_go_applies_client_identity_headers() {
 #[tokio::test]
 async fn zen_canonicalises_the_session_and_declares_the_fingerprint_tools() {
     let database = crate::support::test_support::TestDatabase::open().await;
-    let state = AppState::new(database.config(), database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        database.config(),
+        database.db.clone(),
+    ));
     let seed = "5b1a1e57-0000-4000-8000-000000000000";
     let mut body = json!({
         "model": "exo-free",
@@ -495,7 +504,7 @@ async fn zen_canonicalises_the_session_and_declares_the_fingerprint_tools() {
     let preparation = OPENCODE_ZEN_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: &state,
+                services: &state,
                 base_url: "https://opencode.ai/zen/v1",
                 adapter_base_url_override: None,
                 model: "exo-free",
@@ -556,7 +565,7 @@ async fn zen_canonicalises_the_session_and_declares_the_fingerprint_tools() {
     let retry = OPENCODE_ZEN_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: &state,
+                services: &state,
                 base_url: "https://opencode.ai/zen/v1",
                 adapter_base_url_override: None,
                 model: "exo-free",
@@ -587,7 +596,7 @@ async fn zen_canonicalises_the_session_and_declares_the_fingerprint_tools() {
 /// the request builder and then the adapter auth — and builds it, so assertions
 /// run against the wire-shaped header list.
 async fn compose_zen_wire_request(
-    state: &AppState,
+    state: &AdapterServices,
     model: &str,
     auth_type: &str,
     secret: Option<&str>,
@@ -602,7 +611,7 @@ async fn compose_zen_wire_request(
     let preparation = OPENCODE_ZEN_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                state,
+                services: &state,
                 base_url: "https://opencode.ai/zen/v1",
                 adapter_base_url_override: None,
                 model,
@@ -647,7 +656,10 @@ async fn compose_zen_wire_request(
 #[tokio::test]
 async fn zen_sends_exactly_one_authorization_header_on_the_wire() {
     let database = crate::support::test_support::TestDatabase::open().await;
-    let state = AppState::new(database.config(), database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        database.config(),
+        database.db.clone(),
+    ));
 
     // The free-tier lane answers `Bearer public` whether the provider is keyed
     // or not, and the upstream rejects anything else with 403/500.
@@ -704,7 +716,10 @@ async fn zen_sends_exactly_one_authorization_header_on_the_wire() {
 #[tokio::test]
 async fn zen_leaves_a_canonical_client_session_and_its_tools_alone() {
     let database = crate::support::test_support::TestDatabase::open().await;
-    let state = AppState::new(database.config(), database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        database.config(),
+        database.db.clone(),
+    ));
     let mut body = json!({
         "model": "exo-free",
         "messages": [],
@@ -715,7 +730,7 @@ async fn zen_leaves_a_canonical_client_session_and_its_tools_alone() {
     let preparation = OPENCODE_ZEN_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: &state,
+                services: &state,
                 base_url: "https://opencode.ai/zen/v1",
                 adapter_base_url_override: None,
                 model: "exo-free",
@@ -785,11 +800,11 @@ fn test_opencode_free_tier_model_detection() {
 
     // Check model routing
     assert_eq!(
-        super::routing::model_protocol(OPENCODE_ZEN_ADAPTER_ID, "mimo-v2.6-flash-free"),
+        model_protocol(OPENCODE_ZEN_ADAPTER_ID, "mimo-v2.6-flash-free"),
         Some(UpstreamProtocol::ChatCompletions)
     );
     assert_eq!(
-        super::routing::model_protocol(OPENCODE_ZEN_ADAPTER_ID, "muse-spark-1.3-contributor-free"),
+        model_protocol(OPENCODE_ZEN_ADAPTER_ID, "muse-spark-1.3-contributor-free"),
         Some(UpstreamProtocol::Responses)
     );
 }

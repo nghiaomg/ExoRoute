@@ -1,3 +1,4 @@
+use crate::provider_adapters::AdapterServices;
 use crate::{
     infra::storage::{Field, StorageError, Table},
     provider_adapters::{ProviderUsageCreditBalance, ProviderUsageSnapshot},
@@ -78,20 +79,10 @@ use public_credentials::{client_id as bundled_client_id, client_secret as bundle
 pub(crate) use transport::{oauth_client, post_json, post_runtime_json, read_json};
 use usage::{append_weekly_quotas, parse_model_quotas, summarize_antigravity_quotas};
 
-fn default_models() -> &'static [&'static str] {
-    crate::provider_adapters::default_models(crate::provider_adapters::ANTIGRAVITY_ADAPTER_ID)
-}
-
-fn with_default_models(mut models: Vec<String>) -> Vec<String> {
-    for default_model in default_models() {
-        if !models.iter().any(|model| model == default_model) {
-            models.push((*default_model).to_owned());
-        }
-    }
-    models
-}
-
-pub async fn discover_models(state: &AppState, credential_id: &str) -> Result<Vec<String>, String> {
+pub async fn discover_models(
+    state: &AdapterServices,
+    credential_id: &str,
+) -> Result<Vec<String>, String> {
     let account = account_for_use(state, credential_id).await?;
     let project = account.project_id.as_deref().ok_or_else(|| {
         "Antigravity account has no Cloud Code project; reconnect the account".to_owned()
@@ -125,7 +116,10 @@ pub async fn discover_models(state: &AppState, credential_id: &str) -> Result<Ve
                 let models = parse_model_list(&value);
                 log_discovery_shape(&value, base, "/v1internal:fetchAvailableModels");
                 if !models.is_empty() {
-                    return Ok(with_default_models(models));
+                    // Live upstream catalog wins: never append a bundled default
+                    // list to a successful response, or retired ids would be
+                    // re-imported and could never be pruned.
+                    return Ok(models);
                 }
             }
             Err(error) => last_error = Some(error.message),
@@ -155,25 +149,23 @@ pub async fn discover_models(state: &AppState, credential_id: &str) -> Result<Ve
                 let models = parse_model_list(&value);
                 log_discovery_shape(&value, base, "/v1internal:models");
                 if !models.is_empty() {
-                    return Ok(with_default_models(models));
+                    // Live upstream catalog wins: never append a bundled default
+                    // list to a successful response, or retired ids would be
+                    // re-imported and could never be pruned.
+                    return Ok(models);
                 }
             }
             Err(error) => last_error = Some(error.message),
         }
     }
-    let fallback: Vec<String> = default_models()
-        .iter()
-        .map(|model| (*model).to_owned())
-        .collect();
-    if fallback.is_empty() {
-        Err(last_error.unwrap_or_else(|| "Antigravity returned no supported models".to_owned()))
-    } else {
-        Ok(fallback)
-    }
+    // No live catalog was usable. Returning a bundled list here would make the
+    // admin import treat retired ids as fresh and skip pruning, so fail closed:
+    // the caller keeps the last known-good catalog untouched.
+    Err(last_error.unwrap_or_else(|| "Antigravity returned no supported models".to_owned()))
 }
 
 pub async fn fetch_usage(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<ProviderUsageSnapshot, String> {
     let account = account_for_usage(state, credential_id).await?;
@@ -192,21 +184,21 @@ pub async fn fetch_usage(
 /// excluded from inference routing, but its OAuth credential may still be
 /// used to refresh the quota shown on the admin dashboard.
 pub async fn account_for_usage(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<AntigravityAccount, String> {
     load_account_for_use(state, credential_id, false, true).await
 }
 
 async fn force_refresh_account_for_usage(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<AntigravityAccount, String> {
     load_account_for_use(state, credential_id, true, true).await
 }
 
 async fn fetch_usage_for_account(
-    state: &AppState,
+    state: &AdapterServices,
     account: &AntigravityAccount,
 ) -> Result<ProviderUsageSnapshot, String> {
     let bootstrap = bootstrap_headers(&account.access_token);

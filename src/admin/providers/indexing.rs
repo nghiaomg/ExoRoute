@@ -1,4 +1,4 @@
-use super::validation::normalized_provider_model_prefix_for_adapter;
+use crate::infra::db::providers::normalized_provider_model_prefix_for_adapter;
 use crate::{
     infra::storage::{Record, StorageError},
     provider_adapters,

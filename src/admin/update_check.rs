@@ -32,13 +32,15 @@ enum ReleaseIdentifier {
     Text(String),
 }
 
-pub(super) async fn check_for_updates(State(state): State<AppState>) -> ApiResult {
+pub(super) async fn check_for_updates(
+    State(runtime): State<crate::state::RuntimeState>,
+) -> ApiResult {
     let current_version = env!("CARGO_PKG_VERSION");
     let Some(current) = parse_release_version(current_version) else {
         tracing::error!("the packaged ExoRoute version is not valid SemVer");
         return Ok(update_check_unavailable(current_version));
     };
-    let operational = state.operational_settings().settings;
+    let operational = runtime.operational_settings().settings;
     let (url, client) = match crate::security::egress::provider_client(
         RELEASES_API_URL,
         false,

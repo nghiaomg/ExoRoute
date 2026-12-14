@@ -1,3 +1,4 @@
+use crate::state::clock::shared_now_instant;
 use crate::{
     infra::db,
     infra::storage::{Database, Field, Record, StorageError, Table, validate_key},
@@ -25,7 +26,8 @@ mod store;
 mod windows;
 pub(crate) use api_key_metrics::{api_key_history_metrics, api_key_model_metrics};
 pub(crate) use queries::{
-    api_key_statistics_snapshot, provider_usage_meter_snapshot, statistics_snapshot,
+    api_key_statistics_snapshot, api_key_summaries_snapshot, provider_usage_meter_snapshot,
+    statistics_snapshot,
 };
 pub(crate) use retention::{cursor_record, expire_provider_usage, expire_statistics};
 use store::{persist_batch, provider_usage_counts, valid_provider_credential_id};
@@ -185,7 +187,7 @@ impl Telemetry {
             inner: Arc::new(RequestAnalyticsInner {
                 telemetry: self.clone(),
                 api_key_id,
-                started: Instant::now(),
+                started: shared_now_instant(),
                 requested_model: Mutex::new(None),
                 input_tokens: AtomicI64::new(0),
                 output_tokens: AtomicI64::new(0),
@@ -205,7 +207,7 @@ impl Telemetry {
         );
     }
 
-    pub fn record_api_key_request(&self, api_key_id: String) {
+    pub fn record_api_key_usage(&self, api_key_id: String) {
         self.enqueue(
             TelemetryMessage::ApiKeyUsage(api_key_id),
             DropKind::ApiKeyUsage,

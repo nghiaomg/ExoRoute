@@ -65,19 +65,13 @@ describe('shared UI primitive standardization', () => {
       props: {
         tr,
         locale: 'en',
-        endpoint: '127.0.0.1:8686',
-        range: '24H',
-        live: false,
-        loading: false,
-        updatedAt: null,
-        onRangeChange: vi.fn(),
-        onRefresh: vi.fn(),
-        onLiveChange,
+        opsState: { endpoint: '127.0.0.1:8686', range: '24H', live: false, loading: false, updatedAt: null },
+        actions: { onRangeChange: vi.fn(), onRefresh: vi.fn(), onLiveChange },
       },
     });
-    const toggle = screen.getByRole('switch', { name: 'Auto-refresh' });
+    const toggle = screen.getByRole('checkbox', { name: 'Auto-refresh' });
     expect(toggle).toBeTruthy();
-    await fireEvent.click(screen.getByRole('checkbox', { name: 'Auto-refresh' }));
+    await fireEvent.click(toggle);
     await waitFor(() => expect(onLiveChange).toHaveBeenCalledWith(true));
   });
 
@@ -106,11 +100,7 @@ describe('shared UI primitive standardization', () => {
         keyId: 'key-1',
         loading: false,
         error: 'Could not load key',
-        onBack: vi.fn(),
-        onEdit: vi.fn(),
-        onToggle: vi.fn(),
-        onNavigate: vi.fn(),
-        onRetry: vi.fn(),
+        actions: { onBack: vi.fn(), onEdit: vi.fn(), onToggle: vi.fn(), onNavigate: vi.fn(), onRetry: vi.fn() },
       },
     });
     expect(await screen.findByRole('alert')).toBeTruthy();

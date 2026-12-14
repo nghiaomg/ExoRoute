@@ -5,9 +5,15 @@ use super::{
     provider_deletion_index_key, provider_model_prefix_value, provider_name_index_key,
     provider_prefix_index_key, validate_provider_deletion_state,
 };
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
+    infra::db::{
+        PendingProviderDeletionStore, ProviderDeletionApiKeyStore, ProviderDeletionIdentityStore,
+        ProviderDeletionModelStore, ProviderDeletionRouteTargetStore, ProviderDeletionStore,
+        stores::{ProviderKeyStoreMut, ProviderStore, ProviderStoreMut},
+    },
     infra::storage::{Field, Record, StorageError, Table},
-    state::AppState,
+    state::GatewayRuntime,
 };
 use axum::{
     Json,
@@ -31,7 +37,7 @@ pub(crate) async fn mark_provider_deleting(
     id: String,
 ) -> Result<bool, StorageError> {
     db.write(move |transaction| {
-        let Some(mut provider) = transaction.get::<Record>(Table::Providers, &id)? else {
+        let Some(mut provider) = transaction.provider_record(&id)? else {
             return Ok(false);
         };
         if validate_provider_deletion_state(&provider)? {
@@ -47,18 +53,11 @@ pub(crate) async fn mark_provider_deleting(
             "deletion_phase",
             Field::Text(ProviderDeletionPhase::RouteTargets.as_str().to_owned()),
         );
-        transaction.delete(Table::ProviderNameIndex, &name_index)?;
-        transaction.delete(Table::Indexes, &prefix_index)?;
-        transaction.put(Table::Indexes, &provider_deletion_index_key(&id)?, &id)?;
-        let count = transaction
-            .get::<i64>(Table::Meta, "provider_count")?
-            .ok_or_else(|| StorageError::Invalid("provider counter is missing".to_owned()))?;
-        transaction.put(
-            Table::Meta,
-            "provider_count",
-            &count.saturating_sub(1).max(0),
-        )?;
-        transaction.put(Table::Providers, &id, &provider)?;
+        transaction.delete_provider_name_index(&name_index)?;
+        transaction.delete_provider_prefix_index(&prefix_index)?;
+        transaction.put_provider_deletion_index(&id)?;
+        transaction.decrement_provider_count()?;
+        transaction.put_provider(&id, &provider)?;
         Ok(true)
     })
     .await
@@ -68,57 +67,63 @@ pub(crate) async fn mark_provider_deleting(
 /// the front of the provider-scoped prefix, so the durable phase is sufficient
 /// to resume: the next transaction starts at the first remaining row. This
 /// avoids persisting a cursor that could skip rows after backup/import restore.
+fn delete_api_key_batch<T>(
+    transaction: &mut T,
+    id: &str,
+    row_limit: usize,
+) -> Result<(bool, i64, i64), StorageError>
+where
+    T: ProviderDeletionApiKeyStore + ProviderStore,
+{
+    let rows = transaction.provider_api_key_rows_window(id, row_limit)?;
+    let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
+    let mut deleted_count = 0_i64;
+    let mut deleted_invalid_count = 0_i64;
+    for (index, key_id) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
+        if let Some(key) = transaction.provider_api_key(&key_id)?
+            && key.text("id")? == key_id
+            && key.text("provider_id")? == id
+        {
+            let (_, created_index, _) = provider_api_key_index_keys(&key)?;
+            transaction.delete_provider_usage_meters_prefix(&key_id)?;
+            transaction.delete_provider_api_key_row(&key_id)?;
+            transaction.delete_provider_api_key_created_row(&created_index)?;
+            if let Some(identity_index) =
+                crate::admin::providers::provider_api_key_identity_index_key(&key)?
+            {
+                transaction.delete_provider_api_key_index_row(&identity_index)?;
+            }
+            if key.boolean("invalid")? {
+                deleted_invalid_count = deleted_invalid_count.saturating_add(1);
+            }
+            deleted_count = deleted_count.saturating_add(1);
+        }
+        let available = crate::infra::db::provider_api_key_index_key(id, &key_id, true)?;
+        transaction.delete_provider_api_key_availability_row(&available)?;
+        transaction.delete_provider_api_key_index_row(&index)?;
+    }
+    Ok((exhausted, deleted_count, deleted_invalid_count))
+}
+
 pub(crate) async fn provider_deletion_step(
     db: &crate::infra::storage::Database,
     id: String,
 ) -> Result<ProviderDeletionStep, StorageError> {
     db.write(move |transaction| {
-        let Some(mut provider) = transaction.get::<Record>(Table::Providers, &id)? else {
-            transaction.delete(Table::Indexes, &provider_deletion_index_key(&id)?)?;
+        let Some(mut provider) = transaction.provider_record(&id)? else {
+            transaction.delete_provider_deletion_index(&id)?;
             return Ok(ProviderDeletionStep::Complete);
         };
         if !validate_provider_deletion_state(&provider)? {
-            transaction.delete(Table::Indexes, &provider_deletion_index_key(&id)?)?;
+            transaction.delete_provider_deletion_index(&id)?;
             return Ok(ProviderDeletionStep::NotPending);
         }
         let phase = ProviderDeletionPhase::parse(provider.text("deletion_phase")?)?;
         let row_limit = PROVIDER_DELETE_BATCH_SIZE.saturating_add(1);
         let transition = match phase {
             ProviderDeletionPhase::ApiKeys => {
-                let prefix = crate::infra::db::provider_api_key_index_prefix(&id, false)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::ProviderApiKeyIndex,
-                    &prefix,
-                    row_limit,
-                )?;
-                let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
-                let mut deleted_count = 0_i64;
-                let mut deleted_invalid_count = 0_i64;
-                for (index, key_id) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
-                    if let Some(key) = transaction.get::<Record>(Table::ProviderApiKeys, &key_id)?
-                        && key.text("id")? == key_id
-                        && key.text("provider_id")? == id
-                    {
-                        let (_, created_index, _) = provider_api_key_index_keys(&key)?;
-                        transaction
-                            .delete_prefix(Table::ProviderUsageMeters, &format!("{key_id}/"))?;
-                        transaction.delete(Table::ProviderApiKeys, &key_id)?;
-                        transaction.delete(Table::ProviderApiKeyCreatedIndex, &created_index)?;
-                        if let Some(identity_index) =
-                            crate::admin::providers::provider_api_key_identity_index_key(&key)?
-                        {
-                            transaction.delete(Table::ProviderApiKeyIndex, &identity_index)?;
-                        }
-                        if key.boolean("invalid")? {
-                            deleted_invalid_count = deleted_invalid_count.saturating_add(1);
-                        }
-                        deleted_count = deleted_count.saturating_add(1);
-                    }
-                    let available =
-                        crate::infra::db::provider_api_key_index_key(&id, &key_id, true)?;
-                    transaction.delete(Table::ProviderApiKeyAvailabilityIndex, &available)?;
-                    transaction.delete(Table::ProviderApiKeyIndex, &index)?;
-                }
+                let (exhausted, deleted_count, deleted_invalid_count) =
+                    delete_api_key_batch(transaction, &id, row_limit)?;
                 provider.insert(
                     "api_key_count",
                     Field::I64(
@@ -140,35 +145,23 @@ pub(crate) async fn provider_deletion_step(
                 exhausted
             }
             ProviderDeletionPhase::ApiKeyAvailability => {
-                let prefix = crate::infra::db::provider_api_key_index_prefix(&id, true)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::ProviderApiKeyAvailabilityIndex,
-                    &prefix,
-                    row_limit,
-                )?;
+                let rows = transaction.provider_api_key_availability_rows_window(&id, row_limit)?;
                 let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
                 for (index, _) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
-                    transaction.delete(Table::ProviderApiKeyAvailabilityIndex, &index)?;
+                    transaction.delete_provider_api_key_availability_row(&index)?;
                 }
                 exhausted
             }
             ProviderDeletionPhase::ApiKeyCreated => {
-                let prefix = crate::infra::db::provider_api_key_created_prefix(&id)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::ProviderApiKeyCreatedIndex,
-                    &prefix,
-                    row_limit,
-                )?;
+                let rows = transaction.provider_api_key_created_rows_window(&id, row_limit)?;
                 let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
                 for (index, _) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
-                    transaction.delete(Table::ProviderApiKeyCreatedIndex, &index)?;
+                    transaction.delete_provider_api_key_created_row(&index)?;
                 }
                 exhausted
             }
             ProviderDeletionPhase::Models => {
-                let prefix = crate::infra::db::provider_model_prefix(&id)?;
-                let rows =
-                    transaction.scan_prefix::<Record>(Table::ProviderModels, &prefix, row_limit)?;
+                let rows = transaction.provider_model_rows_page(&id, row_limit)?;
                 let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
                 for (key, model_record) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
                     if model_record.text("provider_id")? != id {
@@ -178,40 +171,29 @@ pub(crate) async fn provider_deletion_step(
                     }
                     let model = model_record.text("model")?;
                     let model_index = crate::infra::db::provider_model_index_key(&id, model)?;
-                    transaction.delete(Table::ProviderModels, &key)?;
-                    transaction.delete(Table::ProviderModelIndex, &model_index)?;
+                    transaction.delete_provider_model_row(&key)?;
+                    transaction.delete_provider_model_index_row(&id, model)?;
                 }
                 exhausted
             }
             ProviderDeletionPhase::ModelIndexes => {
-                let prefix = crate::infra::db::provider_model_index_prefix(&id)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::ProviderModelIndex,
-                    &prefix,
-                    row_limit,
-                )?;
+                let rows = transaction.provider_model_index_rows_window(&id, row_limit)?;
                 let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
                 for (index, _) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
-                    transaction.delete(Table::ProviderModelIndex, &index)?;
+                    transaction.delete_provider_model_index_key(&index)?;
                 }
                 exhausted
             }
             ProviderDeletionPhase::RouteTargets => {
-                let prefix = super::super::combos::route_target_provider_index_prefix(&id)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::RouteTargetProviderIndex,
-                    &prefix,
-                    row_limit,
-                )?;
+                let rows = transaction.provider_route_target_rows_window(&id, row_limit)?;
                 let exhausted = rows.len() <= PROVIDER_DELETE_BATCH_SIZE;
                 for (index, target_key) in rows.into_iter().take(PROVIDER_DELETE_BATCH_SIZE) {
-                    if let Some(target) =
-                        transaction.get::<Record>(Table::RouteTargets, &target_key)?
+                    if let Some(target) = transaction.route_target_record(&target_key)?
                         && target.text("provider_id")? == id
                     {
-                        transaction.delete(Table::RouteTargets, &target_key)?;
+                        transaction.delete_route_target_row(&target_key)?;
                     }
-                    transaction.delete(Table::RouteTargetProviderIndex, &index)?;
+                    transaction.delete_route_target_provider_index_row(&index)?;
                 }
                 exhausted
             }
@@ -220,15 +202,12 @@ pub(crate) async fn provider_deletion_step(
                 let model_prefix = provider_model_prefix_value(&provider, &id)?;
                 let prefix_index = provider_prefix_index_key(&model_prefix)?;
                 if let Some(proxy_id) = provider.optional_text("proxy_id")? {
-                    transaction.delete(
-                        Table::ProxyProviderIndex,
-                        &crate::admin::proxies::proxy_provider_index_key(proxy_id, &id)?,
-                    )?;
+                    transaction.delete_proxy_provider_index_row(proxy_id, &id)?;
                 }
-                transaction.delete(Table::ProviderNameIndex, &name_index)?;
-                transaction.delete(Table::Indexes, &prefix_index)?;
-                transaction.delete(Table::Indexes, &provider_deletion_index_key(&id)?)?;
-                transaction.delete(Table::Providers, &id)?;
+                transaction.delete_provider_name_index(&name_index)?;
+                transaction.delete_provider_prefix_index(&prefix_index)?;
+                transaction.delete_provider_deletion_index(&id)?;
+                transaction.delete_provider_row(&id)?;
                 return Ok(ProviderDeletionStep::Complete);
             }
         };
@@ -245,7 +224,7 @@ pub(crate) async fn provider_deletion_step(
                 provider.insert("model_count", Field::I64(0));
             }
         }
-        transaction.put(Table::Providers, &id, &provider)?;
+        transaction.put_provider(&id, &provider)?;
         Ok(ProviderDeletionStep::InProgress)
     })
     .await
@@ -254,20 +233,15 @@ pub(crate) async fn provider_deletion_step(
 pub(crate) async fn next_provider_deletion(
     db: &crate::infra::storage::Database,
 ) -> Result<Option<String>, StorageError> {
-    const PENDING_DELETION_PREFIX: &str = "provider_deleting/";
-    let rows = db
-        .read(move |transaction| {
-            transaction.scan_prefix::<String>(Table::Indexes, PENDING_DELETION_PREFIX, 1)
-        })
-        .await?;
-    Ok(rows.into_iter().next().map(|(_, id)| id))
+    db.read(move |transaction| transaction.pending_provider_deletion())
+        .await
 }
 
 /// Recovers persisted provider deletions after startup and periodically checks
 /// for tombstones restored from a backup. The single worker keeps background
 /// work bounded; the synchronous admin handler may also advance its own job,
 /// but every step re-reads phase and children under the serialized LMDB writer.
-pub(crate) async fn provider_deletion_recovery_worker(state: AppState) {
+pub(crate) async fn provider_deletion_recovery_worker(state: GatewayRuntime) {
     let mut shutdown = state.shutdown_receiver();
     loop {
         let mut retry = false;
@@ -275,7 +249,7 @@ pub(crate) async fn provider_deletion_recovery_worker(state: AppState) {
             if *shutdown.borrow() {
                 return;
             }
-            let pending = match next_provider_deletion(&state.db).await {
+            let pending = match next_provider_deletion(state.db()).await {
                 Ok(pending) => pending,
                 Err(error) => {
                     tracing::warn!(%error, "could not scan pending provider deletions; will retry");
@@ -286,9 +260,9 @@ pub(crate) async fn provider_deletion_recovery_worker(state: AppState) {
             let Some(id) = pending else {
                 break;
             };
-            match provider_deletion_step(&state.db, id.clone()).await {
+            match provider_deletion_step(state.db(), id.clone()).await {
                 Ok(ProviderDeletionStep::Complete) => {
-                    state.clear_provider_runtime_state(&id).await;
+                    state.gates.clear_provider_runtime_state(&id).await;
                     tokio::task::yield_now().await;
                 }
                 Ok(ProviderDeletionStep::InProgress) => tokio::task::yield_now().await,
@@ -307,14 +281,15 @@ pub(crate) async fn provider_deletion_recovery_worker(state: AppState) {
         };
         tokio::select! {
             _ = shutdown.changed() => return,
-            _ = state.provider_deletion_notify.notified() => {},
+            _ = state.provider_deletion_notify().notified() => {},
             _ = tokio::time::sleep(delay) => {},
         }
     }
 }
 
 pub(crate) async fn delete_provider(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
     let exists = mark_provider_deleting(&state.db, id.clone())
@@ -323,9 +298,9 @@ pub(crate) async fn delete_provider(
     if !exists {
         return Err(fail(StatusCode::NOT_FOUND, "provider not found"));
     }
-    state.invalidate_provider_usage_cache().await;
+    gates.providers.invalidate_provider_usage_cache().await;
     state.provider_deletion_notify.notify_one();
-    notify_enabled_provider_count_changed(&state).await;
+    notify_enabled_provider_count_changed(&state, &gates).await;
 
     // Keep the existing synchronous endpoint contract. If this handler is
     // cancelled, its current LMDB transaction remains atomic and the detached
@@ -336,6 +311,6 @@ pub(crate) async fn delete_provider(
     {
         tokio::task::yield_now().await;
     }
-    state.clear_provider_runtime_state(&id).await;
+    gates.clear_provider_runtime_state(&id).await;
     Ok(Json(json!({"ok":true})))
 }

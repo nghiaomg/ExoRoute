@@ -3,12 +3,15 @@ import { request } from './core';
 
 export const requestApi = {
   requests: (filters: RequestLogFilters = {}, signal?: AbortSignal) => {
-    const params = new URLSearchParams({ limit: '50' });
+    const params = new URLSearchParams({ limit: String(filters.limit ?? 50) });
     if (filters.cursor) params.set('cursor', filters.cursor);
     if (filters.api_key_id?.trim()) params.set('api_key_id', filters.api_key_id.trim());
     if (filters.model?.trim()) params.set('model', filters.model.trim());
     if (filters.provider_id?.trim()) params.set('provider_id', filters.provider_id.trim());
-    if (filters.status) params.set('status', filters.status);
+    if (filters.status && filters.status !== 'all' && filters.status !== 'live') params.set('status', filters.status);
+    if (filters.created_after) params.set('created_after', filters.created_after);
+    if (filters.created_before) params.set('created_before', filters.created_before);
+    if (filters.q?.trim()) params.set('q', filters.q.trim());
     return request<RequestLogPage>(`/requests?${params.toString()}`, signal ? { signal } : {});
   },
 };

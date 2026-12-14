@@ -2,7 +2,7 @@
 use super::*;
 
 pub(crate) async fn list_api_key_models(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path(id): Path<String>,
     Query(query): Query<ApiKeyModelsQuery>,
 ) -> ApiResult {
@@ -10,7 +10,7 @@ pub(crate) async fn list_api_key_models(
         .db
         .read({
             let key_id = id.clone();
-            move |transaction| transaction.get::<Record>(Table::ApiKeys, &key_id)
+            move |transaction| transaction.api_key_record(&key_id)
         })
         .await
         .map_err(internal)?

@@ -17,6 +17,17 @@ pub(crate) fn fail(status: StatusCode, message: impl Into<String>) -> (StatusCod
     (status, Json(json!({"error":{"message":message.into()}})))
 }
 
+pub(crate) fn fail_with_code(
+    status: StatusCode,
+    code: &'static str,
+    message: impl Into<String>,
+) -> (StatusCode, Json<Value>) {
+    (
+        status,
+        Json(json!({"error":{"code":code,"message":message.into()}})),
+    )
+}
+
 pub(crate) fn internal<E>(error: E) -> (StatusCode, Json<Value>)
 where
     E: std::error::Error + 'static,
@@ -25,8 +36,9 @@ where
     if let Some(response) = storage_error_response(&error) {
         return response;
     }
-    fail(
+    fail_with_code(
         StatusCode::INTERNAL_SERVER_ERROR,
+        "internal_error",
         "An internal database operation failed.",
     )
 }
@@ -39,8 +51,9 @@ where
     if let Some(response) = storage_error_response(&error) {
         return response;
     }
-    fail(
+    fail_with_code(
         StatusCode::INTERNAL_SERVER_ERROR,
+        "internal_error",
         "An internal database operation failed.",
     )
 }
@@ -49,31 +62,35 @@ pub(crate) fn storage_error_response(
     error: &dyn std::any::Any,
 ) -> Option<(StatusCode, Json<Value>)> {
     let error = error.downcast_ref::<StorageError>()?;
-    let (status, message) = match error {
+    let (status, code, message) = match error {
         StorageError::Busy => (
             StatusCode::SERVICE_UNAVAILABLE,
+            "database_busy",
             "The database is busy. Retry this request shortly.",
         ),
         StorageError::MapFull => (
             StatusCode::SERVICE_UNAVAILABLE,
+            "database_capacity_exceeded",
             "The database has reached its configured storage capacity.",
         ),
         StorageError::Io(_) | StorageError::Backend(_) | StorageError::Task(_) => (
             StatusCode::SERVICE_UNAVAILABLE,
+            "database_unavailable",
             "Database storage is temporarily unavailable. Retry this request shortly.",
         ),
         StorageError::Conflict => (
             StatusCode::CONFLICT,
+            "database_conflict",
             "The database record changed concurrently.",
         ),
         _ => return None,
     };
-    Some(fail(status, message))
+    Some(fail_with_code(status, code, message))
 }
 
 pub(crate) fn resource_id(name: &str) -> String {
-    let slug = name
-        .trim()
+    let trimmed = name.trim();
+    let slug = trimmed
         .chars()
         .map(|character| {
             if character.is_ascii_alphanumeric() {
@@ -87,10 +104,19 @@ pub(crate) fn resource_id(name: &str) -> String {
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join("-");
+    // Names that slugify identically ("Smart Default!" vs "smart-default")
+    // or to nothing (non-ASCII names) must not collide on the same id.
+    // A name that already is its own slug needs no suffix; only names whose
+    // slug differs from the input (spaces/punctuation dropped) get one.
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    std::hash::Hash::hash(trimmed, &mut hasher);
+    let suffix = format!("{:08x}", std::hash::Hasher::finish(&hasher) as u32);
     if slug.is_empty() {
-        format!("resource-{}", uuid::Uuid::new_v4().simple())
-    } else {
+        format!("resource-{suffix}")
+    } else if slug == trimmed.to_ascii_lowercase() {
         slug
+    } else {
+        format!("{slug}-{suffix}")
     }
 }
 

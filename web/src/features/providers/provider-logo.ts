@@ -90,36 +90,13 @@ export function providerLogoSrc(value?: string | null): string | null {
 
 export function providerDefaultLogo(
   adapterId?: string | null,
-  providerId?: string | null,
-  name?: string | null,
+  _providerId?: string | null,
+  _name?: string | null,
 ): string | null {
-  const adapterLogo = adapterId ? adapterLogos[adapterId] : undefined;
-  if (adapterLogo) return adapterLogo;
-
-  const identities = [providerId, name]
-    .filter((value): value is string => Boolean(value))
-    .map((value) => value.toLowerCase().replace(/[^a-z0-9]/g, ''));
-  if (identities.some((value) => value.includes('opencode'))) return openCodeLogo;
-  if (identities.some((value) => value === 'codex' || value.endsWith('codex'))) return codexLogo;
-  if (identities.some((value) => value.includes('commandcode'))) return commandCodeLogo;
-  if (identities.some((value) => value.includes('kilocode') || value.includes('kiloaigateway'))) return kiloCodeLogo;
-  if (identities.some((value) => value.includes('cline'))) return clineLogo;
-  if (identities.some((value) => value.includes('antigravity'))) return antigravityLogo;
-  if (identities.some((value) => value.includes('devin'))) return devinLogo;
-  if (identities.some((value) => value.includes('kiro'))) return kiroLogo;
-  if (identities.some((value) => value.includes('openai'))) return openaiLogo;
-  if (identities.some((value) => value.includes('anthropic') || value.includes('claude'))) return claudeLogo;
-  if (identities.some((value) => value.includes('gemini'))) return geminiLogo;
-  if (identities.some((value) => value.includes('deepseek'))) return deepseekLogo;
-  if (identities.some((value) => value.includes('grok') || value === 'xai')) return grokLogo;
-  if (identities.some((value) => value.includes('mistral'))) return mistralLogo;
-  if (identities.some((value) => value.includes('perplexity'))) return perplexityLogo;
-  if (identities.some((value) => value.includes('groq'))) return groqLogo;
-  if (identities.some((value) => value.includes('cerebras'))) return cerebrasLogo;
-  if (identities.some((value) => value.includes('dashscope') || value.includes('qwen'))) return qwenLogo;
-  if (identities.some((value) => value.includes('together'))) return togetherLogo;
-  if (identities.some((value) => value.includes('fireworks'))) return fireworksLogo;
-  return null;
+  // Bundled vendor assets are keyed by adapter id only. Custom providers keep
+  // their backend logo_url (providerLogoSrc); no name-substring guessing.
+  if (!adapterId) return null;
+  return adapterLogos[adapterId] ?? null;
 }
 
 export function providerLogo(

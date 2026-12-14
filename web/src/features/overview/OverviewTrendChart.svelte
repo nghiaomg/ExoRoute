@@ -3,22 +3,65 @@
   import { formatCount } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import { trendPoints } from './overview.data';
+  import type { TrendPoint } from './overview.data';
   import type { RequestStatistics } from '../../lib/types';
   interface Props { tr: Translate; locale: Locale; stats: RequestStatistics | null }
   let { tr, locale, stats }: Props = $props();
   let metric = $state<'requests' | 'tokens' | 'latency'>('requests');
   let hover = $state<number | null>(null);
   const points = $derived(stats ? trendPoints(stats, metric) : []);
-  const values = $derived(points.map((p) => metric === 'requests' ? p.requests : metric === 'tokens' ? p.tokens : p.latencyMs));
-  const peak = $derived(Math.max(1, ...values));
-  const W = 480; const H = 150; const PAD = 8;
-  function x(i: number): number { return points.length <= 1 ? W / 2 : PAD + (i / (points.length - 1)) * (W - PAD * 2); }
-  function y(v: number): number { return H - PAD - (v / peak) * (H - PAD * 2); }
-  const path = $derived(values.map((v, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' '));
-  const area = $derived(`${path} L ${x(values.length - 1).toFixed(1)} ${H - PAD} L ${x(0).toFixed(1)} ${H - PAD} Z`);
-  const active = $derived(hover != null ? points[hover] : null);
-  const activeValue = $derived(hover != null ? values[hover] : null);
-  function unit(v: number): string { return metric === 'latency' ? 'ms' : metric === 'tokens' ? tr('Tokens') : tr('requests'); }
+
+  type Segment = { label: string; value: number; color: string };
+  type Bar = { point: TrendPoint; segments: Segment[]; total: number; label: string };
+
+  // Stack order is bottom-to-top: successes stay under failures so a bucket
+  // reads as its total height first, and input tokens sit under output tokens
+  // matching the Input/Output order of the token donut below. Latency has one
+  // series, so it renders as single bars in the accent color.
+  const bars = $derived<Bar[]>(points.map((point) => {
+    const segments: Segment[] = metric === 'requests'
+      ? [
+          { label: tr('Successful'), value: point.successes, color: 'var(--chart-good)' },
+          { label: tr('Errors'), value: point.failures, color: 'var(--chart-critical)' },
+        ]
+      : metric === 'tokens'
+        ? [
+            { label: tr('Input tokens'), value: point.inputTokens, color: 'var(--accent)' },
+            { label: tr('Output tokens'), value: point.outputTokens, color: 'var(--info)' },
+          ]
+        : [{ label: tr('Latency'), value: point.latencyMs, color: 'var(--accent)' }];
+    return { point, segments, total: segments.reduce((sum, s) => sum + s.value, 0), label: point.label };
+  }));
+  const totals = $derived(bars.map((bar) => bar.total));
+  const peak = $derived(Math.max(1, ...totals));
+  const legend = $derived(bars[0]?.segments ?? []);
+  const H = 150; const PAD = 8;
+  // Measured like Sparkline: the viewBox spans the real card width instead
+  // of letterboxing a fixed viewport. 480 is the pre-layout/jsdom fallback.
+  let width = $state(480);
+  const vbW = $derived(width > 0 ? width : 480);
+  const slot = $derived(bars.length > 0 ? (vbW - PAD * 2) / bars.length : vbW - PAD * 2);
+  const barW = $derived(Math.max(2, Math.min(64, slot * 0.62)));
+  function barX(i: number): number { return PAD + slot * i + (slot - barW) / 2; }
+  function segY(value: number, below: number): number { return H - PAD - ((below + value) / peak) * (H - PAD * 2); }
+  function segH(value: number): number { return (value / peak) * (H - PAD * 2); }
+  const active = $derived(hover != null ? bars[hover] : null);
+  // Hover anywhere on the plot, not only on the bars themselves: map the
+  // pointer's horizontal position to the nearest bucket. Touch drag scrubs
+  // the same way; touch-action: pan-y in CSS keeps vertical scrolling intact.
+  function onPointerMove(event: PointerEvent & { currentTarget: SVGSVGElement }): void {
+    if (bars.length === 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const px = ((event.clientX - rect.left) / rect.width) * vbW;
+    const t = bars.length <= 1 ? 0 : (px - PAD) / Math.max(1, vbW - PAD * 2);
+    hover = Math.max(0, Math.min(bars.length - 1, Math.round(t * (bars.length - 1))));
+  }
+  function unit(m: 'requests' | 'tokens' | 'latency'): string { return m === 'latency' ? 'ms' : m === 'tokens' ? tr('Tokens') : tr('requests'); }
+  function segmentText(barIdx: number, seg: Segment): string {
+    const bar = bars[barIdx];
+    return `${bar.label}: ${seg.label} ${formatCount(seg.value, locale)} ${unit(metric)}`;
+  }
 </script>
 <section class="chart-card" aria-label={tr('Traffic & token trend')}>
   <div class="chart-head"><h2>{tr('Traffic & token trend')}</h2><div class="metric-pills" role="group">
@@ -28,30 +71,42 @@
   </div></div>
   {#if points.length === 0}<p class="chart-empty">{tr('No data in this window')}</p>
   {:else}
-    <svg class="trend-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${tr('Traffic & token trend')}: ${formatCount(values[values.length - 1], locale)} ${unit(values[values.length - 1])}`}>
-      <path class="area" d={area} />
-      <path class="line" d={path} />
-      {#each values as v, i}
-        <circle class="point" class:active={hover === i} cx={x(i)} cy={y(v)} r={hover === i ? 4 : 2} tabindex="0" role="button" aria-label={`${points[i].label}: ${formatCount(v, locale)} ${unit(v)}`} onmouseenter={() => (hover = i)} onfocus={() => (hover = i)} onmouseleave={() => (hover = null)} onblur={() => (hover = null)} />
+    <div class="trend-wrap" bind:clientWidth={width}>
+      <svg class="trend-svg" viewBox={`0 0 ${vbW} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${tr('Traffic & token trend')}: ${formatCount(totals[totals.length - 1], locale)} ${unit(metric)}`} onpointermove={onPointerMove} onpointerleave={() => (hover = null)}>
+      {#each bars as bar, i (i)}
+        {#each bar.segments as seg, si (si)}
+          {@const below = bar.segments.slice(0, si).reduce((sum, s) => sum + s.value, 0)}
+          <rect class="segment" class:active-segment={hover === i} x={barX(i)} y={segY(seg.value, below)} width={barW} height={segH(seg.value)} fill={seg.color} tabindex="0" role="button" aria-label={segmentText(i, seg)} onmouseenter={() => (hover = i)} onfocus={() => (hover = i)} onmouseleave={() => (hover = null)} onblur={() => (hover = null)}><title>{segmentText(i, seg)}</title></rect>
+        {/each}
       {/each}
+      {#if active}
+        <rect class="bar-outline" x={barX(hover ?? 0)} y={segY(active.total, 0)} width={barW} height={segH(active.total)} />
+      {/if}
     </svg>
-    <div class="chart-foot"><span>{points[0].label}</span><span class="hover-readout">{#if active}{active.label} · <strong>{formatCount(activeValue ?? 0, locale)} {unit(activeValue ?? 0)}</strong>{/if}</span><span>{points[points.length - 1].label}</span></div>
+    </div>
+    {#if legend.length > 1}
+      <ul class="chart-legend">{#each legend as seg (seg.label)}<li><i style={`background:${seg.color}`}></i><span>{seg.label}</span></li>{/each}</ul>
+    {/if}
+    <div class="chart-foot"><span>{bars[0].label}</span><span class="hover-readout">{#if active}{active.label} · {#each active.segments as seg, si (si)}{#if si > 0} + {/if}{seg.label} <strong>{formatCount(seg.value, locale)} {unit(metric)}</strong>{/each} = <strong>{formatCount(active.total, locale)} {unit(metric)}</strong>{/if}</span><span>{bars[bars.length - 1].label}</span></div>
   {/if}
 </section>
 <style>
-  .chart-card { display:grid; gap:8px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
+  .chart-card { display:grid; gap:8px; width:100%; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
   .chart-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
-  .chart-head h2 { margin:0; font-size:13px; color:var(--ink); }
+  .chart-head h2 { margin:0; font-size:16px; color:var(--ink); }
   .metric-pills { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
-  .metric-pills button { border:0; border-radius:999px; padding:3px 9px; background:transparent; color:var(--muted); font-size:11px; cursor:pointer; }
-  .metric-pills button.active { background:var(--accent); color:var(--accent-contrast); }
-  .metric-pills button:focus-visible, .point:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  .trend-svg { width:100%; height:auto; max-height:170px; overflow:visible; }
-  .trend-svg .area { fill:color-mix(in srgb, var(--accent) 14%, transparent); }
-  .trend-svg .line { fill:none; stroke:var(--accent); stroke-width:2; }
-  .trend-svg .point { fill:var(--accent); cursor:pointer; }
-  .trend-svg .point.active { fill:var(--accent-contrast); stroke:var(--accent); stroke-width:2; }
-  .chart-foot { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:10px; }
+  .metric-pills button { border:0; border-radius:999px; padding:5px 11px; background:transparent; color:var(--muted); font-size:13px; cursor:pointer; }
+  .metric-pills button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); }
+  .metric-pills button:focus-visible, .segment:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .trend-wrap { min-width:0; }
+  .trend-svg { display:block; width:100%; height:150px; overflow:visible; touch-action:pan-y; cursor:crosshair; }
+  .trend-svg .segment { cursor:pointer; }
+  .trend-svg .segment.active-segment { stroke:var(--ink); stroke-width:1; }
+  .trend-svg .bar-outline { fill:none; stroke:var(--accent); stroke-width:1.5; pointer-events:none; }
+  .chart-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; }
+  .chart-legend li { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; }
+  .chart-legend i { width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
+  .chart-foot { display:flex; justify-content:space-between; gap:8px; min-height:18px; color:var(--muted); font-size:13px; }
   .hover-readout strong { color:var(--ink); font-variant-numeric:tabular-nums; }
-  .chart-empty { margin:0; display:grid; place-items:center; min-height:150px; color:var(--muted); font-size:12px; }
+  .chart-empty { margin:0; display:grid; place-items:center; min-height:150px; color:var(--muted); font-size:13px; }
 </style>

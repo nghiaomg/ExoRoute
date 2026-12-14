@@ -40,11 +40,25 @@ const CLINEPASS_FALLBACK_MODELS: &[&str] = &[
     "cline-pass/kimi-k3",
 ];
 
+pub(crate) struct ClineAdapter {
+    pub(crate) adapter_id: &'static str,
+}
+
+pub(super) static CLINE_ADAPTER: ClineAdapter = ClineAdapter {
+    adapter_id: CLINE_ADAPTER_ID,
+};
+
+pub(super) static CLINEPASS_ADAPTER: ClineAdapter = ClineAdapter {
+    adapter_id: CLINEPASS_ADAPTER_ID,
+};
+
 impl ProviderAdapter for ClineAdapter {
     fn adapter_id(&self) -> &'static str {
         self.adapter_id
     }
+}
 
+impl EndpointAdapter for ClineAdapter {
     fn endpoint(
         &self,
         _base_url: &str,
@@ -60,11 +74,14 @@ impl ProviderAdapter for ClineAdapter {
     fn upstream_endpoint(
         &self,
         base_url: &str,
-        _protocol: UpstreamProtocol,
+        protocol: UpstreamProtocol,
         model: &str,
         _stream: bool,
         _adapter_base_url_override: Option<&str>,
     ) -> Result<reqwest::Url, String> {
+        if protocol != UpstreamProtocol::ChatCompletions {
+            return Err("Cline requires the Chat Completions upstream protocol".to_owned());
+        }
         let is_pass_model = model.starts_with("cline-pass/");
         if (self.adapter_id == CLINEPASS_ADAPTER_ID) != is_pass_model {
             return Err(if self.adapter_id == CLINEPASS_ADAPTER_ID {
@@ -83,36 +100,6 @@ impl ProviderAdapter for ClineAdapter {
             MODELS_URL
         })
         .map_err(|_| "Cline model catalog endpoint is invalid".to_owned())
-    }
-
-    fn has_public_model_catalog(&self) -> bool {
-        true
-    }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn apply_client_headers(
-        &self,
-        mut request: reqwest::RequestBuilder,
-        client_headers: &http::HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        // Cline's gateway uses these headers for client identification and
-        // billing attribution. Keep task identity request-scoped: only copy a
-        // validated value supplied by the caller and never invent one here.
-        request = request
-            .header("HTTP-Referer", "https://cline.bot")
-            .header("X-Title", "Cline")
-            .header("User-Agent", concat!("Cline/", env!("CARGO_PKG_VERSION")))
-            .header("X-IS-MULTIROOT", "false")
-            .header("X-CLIENT-TYPE", cline_client_type(client_headers))
-            .header("X-CLIENT-VERSION", env!("CARGO_PKG_VERSION"))
-            .header("X-PLATFORM", cline_platform())
-            .header("X-PLATFORM-VERSION", cline_platform_version())
-            .header("X-CORE-VERSION", env!("CARGO_PKG_VERSION"));
-        if let Some(task_id) = cline_task_id(client_headers) {
-            request = request.header("X-Task-ID", task_id);
-        }
-        request
     }
 
     fn validate_config(
@@ -139,7 +126,57 @@ impl ProviderAdapter for ClineAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for ClineAdapter {
+    fn apply_client_headers(
+        &self,
+        mut request: reqwest::RequestBuilder,
+        client_headers: &http::HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        // Cline's gateway uses these headers for client identification and
+        // billing attribution. Keep task identity request-scoped: only copy a
+        // validated value supplied by the caller and never invent one here.
+        request = request
+            .header("HTTP-Referer", "https://cline.bot")
+            .header("X-Title", "Cline")
+            .header("User-Agent", concat!("Cline/", env!("CARGO_PKG_VERSION")))
+            .header("X-IS-MULTIROOT", "false")
+            .header("X-CLIENT-TYPE", cline_client_type(client_headers))
+            .header("X-CLIENT-VERSION", env!("CARGO_PKG_VERSION"))
+            .header("X-PLATFORM", cline_platform())
+            .header("X-PLATFORM-VERSION", cline_platform_version())
+            .header("X-CORE-VERSION", env!("CARGO_PKG_VERSION"));
+        if let Some(task_id) = cline_task_id(client_headers) {
+            request = request.header("X-Task-ID", task_id);
+        }
+        request
+    }
+
+    fn normalize_response(&self, value: Value) -> Result<Value, String> {
+        if self.adapter_id != CLINEPASS_ADAPTER_ID {
+            return Ok(value);
+        }
+        let Some(object) = value.as_object() else {
+            return Ok(value);
+        };
+        let Some(success) = object.get("success") else {
+            return Ok(value);
+        };
+        if success.as_bool() == Some(false) {
+            return Err("ClinePass returned a failed response envelope".to_owned());
+        }
+        if success.as_bool() == Some(true)
+            && let Some(data) = object.get("data")
+            && data.is_object()
+        {
+            return Ok(data.clone());
+        }
+        Err("ClinePass returned an invalid response envelope".to_owned())
+    }
+}
+
+impl RequestAuthAdapter for ClineAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -163,17 +200,25 @@ impl ProviderAdapter for ClineAdapter {
         let secret = secret.ok_or_else(|| "Cline credential is missing".to_owned())?;
         Ok(request.bearer_auth(secret))
     }
+}
+
+impl DiscoveryAdapter for ClineAdapter {
+    fn has_public_model_catalog(&self) -> bool {
+        true
+    }
 
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, Result<ModelDiscoveryResult, String>> {
-        Box::pin(async move { discover_models(self.adapter_id, request.state).await })
+        Box::pin(async move { discover_models(self.adapter_id, request.services).await })
     }
+}
 
+impl OAuthAdapter for ClineAdapter {
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(async move {
@@ -186,7 +231,7 @@ impl ProviderAdapter for ClineAdapter {
 
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -247,7 +292,7 @@ impl ProviderAdapter for ClineAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -262,7 +307,7 @@ impl ProviderAdapter for ClineAdapter {
 
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
@@ -272,28 +317,6 @@ impl ProviderAdapter for ClineAdapter {
             provider_id,
             account,
         ))
-    }
-
-    fn normalize_response(&self, value: Value) -> Result<Value, String> {
-        if self.adapter_id != CLINEPASS_ADAPTER_ID {
-            return Ok(value);
-        }
-        let Some(object) = value.as_object() else {
-            return Ok(value);
-        };
-        let Some(success) = object.get("success") else {
-            return Ok(value);
-        };
-        if success.as_bool() == Some(false) {
-            return Err("ClinePass returned a failed response envelope".to_owned());
-        }
-        if success.as_bool() == Some(true)
-            && let Some(data) = object.get("data")
-            && data.is_object()
-        {
-            return Ok(data.clone());
-        }
-        Err("ClinePass returned an invalid response envelope".to_owned())
     }
 }
 
@@ -333,3 +356,13 @@ fn cline_platform_version() -> &'static str {
     // version is a stable, truthful fallback when no runtime is available.
     option_env!("EXOROUTE_CLINE_PLATFORM_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
 }
+
+impl ProbeAdapter for ClineAdapter {}
+
+impl EventStreamAdapter for ClineAdapter {}
+
+impl UsageAdapter for ClineAdapter {}
+
+impl ApiKeyAuthAssistAdapter for ClineAdapter {}
+
+impl CredentialPolicyAdapter for ClineAdapter {}

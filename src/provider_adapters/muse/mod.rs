@@ -70,7 +70,9 @@ impl ProviderAdapter for MuseAdapter {
     fn adapter_id(&self) -> &'static str {
         MUSE_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for MuseAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -89,29 +91,6 @@ impl ProviderAdapter for MuseAdapter {
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         muse_url(base_url, "models")
-    }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn prepare_upstream_request<'a>(
-        &'a self,
-        context: AdapterRequestContext<'a>,
-        body: &'a mut Value,
-    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
-        Box::pin(async move {
-            apply_muse_spark_output_floor(context.model, context.auth.protocol, body);
-            Ok(AdapterRequestPreparation::default())
-        })
-    }
-
-    fn apply_client_headers(
-        &self,
-        request: reqwest::RequestBuilder,
-        _client_headers: &HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        request
-            .header(http::header::USER_AGENT, INFERENCE_USER_AGENT)
-            .header(device::API_VERSION_HEADER, device::API_VERSION)
     }
 
     fn validate_config(
@@ -137,7 +116,32 @@ impl ProviderAdapter for MuseAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for MuseAdapter {
+    fn prepare_upstream_request<'a>(
+        &'a self,
+        context: AdapterRequestContext<'a>,
+        body: &'a mut Value,
+    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
+        Box::pin(async move {
+            apply_muse_spark_output_floor(context.model, context.auth.protocol, body);
+            Ok(AdapterRequestPreparation::default())
+        })
+    }
+
+    fn apply_client_headers(
+        &self,
+        request: reqwest::RequestBuilder,
+        _client_headers: &HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        request
+            .header(http::header::USER_AGENT, INFERENCE_USER_AGENT)
+            .header(device::API_VERSION_HEADER, device::API_VERSION)
+    }
+}
+
+impl RequestAuthAdapter for MuseAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -163,17 +167,21 @@ impl ProviderAdapter for MuseAdapter {
             },
         }
     }
+}
 
+impl DiscoveryAdapter for MuseAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, Result<ModelDiscoveryResult, String>> {
         Box::pin(discover_generic_api_key_models(self, request))
     }
+}
 
+impl OAuthAdapter for MuseAdapter {
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(async move {
@@ -186,7 +194,7 @@ impl ProviderAdapter for MuseAdapter {
 
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -208,7 +216,7 @@ impl ProviderAdapter for MuseAdapter {
     /// API host, so `base_url` is deliberately unused here.
     fn start_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _base_url: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDeviceAuthorization, String>> {
         let operational = state.operational_settings().settings;
@@ -226,7 +234,7 @@ impl ProviderAdapter for MuseAdapter {
 
     fn poll_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _base_url: &'a str,
         device_code: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDevicePoll, String>> {
@@ -272,7 +280,7 @@ impl ProviderAdapter for MuseAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -295,6 +303,17 @@ impl ProviderAdapter for MuseAdapter {
         })
     }
 
+    fn save_oauth_account<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        provider_id: &'a str,
+        account: AdapterOAuthAccount,
+    ) -> AdapterFuture<'a, Result<(), String>> {
+        Box::pin(muse_oauth::save_muse_account(state, provider_id, account))
+    }
+}
+
+impl CredentialPolicyAdapter for MuseAdapter {
     /// A rejected Muse inference key is recoverable: the durable device token
     /// stored beside it outlives the key, so the gateway mints a replacement and
     /// keeps the credential in rotation instead of invalidating it and making
@@ -310,7 +329,7 @@ impl ProviderAdapter for MuseAdapter {
     /// turn client traffic into mint traffic.
     fn repair_rejected_credential<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         credential_id: &'a str,
         status: StatusCode,
@@ -347,20 +366,11 @@ impl ProviderAdapter for MuseAdapter {
             }
         })
     }
-
-    fn save_oauth_account<'a>(
-        &'a self,
-        state: &'a AppState,
-        provider_id: &'a str,
-        account: AdapterOAuthAccount,
-    ) -> AdapterFuture<'a, Result<(), String>> {
-        Box::pin(muse_oauth::save_muse_account(state, provider_id, account))
-    }
 }
 
 /// Mints an inference key into `account`. Touches neither storage nor the
 /// throttle counters, so each caller decides whether the attempt counts.
-async fn mint_key(state: &AppState, account: &mut MuseAccount) -> Result<(), String> {
+async fn mint_key(state: &AdapterServices, account: &mut MuseAccount) -> Result<(), String> {
     let operational = state.operational_settings().settings;
     let minted = device::mint_api_key(
         device::MINT_URL,
@@ -383,7 +393,7 @@ async fn mint_key(state: &AppState, account: &mut MuseAccount) -> Result<(), Str
 /// no key yet, catalog discovery, a model probe, and repairing a rejected key —
 /// so the throttle in this one place covers all of them.
 pub(super) async fn remint_and_store(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
     account: &MuseAccount,
 ) -> Result<MuseAccount, String> {
@@ -490,3 +500,11 @@ pub(super) fn muse_url(base_url: &str, suffix: &str) -> Result<reqwest::Url, Str
     url.set_fragment(None);
     Ok(url)
 }
+
+impl ProbeAdapter for MuseAdapter {}
+
+impl EventStreamAdapter for MuseAdapter {}
+
+impl UsageAdapter for MuseAdapter {}
+
+impl ApiKeyAuthAssistAdapter for MuseAdapter {}

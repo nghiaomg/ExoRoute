@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     infra::storage::{StorageError, Table},
     provider_adapters::{
-        AdapterOAuthAccount, QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID, save_oauth_account,
+        AdapterOAuthAccount, AdapterServices, QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID,
     },
     state::AppState,
     support::test_support::{ProviderSeed, TestDatabase, seed_provider},
@@ -23,11 +23,16 @@ fn approval(token: &str, email: Option<&str>, user_id: Option<&str>) -> AdapterO
     }
 }
 
-async fn state_with_provider(adapter_id: &'static str) -> (TestDatabase, AppState) {
+async fn state_with_provider(
+    adapter_id: &'static str,
+) -> (TestDatabase, crate::provider_adapters::AdapterServices) {
     let database = TestDatabase::open().await;
     let mut config = database.config();
     config.master_key = Some(TEST_MASTER_KEY);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     seed_provider(
         &database.db,
         ProviderSeed {
@@ -116,6 +121,18 @@ fn identity_priority_is_email_then_user_id_then_token_digest() {
     let identity = token_only.identity();
     assert!(identity.starts_with("token:"));
     assert!(!identity.contains("secret-token"));
+}
+
+async fn save_oauth_account(
+    adapter_id: &str,
+    state: &crate::provider_adapters::AdapterServices,
+    provider_id: &str,
+    account: AdapterOAuthAccount,
+) -> Result<(), String> {
+    let adapter = crate::provider_adapters::adapter(adapter_id).expect("registered adapter");
+    adapter
+        .save_oauth_account(state, provider_id, account)
+        .await
 }
 
 #[tokio::test]

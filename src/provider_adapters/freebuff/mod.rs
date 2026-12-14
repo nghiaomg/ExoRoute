@@ -25,7 +25,9 @@ impl ProviderAdapter for FreebuffAdapter {
     fn adapter_id(&self) -> &'static str {
         FREEBUFF_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for FreebuffAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -42,15 +44,9 @@ impl ProviderAdapter for FreebuffAdapter {
         )
     }
 
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         validate_base_url(base_url)?;
         endpoint_from_root(catalog::FREEBUFF_BASE_URL, catalog::FREEBUFF_MODELS_PATH)
-    }
-
-    fn has_public_model_catalog(&self) -> bool {
-        true
     }
 
     fn validate_config(
@@ -76,6 +72,37 @@ impl ProviderAdapter for FreebuffAdapter {
         }
         Ok(())
     }
+}
+
+impl BodyAdapter for FreebuffAdapter {
+    fn prepare_upstream_request<'a>(
+        &'a self,
+        context: AdapterRequestContext<'a>,
+        body: &'a mut Value,
+    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
+        Box::pin(session::prepare_freebuff_request(context, body))
+    }
+
+    fn finish_upstream_request<'a>(
+        &'a self,
+        state: &'a AdapterServices,
+        preparation: AdapterRequestPreparation,
+        auth: UpstreamAuthContext<'a>,
+        status: Option<StatusCode>,
+    ) -> AdapterFuture<'a, ()> {
+        Box::pin(finish::finish_freebuff_agent_run(
+            state,
+            preparation,
+            auth,
+            status,
+        ))
+    }
+}
+
+impl DiscoveryAdapter for FreebuffAdapter {
+    fn has_public_model_catalog(&self) -> bool {
+        true
+    }
 
     fn discover_api_key_models<'a>(
         &'a self,
@@ -88,40 +115,21 @@ impl ProviderAdapter for FreebuffAdapter {
             })
         })
     }
+}
 
-    fn prepare_upstream_request<'a>(
-        &'a self,
-        context: AdapterRequestContext<'a>,
-        body: &'a mut Value,
-    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
-        Box::pin(session::prepare_freebuff_request(context, body))
-    }
-
+impl CredentialPolicyAdapter for FreebuffAdapter {
     fn retry_upstream_response_as_key_rejection(&self) -> bool {
         false
     }
+}
 
-    fn finish_upstream_request<'a>(
-        &'a self,
-        state: &'a AppState,
-        preparation: AdapterRequestPreparation,
-        auth: UpstreamAuthContext<'a>,
-        status: Option<StatusCode>,
-    ) -> AdapterFuture<'a, ()> {
-        Box::pin(finish::finish_freebuff_agent_run(
-            state,
-            preparation,
-            auth,
-            status,
-        ))
-    }
-
+impl ProbeAdapter for FreebuffAdapter {
     fn test_api_key_credential<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, AdapterKeyTestOutcome> {
         Box::pin(credential_test::test_freebuff_credential(
-            request.state,
+            request.services,
             request.base_url,
             request.auth_type,
             request.preferred_protocol,
@@ -174,3 +182,13 @@ pub(super) fn endpoint_from_root(root: &str, suffix: &str) -> Result<reqwest::Ur
 pub(super) fn freebuff_session_cache_key(secret: &str) -> [u8; 32] {
     Sha256::digest(secret.as_bytes()).into()
 }
+
+impl EventStreamAdapter for FreebuffAdapter {}
+
+impl OAuthAdapter for FreebuffAdapter {}
+
+impl UsageAdapter for FreebuffAdapter {}
+
+impl ApiKeyAuthAssistAdapter for FreebuffAdapter {}
+
+impl RequestAuthAdapter for FreebuffAdapter {}

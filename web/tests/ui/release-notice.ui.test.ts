@@ -8,7 +8,7 @@
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import DashboardShell from '../../src/components/layout/DashboardShell.svelte';
+import DashboardAppShell from '../../src/components/layout/DashboardAppShell.svelte';
 import { t } from '../../src/lib/i18n';
 import { DASHBOARD_VERSION } from '../../src/lib/version';
 
@@ -24,24 +24,11 @@ const NEWER_RELEASE = nextPatch(DASHBOARD_VERSION);
 const NEWEST_RELEASE = nextPatch(NEWER_RELEASE);
 
 function renderShell(): void {
-  render(DashboardShell, {
-    currentPage: 'overview',
-    title: 'Overview',
-    tr,
-    preferences: {
-      locale: 'en',
-      theme: 'light',
-      scheme: 'light',
-      setLocale: () => {},
-      toggleTheme: () => {},
+  render(DashboardAppShell, {
+    props: {
+      shell: { page: 'overview', tr, locale: 'en', providerCount: 0, gatewayAddress: '127.0.0.1:8686' },
+      actions: { onLocaleChange: () => {}, onNavigate: () => {}, onRefresh: () => {}, onSignOut: () => {} },
     },
-    gateway: { state: 'loaded', address: 'http://127.0.0.1:8686' },
-    providerCount: 0,
-    collapsed: false,
-    onToggleCollapse: () => {},
-    onNavigate: () => {},
-    onRefresh: () => {},
-    onSignOut: async () => {},
   });
 }
 

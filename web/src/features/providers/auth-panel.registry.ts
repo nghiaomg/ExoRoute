@@ -1,10 +1,15 @@
+import type { Component } from 'svelte';
+import type { Translate } from '../../lib/format';
 import CodexAccountsPanel from './CodexAccountsPanel.svelte';
 import CodexOAuthPanel from './CodexOAuthPanel.svelte';
 import CommandCodeAuthAssistPanel from './CommandCodeAuthAssistPanel.svelte';
 import DeviceCodeOAuthPanel from './DeviceCodeOAuthPanel.svelte';
 
+export interface OAuthPanelProps { providerId: string; providerAdapterId?: string; providerName?: string; open?: boolean; tr: Translate; onConnected: () => void }
+export type OAuthPanelComponent = Component<OAuthPanelProps>;
+
 export interface ProviderAuthPanels {
-  oauth: typeof CodexOAuthPanel | null;
+  oauth: OAuthPanelComponent | null;
   accounts: typeof CodexAccountsPanel | null;
   apiKey: typeof CommandCodeAuthAssistPanel | null;
 }
@@ -29,7 +34,7 @@ export function resolveAuthPanel(panel: string | null | undefined): ProviderAuth
 
 export const providerAuthPanelRegistry: Record<KnownAuthPanel, ProviderAuthPanels> = {
   openai_codex: {
-    oauth: CodexOAuthPanel,
+    oauth: CodexOAuthPanel as OAuthPanelComponent,
     accounts: CodexAccountsPanel,
     apiKey: null,
   },
@@ -39,7 +44,7 @@ export const providerAuthPanelRegistry: Record<KnownAuthPanel, ProviderAuthPanel
     apiKey: CommandCodeAuthAssistPanel,
   },
   cline: {
-    oauth: CodexOAuthPanel,
+    oauth: CodexOAuthPanel as OAuthPanelComponent,
     accounts: CodexAccountsPanel,
     apiKey: null,
   },

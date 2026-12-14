@@ -1,5 +1,6 @@
 use super::*;
-use crate::infra::storage::{Record, StorageError, Table};
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::infra::storage::{Record, StorageError};
 use crate::protocol::{Protocol, UpstreamProtocol};
 pub(super) fn apply_path_id_for_update(
     path_id: &str,
@@ -13,7 +14,7 @@ pub(super) fn apply_path_id_for_update(
 }
 
 pub(super) async fn validate_saved_combo_models(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     input: &ComboInput,
 ) -> Result<(), (StatusCode, Json<Value>)> {
     let targets = input.targets.clone();
@@ -32,17 +33,12 @@ pub(super) async fn validate_saved_combo_models(
                 }
                 let key =
                     crate::infra::db::provider_model_key(&target.provider_id, target.model.trim())?;
-                if transaction
-                    .get::<Record>(Table::ProviderModels, &key)?
-                    .is_none()
-                {
+                if transaction.provider_model_record_by_key(&key)?.is_none() {
                     return Ok(Some(
                         "target model is not saved for its provider; import provider models first",
                     ));
                 }
-                let Some(provider) =
-                    transaction.get::<Record>(Table::Providers, &target.provider_id)?
-                else {
+                let Some(provider) = transaction.provider_record(&target.provider_id)? else {
                     return Ok(Some("target provider was not found"));
                 };
                 if let Some(value) = target.protocol.as_deref() {
@@ -103,10 +99,20 @@ pub(super) fn validate_combo(
             "route ID contains unsupported control characters",
         ));
     }
-    if !["priority", "round_robin"].contains(&input.strategy.as_str()) {
+    // The gateway routes all five strategies (see apply_combo_routing);
+    // the admin API must accept exactly the set it can route.
+    if ![
+        "priority",
+        "round_robin",
+        "weighted",
+        "lowest_cost",
+        "lowest_latency",
+    ]
+    .contains(&input.strategy.trim())
+    {
         return Err(fail(
             StatusCode::BAD_REQUEST,
-            "strategy must be priority or round_robin",
+            "strategy must be priority, round_robin, weighted, lowest_cost or lowest_latency",
         ));
     }
     if input.targets.is_empty() {
@@ -123,10 +129,22 @@ pub(super) fn validate_combo(
             "combo has more targets than the supported limit",
         ));
     }
+    if input.accepted_protocols.is_empty() {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "combo must accept at least one protocol",
+        ));
+    }
     for protocol in &input.accepted_protocols {
         protocol
             .parse::<Protocol>()
             .map_err(|e| fail(StatusCode::BAD_REQUEST, e))?;
+    }
+    if input.enabled && !input.targets.iter().any(|target| target.enabled) {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "combo has no enabled target; enable at least one target or disable the combo",
+        ));
     }
     for target in &input.targets {
         // A target is either a provider target or a nested combo reference.
@@ -182,6 +200,14 @@ pub(super) fn validate_combo(
             protocol
                 .parse::<UpstreamProtocol>()
                 .map_err(|e| fail(StatusCode::BAD_REQUEST, e))?;
+        }
+        if let Some(weight) = target.weight
+            && !(1..=1000).contains(&weight)
+        {
+            return Err(fail(
+                StatusCode::BAD_REQUEST,
+                "target weight must be between 1 and 1000",
+            ));
         }
     }
     Ok(())

@@ -13,11 +13,11 @@
 
 <script lang="ts">
 import { Check, ChevronDown, X } from '@lucide/svelte';
-import { onDestroy, onMount, tick } from 'svelte';
+import { tick } from 'svelte';
+import { scrollElementById, viewportSize } from '../../lib/browser';
+import { measurePanelPlacement } from './select-search.positioning';
 
-  interface Props {
-    items: SelectSearchOption[];
-    value?: string;
+  export interface SelectSearchDisplay {
     placeholder?: string;
     label?: string;
     disabled?: boolean;
@@ -32,6 +32,13 @@ import { onDestroy, onMount, tick } from 'svelte';
     openOnClick?: boolean;
     /** Text shown when the filter matches nothing. */
     noOptionsText?: string;
+  }
+
+  interface Props {
+    items: SelectSearchOption[];
+    value?: string;
+    /** Presentation/copy options grouped as one object. */
+    display?: SelectSearchDisplay;
     /**
      * Search the caller's own data source instead of filtering `items` here.
      * Called as the user types and with an empty query when the dropdown opens,
@@ -45,19 +52,21 @@ import { onDestroy, onMount, tick } from 'svelte';
   let {
     items = [],
     value = $bindable(''),
-    placeholder = 'Select…',
-    label = '',
-    disabled = false,
-    pill = false,
-    ariaLabel = '',
-    clearable = true,
-    clearLabel = 'Clear selection',
-    openOnClick = true,
-    noOptionsText = 'No options',
+    display = {},
     class: className = '',
     onValueChange,
     onSearch,
   }: Props = $props();
+
+  const placeholder = $derived(display.placeholder ?? 'Select…');
+  const label = $derived(display.label ?? '');
+  const disabled = $derived(display.disabled ?? false);
+  const pill = $derived(display.pill ?? false);
+  const ariaLabel = $derived(display.ariaLabel ?? '');
+  const clearable = $derived(display.clearable ?? true);
+  const clearLabel = $derived(display.clearLabel ?? 'Clear selection');
+  const openOnClick = $derived(display.openOnClick ?? true);
+  const noOptionsText = $derived(display.noOptionsText ?? 'No options');
 
   const listboxId = `select-search-list-${++instanceCounter}`;
   const inputId = `${listboxId}-input`;
@@ -78,12 +87,6 @@ import { onDestroy, onMount, tick } from 'svelte';
   let panelElement: HTMLDivElement | null = $state(null);
   let inputElement: HTMLInputElement | null = $state(null);
 
-  const PANEL_MAX_HEIGHT = 240;
-  const PANEL_MIN_HEIGHT = 140;
-  const PANEL_MAX_WIDTH = 520;
-  const PANEL_EDGE_MARGIN = 8;
-  // Panel padding (p-1), borders, and sub-pixel slack around the widest row.
-  const PANEL_WIDTH_MARGIN = 12;
 
   function searchText(item: SelectSearchOption): string {
     return `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`.toLowerCase();
@@ -99,7 +102,7 @@ import { onDestroy, onMount, tick } from 'svelte';
   // Keep the highlight inside the match list and keep the highlighted row visible.
   $effect(() => {
     if (activeIndex > filteredItems.length - 1) activeIndex = Math.max(0, filteredItems.length - 1);
-    if (open) document.getElementById(`${listboxId}-${activeIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+    if (open) scrollElementById(`${listboxId}-${activeIndex}`, { block: 'nearest' });
   });
 
   // Opening moves focus into the search field (the display button hands over).
@@ -121,60 +124,14 @@ import { onDestroy, onMount, tick } from 'svelte';
     onSearch?.('');
   }
 
-  /** The nearest ancestor that visually clips the panel: a dialog or any
-   * scroll/overflow container between the input and the document root. */
-  function clippingBoundsFor(anchor: HTMLElement): DOMRect | null {
-    let node = anchor.parentElement;
-    while (node && node !== document.body) {
-      if (node instanceof HTMLDialogElement) return node.getBoundingClientRect();
-      if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(node).overflowY)) {
-        return node.getBoundingClientRect();
-      }
-      node = node.parentElement;
-    }
-    return null;
-  }
-
   function measurePanel(): void {
     const input = inputElement;
     if (!input) return;
-    const inputRect = input.getBoundingClientRect();
-    const clipper = clippingBoundsFor(input);
-    const bounds = {
-      left: PANEL_EDGE_MARGIN,
-      top: PANEL_EDGE_MARGIN,
-      right: window.innerWidth - PANEL_EDGE_MARGIN,
-      bottom: window.innerHeight - PANEL_EDGE_MARGIN,
-    };
-    const leftBound = Math.max(clipper?.left ?? bounds.left, bounds.left);
-    const rightBound = Math.min(clipper?.right ?? bounds.right, bounds.right);
-    const topBound = Math.max(clipper?.top ?? bounds.top, bounds.top);
-    const bottomBound = Math.min(clipper?.bottom ?? bounds.bottom, bounds.bottom);
-
-    const spaceBelow = bottomBound - inputRect.bottom;
-    const spaceAbove = inputRect.top - topBound;
-    dropUp = spaceBelow < 200 && spaceAbove > spaceBelow;
-    panelMaxHeight = Math.max(
-      PANEL_MIN_HEIGHT,
-      Math.min(PANEL_MAX_HEIGHT, Math.max(spaceBelow, spaceAbove) - PANEL_EDGE_MARGIN),
-    );
-
-    // Width follows the widest option row so long model names stay readable,
-    // capped by the room beside the input: growing rightward when there is
-    // space, otherwise anchored to the input's right edge.
-    const widestRow = panelElement
-      ? Math.max(0, ...Array.from(panelElement.querySelectorAll('button[role="option"]')).map((row) => row.scrollWidth))
-      : 0;
-    const desiredWidth = Math.max(inputRect.width, widestRow + PANEL_WIDTH_MARGIN);
-    const roomRight = rightBound - inputRect.left;
-    const roomLeft = inputRect.right - leftBound;
-    if (roomRight >= desiredWidth || roomRight >= roomLeft) {
-      panelAnchorRight = false;
-      panelWidth = Math.max(inputRect.width, Math.min(PANEL_MAX_WIDTH, desiredWidth, roomRight - PANEL_EDGE_MARGIN));
-    } else {
-      panelAnchorRight = true;
-      panelWidth = Math.max(inputRect.width, Math.min(PANEL_MAX_WIDTH, desiredWidth, roomLeft - PANEL_EDGE_MARGIN));
-    }
+    const placement = measurePanelPlacement(input, panelElement, viewportSize());
+    dropUp = placement.dropUp;
+    panelMaxHeight = placement.maxHeight;
+    panelWidth = placement.width;
+    panelAnchorRight = placement.anchorRight;
   }
 
   function closePanel(): void {
@@ -260,26 +217,18 @@ import { onDestroy, onMount, tick } from 'svelte';
     if (event.key === 'Escape') open = false;
   }
 
-  onMount(() => {
-    document.addEventListener('click', handleDocumentClick, true);
-    document.addEventListener('keydown', handleDocumentKeydown);
-  });
-
-  onDestroy(() => {
-    document.removeEventListener('click', handleDocumentClick, true);
-    document.removeEventListener('keydown', handleDocumentKeydown);
-  });
 
   /* Native combobox input and compact pill styles follow the shared field
      treatment; the chat model bar keeps its compact 30px trigger face. */
-  const fieldInputClass = 'min-h-[44px] w-full rounded-xl border border-line bg-surface py-3 pl-3.5 pr-[60px] text-sm text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-text-dim hover:border-text-dim! focus:border-accent! focus:ring-3! focus:ring-accent/15! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
-  const fieldButtonClass = 'flex min-h-[44px] w-full cursor-pointer items-center rounded-xl border border-line bg-surface px-3.5 text-left text-sm text-ink transition-[border-color,box-shadow] duration-150 hover:border-text-dim! focus:border-accent! focus:ring-3! focus:ring-accent/15! disabled:cursor-not-allowed disabled:opacity-55';
-  const pillFrameClass = 'rounded-lg border border-line bg-surface text-xs font-medium text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-accent! focus:ring-3! focus:ring-accent/15! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
+  const fieldInputClass = 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pr-[60px] text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
+  const fieldButtonClass = 'flex min-h-[var(--control-height)] w-full cursor-pointer items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-left text-xs text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55';
+  const pillFrameClass = 'rounded-[var(--radius-control)] border border-line bg-surface text-xs font-medium text-ink transition-[border-color,outline-color] duration-150 focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
   const pillPadClass = $derived(clearable ? 'pr-[52px]' : 'pr-[26px]');
-  const pillInputClass = $derived(`${pillFrameClass} h-[30px] min-h-[30px] w-full py-0 pl-2.5 ${pillPadClass}`);
-  const pillButtonClass = $derived(`${pillFrameClass} flex h-[30px] min-h-[30px] w-full cursor-pointer items-center px-2.5 text-left ${pillPadClass}`);
+  const pillInputClass = $derived(`${pillFrameClass} h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full py-0 pl-2.5 ${pillPadClass}`);
+  const pillButtonClass = $derived(`${pillFrameClass} flex h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full cursor-pointer items-center px-2.5 text-left ${pillPadClass}`);
 </script>
 
+<svelte:window onclickcapture={handleDocumentClick} onkeydown={handleDocumentKeydown} />
 <div class={`relative grid w-full content-start gap-1.5 ${className}`} bind:this={containerRef}>
   {#if label && !pill}
     <label class="text-xs font-semibold text-ink" for={inputId}>{label}</label>
@@ -299,6 +248,7 @@ import { onDestroy, onMount, tick } from 'svelte';
       role="combobox"
       aria-expanded={open}
       aria-controls={open ? listboxId : undefined}
+      aria-activedescendant={open && filteredItems[activeIndex] ? `${listboxId}-${activeIndex}` : undefined}
       aria-autocomplete="list"
       aria-label={ariaLabel || label || placeholder}
       class={pill ? pillInputClass : fieldInputClass}
@@ -330,12 +280,13 @@ import { onDestroy, onMount, tick } from 'svelte';
       bind:this={panelElement}
       role="listbox"
       id={listboxId}
-      class={`absolute z-[99999] overflow-y-auto rounded-lg border border-line bg-surface-popover p-1 shadow-lg ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} ${panelAnchorRight ? 'right-0' : 'left-0'} ${panelWidth === null ? 'w-max min-w-full' : ''}`}
+      class={`absolute z-[99999] overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-popover p-1 ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} ${panelAnchorRight ? 'right-0' : 'left-0'} ${panelWidth === null ? 'w-max min-w-full' : ''}`}
       style={`max-height: ${panelMaxHeight}px;${panelWidth !== null ? ` width: ${panelWidth}px;` : ''}`}
     >
       {#each filteredItems as item, index (item.value)}
         <button
           type="button"
+          tabindex="-1"
           role="option"
           id={`${listboxId}-${index}`}
           aria-selected={item.value === value}
@@ -345,8 +296,8 @@ import { onDestroy, onMount, tick } from 'svelte';
           onclick={() => selectItem(item)}
         >
           <span class="min-w-0 flex-1 truncate">{item.label}</span>
-          {#if item.hint}<span class="max-w-[45%] shrink-0 truncate text-[10px]! font-semibold text-muted">{item.hint}</span>{/if}
-          {#if item.value === value}<Check size={14} class="shrink-0 text-accent" />{/if}
+          {#if item.hint}<span class="max-w-[45%] shrink-0 truncate text-[12px]! font-semibold text-muted">{item.hint}</span>{/if}
+          {#if item.value === value}<Check size={14} class="shrink-0 text-accent-text" />{/if}
         </button>
       {:else}
         <div class="px-3 py-2 text-center text-xs! text-text-dim">{noOptionsText}</div>

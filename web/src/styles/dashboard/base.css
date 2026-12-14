@@ -1259,12 +1259,6 @@
       .dashboard-app .mini-add { transition: background-color 0.15s ease, color 0.15s ease; }
       .dashboard-app .mini-add:hover { background: #edf1f4; color: var(--muted); }
 
-      .dashboard-app .course-row {
-        transition:
-          background-color 0.15s ease,
-          padding-left 0.2s ease;
-      }
-      .dashboard-app .course-row:hover { background: var(--surface-sunken); }
 
       .dashboard-app .icon-button { transition: background-color 0.15s ease, color 0.15s ease; }
       .dashboard-app .top-actions .icon-button:hover,
@@ -1342,14 +1336,18 @@
       .dashboard-app .mini-add:hover .icon { transform: rotate(90deg); }
       .dashboard-app .mini-add .icon { transition: transform 0.25s ease; }
 
-      /* Variant 09 · Nudge — title/content slides right, trailing element darts.
-         Applied app-wide to every navigable row, card, and link. */
+      /* Variant 09 · Accent lift — the frame warms: border picks up the
+         accent, the surface rises one step, and the leading tile deepens.
+         No content slides. Applied app-wide to navigable rows and cards. */
       .dashboard-app .course-row,
   .dashboard-app .combo-card,
   .dashboard-app .quota-card,
   .dashboard-app .help-link,
   .dashboard-app .docs-link {
-        transition: background 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+      }
+      .dashboard-app .course-row .course-icon {
+        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
       }
       .dashboard-app .course-row .course-copy,
   .dashboard-app .combo-card .course-copy,
@@ -1365,8 +1363,9 @@
   .dashboard-app .status {
         transition: transform 0.22s ease;
       }
-      .dashboard-app .course-row:hover { background: var(--db-tint-strong); }
-      .dashboard-app .course-row:hover .course-copy,
+      .dashboard-app .course-row:hover { background: var(--surface-hover); border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle, var(--line))); }
+      .dashboard-app .course-row:hover .course-icon { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-deep, var(--accent-strong)); }
+      .dashboard-app .course-row:hover .course-copy strong { color: var(--accent-text-strong, var(--accent-text)); }
   .dashboard-app .combo-card:hover .course-copy,
   .dashboard-app .quota-card:hover .course-copy,
   .dashboard-app .key-row:hover .key-row-copy,
@@ -1378,14 +1377,12 @@
   .dashboard-app .combo-card .course-copy strong,
   .dashboard-app .quota-card .course-copy strong,
   .dashboard-app .key-row-copy strong { transition: color 0.15s ease; }
-      .dashboard-app .course-row:hover .course-copy strong,
-  .dashboard-app .combo-card:hover .course-copy strong,
+      .dashboard-app .combo-card:hover .course-copy strong,
   .dashboard-app .quota-card:hover .course-copy strong,
   .dashboard-app .key-row:hover .key-row-copy strong,
   .dashboard-app .help-link:hover strong,
   .dashboard-app .docs-link:hover { color: var(--accent); }
-      .dashboard-app .course-row:hover .course-actions,
-  .dashboard-app .key-row:hover .key-actions,
+      .dashboard-app .key-row:hover .key-actions,
   .dashboard-app .help-link:hover .help-arrow { transform: translateX(5px); color: var(--accent); }
       .dashboard-app .req-row .req-model { transition: transform 0.2s ease, color 0.15s ease; }
       .dashboard-app .req-row:hover .req-model { transform: translateX(5px); }

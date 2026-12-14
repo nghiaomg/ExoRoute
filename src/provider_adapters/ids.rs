@@ -35,3 +35,19 @@ pub const CEREBRAS_ADAPTER_ID: &str = "cerebras";
 pub const DASHSCOPE_ADAPTER_ID: &str = "dashscope";
 pub const TOGETHER_ADAPTER_ID: &str = "together";
 pub const FIREWORKS_ADAPTER_ID: &str = "fireworks";
+
+// Compatibility adapters and cloud transports also have stable ids; keeping
+// them here means the registry is the only place that enumerates providers.
+pub const MOONSHOT_ADAPTER_ID: &str = "moonshot";
+pub const ZHIPU_ADAPTER_ID: &str = "zhipu";
+pub const MINIMAX_ADAPTER_ID: &str = "minimax";
+pub const SAMBANOVA_ADAPTER_ID: &str = "sambanova";
+pub const HYPERBOLIC_ADAPTER_ID: &str = "hyperbolic";
+pub const DEEPINFRA_ADAPTER_ID: &str = "deepinfra";
+pub const NOVITA_ADAPTER_ID: &str = "novita";
+pub const GITHUB_MODELS_ADAPTER_ID: &str = "github_models";
+pub const OLLAMA_ADAPTER_ID: &str = "ollama";
+pub const LM_STUDIO_ADAPTER_ID: &str = "lm_studio";
+pub const VLLM_ADAPTER_ID: &str = "vllm";
+pub const AZURE_ADAPTER_ID: &str = "azure_openai";
+pub const VERTEX_ADAPTER_ID: &str = "vertex_ai";

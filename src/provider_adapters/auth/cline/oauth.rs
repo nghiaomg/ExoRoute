@@ -2,6 +2,10 @@ use super::account::RefreshError;
 use super::payload::decode_embedded_payload;
 use super::token::unix_now;
 use super::*;
+use crate::infra::db::stores::{
+    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
+use crate::provider_adapters::AdapterServices;
 
 pub fn authorization_url(state: &str, challenge: &str) -> Result<String, String> {
     let mut url = reqwest::Url::parse(AUTHORIZE_URL)
@@ -58,16 +62,19 @@ pub async fn exchange_code(
 }
 
 pub async fn account_for_use(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<ClineAccount, String> {
-    let lock = state.provider_token_refresh_lock(credential_id).await;
+    let lock = state
+        .providers
+        .provider_token_refresh_lock(credential_id)
+        .await;
     let _guard = lock.lock().await;
     let id = credential_id.to_owned();
     let stored = state
         .db
         .read(move |tx| {
-            let Some(key) = tx.get::<Record>(Table::ProviderApiKeys, &id)? else {
+            let Some(key) = tx.provider_api_key(&id)? else {
                 return Ok(None);
             };
             if !key.boolean("enabled")?
@@ -78,7 +85,7 @@ pub async fn account_for_use(
             }
             let provider_id = key.text("provider_id")?.to_owned();
             let provider = tx
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             if !matches!(
                 provider.text("adapter_id")?,
@@ -126,7 +133,7 @@ pub async fn account_for_use(
 }
 
 pub(super) async fn refresh_account(
-    state: &AppState,
+    state: &AdapterServices,
     adapter_id: &str,
     credential_id: &str,
     account: &mut ClineAccount,
@@ -205,20 +212,18 @@ pub(super) async fn refresh_account(
     state
         .db
         .write(move |tx| {
-            let mut key = tx
-                .get::<Record>(Table::ProviderApiKeys, &id)?
-                .ok_or(StorageError::NotFound)?;
+            let mut key = tx.provider_api_key(&id)?.ok_or(StorageError::NotFound)?;
             if key.optional_text("credential_type")? != Some("oauth") {
                 return Err(StorageError::Conflict);
             }
             let provider_id = key.text("provider_id")?.to_owned();
             let provider = tx
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             if provider.text("adapter_id")? != adapter_id {
                 return Err(StorageError::Conflict);
             }
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             let was_invalid = key.boolean("invalid")?;
             key.insert("name", Field::Text(display_name.clone()));
             key.insert("secret", Field::Bytes(encrypted.clone()));
@@ -227,25 +232,25 @@ pub(super) async fn refresh_account(
             key.insert("last_test_passed", Field::Bool(true));
             key.insert("last_test_status", Field::I64(200));
             key.insert("last_tested_at", Field::Text(updated_at.clone()));
-            tx.put(Table::ProviderApiKeys, &id, &key)?;
+            tx.put_provider_api_key(&id, &key)?;
             if key.boolean("enabled")?
                 && (was_invalid
                     || tx
-                        .get::<String>(
-                            Table::ProviderApiKeyAvailabilityIndex,
-                            &crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?,
-                        )?
+                        .provider_availability_key(&crate::infra::db::provider_api_key_index_key(
+                            &provider_id,
+                            &id,
+                            true,
+                        )?)?
                         .is_none())
             {
-                tx.put(
-                    Table::ProviderApiKeyAvailabilityIndex,
+                tx.put_provider_api_key_availability_by_key(
                     &crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?,
                     &id,
                 )?;
             }
             if was_invalid {
                 let mut provider = tx
-                    .get::<Record>(Table::Providers, &provider_id)?
+                    .provider_record(&provider_id)?
                     .ok_or(StorageError::NotFound)?;
                 provider.insert(
                     "invalid_api_key_count",
@@ -256,7 +261,7 @@ pub(super) async fn refresh_account(
                             .max(0),
                     ),
                 );
-                tx.put(Table::Providers, &provider_id, &provider)?;
+                tx.put_provider(&provider_id, &provider)?;
             }
             Ok(())
         })
@@ -269,21 +274,21 @@ pub(super) async fn refresh_account(
 }
 
 pub(super) async fn mark_reauthentication_required(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<(), String> {
     let id = credential_id.to_owned();
     state
         .db
         .write(move |tx| {
-            let Some(mut key) = tx.get::<Record>(Table::ProviderApiKeys, &id)? else {
+            let Some(mut key) = tx.provider_api_key(&id)? else {
                 return Ok(());
             };
             let provider_id = key.text("provider_id")?.to_owned();
             let mut provider = tx
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             let was_invalid = key.boolean("invalid")?;
             key.insert("invalid", Field::Bool(true));
             key.insert(
@@ -291,18 +296,15 @@ pub(super) async fn mark_reauthentication_required(
                 Field::Text("Cline account must be reconnected".to_owned()),
             );
             if key.boolean("enabled")? {
-                tx.delete(
-                    Table::ProviderApiKeyAvailabilityIndex,
-                    &crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?,
-                )?;
+                tx.delete_provider_api_key_availability(&provider_id, &id)?;
             }
-            tx.put(Table::ProviderApiKeys, &id, &key)?;
+            tx.put_provider_api_key(&id, &key)?;
             if !was_invalid {
                 provider.insert(
                     "invalid_api_key_count",
                     Field::I64(provider.integer("invalid_api_key_count")?.saturating_add(1)),
                 );
-                tx.put(Table::Providers, &provider_id, &provider)?;
+                tx.put_provider(&provider_id, &provider)?;
             }
             Ok(())
         })

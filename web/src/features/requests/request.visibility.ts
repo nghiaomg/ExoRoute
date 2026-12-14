@@ -1,3 +1,4 @@
+import { storageGet, storageRemove, storageSet, storageSetBestEffort } from '../../lib/storage';
 /// Display-only column hiding for the routed requests table.
 ///
 /// This is a UI preference only: hidden columns never change what the page
@@ -47,7 +48,7 @@ function isHiddenColumnsState(value: unknown): value is HiddenRequestColumns {
 export function loadHiddenColumns(): HiddenRequestColumns {
   if (typeof window === 'undefined') return { ...DEFAULT_HIDDEN_COLUMNS };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = storageGet(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_HIDDEN_COLUMNS };
     const parsed: unknown = JSON.parse(raw);
     // Stored garbage (wrong shape, wrong types) falls back to the defaults
@@ -62,8 +63,10 @@ export function loadHiddenColumns(): HiddenRequestColumns {
 export function saveHiddenColumns(state: HiddenRequestColumns): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
+    storageSetBestEffort(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Best-effort persistence: storageSetBestEffort records the failure.
+  }
 }
 
 export function countHiddenColumns(state: HiddenRequestColumns): number {

@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#f6f7fb" />
     <script>
       (() => {
-        const themeIds = ['light', 'dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'minimal-light'];
-        const darkIds = new Set(['dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon']);
+        const themeIds = ['light', 'dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'minimal-light', 'claude-light', 'claude-dark'];
+        const darkIds = new Set(['dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'claude-dark']);
         const themeColors = {
-          light: '#f6f7fb', dark: '#11121b', 'tokyo-night': '#1a1b26',
-          catppuccin: '#1e1e2e', linear: '#111111', 'cyber-neon': '#0a0a0f',
-          'minimal-light': '#f8fafc',
+          light: '#f6f7fb', dark: '#181818', 'tokyo-night': '#181818',
+          catppuccin: '#181818', linear: '#181818', 'cyber-neon': '#181818',
+          'minimal-light': '#f8fafc', 'claude-light': '#faf9f5', 'claude-dark': '#181715',
         };
         let saved = null;
         try { saved = localStorage.getItem('exoroute.theme'); } catch {}
@@ -43,9 +43,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet" />
+    <!-- Fonts are self-hosted (web/public/fonts via styles/fonts.css); no third-party requests. -->
   </head>
   <body>
     <div id="app"></div>

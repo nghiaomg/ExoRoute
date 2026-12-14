@@ -1,12 +1,20 @@
 <script lang="ts">
   import Button from "./Button.svelte";
-  import { Activity, Boxes, Cpu, KeyRound, Layers3, MessageSquare, Plus, Search } from '@lucide/svelte';
+  import { Activity, Boxes, Cpu, KeyRound, Layers3, MessageSquare, Plus, RefreshCw, Search } from '@lucide/svelte';
 
-  export let icon: 'search' | 'providers' | 'combos' | 'models' | 'api-keys' | 'requests' | 'chat' = 'requests';
-  export let title: string;
-  export let description: string;
-  export let action: string | undefined = undefined;
-  export let onclick: (() => void) | undefined = undefined;
+  let {
+    icon = 'requests',
+    title,
+    description,
+    action = undefined,
+    onclick = undefined,
+  }: {
+    icon?: 'search' | 'providers' | 'combos' | 'models' | 'api-keys' | 'requests' | 'chat';
+    title: string;
+    description: string;
+    action?: string | undefined;
+    onclick?: (() => void) | undefined;
+  } = $props();
 </script>
 
 <section class="empty-state">
@@ -22,5 +30,5 @@
   </span>
   <h2>{title}</h2>
   <p>{description}</p>
-  {#if action && onclick}<Button class="primary-button" onclick={onclick}><Plus size={16} />{action}</Button>{/if}
+  {#if action && onclick}<Button class="primary-button" type="button" onclick={onclick}>{#if /retry/i.test(action)}<RefreshCw size={16} />{:else}<Plus size={16} />{/if}{action}</Button>{/if}
 </section>

@@ -116,7 +116,13 @@ fn check_proxy_input(dead_port: u16, disabled_url: Option<&str>) -> ProxyInput {
 }
 
 async fn created_proxy_id(state: &AppState, proxy: ProxyInput) -> String {
-    let Ok(Json(created)) = create_proxy(State(state.clone()), Json(proxy)).await else {
+    let Ok(Json(created)) = create_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Json(proxy),
+    )
+    .await
+    else {
         panic!("proxy saves");
     };
     created["id"].as_str().expect("created proxy id").to_owned()
@@ -125,7 +131,13 @@ async fn created_proxy_id(state: &AppState, proxy: ProxyInput) -> String {
 #[tokio::test]
 async fn proxy_check_returns_404_for_unknown_proxy() {
     let (state, _port) = check_state().await;
-    match check_proxy(State(state), Path("missing-proxy".to_owned())).await {
+    match check_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("missing-proxy".to_owned()),
+    )
+    .await
+    {
         Ok(_) => panic!("an unknown proxy must not be checked"),
         Err((status, Json(body))) => {
             assert_eq!(status, StatusCode::NOT_FOUND);
@@ -203,19 +215,27 @@ async fn proxy_check_excludes_disabled_endpoints_and_publishes_the_summary() {
     let (state, port) = check_state().await;
     let id = created_proxy_id(&state, check_proxy_input(port, Some("http://10.9.8.7:9"))).await;
 
-    let Ok(Json(response)) = check_proxy(State(state.clone()), Path(id.clone())).await else {
+    let Ok(Json(response)) = check_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id.clone()),
+    )
+    .await
+    else {
         panic!("the check completes");
     };
     let results = response["results"].as_array().expect("check results");
     assert_eq!(results.len(), 1, "disabled endpoints are excluded");
-    assert_eq!(results[0]["status"], "die");
+    assert_eq!(results[0]["status"], "unavailable");
     assert_eq!(results[0]["endpoint_id"].as_str().map(str::len), Some(36));
     assert_eq!(response["proxy_id"], id);
     assert_eq!(response["live_count"], 0);
     assert_eq!(response["die_count"], 1);
     assert!(response["checked_at"].as_u64().is_some());
 
-    let Ok(Json(listed)) = list_proxies(State(state.clone())).await else {
+    let Ok(Json(listed)) =
+        list_proxies(State(state.admin.clone()), State(state.gates.clone())).await
+    else {
         panic!("the proxy list renders");
     };
     let proxies = listed["proxies"].as_array().expect("proxy list");
@@ -230,7 +250,13 @@ async fn proxy_check_excludes_disabled_endpoints_and_publishes_the_summary() {
 async fn proxy_update_clears_the_stored_check_result() {
     let (state, port) = check_state().await;
     let id = created_proxy_id(&state, check_proxy_input(port, None)).await;
-    let Ok(Json(_)) = check_proxy(State(state.clone()), Path(id.clone())).await else {
+    let Ok(Json(_)) = check_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id.clone()),
+    )
+    .await
+    else {
         panic!("the check completes");
     };
 
@@ -242,12 +268,20 @@ async fn proxy_update_clears_the_stored_check_result() {
         "endpoints": [{ "url": format!("http://127.0.0.1:{port}"), "priority": 0, "enabled": true }]
     }))
     .expect("proxy update input");
-    let Ok(Json(_)) = update_proxy(State(state.clone()), Path(id.clone()), Json(update)).await
+    let Ok(Json(_)) = update_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id.clone()),
+        Json(update),
+    )
+    .await
     else {
         panic!("the proxy updates");
     };
 
-    let Ok(Json(listed)) = list_proxies(State(state.clone())).await else {
+    let Ok(Json(listed)) =
+        list_proxies(State(state.admin.clone()), State(state.gates.clone())).await
+    else {
         panic!("the proxy list renders");
     };
     assert!(listed["proxies"][0]["last_check"].is_null());
@@ -257,14 +291,28 @@ async fn proxy_update_clears_the_stored_check_result() {
 async fn proxy_delete_clears_the_stored_check_result() {
     let (state, port) = check_state().await;
     let id = created_proxy_id(&state, check_proxy_input(port, None)).await;
-    let Ok(Json(_)) = check_proxy(State(state.clone()), Path(id.clone())).await else {
+    let Ok(Json(_)) = check_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id.clone()),
+    )
+    .await
+    else {
         panic!("the check completes");
     };
 
-    let Ok(Json(_)) = delete_proxy(State(state.clone()), Path(id.clone())).await else {
+    let Ok(Json(_)) = delete_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id.clone()),
+    )
+    .await
+    else {
         panic!("the proxy deletes");
     };
-    let Ok(Json(listed)) = list_proxies(State(state)).await else {
+    let Ok(Json(listed)) =
+        list_proxies(State(state.admin.clone()), State(state.gates.clone())).await
+    else {
         panic!("the proxy list renders");
     };
     assert_eq!(listed["proxies"].as_array().expect("proxy list").len(), 0);
@@ -275,11 +323,17 @@ async fn concurrent_proxy_check_returns_a_sanitized_conflict() {
     let (state, port) = check_state().await;
     let id = created_proxy_id(&state, check_proxy_input(port, None)).await;
 
-    let permit = match state.try_proxy_check_permit(&id).await {
+    let permit = match state.gates.try_proxy_check_permit(&id).await {
         ProxyCheckPermitOutcome::Acquired(permit) => permit,
         _ => panic!("the first check permit is available"),
     };
-    match check_proxy(State(state.clone()), Path(id.clone())).await {
+    match check_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id.clone()),
+    )
+    .await
+    {
         Ok(_) => panic!("a second concurrent check must conflict"),
         Err((status, Json(body))) => {
             assert_eq!(status, StatusCode::CONFLICT);
@@ -289,7 +343,13 @@ async fn concurrent_proxy_check_returns_a_sanitized_conflict() {
     }
     drop(permit);
 
-    let Ok(Json(response)) = check_proxy(State(state), Path(id)).await else {
+    let Ok(Json(response)) = check_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id),
+    )
+    .await
+    else {
         panic!("the check runs once the earlier permit is released");
     };
     assert_eq!(response["die_count"], 1);
@@ -371,9 +431,14 @@ async fn endpoint_reorder_keeps_aad_bound_secrets_decryptable() {
         ]
     }))
     .expect("reorder input");
-    let reordered = update_proxy(State(state), Path(id), Json(update))
-        .await
-        .expect("proxy reorder succeeds");
+    let reordered = update_proxy(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path(id),
+        Json(update),
+    )
+    .await
+    .expect("proxy reorder succeeds");
     assert_eq!(reordered["ok"], json!(true));
 
     let after = read_secrets(fixture.db.clone()).await;

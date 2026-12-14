@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '../../lib/clipboard';
   import Button from '../../components/ui/Button.svelte';
   import Checkbox from '../../components/ui/Checkbox.svelte';
   import { showDashboardToast } from '../../lib/dashboard-ui';
@@ -6,26 +7,43 @@
   import { RANGES, type RangeKey } from './overview.data';
   import RangeDropdown from './RangeDropdown.svelte';
 
-  interface Props {
-    tr: Translate;
-    locale: string;
+  export interface OverviewOpsState {
     endpoint: string;
     range: RangeKey;
     live: boolean;
     loading: boolean;
     updatedAt: Date | null;
+  }
+
+  export interface OverviewOpsActions {
     onRangeChange: (range: RangeKey) => void;
     onRefresh: () => void;
     onLiveChange: (live: boolean) => void;
   }
-  let { tr, locale, endpoint, range, live, loading, updatedAt, onRangeChange, onRefresh, onLiveChange }: Props = $props();
+
+  interface Props {
+    tr: Translate;
+    locale: string;
+    opsState: OverviewOpsState;
+    actions: OverviewOpsActions;
+  }
+  let { tr, locale, opsState, actions }: Props = $props();
+
+  const endpoint = $derived(opsState.endpoint);
+  const range = $derived(opsState.range);
+  const live = $derived(opsState.live);
+  const loading = $derived(opsState.loading);
+  const updatedAt = $derived(opsState.updatedAt);
+  const onRangeChange = $derived(actions.onRangeChange);
+  const onRefresh = $derived(actions.onRefresh);
+  const onLiveChange = $derived(actions.onLiveChange);
 
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function copyEndpoint(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(endpoint);
+      if (!(await copyText(endpoint))) throw new Error('clipboard unavailable');
       copied = true;
       showDashboardToast(tr('Endpoint copied'));
       if (copyTimer) clearTimeout(copyTimer);

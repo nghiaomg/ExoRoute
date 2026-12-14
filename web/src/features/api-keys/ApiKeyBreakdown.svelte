@@ -1,11 +1,10 @@
 <script lang="ts">
   import SelectOptions from '../../components/ui/SelectOptions.svelte';
-  import { api } from '../../lib/api';
   import { formatCount, formatCompactTokenTotal } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { GatewayApiKey } from '../../lib/types';
-  import { EMPTY_METRICS, KEY_RANGES, loadKeyMetrics, type KeyMetrics, type KeyRange } from './api-keys.data';
+  import { fetchApiKeyStatistics, KEY_RANGES, loadKeyMetrics, type KeyMetrics, type KeyRange } from './api-keys.data';
   interface Props { tr: Translate; locale: Locale; keys: GatewayApiKey[]; range?: KeyRange; onRangeChange?: (r: KeyRange) => void; onInspect: (key: GatewayApiKey) => void }
   let { tr, locale, keys, range = '1d', onRangeChange = () => {}, onInspect }: Props = $props();
   const rangeItems = KEY_RANGES.map((option) => ({ label: tr(option.label === '24H' ? '24 hours' : option.label === '7D' ? '7 days' : '30 days'), value: option.key }));
@@ -55,7 +54,7 @@
     void loadKeyMetrics(
       cycleKeys,
       cycleRange,
-      (id, r, signal) => api.apiKeyStatistics(id, r, signal),
+      fetchApiKeyStatistics,
       controller.signal,
     ).then((result) => {
       if (controller.signal.aborted) return;
@@ -75,7 +74,7 @@
           <button type="button" aria-pressed={metric === option.k} class:active={metric === option.k} onclick={() => { metric = option.k as Metric; active = null; }}>{option.l}</button>
         {/each}
       </div>
-      <div class="range-inline"><span>{tr('Time window')}</span><SelectOptions ariaLabel={tr('Time window')} value={range} items={rangeItems} onValueChange={(value) => onRangeChange(value as KeyRange)} /></div>
+      <div class="range-inline"><span>{tr('Time window')}</span><SelectOptions value={range} items={rangeItems} onValueChange={(value) => onRangeChange(value as KeyRange)} display={{ ariaLabel: tr('Time window') }} /></div>
     </div>
   </div>
   {#if partialError}<p class="breakdown-note">{tr('Telemetry temporarily unavailable for some keys.')}</p>{/if}
@@ -117,7 +116,7 @@
   .breakdown-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .metric-switch { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
   .metric-switch button { border:0; border-radius:999px; padding:3px 9px; background:transparent; color:var(--muted); font-size:11px; cursor:pointer; }
-  .metric-switch button.active { background:var(--accent); color:var(--accent-contrast); }
+  .metric-switch button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); }
   .metric-switch button:focus-visible, .legend-row:focus-visible, .slice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .range-inline { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; }
   .breakdown-note, .breakdown-hint { margin:10px 0 0; color:var(--muted); font-size:12px; }

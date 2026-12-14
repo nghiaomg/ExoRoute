@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderModelCatalog from '../../src/features/providers/ProviderModelCatalog.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider } from '../../src/lib/types';
 
@@ -16,8 +16,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('provider manual model field', () => {
   test('validates an empty model and submits the typed ID', async () => {
-    vi.spyOn(api, 'providerModels').mockResolvedValue({ models: [], manual_models: [] });
-    const addModel = vi.spyOn(api, 'addManualProviderModel').mockResolvedValue({ model: 'provider/model', saved: true });
+    vi.spyOn(providerApi, 'providerModels').mockResolvedValue({ models: [], manual_models: [] });
+    const addModel = vi.spyOn(providerApi, 'addManualProviderModel').mockResolvedValue({ model: 'provider/model', saved: true });
     const onProviderChanged = vi.fn();
     render(ProviderModelCatalog, { props: { provider, open: true, tr, onProviderChanged } });
 

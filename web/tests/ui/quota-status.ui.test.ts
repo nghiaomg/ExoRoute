@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardQuotaPage from '../../src/features/quota/DashboardQuotaPage.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi, quotaApi } from '../../src/lib/api';
 import type { Provider, ProviderAdapterCapabilities } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 
@@ -51,8 +51,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('quota status truthfulness', () => {
   test('uses credits when quota amount has no unit', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([provider('provider-a')]);
-    vi.spyOn(api, 'providerUsage').mockResolvedValue({
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('provider-a')]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({
       accounts: [{
         key_id: 'key-a',
         name: 'Account A',
@@ -71,8 +71,8 @@ describe('quota status truthfulness', () => {
   });
 
   test('does not report healthy when no provider returns quota data', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([provider('provider-a')]);
-    vi.spyOn(api, 'providerUsage').mockResolvedValue({ accounts: [], next_cursor: null });
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('provider-a')]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({ accounts: [], next_cursor: null });
 
     renderPage();
 
@@ -82,8 +82,8 @@ describe('quota status truthfulness', () => {
   });
 
   test('does not report healthy when a quota account is stale', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([provider('provider-a')]);
-    vi.spyOn(api, 'providerUsage').mockResolvedValue({
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('provider-a')]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({
       accounts: [{
         key_id: 'key-a',
         name: 'Account A',

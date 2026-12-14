@@ -32,7 +32,7 @@ export function pageFromPath(pathname: string): DashboardPage | 'login' | 'overv
   const found = (Object.entries(pagePaths) as Array<[DashboardPage | 'login', string]>).find(
     ([, path]) => path === normalizedPath,
   )?.[0];
-  return (found as DashboardPage | 'login' | undefined) ?? 'overview';
+  return (found as DashboardPage | 'login' | undefined) ?? 'not-found';
 }
 
 export function pageAfterLogin(search: string): DashboardPage {
@@ -66,7 +66,7 @@ test('safe redirect target rejects protocol-relative and external URLs', () => {
 test('legacy /routes path resolves to the combos page', () => {
   assert.equal(pageFromPath('/routes'), 'combos');
   assert.equal(pageFromPath('/'), 'overview');
-  assert.equal(pageFromPath('/unknown'), 'overview');
+  assert.equal(pageFromPath('/unknown'), 'not-found');
 });
 
 test('public documentation routes resolve without becoming admin redirect targets', () => {
@@ -83,6 +83,7 @@ test('public documentation routes resolve without becoming admin redirect target
     assert.equal(isDocsPage(resolved), true);
   }
 
+  assert.equal(resolveAfterLogin('?next=/api-keys/key-123'), 'api-key-detail:key-123');
   assert.equal(resolveAfterLogin('?next=/docs'), 'overview');
   assert.equal(resolveAfterLogin('?next=/docs/reference'), 'overview');
 });

@@ -4,18 +4,25 @@
   import Dialog from '../../components/ui/Dialog.svelte';
   import { type Translate } from '../../lib/format';
 
-  export let tr: Translate;
-  export let open = false;
-  export let onClose: () => void = () => {};
-  export let continuityCapacity = 16;
+  let {
+    tr,
+    open = false,
+    onClose = () => {},
+    continuityCapacity = 16,
+  }: {
+    tr: Translate;
+    open?: boolean;
+    onClose?: () => void;
+    continuityCapacity?: number;
+  } = $props();
 </script>
 
-<Dialog
+<Dialog copy={{ title: tr('Stream Continuity Guide'), closeLabel: tr('Close dialog') }} 
   {open}
   class="continuity-guide-dialog"
-  closeLabel={tr('Close dialog')}
-  title={tr('Stream Continuity Guide')}
-  {onClose}
+ 
+ 
+  actions={{ onClose }}
 >
   <div class="continuity-guide-container">
     <div class="continuity-hero">

@@ -20,4 +20,5 @@ pub(crate) struct RuntimeState {
     pub(crate) gateway_resource_limits: Arc<StdRwLock<GatewayResourceLimits>>,
     pub(crate) gateway_resource_limits_update_lock: Arc<Mutex<()>>,
     pub(crate) gateway_provider_max_concurrency: Arc<AtomicUsize>,
+    pub(crate) request_log_retention_notify: Arc<tokio::sync::Notify>,
 }

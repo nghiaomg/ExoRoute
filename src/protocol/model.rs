@@ -83,6 +83,13 @@ impl UpstreamProtocol {
             Self::GoogleGenerateContent => None,
         }
     }
+
+    /// Whether the `[DONE]` sentinel terminates this protocol's stream.
+    /// Only Chat Completions streams end with `[DONE]`; every other
+    /// protocol uses a typed terminal event instead.
+    pub fn done_sentinel_terminates(self) -> bool {
+        matches!(self, Self::ChatCompletions)
+    }
 }
 
 impl From<Protocol> for UpstreamProtocol {

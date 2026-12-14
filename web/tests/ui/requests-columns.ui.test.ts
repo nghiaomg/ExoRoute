@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
-import { api } from '../../src/lib/api';
+import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { RequestLiveRow, RequestLog, RequestLogPage } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
@@ -48,10 +48,10 @@ function provider(id: string, name: string) {
 }
 
 function mockApi(requests: RequestLog[]): void {
-  vi.spyOn(api, 'requests').mockResolvedValue(page(requests));
-  vi.spyOn(api, 'providers').mockResolvedValue([provider('p-1', 'OpenAI')]);
-  vi.spyOn(api, 'statistics').mockResolvedValue(statisticsFixture());
-  vi.spyOn(api, 'streamRequestLive').mockImplementation(async () => {});
+  vi.spyOn(requestApi, 'requests').mockResolvedValue(page(requests));
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('p-1', 'OpenAI')]);
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
+  vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
 }
 
 function renderPage(requests: RequestLog[] = []): ReturnType<typeof render> {
@@ -121,10 +121,10 @@ describe('requests proxy chip', () => {
       proxy_id: 'proxy-9',
       proxy_name: 'Pool A',
     };
-    vi.spyOn(api, 'requests').mockResolvedValue(page([]));
-    vi.spyOn(api, 'providers').mockResolvedValue([]);
-    vi.spyOn(api, 'statistics').mockResolvedValue(statisticsFixture());
-    vi.spyOn(api, 'streamRequestLive').mockImplementation((onEvent) => {
+    vi.spyOn(requestApi, 'requests').mockResolvedValue(page([]));
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
+    vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation((onEvent) => {
       // Real SSE events land after the subscribing effect has settled; emitting
       // synchronously here would write state from inside the $effect and trip
       // Svelte's update-depth guard.

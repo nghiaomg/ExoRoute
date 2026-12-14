@@ -8,14 +8,14 @@ use super::{
 };
 use std::time::Instant;
 
-impl AppState {
+impl crate::state::AdminRuntime {
     pub async fn register_provider_auth_flow(
         &self,
         flow_id: String,
         flow: PendingProviderAuthFlow,
     ) -> Result<(), &'static str> {
-        let now = Instant::now();
-        let mut flows = self.admin.provider_auth_flows.lock().await;
+        let now = crate::state::clock::now_instant();
+        let mut flows = self.provider_auth_flows.lock().await;
         flows.retain(|_, item| {
             item.expires_at > now
                 || matches!(
@@ -36,7 +36,7 @@ impl AppState {
     /// by the terminal TTL applied during registration, so neither the entry
     /// nor its OAuth state and PKCE verifier stay in RAM forever.
     pub async fn reap_provider_auth_flow_if_terminal(&self, flow_id: &str) {
-        let mut flows = self.admin.provider_auth_flows.lock().await;
+        let mut flows = self.provider_auth_flows.lock().await;
         if flows.get(flow_id).is_some_and(|flow| {
             matches!(
                 flow.status,
@@ -52,8 +52,8 @@ impl AppState {
         flow_id: String,
         flow: PendingProviderApiKeyAuthFlow,
     ) -> Result<(), &'static str> {
-        let now = Instant::now();
-        let mut flows = self.admin.provider_api_key_auth_flows.lock().await;
+        let now = crate::state::clock::now_instant();
+        let mut flows = self.provider_api_key_auth_flows.lock().await;
         for item in flows.values_mut() {
             if item.status == ProviderApiKeyAuthFlowStatus::Applying
                 && item.applying_since.is_some_and(|started| {
@@ -73,5 +73,29 @@ impl AppState {
         }
         flows.insert(flow_id, flow);
         Ok(())
+    }
+}
+
+impl AppState {
+    pub async fn register_provider_auth_flow(
+        &self,
+        flow_id: String,
+        flow: PendingProviderAuthFlow,
+    ) -> Result<(), &'static str> {
+        self.admin.register_provider_auth_flow(flow_id, flow).await
+    }
+    pub async fn reap_provider_auth_flow_if_terminal(&self, flow_id: &str) {
+        self.admin
+            .reap_provider_auth_flow_if_terminal(flow_id)
+            .await
+    }
+    pub async fn register_provider_api_key_auth_flow(
+        &self,
+        flow_id: String,
+        flow: PendingProviderApiKeyAuthFlow,
+    ) -> Result<(), &'static str> {
+        self.admin
+            .register_provider_api_key_auth_flow(flow_id, flow)
+            .await
     }
 }

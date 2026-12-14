@@ -99,59 +99,6 @@ fn sign_jwt_assertion(account: &ServiceAccount, now_epoch: u64) -> Result<String
     Ok(format!("{signing_input}.{}", base64url(&signature)))
 }
 
-#[derive(Clone)]
-struct CachedToken {
-    access_token: String,
-    expires_at: Instant,
-}
-
-/// Process-wide token cache. Vertex tokens are minted per credential and cannot
-/// be derived from the request, so they are kept here rather than in the
-/// request scope. Bounded by credential count; entries expire on their own and
-/// stale ones are evicted when the map is full.
-fn token_cache() -> &'static Mutex<std::collections::HashMap<String, CachedToken>> {
-    static CACHE: OnceLock<Mutex<std::collections::HashMap<String, CachedToken>>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(std::collections::HashMap::new()))
-}
-
-fn cached_token(credential_id: &str) -> Option<String> {
-    let cache = token_cache().lock().ok()?;
-    let token = cache.get(credential_id)?;
-    (token.expires_at > Instant::now()).then(|| token.access_token.clone())
-}
-
-fn store_token(credential_id: &str, access_token: String, lifetime: Duration) {
-    let Ok(mut cache) = token_cache().lock() else {
-        return;
-    };
-    let now = Instant::now();
-    cache.retain(|_, token| token.expires_at > now);
-    if cache.len() >= MAX_CACHED_TOKENS && !cache.contains_key(credential_id) {
-        // Capacity policy: drop the entry closest to expiry rather than letting
-        // a deleted credential pin a slot forever.
-        if let Some(oldest) = cache
-            .iter()
-            .min_by_key(|(_, token)| token.expires_at)
-            .map(|(key, _)| key.clone())
-        {
-            cache.remove(&oldest);
-        }
-    }
-    let lifetime = lifetime
-        .min(MAX_TOKEN_LIFETIME)
-        .saturating_sub(TOKEN_REFRESH_MARGIN);
-    if lifetime.is_zero() {
-        return;
-    }
-    cache.insert(
-        credential_id.to_owned(),
-        CachedToken {
-            access_token,
-            expires_at: now + lifetime,
-        },
-    );
-}
-
 pub(super) struct VertexAdapter;
 
 pub(super) static VERTEX_ADAPTER: VertexAdapter = VertexAdapter;
@@ -237,7 +184,9 @@ impl ProviderAdapter for VertexAdapter {
     fn adapter_id(&self) -> &'static str {
         VERTEX_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for VertexAdapter {
     /// Vertex has no OpenAI-compatible endpoint, so a bare `endpoint` call has
     /// no path to build; routing always supplies a model.
     fn endpoint(
@@ -264,40 +213,6 @@ impl ProviderAdapter for VertexAdapter {
         }
         let _ = adapter_base_url_override;
         vertex_endpoint(base_url, model, streaming)
-    }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn prepare_upstream_request<'a>(
-        &'a self,
-        context: AdapterRequestContext<'a>,
-        _body: &'a mut Value,
-    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
-        Box::pin(async move {
-            let Some(secret) = context.auth.secret else {
-                return Err(AdapterRequestError::new(
-                    Some(StatusCode::UNAUTHORIZED),
-                    None,
-                    "Vertex AI service-account credential is unavailable",
-                ));
-            };
-            let account = parse_service_account(secret).map_err(|message| {
-                AdapterRequestError::new(Some(StatusCode::UNAUTHORIZED), None, message)
-            })?;
-            let access_token = access_token_for(&account).await.map_err(|message| {
-                AdapterRequestError::new(Some(StatusCode::BAD_GATEWAY), None, message)
-            })?;
-            let mut headers = HeaderMap::new();
-            let value = HeaderValue::from_str(&format!("Bearer {access_token}")).map_err(|_| {
-                AdapterRequestError::new(
-                    Some(StatusCode::INTERNAL_SERVER_ERROR),
-                    None,
-                    "Vertex AI access token contains invalid header characters",
-                )
-            })?;
-            headers.insert(http::header::AUTHORIZATION, value);
-            Ok(AdapterRequestPreparation::new(headers, None, None))
-        })
     }
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
@@ -336,7 +251,49 @@ impl ProviderAdapter for VertexAdapter {
             |_| "Vertex AI provider URL must be a regional endpoint with /v1/projects/{project}",
         )
     }
+}
 
+impl BodyAdapter for VertexAdapter {
+    fn prepare_upstream_request<'a>(
+        &'a self,
+        context: AdapterRequestContext<'a>,
+        _body: &'a mut Value,
+    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
+        Box::pin(async move {
+            let Some(secret) = context.auth.secret else {
+                return Err(AdapterRequestError::new(
+                    Some(StatusCode::UNAUTHORIZED),
+                    None,
+                    "Vertex AI service-account credential is unavailable",
+                ));
+            };
+            let account = parse_service_account(secret).map_err(|message| {
+                AdapterRequestError::new(Some(StatusCode::UNAUTHORIZED), None, message)
+            })?;
+            let access_token = access_token_for(
+                &context.services.providers.vertex_tokens,
+                context.services.clock.as_ref(),
+                &account,
+            )
+            .await
+            .map_err(|message| {
+                AdapterRequestError::new(Some(StatusCode::BAD_GATEWAY), None, message)
+            })?;
+            let mut headers = HeaderMap::new();
+            let value = HeaderValue::from_str(&format!("Bearer {access_token}")).map_err(|_| {
+                AdapterRequestError::new(
+                    Some(StatusCode::INTERNAL_SERVER_ERROR),
+                    None,
+                    "Vertex AI access token contains invalid header characters",
+                )
+            })?;
+            headers.insert(http::header::AUTHORIZATION, value);
+            Ok(AdapterRequestPreparation::new(headers, None, None))
+        })
+    }
+}
+
+impl CredentialPolicyAdapter for VertexAdapter {
     fn is_key_rejection_status(&self, status: StatusCode) -> bool {
         matches!(
             status,
@@ -349,15 +306,20 @@ impl ProviderAdapter for VertexAdapter {
 /// cached token while it remains valid. The cache key is the account identity
 /// plus its token endpoint, so rotating a key for the same account reuses the
 /// live token and a different account never inherits one.
-async fn access_token_for(account: &ServiceAccount) -> Result<String, String> {
+async fn access_token_for(
+    cache: &crate::state::VertexTokenCache,
+    clock: &dyn crate::state::Clock,
+    account: &ServiceAccount,
+) -> Result<String, String> {
     let cache_key = format!("{}:{}", account.client_email, account.token_uri);
-    if let Some(token) = cached_token(&cache_key) {
+    if let Some(token) = cache.cached(&cache_key) {
         return Ok(token);
     }
-    let now_epoch = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs())
-        .map_err(|_| "system clock is before the Unix epoch".to_owned())?;
+    let now_secs = clock.now_unix_seconds();
+    if now_secs < 0 {
+        return Err("system clock is before the Unix epoch".to_owned());
+    }
+    let now_epoch = now_secs as u64;
     let assertion = sign_jwt_assertion(account, now_epoch)?;
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(3))
@@ -396,9 +358,23 @@ async fn access_token_for(account: &ServiceAccount) -> Result<String, String> {
         .and_then(Value::as_u64)
         .map(Duration::from_secs)
         .unwrap_or(MAX_TOKEN_LIFETIME);
-    store_token(&cache_key, access_token.clone(), lifetime);
+    cache.store(&cache_key, access_token.clone(), lifetime);
     Ok(access_token)
 }
 
 #[cfg(test)]
 mod tests;
+
+impl DiscoveryAdapter for VertexAdapter {}
+
+impl ProbeAdapter for VertexAdapter {}
+
+impl EventStreamAdapter for VertexAdapter {}
+
+impl OAuthAdapter for VertexAdapter {}
+
+impl UsageAdapter for VertexAdapter {}
+
+impl ApiKeyAuthAssistAdapter for VertexAdapter {}
+
+impl RequestAuthAdapter for VertexAdapter {}

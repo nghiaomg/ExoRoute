@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '../../lib/clipboard';
   import Button from '../../components/ui/Button.svelte';
   import type { Translate } from '../../lib/format';
   import type { DashboardPage } from '../../lib/navigation';
@@ -12,7 +13,7 @@
   ]);
   const completed = $derived(steps.filter((s) => s.done).length);
   async function copyEndpoint(): Promise<void> {
-    try { await navigator.clipboard.writeText(endpoint); showDashboardToast(tr('Copied to clipboard')); }
+    try { if (!(await copyText(endpoint))) throw new Error('clipboard unavailable'); showDashboardToast(tr('Copied to clipboard')); }
     catch { showDashboardToast(tr('Clipboard unavailable')); }
   }
 </script>
@@ -35,15 +36,16 @@
 <style>
   .overview-quickstart { padding:18px 20px; border:1px solid var(--accent); border-radius:16px; background:var(--surface); }
   .qs-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
-  .qs-head h2 { margin:0 0 3px; font-size:15px; letter-spacing:0; color:var(--ink); }
-  .qs-head p { margin:0; font-size:12px; color:var(--muted); letter-spacing:0.01em; }
+  .qs-head h2 { margin:0 0 3px; font-size:16px; letter-spacing:0; color:var(--ink); }
+  .qs-head p { margin:0; font-size:13px; color:var(--muted); letter-spacing:0; }
   .qs-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0 0; padding:0; list-style:none; }
   .qs-steps li { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-sunken); }
   .qs-marker { display:grid; place-items:center; width:22px; height:22px; flex:0 0 22px; border-radius:50%; border:1px solid var(--line); color:var(--muted); font-size:11px; font-weight:700; }
+  /* Positional step numbers stay micro-size by design (see overview-type.css exemptions). */
   .qs-steps li.done .qs-marker { border-color:var(--chart-good); color:var(--chart-good); }
-  .qs-label { flex:1; min-width:100px; font-size:12px; color:var(--ink); letter-spacing:0.01em; }
-  .qs-done-label { font-size:11px; color:var(--chart-good); }
+  .qs-label { flex:1; min-width:100px; font-size:13px; color:var(--ink); letter-spacing:0; }
+  .qs-done-label { font-size:13px; color:var(--chart-good); }
   .qs-foot { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
-  .qs-foot code { flex:1; min-width:180px; font-family:var(--font-mono); font-size:11px; color:var(--accent); }
+  .qs-foot code { flex:1; min-width:180px; font-family:var(--font-mono); font-size:13px; color:var(--accent); }
   @media (max-width:900px){ .qs-steps { grid-template-columns:1fr; } }
 </style>

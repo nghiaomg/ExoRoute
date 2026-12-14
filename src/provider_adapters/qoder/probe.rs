@@ -14,14 +14,14 @@ const PROBE_CONNECT_TIMEOUT_CAP: Duration = Duration::from_secs(3);
 const PROBE_REQUEST_TIMEOUT_CAP: Duration = Duration::from_secs(10);
 
 pub(super) async fn test_qoder_oauth_model(
-    adapter: &dyn ProviderAdapter,
-    state: &AppState,
+    adapter: &dyn OAuthModelProbe,
+    state: &AdapterServices,
     base_url: &str,
     model: &str,
     credential_id: &str,
 ) -> AdapterModelTestOutcome {
     let failed = |status, message: String| AdapterModelTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status,
         message,
         provider_response_body: None,
@@ -38,7 +38,7 @@ pub(super) async fn test_qoder_oauth_model(
 
     if is_direct_upstream && !is_supported_qoder_model(adapter.adapter_id(), model) {
         return AdapterModelTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: Some(StatusCode::NOT_FOUND.as_u16()),
             message: format!("Model '{model}' is not supported by Qoder"),
             provider_response_body: None,
@@ -47,59 +47,35 @@ pub(super) async fn test_qoder_oauth_model(
 
     let operational = state.operational_settings().settings;
 
-    // Custom OpenAI-compatible proxy (e.g. local proxy or mock server)
-    if !is_direct_upstream
-        && let Ok(endpoint) = adapter.endpoint(base_url, Protocol::ChatCompletions, None)
-        && let Ok((endpoint, client)) = egress::provider_client(
-            endpoint.as_str(),
+    // Custom OpenAI-compatible proxy (e.g. local proxy or mock server): the
+    // shared pipeline, with this adapter's own bearer auth (`auth_type` is
+    // ignored by the Qoder override, which always bearer-auths the OAuth
+    // account). A 404 falls through to the userinfo check below, exactly as
+    // the old inline branch did.
+    if !is_direct_upstream {
+        let auth = OAuthRequestAuth {
+            access_token: auth.access_token.clone(),
+            account_id: None,
+            project_id: None,
+        };
+        let outcome = super::model_test::test_oauth_model_pipeline(
+            adapter,
+            state,
+            base_url,
+            model,
+            Protocol::ChatCompletions,
             state.config.allow_private_provider_urls,
-            operational.connect_timeout.min(PROBE_CONNECT_TIMEOUT_CAP),
-            operational.request_timeout.min(PROBE_REQUEST_TIMEOUT_CAP),
-            false,
             concat!("ExoRoute/", env!("CARGO_PKG_VERSION")),
-            operational.upstream,
+            auth,
+            "bearer",
+            |_| {},
+            super::model_test::OAuthProbeResponse::Json,
         )
-        .await
-    {
-        let request_id = uuid::Uuid::new_v4().to_string();
-        let mut body = super::model_probe_body(model, Protocol::ChatCompletions);
-        adapter.prepare_body(&mut body, &request_id);
-
-        let request = client
-            .post(endpoint)
-            .header("Accept", "application/json")
-            .header("x-request-id", &request_id)
-            .bearer_auth(&auth.access_token)
-            .json(&body);
-
-        let request = adapter.apply_client_headers(request, &HeaderMap::new());
-        if let Ok(response) = request.send().await {
-            let status = response.status();
-            if status.is_success() {
-                return AdapterModelTestOutcome {
-                    test_passed: true,
-                    status: Some(status.as_u16()),
-                    message: "Model test passed".to_owned(),
-                    provider_response_body: None,
-                };
-            }
-            if status != StatusCode::NOT_FOUND {
-                let provider_response_body = match super::read_limited_response(
-                    response,
-                    super::MAX_MODEL_TEST_RESPONSE_BYTES,
-                )
-                .await
-                {
-                    Ok(body) => super::model_test_provider_response_body(&body),
-                    Err(_) => None,
-                };
-                return AdapterModelTestOutcome {
-                    test_passed: false,
-                    status: Some(status.as_u16()),
-                    message: format!("Provider returned HTTP {}", status.as_u16()),
-                    provider_response_body,
-                };
-            }
+        .await;
+        if outcome.outcome != TestOutcomeKind::Failed
+            || outcome.status != Some(StatusCode::NOT_FOUND.as_u16())
+        {
+            return outcome;
         }
     }
 
@@ -155,7 +131,7 @@ pub(super) async fn test_qoder_oauth_model(
     let status = response.status();
     if status.is_success() {
         return AdapterModelTestOutcome {
-            test_passed: true,
+            outcome: TestOutcomeKind::Passed,
             status: Some(StatusCode::OK.as_u16()),
             message: "Model test passed".to_owned(),
             provider_response_body: None,
@@ -164,7 +140,7 @@ pub(super) async fn test_qoder_oauth_model(
 
     if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
         return AdapterModelTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: Some(status.as_u16()),
             message: "Qoder access token is invalid or expired".to_owned(),
             provider_response_body: None,
@@ -178,7 +154,7 @@ pub(super) async fn test_qoder_oauth_model(
         };
 
     AdapterModelTestOutcome {
-        test_passed: false,
+        outcome: TestOutcomeKind::Failed,
         status: Some(status.as_u16()),
         message: format!("Provider returned HTTP {}", status.as_u16()),
         provider_response_body,

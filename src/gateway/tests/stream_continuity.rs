@@ -50,7 +50,7 @@ async fn stream_continuity_retries_rate_limit_and_server_failures_before_emittin
     .expect("seed route");
 
     let response = start_continuous_request(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -129,7 +129,7 @@ async fn stream_continuity_retries_upstream_timeout_before_emitting_an_error() {
     .expect("seed route");
 
     let response = start_continuous_request(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",

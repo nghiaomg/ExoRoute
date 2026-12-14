@@ -7,21 +7,29 @@
   import type { Translate } from '../../lib/format';
   import type { ProxyEndpoint, ProxyProviderOption } from '../../lib/types';
 
+  interface OptionsState {
+    options: ProxyProviderOption[];
+    loading: boolean;
+    query: string;
+    hasMore: boolean;
+    onSearch: (query: string) => void;
+    onMore: () => void;
+  }
   interface Props {
     endpoint: ProxyEndpoint;
     index: number;
-    options: ProxyProviderOption[];
     tr: Translate;
-    optionsLoading: boolean;
-    optionsQuery: string;
-    hasMoreOptions: boolean;
-    onOptionsSearch: (query: string) => void;
-    onOptionsMore: () => void;
+    optionsState: OptionsState;
     onChange: (endpoint: ProxyEndpoint) => void;
     onMove: (direction: -1 | 1) => void;
     onRemove: () => void;
   }
-  let { endpoint, index, options, tr, optionsLoading, optionsQuery, hasMoreOptions, onOptionsSearch, onOptionsMore, onChange, onMove, onRemove }: Props = $props();
+  let { endpoint, index, tr, optionsState, onChange, onMove, onRemove }: Props = $props();
+  const options = $derived(optionsState.options);
+  const optionsLoading = $derived(optionsState.loading);
+  const hasMoreOptions = $derived(optionsState.hasMore);
+  const onOptionsSearch = (q: string) => optionsState.onSearch(q);
+  const onOptionsMore = () => optionsState.onMore();
 
   let embedded = $derived(Boolean(endpoint.ref_proxy_id));
   function update(patch: Partial<ProxyEndpoint>): void {
@@ -63,13 +71,13 @@
       <SelectSearch
         items={options.map((option) => ({ label: option.name, value: option.id, keywords: option.id, hint: option.enabled ? undefined : tr('disabled') }))}
         value={endpoint.ref_proxy_id ?? ''}
-        label={tr('Embedded proxy')}
-        placeholder={tr('Search proxy groups')}
-        noOptionsText={tr('No proxy groups found')}
-        clearable={false}
+       
+       
+       
+       
         onSearch={onOptionsSearch}
         onValueChange={(value) => update({ ref_proxy_id: value || null })}
-      />
+      display={{ placeholder: tr('Search proxy groups'), label: tr('Embedded proxy'), clearable: false, noOptionsText: tr('No proxy groups found') }} />
       {#if hasMoreOptions}
         <Button class="secondary-button compact" type="button" disabled={optionsLoading} onclick={onOptionsMore}>{tr(optionsLoading ? 'Loading…' : 'Load more')}</Button>
       {/if}
@@ -77,10 +85,10 @@
     <p class="m-0 text-meta text-muted">{tr('The referenced proxy is expanded here in priority order. Cycles and excessive nesting are rejected.')}</p>
   {:else}
     <div class="grid grid-cols-2 gap-2.5 max-[640px]:grid-cols-1">
-      <FormField class="col-span-full" label={tr('Proxy URL')} value={endpoint.url ?? ''} placeholder={tr('10.0.0.1:8080 or https://proxy.example:8443')} disabled={false} onValueChange={(value) => update({ url: value, ref_proxy_id: null })} />
-      <FormField label={tr('Label (optional)')} value={endpoint.label ?? ''} placeholder={tr('Primary, backup…')} onValueChange={(value) => update({ label: value || null })} />
-      <FormField label={tr('Username (optional)')} value={endpoint.username ?? ''} placeholder={tr('Proxy username')} onValueChange={(value) => update({ username: value || null })} />
-      <FormField label={tr(endpoint.has_secret ? 'New password (leave blank to keep current)' : 'Password (optional)')} value={endpoint.secret ?? ''} type="password" placeholder={tr(endpoint.has_secret ? 'Saved securely' : 'Proxy password')} onValueChange={(value) => update({ secret: value || null })} />
+      <FormField class="col-span-full" label={tr('Proxy URL')} value={endpoint.url ?? ''} onValueChange={(value) => update({ url: value, ref_proxy_id: null })} input={{ placeholder: tr('10.0.0.1:8080 or https://proxy.example:8443'), disabled: false }} />
+      <FormField label={tr('Label (optional)')} value={endpoint.label ?? ''} onValueChange={(value) => update({ label: value || null })} input={{ placeholder: tr('Primary, backup…') }} />
+      <FormField label={tr('Username (optional)')} value={endpoint.username ?? ''} onValueChange={(value) => update({ username: value || null })} input={{ placeholder: tr('Proxy username') }} />
+      <FormField label={tr(endpoint.has_secret ? 'New password (leave blank to keep current)' : 'Password (optional)')} value={endpoint.secret ?? ''} onValueChange={(value) => update({ secret: value || null })} input={{ type: 'password', placeholder: tr(endpoint.has_secret ? 'Saved securely' : 'Proxy password') }} />
     </div>
   {/if}
   <Checkbox checked={endpoint.enabled} label={tr('Enable this endpoint')} onCheckedChange={(checked) => update({ enabled: checked === true })} />
@@ -90,6 +98,6 @@
   .proxy-mode-track { display:inline-flex; align-items:center; gap:3px; align-self:flex-start; padding:3px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); }
   .proxy-mode-segment { display:inline-flex; min-height:29px; align-items:center; gap:6px; padding:5px 10px; border:1px solid transparent !important; border-radius:8px; background:transparent !important; color:var(--muted); font-size:var(--text-xs, 12px); cursor:pointer; transition:background-color .15s ease, color .15s ease, border-color .15s ease; }
   .proxy-mode-segment:hover { color:var(--ink); }
-  .proxy-mode-segment[data-active='true'] { border-color:var(--accent) !important; background:color-mix(in srgb, var(--accent) 14%, var(--surface)) !important; color:var(--ink); font-weight:600; }
+  .proxy-mode-segment[data-active='true'] { border-color:transparent !important; background:var(--brand-gradient) !important; color:var(--brand-on-gradient,#fff); font-weight:600; }
   .proxy-mode-segment:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>

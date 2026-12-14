@@ -54,7 +54,7 @@ fn execution_settings() -> GatewayExecutionSettings {
 
 async fn send_chat(state: AppState, model: &str) -> axum::response::Response {
     execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":model,

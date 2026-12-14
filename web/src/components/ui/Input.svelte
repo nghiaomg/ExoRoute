@@ -51,11 +51,10 @@
     onchange?.(event);
   }
 
-  /* Sketch Input.html control language (variant 01): 12px radius, generous
-     padding, focus = full accent border + 15% accent ring. checkbox/radio/
-     file/range/hidden stay bare like the sketch's non-text controls. */
+  /* Shared text control: control radius, standard 36px height, unified
+     focus outline. checkbox/radio/file/range/hidden stay bare. */
   const controlClass =
-    'w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted focus:border-accent! focus:ring-3! focus:ring-accent/15!';
+    'h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!';
 </script>
 
 {#if type === 'checkbox'}
@@ -65,7 +64,7 @@
 {:else if type === 'file'}
   <input bind:this={element} type="file" class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={oninput} onchange={forwardChange} />
 {:else if type === 'range' || type === 'hidden'}
-  <input bind:this={element} {type} value={String(value ?? '')} class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={handleInput} onchange={forwardChange} />
+  <input bind:this={element} {type} bind:value class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={handleInput} onchange={forwardChange} />
 {:else}
-  <input bind:this={element} {type} value={String(value ?? '')} class={(bare ? '' : controlClass) + ' ' + className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={handleInput} onchange={forwardChange} />
+  <input bind:this={element} {type} bind:value class={(bare ? '' : controlClass) + ' ' + className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={handleInput} onchange={forwardChange} />
 {/if}

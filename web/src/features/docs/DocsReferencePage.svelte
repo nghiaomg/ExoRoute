@@ -4,8 +4,8 @@
   import { docsCopy } from './docsCopy';
   import DocsCodeBlock from './DocsCodeBlock.svelte';
 
-  export let locale: Locale;
-  $: copy = docsCopy(locale);
+  let { locale }: { locale: Locale } = $props();
+  const copy = $derived(docsCopy(locale));
 </script>
 
 <div class="docs-page docs-article-page docs-reference-page">
@@ -32,7 +32,7 @@
 
   <section class="docs-reference-section">
     <div class="docs-section-heading"><span class="docs-kicker">04 · PROCESS ENVIRONMENT</span><h2>{copy.reference.environmentTitle}</h2><p>{copy.reference.environmentBody}</p></div>
-    <div class="docs-environment-table-wrap"><table class="docs-environment-table"><thead><tr><th>Variable</th><th>Typical value</th><th>Purpose</th></tr></thead><tbody>{#each copy.reference.environmentRows as row}<tr><td><code>{row.name}</code></td><td><code>{row.value}</code></td><td>{row.description}</td></tr>{/each}</tbody></table></div>
+    <div class="docs-environment-table-wrap"><table class="docs-environment-table"><thead><tr>{#each copy.reference.environmentHeaders as header}<th>{header}</th>{/each}</tr></thead><tbody>{#each copy.reference.environmentRows as row}<tr><td><code>{row.name}</code></td><td><code>{row.value}</code></td><td>{row.description}</td></tr>{/each}</tbody></table></div>
   </section>
 
   <section class="docs-safety-section">

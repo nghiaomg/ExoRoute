@@ -4,8 +4,8 @@
   import { docsCopy } from './docsCopy';
   import DocsCodeBlock from './DocsCodeBlock.svelte';
 
-  export let locale: Locale;
-  $: copy = docsCopy(locale);
+  let { locale }: { locale: Locale } = $props();
+  const copy = $derived(docsCopy(locale));
 </script>
 
 <div class="docs-page docs-article-page">

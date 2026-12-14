@@ -1,4 +1,5 @@
 use super::auth::codex::{self as codex_oauth, CodexAccount};
+use crate::provider_adapters::AdapterServices;
 use crate::{security::egress, state::AppState};
 use futures_util::StreamExt;
 use http::{HeaderValue, StatusCode};
@@ -117,7 +118,7 @@ async fn send_codex_model_request(
 }
 
 pub(crate) async fn discover_codex_models(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<Vec<String>, String> {
     let mut account = codex_oauth::account_for_use(state, credential_id).await?;

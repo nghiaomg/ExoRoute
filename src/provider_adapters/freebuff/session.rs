@@ -17,6 +17,7 @@ use super::{
 };
 use crate::protocol::UpstreamProtocol;
 use crate::state::FreebuffSessionCacheEntry;
+use crate::state::clock::shared_now_instant;
 use http::{HeaderMap, HeaderValue, StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -76,14 +77,17 @@ pub(super) async fn prepare_freebuff_request(
         ));
     }
     let agent_id = super::catalog::agent_for_model(completion_model);
-    let upstream = context.state.operational_settings().settings.upstream;
-    let (session_endpoint, client) = freebuff_client(context.state, &session_endpoint).await?;
+    let upstream = context.services.operational_settings().settings.upstream;
+    let (session_endpoint, client) = freebuff_client(context.services, &session_endpoint).await?;
     let session_cache_key = freebuff_session_cache_key(secret);
-    let session_lock = context.state.freebuff_session_lock(session_cache_key).await;
+    let session_lock = context
+        .services
+        .freebuff_session_lock(session_cache_key)
+        .await;
     let instance_id = {
         let _session_guard = session_lock.lock().await;
         if let Some(session) = context
-            .state
+            .services
             .cached_freebuff_session(session_cache_key)
             .await
         {
@@ -152,13 +156,13 @@ pub(super) async fn prepare_freebuff_request(
             }
             let instance_id = instance_id.to_owned();
             context
-                .state
+                .services
                 .cache_freebuff_session(
                     session_cache_key,
                     FreebuffSessionCacheEntry {
                         model: completion_model.to_owned(),
                         instance_id: instance_id.clone(),
-                        last_used_at: std::time::Instant::now(),
+                        last_used_at: shared_now_instant(),
                     },
                 )
                 .await;

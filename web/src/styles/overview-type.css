@@ -1,0 +1,155 @@
+/* Overview type scale — one legible ladder for the whole page.
+   Loaded last (see styles.css) so these rules win over the legacy
+   overview sheets without !important. Four steps only:
+     - page title: fixed 24px (was a vw-clamped 20–32px that changed size
+       with window width and fought the KPI numbers)
+     - KPI numbers: fixed 28px everywhere (core KPIs were 32px, health
+       metrics 20px, skeleton StatsCard 30px — three different "big"
+       numbers on one screen)
+     - card titles: 16px sentence case (was 14px on Overview, 13px on
+       charts, 15px on quickstart, plus uppercase/eyebrow treatments)
+     - labels + supporting text: 13px (was a mix of 11px/12px/13px/14px
+       where the smallest, hardest-to-read size carried most content)
+   Decorative micro-labels that are purely positional (chart axis ticks,
+   rank badges, donut sub-labels) keep their small size via explicit
+   exemptions below — they are not body copy.
+   Scoped to the Overview page root (.dashboard-page-overview) so other
+   pages keep their existing type. */
+
+/* --- Page heading ------------------------------------------------------ */
+.dashboard-app.dashboard-page-overview .heading-copy h1 {
+  font-size: var(--text-2xl);
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+.dashboard-app.dashboard-page-overview .heading-copy p {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+/* --- KPI numbers: one size -------------------------------------------- */
+.dashboard-app.dashboard-page-overview .core-kpi strong {
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+}
+
+.dashboard-app.dashboard-page-overview .core-kpi strong small {
+  font-size: var(--text-sm);
+}
+
+.dashboard-app.dashboard-page-overview .health-metrics strong {
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+}
+
+/* --- Card titles: 16px, sentence case, no eyebrow shouting ------------ */
+.dashboard-app.dashboard-page-overview .card-title-row h2,
+.dashboard-app.dashboard-page-overview .health-card h2,
+.dashboard-app.dashboard-page-overview .analytics-card h2,
+.dashboard-app.dashboard-page-overview .recent-card h2,
+.dashboard-app.dashboard-page-overview .chart-card h2,
+.dashboard-app.dashboard-page-overview .mini-card h3,
+.dashboard-app.dashboard-page-overview .overview-quickstart h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: var(--leading-snug);
+  text-transform: none;
+}
+
+.dashboard-app.dashboard-page-overview .health-columns h3 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dashboard-app.dashboard-page-overview .core-kpi h2 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* --- Supporting text: 13px floor for anything a user must read -------- */
+.dashboard-app.dashboard-page-overview .core-sub,
+.dashboard-app.dashboard-page-overview .card-subtitle,
+.dashboard-app.dashboard-page-overview .health-metrics span,
+.dashboard-app.dashboard-page-overview .health-empty p,
+.dashboard-app.dashboard-page-overview .overview-notice-copy,
+.dashboard-app.dashboard-page-overview .overview-notice-copy span,
+.dashboard-app.dashboard-page-overview .traffic-row,
+.dashboard-app.dashboard-page-overview .traffic-label,
+.dashboard-app.dashboard-page-overview .recent-main,
+.dashboard-app.dashboard-page-overview .recent-main span,
+.dashboard-app.dashboard-page-overview .recent-meta,
+.dashboard-app.dashboard-page-overview .mini-legend li,
+.dashboard-app.dashboard-page-overview .chart-empty,
+.dashboard-app.dashboard-page-overview .qs-head p,
+.dashboard-app.dashboard-page-overview .qs-label,
+.dashboard-app.dashboard-page-overview .qs-done-label,
+.dashboard-app.dashboard-page-overview .overview-quick-links span,
+.dashboard-app.dashboard-page-overview .status-column {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+/* --- Controls & links: same 13px, no shrunken variants ----------------- */
+.dashboard-app.dashboard-page-overview .mini-link,
+.dashboard-app.dashboard-page-overview .text-button,
+.dashboard-app.dashboard-page-overview .ops-endpoint,
+.dashboard-app.dashboard-page-overview .ops-endpoint-label,
+.dashboard-app.dashboard-page-overview .ops-endpoint code,
+.dashboard-app.dashboard-page-overview .ops-updated,
+.dashboard-app.dashboard-page-overview .ops-copied,
+.dashboard-app.dashboard-page-overview .ops-range,
+.dashboard-app.dashboard-page-overview .ops-refresh,
+.dashboard-app.dashboard-page-overview .ops-live,
+.dashboard-app.dashboard-page-overview .analytics-tabs button,
+.dashboard-app.dashboard-page-overview .trend-metrics button,
+.dashboard-app.dashboard-page-overview .recent-filters button,
+.dashboard-app.dashboard-page-overview .recent-filters input,
+.dashboard-app.dashboard-page-overview .metric-pills button,
+.dashboard-app.dashboard-page-overview .hover-readout,
+.dashboard-app.dashboard-page-overview .model-head,
+.dashboard-app.dashboard-page-overview .model-row,
+.dashboard-app.dashboard-page-overview .provider-badge,
+.dashboard-app.dashboard-page-overview .share-value,
+.dashboard-app.dashboard-page-overview .cache-badge {
+  font-size: var(--text-sm);
+}
+
+/* Model names are primary row content, not metadata. */
+.dashboard-app.dashboard-page-overview .model-name strong {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* --- Exemptions: purely positional micro-labels stay small ------------ */
+/* Chart axis ticks, rank badges and donut sub-labels are furniture, not
+   copy; enlarging them would crowd the plots they annotate. */
+.dashboard-app.dashboard-page-overview .trend-axis,
+.dashboard-app.dashboard-page-overview .chart-foot,
+.dashboard-app.dashboard-page-overview .rank-badge {
+  font-size: var(--text-2xs);
+}
+
+/* --- Responsive: numbers step down once, labels never shrink ---------- */
+@media (max-width: 900px) {
+  .dashboard-app.dashboard-page-overview .core-kpi strong,
+  .dashboard-app.dashboard-page-overview .health-metrics strong {
+    font-size: var(--text-2xl);
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-app.dashboard-page-overview .heading-copy h1 {
+    font-size: var(--text-xl);
+  }
+
+  .dashboard-app.dashboard-page-overview .core-kpi strong,
+  .dashboard-app.dashboard-page-overview .health-metrics strong {
+    font-size: var(--text-2xl);
+  }
+}

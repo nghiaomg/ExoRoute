@@ -1,6 +1,6 @@
 //! Provider model catalog tests: import versus manual model sources.
 
-use super::models_list::{ProviderModelPageQuery, list_provider_models};
+use super::models_list::{ProviderModelPageQuery, list_provider_models, search_provider_models};
 use super::models_manual::{ManualProviderModelInput, add_manual_provider_model};
 use super::models_store::{ProviderModelSource, prune_stale_models, store_provider_models};
 use super::*;
@@ -32,7 +32,8 @@ fn model_names(models: &[&str]) -> Vec<String> {
 
 async fn stored_catalog(state: &AppState) -> (Vec<String>, Vec<String>) {
     let Json(value) = list_provider_models(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.gates.clone()),
         Path("provider".to_owned()),
         Query(ProviderModelPageQuery::default()),
     )
@@ -55,7 +56,7 @@ async fn stored_catalog(state: &AppState) -> (Vec<String>, Vec<String>) {
 
 async fn save_manual_model(state: &AppState, model: &str) {
     let Json(value) = add_manual_provider_model(
-        State(state.clone()),
+        State(state.admin.clone()),
         Path("provider".to_owned()),
         Json(ManualProviderModelInput {
             model: model.to_owned(),
@@ -69,7 +70,7 @@ async fn save_manual_model(state: &AppState, model: &str) {
 
 async fn import_models(state: &AppState, models: &[&str], authoritative: bool) -> usize {
     store_provider_models(
-        &state.db,
+        &state.db(),
         "provider",
         &model_names(models),
         ProviderModelSource::Import,
@@ -208,7 +209,7 @@ async fn stale_pruning_keeps_manual_and_combo_referenced_models() {
     .await
     .expect("seed route target");
 
-    let pruned = prune_stale_models(&state.db, "provider", &model_names(&["model-a"]))
+    let pruned = prune_stale_models(&state.db(), "provider", &model_names(&["model-a"]))
         .await
         .expect("prune stale models");
     assert_eq!(pruned, model_names(&["MODEL_PLACEHOLDER_M26"]));
@@ -219,4 +220,197 @@ async fn stale_pruning_keeps_manual_and_combo_referenced_models() {
         model_names(&["model-a", "model-manual", "model-referenced"])
     );
     assert_eq!(manual, model_names(&["model-manual"]));
+}
+
+#[tokio::test]
+async fn obsolete_but_well_formed_imported_models_are_pruned_from_live_catalog() {
+    let database = TestDatabase::open().await;
+    let state =
+        seed_test_provider(&database, crate::provider_adapters::ANTIGRAVITY_ADAPTER_ID).await;
+
+    import_models(
+        &state,
+        &[
+            "gemini-3.6-flash-tiered",
+            "gemini-4.0-flash",
+            "model-referenced",
+        ],
+        false,
+    )
+    .await;
+    save_manual_model(&state, "model-manual").await;
+    seed_route(
+        &database.db,
+        "coding",
+        "Coding",
+        &["chat_completions"],
+        &[("provider", "model-referenced", "chat_completions", 0)],
+    )
+    .await
+    .expect("seed route target");
+
+    // A fresh live catalog omits the obsolete bundled default. It is still a
+    // syntactically valid id, so the old structural-only prune left it behind.
+    let pruned = prune_stale_models(&state.db(), "provider", &model_names(&["gemini-4.0-flash"]))
+        .await
+        .expect("prune stale models");
+    assert_eq!(pruned, model_names(&["gemini-3.6-flash-tiered"]));
+
+    let (models, manual) = stored_catalog(&state).await;
+    assert_eq!(
+        models,
+        model_names(&["gemini-4.0-flash", "model-manual", "model-referenced"])
+    );
+    assert_eq!(manual, model_names(&["model-manual"]));
+}
+
+fn search_page(value: &serde_json::Value) -> (Vec<String>, Option<String>, bool) {
+    let models = value["models"]
+        .as_array()
+        .expect("models array")
+        .iter()
+        .map(|model| model.as_str().expect("model name").to_owned())
+        .collect::<Vec<_>>();
+    let cursor = value["next_cursor"].as_str().map(str::to_owned);
+    let has_more = value["has_more"].as_bool().expect("has_more flag");
+    (models, cursor, has_more)
+}
+
+async fn search_models_page(state: &AppState, query: ProviderModelPageQuery) -> serde_json::Value {
+    let Json(value) = search_provider_models(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".to_owned()),
+        Query(query),
+    )
+    .await
+    .expect("search provider models");
+    value
+}
+
+#[tokio::test]
+async fn bounded_search_pages_through_the_whole_catalog_with_cursor() {
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, crate::provider_adapters::GENERIC_ADAPTER_ID).await;
+
+    let names: Vec<String> = (0..12).map(|index| format!("model-{index:02}")).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    import_models(&state, &refs, false).await;
+
+    let page1 = search_models_page(
+        &state,
+        ProviderModelPageQuery {
+            q: None,
+            limit: Some(5),
+            cursor: None,
+        },
+    )
+    .await;
+    let (models1, cursor1, has_more1) = search_page(&page1);
+    assert_eq!(
+        models1,
+        model_names(&["model-00", "model-01", "model-02", "model-03", "model-04"])
+    );
+    assert!(has_more1);
+    let cursor1 = cursor1.expect("first page next cursor");
+
+    let page2 = search_models_page(
+        &state,
+        ProviderModelPageQuery {
+            q: None,
+            limit: Some(5),
+            cursor: Some(cursor1),
+        },
+    )
+    .await;
+    let (models2, cursor2, has_more2) = search_page(&page2);
+    assert_eq!(
+        models2,
+        model_names(&["model-05", "model-06", "model-07", "model-08", "model-09"])
+    );
+    assert!(has_more2);
+    let cursor2 = cursor2.expect("second page next cursor");
+
+    let page3 = search_models_page(
+        &state,
+        ProviderModelPageQuery {
+            q: None,
+            limit: Some(5),
+            cursor: Some(cursor2),
+        },
+    )
+    .await;
+    let (models3, cursor3, has_more3) = search_page(&page3);
+    assert_eq!(models3, model_names(&["model-10", "model-11"]));
+    assert!(!has_more3);
+    assert_eq!(cursor3, None);
+}
+
+#[tokio::test]
+async fn bounded_search_cursor_pages_filtered_matches() {
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, crate::provider_adapters::GENERIC_ADAPTER_ID).await;
+
+    import_models(
+        &state,
+        &[
+            "alpha-one",
+            "beta-one",
+            "alpha-two",
+            "beta-two",
+            "alpha-three",
+        ],
+        false,
+    )
+    .await;
+
+    let page1 = search_models_page(
+        &state,
+        ProviderModelPageQuery {
+            q: Some("alpha".to_owned()),
+            limit: Some(2),
+            cursor: None,
+        },
+    )
+    .await;
+    let (models1, cursor1, has_more1) = search_page(&page1);
+    assert_eq!(models1, model_names(&["alpha-one", "alpha-three"]));
+    assert!(has_more1);
+    let cursor1 = cursor1.expect("filtered first page cursor");
+
+    let page2 = search_models_page(
+        &state,
+        ProviderModelPageQuery {
+            q: Some("alpha".to_owned()),
+            limit: Some(2),
+            cursor: Some(cursor1),
+        },
+    )
+    .await;
+    let (models2, cursor2, has_more2) = search_page(&page2);
+    assert_eq!(models2, model_names(&["alpha-two"]));
+    assert!(!has_more2);
+    assert_eq!(cursor2, None);
+}
+
+#[tokio::test]
+async fn bounded_search_rejects_a_foreign_provider_cursor() {
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, crate::provider_adapters::GENERIC_ADAPTER_ID).await;
+
+    import_models(&state, &["model-a"], false).await;
+    let foreign = super::models_list::encode_provider_model_cursor("other-provider:model-a");
+    let error = search_provider_models(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".to_owned()),
+        Query(ProviderModelPageQuery {
+            q: None,
+            limit: Some(5),
+            cursor: Some(foreign),
+        }),
+    )
+    .await
+    .expect_err("foreign cursor must be rejected");
+    assert_eq!(error.0, StatusCode::BAD_REQUEST);
 }

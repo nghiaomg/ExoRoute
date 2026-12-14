@@ -29,6 +29,8 @@ fn retry_mode_defaults_off_for_legacy_route_records() {
 fn combo_with_target_count(count: usize) -> ComboInput {
     ComboInput {
         id: "combo".to_owned(),
+        expected_updated_at: None,
+        idempotency_key: None,
         name: "test combo".to_owned(),
         strategy: "priority".to_owned(),
         accepted_protocols: all_protocols(),
@@ -193,6 +195,8 @@ fn reference_target(combo_id: &str) -> ComboTargetInput {
 fn combo_with_references(id: &str, name: &str, references: &[String]) -> ComboInput {
     ComboInput {
         id: id.to_owned(),
+        expected_updated_at: None,
+        idempotency_key: None,
         name: name.to_owned(),
         strategy: "priority".to_owned(),
         accepted_protocols: all_protocols(),
@@ -292,7 +296,8 @@ async fn create_rejects_self_reference() {
     let state = test_state(&database).await;
 
     let error = create_item(
-        state,
+        &state.admin,
+        &state.gates,
         combo_with_references("a", "Combo A", &["a".to_owned()]),
         Some(MAX_ROUTE_TARGETS),
     )
@@ -313,7 +318,8 @@ async fn create_rejects_unknown_combo_reference() {
     let state = test_state(&database).await;
 
     let error = create_item(
-        state,
+        &state.admin,
+        &state.gates,
         combo_with_references("a", "Combo A", &["ghost".to_owned()]),
         Some(MAX_ROUTE_TARGETS),
     )
@@ -344,7 +350,8 @@ async fn update_rejects_indirect_cycle_and_keeps_the_old_targets() {
     seed_provider_targets(&database, "b", 1).await;
 
     let error = update_item(
-        state,
+        &state.admin,
+        &state.gates,
         "b".to_owned(),
         combo_with_references("b", "Combo B", &["a".to_owned()]),
         Some(MAX_ROUTE_TARGETS),
@@ -373,7 +380,8 @@ async fn create_rejects_expanded_target_overflow() {
     seed_provider_targets(&database, "one", 1).await;
 
     let error = create_item(
-        state,
+        &state.admin,
+        &state.gates,
         combo_with_references("parent", "Parent", &["big".to_owned(), "one".to_owned()]),
         Some(MAX_ROUTE_TARGETS),
     )
@@ -412,14 +420,15 @@ async fn delete_is_blocked_while_referenced_by_another_combo() {
     .expect("seed child combo");
     assert_ok(
         create_item(
-            state.clone(),
+            &state.admin,
+            &state.gates,
             combo_with_references("parent", "Parent A", &["child".to_owned()]),
             Some(MAX_ROUTE_TARGETS),
         )
         .await,
     );
 
-    let error = delete_item(state, "child".to_owned())
+    let error = delete_item(&state.admin, &state.gates, "child".to_owned())
         .await
         .expect_err("a referenced combo must not be deleted");
 
@@ -460,13 +469,16 @@ async fn delete_succeeds_once_the_nested_reference_is_gone() {
     // dropping the reference leaves a valid combo behind.
     let mut input = combo_with_references("parent", "Parent A", &["child".to_owned()]);
     input.targets.push(provider_target("provider", "model", 1));
-    assert_ok(create_item(state.clone(), input, Some(MAX_ROUTE_TARGETS)).await);
+    assert_ok(create_item(&state.admin, &state.gates, input, Some(MAX_ROUTE_TARGETS)).await);
     assert_ok(
         update_item(
-            state.clone(),
+            &state.admin,
+            &state.gates,
             "parent".to_owned(),
             ComboInput {
                 id: "parent".to_owned(),
+                expected_updated_at: None,
+                idempotency_key: None,
                 name: "Parent A".to_owned(),
                 strategy: "priority".to_owned(),
                 accepted_protocols: all_protocols(),
@@ -479,7 +491,7 @@ async fn delete_succeeds_once_the_nested_reference_is_gone() {
         .await,
     );
 
-    assert_ok(delete_item(state, "child".to_owned()).await);
+    assert_ok(delete_item(&state.admin, &state.gates, "child".to_owned()).await);
     assert!(!route_exists(&database, "child").await);
 }
 
@@ -504,7 +516,8 @@ async fn reference_targets_are_recorded_in_the_combo_index_only() {
     .expect("seed child combo");
     assert_ok(
         create_item(
-            state,
+            &state.admin,
+            &state.gates,
             combo_with_references("parent", "Parent A", &["child".to_owned()]),
             Some(MAX_ROUTE_TARGETS),
         )
@@ -770,6 +783,8 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
 
     let input = ComboInput {
         id: "test-pipeline".to_owned(),
+        expected_updated_at: None,
+        idempotency_key: None,
         name: "Test Pipeline".to_owned(),
         strategy: "priority".to_owned(),
         accepted_protocols: vec!["chat_completions".to_owned()],
@@ -798,15 +813,23 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
     };
 
     let _ = super::create_combo(
-        axum::extract::State(state.clone()),
+        axum::extract::State(state.admin.clone()),
+        axum::extract::State(state.gates.clone()),
         axum::extract::Json(input),
     )
     .await
     .expect("create combo succeeds");
 
-    let list_response = super::list_combos(axum::extract::State(state.clone()))
-        .await
-        .expect("list combos succeeds");
+    let list_response = super::list_combos(
+        axum::extract::State(state.admin.clone()),
+        axum::extract::State(state.gates.clone()),
+        axum::extract::Query(super::ComboListQuery {
+            cursor: None,
+            limit: None,
+        }),
+    )
+    .await
+    .expect("list combos succeeds");
     let json_bytes = axum::body::to_bytes(list_response.into_response().into_body(), 1024 * 64)
         .await
         .unwrap();

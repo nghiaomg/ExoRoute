@@ -1,6 +1,7 @@
 use super::keys::usage_budget;
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore};
+use crate::infra::storage::{Field, Record, StorageError};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) enum BudgetUpdate {
@@ -65,7 +66,7 @@ fn budget_update_to_micros(
 }
 
 pub(crate) async fn update_provider_usage_budget(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path((provider_id, key_id)): Path<(String, String)>,
     Json(input): Json<ProviderUsageBudgetInput>,
 ) -> ApiResult {
@@ -78,11 +79,11 @@ pub(crate) async fn update_provider_usage_budget(
         .db
         .write(move |transaction| {
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id_for_write)?
+                .provider_record(&provider_id_for_write)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             let mut key = transaction
-                .get::<Record>(Table::ProviderApiKeys, &key_id_for_write)?
+                .provider_api_key(&key_id_for_write)?
                 .ok_or(StorageError::NotFound)?;
             if key.text("provider_id")? != provider_id_for_write {
                 return Err(StorageError::NotFound);
@@ -115,7 +116,7 @@ pub(crate) async fn update_provider_usage_budget(
                     value.map(Field::I64).unwrap_or(Field::Null),
                 );
             }
-            transaction.put(Table::ProviderApiKeys, &key_id_for_write, &key)?;
+            transaction.put_provider_api_key(&key_id_for_write, &key)?;
             Ok((
                 usage_budget(&key, "usage_budget_5h_micros")?,
                 usage_budget(&key, "usage_budget_7d_micros")?,

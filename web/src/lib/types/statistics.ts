@@ -4,18 +4,22 @@ export interface StatisticsDimension {
   id: string;
   label: string;
   requests: number;
+  /** Share on the backend 0-100 scale. */
   percentage: number;
 }
 
 export interface ModelBreakdown {
+  average_latency_ms: number;
   model: string;
   /** Provider ID that served the requests, or null when none was selected. */
   provider: string | null;
   input_tokens: number;
   output_tokens: number;
+  /** Cache-hit share on the backend 0-100 scale. */
   cache_hit_rate: number;
   requests: number;
   successes: number;
+  /** Success share on the backend 0-100 scale. */
   success_rate: number;
 }
 
@@ -34,6 +38,7 @@ export interface ProviderBreakdown extends CostFields {
   provider: string | null;
   requests: number;
   successes: number;
+  /** Success share on the backend 0-100 scale. */
   success_rate: number;
   average_latency_ms: number;
   input_tokens: number;
@@ -99,11 +104,13 @@ export interface RequestStatistics {
   total_requests: number;
   successes: number;
   failures: number;
+  /** Success share on the backend 0-100 scale. */
   success_rate: number;
   average_latency_ms: number;
   input_tokens: number;
   output_tokens: number;
   cached_tokens: number;
+  /** Cache share on the backend 0-100 scale. */
   cache_ratio: number;
   as_of: string;
   collection_started_at: string | null;
@@ -143,11 +150,31 @@ export interface GatewayApiKeyStatistics extends Omit<RequestStatistics, 'api_ke
   api_key_name: string;
 }
 
+/** One row of GET /api-keys/statistics (bulk page summaries). */
+export interface GatewayApiKeySummary {
+  api_key_id: string;
+  total_requests: number;
+  successes: number;
+  failures: number;
+  /** Success share on the backend 0-100 scale. */
+  success_rate: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_tokens: number;
+}
+
+export interface GatewayApiKeySummaries {
+  range: RequestStatistics['range'];
+  keys: GatewayApiKeySummary[];
+}
+
 export interface RouteBreakdown {
+  route_id?: string;
   route_alias: string;
   requests: number;
   successes: number;
   failures: number;
+  /** Success share on the backend 0-100 scale. */
   success_rate: number;
 }
 
@@ -158,12 +185,29 @@ export interface GatewayApiKey {
   created_at: string;
   last_used_at?: string | null;
   request_count?: number;
+  max_cost_micro_usd?: number | null;
+  spent_cost_micro_usd?: number;
+  expires_at?: string | null;
+  failed_requests?: number;
+  success_requests?: number;
+  /** Success share on the backend 0-100 scale. */
+  success_rate?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  cached_tokens?: number;
+  cache_read_tokens?: number;
+  cache_write_tokens?: number;
+  avg_latency_ms?: number;
   /** Provider IDs this key may use. Empty allows every provider. */
   allowed_provider_ids?: string[] | null;
   /** Exact model names or trailing-`*` prefixes. Empty allows every model. */
   allowed_models?: string[] | null;
   /** True when the key has at least one provider or model restriction. */
   scope_restricted?: boolean;
+  /** True when this key limits providers (either alone or combined). */
+  scope_provider_restricted?: boolean;
+  /** True when this key limits models (either alone or combined). */
+  scope_model_restricted?: boolean;
   /** False when the stored scope is unreadable and the gateway rejects the key. */
   scope_valid?: boolean;
 }
@@ -177,10 +221,14 @@ export interface GatewayApiKeyScopeInput {
 export interface GatewayApiKeyPage {
   api_keys: GatewayApiKey[];
   next_cursor?: string | null;
+  /** Metrics window the embedded list fields cover (`1d`/`7d`/`30d`). */
+  range?: string;
 }
 
 export interface Overview {
   provider_count: number;
+  api_key_count?: number;
+  enabled_api_key_count?: number;
   combo_count: number;
   route_count: number;
   request_count: number;

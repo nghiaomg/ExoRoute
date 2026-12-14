@@ -40,7 +40,9 @@ impl ProviderAdapter for OpenRouterAdapter {
     fn adapter_id(&self) -> &'static str {
         OPENROUTER_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for OpenRouterAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -58,8 +60,6 @@ impl ProviderAdapter for OpenRouterAdapter {
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         openrouter_api_url(base_url, "models")
     }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn validate_config(
         &self,
@@ -87,7 +87,9 @@ impl ProviderAdapter for OpenRouterAdapter {
         }
         Ok(())
     }
+}
 
+impl DiscoveryAdapter for OpenRouterAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
@@ -101,33 +103,37 @@ impl ProviderAdapter for OpenRouterAdapter {
         };
         Box::pin(discover_generic_api_key_models_with_timeout(
             self,
-            request.state,
+            request.services,
             request.base_url,
             options,
             request
-                .state
+                .services
                 .operational_settings()
                 .settings
                 .upstream
                 .discovery_request_timeout,
         ))
     }
+}
 
+impl ProbeAdapter for OpenRouterAdapter {
     fn test_api_key_credential<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, AdapterKeyTestOutcome> {
         Box::pin(test_openrouter_api_key(
-            request.state,
+            request.services,
             request.base_url,
             request.custom_headers,
             request.credential,
         ))
     }
+}
 
+impl UsageAdapter for OpenRouterAdapter {
     fn fetch_api_key_usage<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         credential: &'a str,
     ) -> AdapterFuture<'a, Result<ProviderUsageSnapshot, String>> {
@@ -162,7 +168,7 @@ fn openrouter_api_url(base_url: &str, endpoint: &str) -> Result<reqwest::Url, St
 }
 
 async fn openrouter_get_json(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     endpoint: &str,
     custom_headers: &std::collections::BTreeMap<String, String>,
@@ -342,7 +348,7 @@ pub(super) fn parse_openrouter_key_usage(value: &Value) -> Result<ProviderUsageS
 }
 
 pub(super) async fn test_openrouter_api_key(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     custom_headers: &std::collections::BTreeMap<String, String>,
     credential: &str,
@@ -351,20 +357,20 @@ pub(super) async fn test_openrouter_api_key(
         Ok((status, Some(value))) if status.is_success() => {
             match parse_openrouter_key_usage(&value) {
                 Ok(_) => AdapterKeyTestOutcome {
-                    test_passed: true,
+                    outcome: TestOutcomeKind::Passed,
                     status: Some(status.as_u16()),
                     message: "OpenRouter API key was verified with the account usage endpoint"
                         .to_owned(),
                 },
                 Err(error) => AdapterKeyTestOutcome {
-                    test_passed: false,
+                    outcome: TestOutcomeKind::Failed,
                     status: Some(status.as_u16()),
                     message: error,
                 },
             }
         }
         Ok((status, _)) => AdapterKeyTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: Some(status.as_u16()),
             message: format!(
                 "OpenRouter API key could not be verified (HTTP {})",
@@ -372,7 +378,7 @@ pub(super) async fn test_openrouter_api_key(
             ),
         },
         Err(error) => AdapterKeyTestOutcome {
-            test_passed: false,
+            outcome: TestOutcomeKind::Failed,
             status: None,
             message: error.message().to_owned(),
         },
@@ -380,7 +386,7 @@ pub(super) async fn test_openrouter_api_key(
 }
 
 pub(super) async fn fetch_openrouter_usage(
-    state: &AppState,
+    state: &AdapterServices,
     base_url: &str,
     credential: &str,
 ) -> Result<ProviderUsageSnapshot, String> {
@@ -557,3 +563,15 @@ mod tests {
         assert!(serde_json::from_str::<Value>(r#"{"data":{"limit":NaN}}"#).is_err());
     }
 }
+
+impl EventStreamAdapter for OpenRouterAdapter {}
+
+impl OAuthAdapter for OpenRouterAdapter {}
+
+impl ApiKeyAuthAssistAdapter for OpenRouterAdapter {}
+
+impl CredentialPolicyAdapter for OpenRouterAdapter {}
+
+impl BodyAdapter for OpenRouterAdapter {}
+
+impl RequestAuthAdapter for OpenRouterAdapter {}

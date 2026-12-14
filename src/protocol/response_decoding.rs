@@ -10,21 +10,141 @@ pub(super) fn decode_response(
     decode_upstream_response(protocol.into(), value, requested_model)
 }
 
+/// Per-upstream-protocol response decoding behind the registry.
+pub(super) trait UpstreamResponseDecoder: Sync {
+    fn decode_upstream_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String>;
+}
+
+/// Per-client-protocol response decoding. The client protocols are exactly
+/// the upstream protocols with a client representation, so their decoders
+/// also implement the upstream trait through the registry below.
+pub(super) trait ClientResponseDecoder: Sync {
+    fn decode_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String>;
+}
+
+struct ChatResponseDecoder;
+struct ResponsesResponseDecoder;
+struct MessagesResponseDecoder;
+struct GoogleResponseDecoder;
+
+impl ClientResponseDecoder for ChatResponseDecoder {
+    fn decode_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        decode_chat_response(value, requested_model)
+    }
+}
+
+impl ClientResponseDecoder for ResponsesResponseDecoder {
+    fn decode_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        decode_responses_response(value, requested_model)
+    }
+}
+
+impl ClientResponseDecoder for MessagesResponseDecoder {
+    fn decode_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        decode_messages_response(value, requested_model)
+    }
+}
+
+impl UpstreamResponseDecoder for ChatResponseDecoder {
+    fn decode_upstream_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        self.decode_response(value, requested_model)
+    }
+}
+
+impl UpstreamResponseDecoder for ResponsesResponseDecoder {
+    fn decode_upstream_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        self.decode_response(value, requested_model)
+    }
+}
+
+impl UpstreamResponseDecoder for MessagesResponseDecoder {
+    fn decode_upstream_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        self.decode_response(value, requested_model)
+    }
+}
+
+impl UpstreamResponseDecoder for GoogleResponseDecoder {
+    fn decode_upstream_response(
+        &self,
+        value: &Value,
+        requested_model: &str,
+    ) -> Result<CanonicalResponse, String> {
+        google::decode_response(value, requested_model)
+    }
+}
+
+static CLIENT_RESPONSE_DECODERS: &[(Protocol, &dyn ClientResponseDecoder)] = &[
+    (Protocol::ChatCompletions, &ChatResponseDecoder),
+    (Protocol::Responses, &ResponsesResponseDecoder),
+    (Protocol::Messages, &MessagesResponseDecoder),
+];
+
+static UPSTREAM_RESPONSE_DECODERS: &[(UpstreamProtocol, &dyn UpstreamResponseDecoder)] = &[
+    (UpstreamProtocol::ChatCompletions, &ChatResponseDecoder),
+    (UpstreamProtocol::Responses, &ResponsesResponseDecoder),
+    (UpstreamProtocol::Messages, &MessagesResponseDecoder),
+    (
+        UpstreamProtocol::GoogleGenerateContent,
+        &GoogleResponseDecoder,
+    ),
+];
+
+fn client_response_decoder(protocol: Protocol) -> Option<&'static dyn ClientResponseDecoder> {
+    CLIENT_RESPONSE_DECODERS
+        .iter()
+        .find(|(candidate, _)| *candidate == protocol)
+        .map(|(_, decoder)| *decoder)
+}
+
+fn upstream_response_decoder(
+    protocol: UpstreamProtocol,
+) -> Option<&'static dyn UpstreamResponseDecoder> {
+    UPSTREAM_RESPONSE_DECODERS
+        .iter()
+        .find(|(candidate, _)| *candidate == protocol)
+        .map(|(_, decoder)| *decoder)
+}
+
 pub(super) fn decode_upstream_response(
     protocol: UpstreamProtocol,
     value: &Value,
     requested_model: &str,
 ) -> Result<CanonicalResponse, String> {
-    let response = match protocol {
-        UpstreamProtocol::GoogleGenerateContent => google::decode_response(value, requested_model),
-        protocol => decode_openai_family_response(
-            protocol
-                .client_protocol()
-                .ok_or("upstream protocol cannot decode this response")?,
-            value,
-            requested_model,
-        ),
-    }?;
+    let response = upstream_response_decoder(protocol)
+        .ok_or("upstream protocol cannot decode this response")?
+        .decode_upstream_response(value, requested_model)?;
     if !response_has_output(&response) {
         return Err(format!(
             "upstream completed the response without content{}",
@@ -113,18 +233,6 @@ fn content_block_has_output(block: &ContentBlock) -> bool {
         ContentBlock::GeneratedImage { data, .. } => !data.trim().is_empty(),
         ContentBlock::ToolCall { name, .. } => !name.trim().is_empty(),
         ContentBlock::ToolResult { content, .. } => content.iter().any(content_block_has_output),
-    }
-}
-
-fn decode_openai_family_response(
-    protocol: Protocol,
-    value: &Value,
-    requested_model: &str,
-) -> Result<CanonicalResponse, String> {
-    match protocol {
-        Protocol::ChatCompletions => decode_chat_response(value, requested_model),
-        Protocol::Responses => decode_responses_response(value, requested_model),
-        Protocol::Messages => decode_messages_response(value, requested_model),
     }
 }
 

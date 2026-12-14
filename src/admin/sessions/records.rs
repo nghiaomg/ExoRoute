@@ -2,6 +2,7 @@
 //!
 //! Pure mapping between session structs and LMDB records; no I/O or HTTP.
 
+use crate::infra::db::stores::{AdminAuthStore, AdminAuthStoreMut};
 use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
 
 pub(crate) const SESSION_CREATED_INDEX: &str = "families/by-created/";
@@ -85,13 +86,12 @@ pub(crate) fn revoke_family_record_ref(
     family_id: &str,
     now: i64,
 ) -> Result<(), StorageError> {
-    let Some(mut family) = transaction.get::<Record>(Table::AdminSessionFamilies, family_id)?
-    else {
+    let Some(mut family) = transaction.session_family_record(family_id)? else {
         return Ok(());
     };
     if family.optional_integer("revoked_at")?.is_none() {
         family.insert("revoked_at", Field::I64(now));
-        transaction.put(Table::AdminSessionFamilies, family_id, &family)?;
+        transaction.put_session_family(family_id, &family)?;
     }
     Ok(())
 }
@@ -101,22 +101,32 @@ pub(crate) fn remove_session_family_ref(
     family_id: &str,
     created_index: &str,
 ) -> Result<(), StorageError> {
+    // Delete token history page by page instead of refusing above one
+    // batch: a family with an over-long history (corruption or a future
+    // generation-limit change) must still be removable during cleanup,
+    // and each page stays bounded.
     let token_prefix = format!("{SESSION_TOKEN_INDEX}{family_id}/");
-    let tokens = transaction.scan_prefix::<String>(
-        Table::SessionIndex,
-        &token_prefix,
-        SESSION_TOKEN_DELETE_BATCH.saturating_add(1),
-    )?;
-    if tokens.len() > SESSION_TOKEN_DELETE_BATCH {
-        return Err(StorageError::Invalid(
-            "admin session token history exceeds its configured bound".to_owned(),
-        ));
+    let mut cursor: Option<String> = None;
+    loop {
+        let page = transaction.session_created_index_after(
+            &token_prefix,
+            cursor.as_deref(),
+            SESSION_TOKEN_DELETE_BATCH,
+        )?;
+        if page.is_empty() {
+            break;
+        }
+        let page_len = page.len();
+        for (index, token_key) in &page {
+            cursor = Some(index.clone());
+            transaction.delete_refresh_token(token_key)?;
+            transaction.delete_session_index(index)?;
+        }
+        if page_len < SESSION_TOKEN_DELETE_BATCH {
+            break;
+        }
     }
-    for (index, token_key) in tokens {
-        transaction.delete(Table::AdminRefreshTokens, &token_key)?;
-        transaction.delete(Table::SessionIndex, &index)?;
-    }
-    transaction.delete(Table::AdminSessionFamilies, family_id)?;
-    transaction.delete(Table::SessionIndex, created_index)?;
+    transaction.delete_session_family(family_id)?;
+    transaction.delete_session_index(created_index)?;
     Ok(())
 }

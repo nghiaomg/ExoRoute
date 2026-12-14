@@ -8,6 +8,7 @@
 //! and never contain credentials or response bodies.
 
 use super::*;
+use crate::state::clock::shared_now_instant;
 use crate::state::{ProxyCheckPermitOutcome, ProxyEndpointCheckOutcome};
 use futures_util::StreamExt;
 use std::time::Instant;
@@ -47,7 +48,8 @@ pub(super) struct EndpointCheckResult {
 }
 
 pub(crate) async fn check_proxy(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
     let master_key = state.config.master_key;
@@ -69,7 +71,7 @@ pub(crate) async fn check_proxy(
 
     // The permit is acquired after the 404 check and before any network work,
     // so a second concurrent check of the same proxy fails fast and sanitized.
-    let _permit = match state.try_proxy_check_permit(&id).await {
+    let _permit = match gates.try_proxy_check_permit(&id).await {
         ProxyCheckPermitOutcome::Acquired(permit) => permit,
         ProxyCheckPermitOutcome::Busy => {
             return Err(fail(
@@ -108,8 +110,8 @@ pub(crate) async fn check_proxy(
     }
 
     let live_count = results.iter().filter(|result| result.live).count();
-    let die_count = results.len() - live_count;
-    state
+    let unavailable_count = results.len() - live_count;
+    gates
         .record_proxy_check(
             &id,
             checked_at,
@@ -130,14 +132,15 @@ pub(crate) async fn check_proxy(
                     "endpoint_id": result.endpoint_id,
                     "label": result.label,
                     "url": result.url,
-                    "status": if result.live { "live" } else { "die" },
+                    "status": if result.live { "live" } else { "unavailable" },
                     "latency_ms": result.latency_millis,
                     "error": result.error,
                 })
             })
             .collect::<Vec<Value>>(),
         "live_count": live_count,
-        "die_count": die_count,
+        "unavailable_count": unavailable_count,
+        "die_count": unavailable_count,
     })))
 }
 
@@ -152,25 +155,50 @@ fn prepare_endpoints(
     let mut prepared = Vec::with_capacity(group.endpoints.len());
     for config in &group.endpoints {
         let endpoint_id = config.endpoint_id.clone();
-        let label = config
-            .record
-            .optional_text("label")
-            .ok()
-            .flatten()
-            .map(str::to_owned);
-        let url = config
-            .record
-            .optional_text("url")
-            .ok()
-            .flatten()
-            .unwrap_or_default()
-            .to_owned();
-        let username = config
-            .record
-            .optional_text("username")
-            .ok()
-            .flatten()
-            .map(str::to_owned);
+        // A corrupt field is a data error, not an empty label/URL: report
+        // it as such instead of collapsing it into "URL is invalid".
+        let label = match config.record.optional_text("label") {
+            Ok(value) => value.map(str::to_owned),
+            Err(_) => {
+                prepared.push(Some(EndpointCheckResult {
+                    endpoint_id: endpoint_id.clone(),
+                    label: None,
+                    url: String::new(),
+                    live: false,
+                    latency_millis: 0,
+                    error: Some("stored proxy endpoint label is invalid".to_owned()),
+                }));
+                continue;
+            }
+        };
+        let url = match config.record.optional_text("url") {
+            Ok(value) => value.unwrap_or_default().to_owned(),
+            Err(_) => {
+                prepared.push(Some(EndpointCheckResult {
+                    endpoint_id: endpoint_id.clone(),
+                    label: label.clone(),
+                    url: String::new(),
+                    live: false,
+                    latency_millis: 0,
+                    error: Some("stored proxy endpoint URL is invalid".to_owned()),
+                }));
+                continue;
+            }
+        };
+        let username = match config.record.optional_text("username") {
+            Ok(value) => value.map(str::to_owned),
+            Err(_) => {
+                prepared.push(Some(EndpointCheckResult {
+                    endpoint_id: endpoint_id.clone(),
+                    label: label.clone(),
+                    url: url.clone(),
+                    live: false,
+                    latency_millis: 0,
+                    error: Some("stored proxy endpoint username is invalid".to_owned()),
+                }));
+                continue;
+            }
+        };
         let secret = match config.record.optional_bytes("secret") {
             Ok(None) => Ok(None),
             Ok(Some(stored)) => decrypt_secret(
@@ -234,7 +262,7 @@ async fn check_endpoint(
     connect_timeout: Duration,
     total_timeout: Duration,
 ) -> EndpointCheckResult {
-    let started = Instant::now();
+    let started = shared_now_instant();
     let outcome = probe_endpoint(&endpoint, target, connect_timeout, total_timeout).await;
     let latency_millis = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     EndpointCheckResult {

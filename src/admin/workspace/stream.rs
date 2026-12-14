@@ -28,7 +28,7 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use futures_util::StreamExt;
 use std::time::Duration;
 
-use super::delta::{UpstreamDelta, extract_upstream_delta};
+use crate::protocol::{UpstreamDelta, extract_upstream_delta};
 
 /// Largest upstream SSE data payload accepted, in bytes. A frame carrying
 /// more than this is malformed for a chat stream and ends the turn.
@@ -71,7 +71,8 @@ pub(super) fn response_supports_streaming(response: &reqwest::Response, adapter_
 /// so failures before the upstream send return normal JSON API errors and
 /// only in-stream failures travel as terminal `error` events.
 pub(crate) async fn stream_workspace_chat(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<Value>,
 ) -> Result<
     Sse<impl futures_util::Stream<Item = Result<Event, std::convert::Infallible>>>,
@@ -80,14 +81,31 @@ pub(crate) async fn stream_workspace_chat(
     let (provider_id, model) = parse_chat_target_ids(&input)?;
     let text = parse_chat_text_input(&input)?;
     let attachments = parse_chat_attachments(&input)?;
-    let turn = prepare_chat_turn(&state, &provider_id, &model, &text, &attachments, true).await?;
-    let credential = resolve_turn_credential(&state, &turn).await?;
+    let turn = prepare_chat_turn(
+        &state,
+        &gates,
+        &provider_id,
+        &model,
+        &text,
+        &attachments,
+        true,
+    )
+    .await?;
+    let credential = resolve_turn_credential(&state, &gates, &turn).await?;
     let auth = credential.as_turn_auth();
 
     let response = provider_adapters::relay_workspace_inference_stream(
         &turn.adapter_id,
         provider_adapters::AdapterWorkspaceChatRequest {
-            state: &state,
+            services: &crate::provider_adapters::AdapterServices {
+                db: state.db.clone(),
+                config: state.config.clone(),
+                runtime: gates.runtime.clone(),
+                providers: gates.providers.clone(),
+                clock: std::sync::Arc::new(crate::state::SystemClock),
+                alerts: std::sync::Arc::new(crate::state::AlertsCell::new()),
+                probe_permit: state.admin_provider_probe_in_flight.clone(),
+            },
             base_url: &turn.base_url,
             provider_id: &turn.provider_id,
             model: &turn.model,
@@ -223,7 +241,7 @@ async fn pump_upstream_stream(
     protocol: UpstreamProtocol,
     outgoing: tokio::sync::mpsc::Sender<StreamFrame>,
 ) {
-    let started = tokio::time::Instant::now();
+    let started = crate::state::clock::shared_tokio_now();
     let mut state = PumpState {
         protocol,
         text: String::new(),
@@ -255,7 +273,7 @@ async fn pump_upstream_stream(
                 break;
             }
             chunk = chunks.next() => {
-                idle.as_mut().reset(tokio::time::Instant::now() + STREAM_IDLE_TIMEOUT);
+                idle.as_mut().reset(crate::state::clock::shared_tokio_deadline_after(STREAM_IDLE_TIMEOUT));
                 let Some(chunk) = chunk else { break };
                 let chunk = match chunk {
                     Ok(chunk) => chunk,

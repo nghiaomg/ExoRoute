@@ -1,8 +1,11 @@
 use super::auth::codex::CodexAccount;
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::stores::{
+    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
+use crate::infra::storage::{Field, Record, StorageError};
 pub(crate) async fn save_codex_account(
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     account: AdapterOAuthAccount,
 ) -> Result<(), String> {
@@ -18,7 +21,7 @@ pub(crate) async fn save_codex_account(
         .db
         .read(move |transaction| {
             transaction
-                .get::<Record>(Table::Providers, &provider_key)?
+                .provider_record(&provider_key)?
                 .map(|record| record.text("adapter_id").map(str::to_owned))
                 .transpose()
         })
@@ -51,15 +54,14 @@ pub(crate) async fn save_codex_account(
         let batch = state
             .db
             .read(move |transaction| {
-                let ids = transaction.scan_prefix_after::<String>(
-                    Table::ProviderApiKeyIndex,
+                let ids = transaction.provider_key_ids_by_identity_prefix(
                     &scan_prefix,
                     after.as_deref(),
                     128,
                 )?;
                 let mut records = Vec::with_capacity(ids.len());
                 for (index, id) in ids {
-                    if let Some(record) = transaction.get::<Record>(Table::ProviderApiKeys, &id)? {
+                    if let Some(record) = transaction.provider_api_key(&id)? {
                         records.push((index, record));
                     }
                 }
@@ -110,15 +112,15 @@ pub(crate) async fn save_codex_account(
             .db
             .write(move |transaction| {
                 let mut key = transaction
-                    .get::<Record>(Table::ProviderApiKeys, &id)?
+                    .provider_api_key(&id)?
                     .ok_or(StorageError::NotFound)?;
                 if key.text("provider_id")? != provider_id {
                     return Err(StorageError::Conflict);
                 }
                 let provider = transaction
-                    .get::<Record>(Table::Providers, &provider_id)?
+                    .provider_record(&provider_id)?
                     .ok_or(StorageError::NotFound)?;
-                crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+                crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
                 let was_invalid = key.boolean("invalid")?;
                 let was_available = key.boolean("enabled")? && !was_invalid;
                 key.insert("name", Field::Text(display_name.clone()));
@@ -129,15 +131,15 @@ pub(crate) async fn save_codex_account(
                 key.insert("last_test_passed", Field::Bool(true));
                 key.insert("last_test_status", Field::I64(200));
                 key.insert("last_tested_at", Field::Text(refreshed_at.clone()));
-                transaction.put(Table::ProviderApiKeys, &id, &key)?;
+                transaction.put_provider_api_key(&id, &key)?;
                 if !was_available {
                     let available =
                         crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?;
-                    transaction.put(Table::ProviderApiKeyAvailabilityIndex, &available, &id)?;
+                    transaction.put_provider_api_key_availability_by_key(&available, &id)?;
                 }
                 if was_invalid {
                     let mut provider = transaction
-                        .get::<Record>(Table::Providers, &provider_id)?
+                        .provider_record(&provider_id)?
                         .ok_or(StorageError::NotFound)?;
                     provider.insert(
                         "invalid_api_key_count",
@@ -148,7 +150,7 @@ pub(crate) async fn save_codex_account(
                                 .max(0),
                         ),
                     );
-                    transaction.put(Table::Providers, &provider_id, &provider)?;
+                    transaction.put_provider(&provider_id, &provider)?;
                 }
                 Ok(())
             })
@@ -159,14 +161,15 @@ pub(crate) async fn save_codex_account(
 
     let created_at = crate::infra::db::utc_timestamp_now()
         .map_err(|_| "could not save the OpenAI account".to_owned())?;
-    let mut record = crate::admin::providers::provider_api_key_record(
-        crate::admin::providers::ProviderApiKeyRecordData {
+    let mut record = crate::infra::db::providers::provider_api_key_record(
+        crate::infra::db::providers::ProviderApiKeyRecordData {
             id: &key_id,
             provider_id,
             name: &display_name,
             secret: &encrypted,
             last_error: None,
             last_test_passed: true,
+            last_test_state: "completed",
             last_test_status: Some(200),
             tested_at: &created_at,
             created_at: &created_at,
@@ -178,9 +181,9 @@ pub(crate) async fn save_codex_account(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             let count = provider
                 .integer("api_key_count")?
                 .checked_add(1)
@@ -188,8 +191,8 @@ pub(crate) async fn save_codex_account(
                     StorageError::Invalid("provider API key count overflowed".to_owned())
                 })?;
             provider.insert("api_key_count", Field::I64(count));
-            transaction.put(Table::Providers, &provider_id, &provider)?;
-            crate::admin::providers::store_provider_api_key(transaction, &record)
+            transaction.put_provider(&provider_id, &provider)?;
+            crate::infra::db::providers::store_provider_api_key(transaction, &record)
         })
         .await
         .map_err(|_| "could not save the OpenAI account".to_owned())?;

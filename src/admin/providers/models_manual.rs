@@ -4,7 +4,11 @@
 //! must remove the combo target first so routing never dangles.
 
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::stores::RouteStore;
+use crate::infra::db::stores::{
+    ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
+use crate::infra::storage::{Field, Record, StorageError};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -28,7 +32,7 @@ pub(crate) fn validate_manual_provider_model_id(model: &str) -> Result<String, &
 }
 
 pub(crate) async fn add_manual_provider_model(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path(id): Path<String>,
     Json(input): Json<ManualProviderModelInput>,
 ) -> ApiResult {
@@ -39,7 +43,7 @@ pub(crate) async fn add_manual_provider_model(
         .db
         .read(move |transaction| {
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             Ok(())
@@ -64,7 +68,7 @@ pub(crate) async fn add_manual_provider_model(
 }
 
 pub(crate) async fn delete_provider_model(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path(id): Path<String>,
     Json(input): Json<ManualProviderModelInput>,
 ) -> ApiResult {
@@ -76,12 +80,12 @@ pub(crate) async fn delete_provider_model(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
 
             let model_index_key = crate::infra::db::provider_model_index_key(&provider_id, &model)?;
-            match transaction.get::<String>(Table::ProviderModelIndex, &model_index_key)? {
+            match transaction.provider_model_by_name(&provider_id, &model)? {
                 Some(indexed_model) if indexed_model == model => {}
                 Some(_) => {
                     return Err(StorageError::Invalid(
@@ -93,7 +97,7 @@ pub(crate) async fn delete_provider_model(
 
             let model_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
             let model_record = transaction
-                .get::<Record>(Table::ProviderModels, &model_key)?
+                .provider_model_record(&provider_id, &model)?
                 .ok_or(StorageError::NotFound)?;
             if model_record.text("provider_id")? != provider_id
                 || model_record.text("model")? != model
@@ -106,17 +110,12 @@ pub(crate) async fn delete_provider_model(
             let target_prefix = crate::admin::combos::route_target_provider_index_prefix(
                 &provider_id,
             )?;
-            let target_rows = transaction.scan_prefix::<String>(
-                Table::RouteTargetProviderIndex,
-                &target_prefix,
-                MAX_PROVIDER_SCAN_ROWS.saturating_add(1),
-            )?;
+            let target_rows = transaction.route_target_provider_index_page(&provider_id, MAX_PROVIDER_SCAN_ROWS.saturating_add(1))?;
             if target_rows.len() > MAX_PROVIDER_SCAN_ROWS {
                 return Err(StorageError::Busy);
             }
             for (_, target_key) in target_rows {
-                let target = transaction
-                    .get::<Record>(Table::RouteTargets, &target_key)?
+                let target = transaction.route_target_record(&target_key)?
                     .ok_or_else(|| {
                         StorageError::Invalid(
                             "provider route-target index points to a missing target".to_owned(),
@@ -134,13 +133,13 @@ pub(crate) async fn delete_provider_model(
                 }
             }
 
-            transaction.delete(Table::ProviderModels, &model_key)?;
-            transaction.delete(Table::ProviderModelIndex, &model_index_key)?;
+            transaction.delete_provider_model_by_key(&model_key)?;
+            transaction.delete_provider_model_index_by_key(&model_index_key)?;
             provider.insert(
                 "model_count",
                 Field::I64(provider.integer("model_count")?.saturating_sub(1).max(0)),
             );
-            transaction.put(Table::Providers, &provider_id, &provider)?;
+            transaction.put_provider(&provider_id, &provider)?;
             Ok(())
         })
         .await

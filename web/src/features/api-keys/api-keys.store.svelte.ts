@@ -1,0 +1,134 @@
+import { apiKeyApi, providerApi, statisticsApi } from '../../lib/api';
+import { localizedError } from '../../lib/errors';
+import { formatCostMicroUsd, type Translate } from '../../lib/format';
+import { showDashboardToast } from '../../lib/dashboard-ui';
+import { copyText } from '../../lib/clipboard';
+import { downloadTextFile } from '../../lib/download';
+import type { DashboardPageRoute } from '../../lib/navigation';
+import type { GatewayApiKey, RequestStatistics } from '../../lib/types';
+import type { Locale } from '../../lib/i18n';
+import { modelRulesText, parseModelRules } from './scope';
+import { EMPTY_METRICS, filterAndSortKeys, formatIdleLabel, isStale, KEY_RANGES, metricsFromStatistics, type KeyMetrics, type KeyRange, type KeyScopeFilter, type KeySort, type KeyStatus } from './api-keys.data';
+
+export function createApiKeysStore(getTr: () => Translate, getLocale: () => Locale, getPage: () => DashboardPageRoute, onNavigate: (page: DashboardPageRoute) => void) {
+  const translate: Translate = (key, vars) => getTr()(key, vars);
+  const tr: Translate = translate;
+  const locale: Locale = getLocale();
+  const page = (): DashboardPageRoute => getPage();
+    let keys = $state<GatewayApiKey[]>([]);
+    let nextCursor = $state<string | null>(null);
+    let stats = $state<RequestStatistics | null>(null);
+    let providerOptions = $state<{ id: string; name: string }[]>([]);
+    let metrics = $state<Record<string, KeyMetrics>>({});
+    let loading = $state(true);
+    let error = $state('');
+    let searchQuery = $state('');
+    let statusFilter = $state<KeyStatus | 'all'>('all');
+    let scopeFilter = $state<KeyScopeFilter>('all');
+    let sortBy = $state<KeySort>('traffic');
+    let view = $state<'table' | 'card'>('table');
+    let range = $state<KeyRange>('1d');
+    let scopeOpen = $state<string | null>(null);
+    let guideOpen = $state(true);
+    const gatewayBaseUrl = 'http://127.0.0.1:8686/v1';
+    let keyDialogOpen = $state(false);
+    let editDialogOpen = $state(false);
+    let confirmDialogOpen = $state(false);
+    let newName = $state(''); let newModels = $state(''); let newProviders = $state<string[]>([]);
+    let createdKey = $state<{ name: string; key: string } | null>(null);
+    let editTarget = $state<GatewayApiKey | null>(null);
+    let editName = $state(''); let editModels = $state(''); let editProviders = $state<string[]>([]); let editEnabled = $state(true);
+    let confirmTarget = $state<GatewayApiKey | null>(null); let confirmMode = $state<'disable' | 'delete'>('disable');
+    let busy = $state(false);
+    let inspectorKeyId = $state<string | null>(null);
+    let controller: AbortController | null = null;
+    const detailRouteId = $derived(page().startsWith('api-key-detail:') ? page().slice('api-key-detail:'.length) : null);
+    const detailKey = $derived(detailRouteId ? keys.find((key) => key.id === detailRouteId) ?? null : null);
+    const inspectorKey = $derived(inspectorKeyId ? keys.find((key) => key.id === inspectorKeyId) ?? null : null);
+    const visibleKeys = $derived(filterAndSortKeys(keys, { query: searchQuery, status: statusFilter, scope: scopeFilter, sort: sortBy }, metrics));
+    const activeCount = $derived(keys.filter((k) => k.enabled).length);
+    const pausedCount = $derived(keys.filter((k) => !k.enabled).length);
+    const staleCount = $derived(keys.filter((k) => isStale(k)).length);
+    const failingCount = $derived(keys.filter((k) => (metrics[k.id]?.failures ?? 0) > 0).length);
+    const totalTokens = $derived(stats ? stats.input_tokens + stats.output_tokens + stats.cached_tokens : 0);
+    const costValue = $derived(stats ? formatCostMicroUsd(stats.cost.cost_reported_micro_usd) : '—');
+    function statusLabel(key: GatewayApiKey): string {
+      return key.enabled ? translate('Active') : translate('Paused');
+    }
+    function failureTone(failures: number, requests: number): 'mild' | 'strong' {
+      return requests > 0 && failures / requests >= 0.05 ? 'strong' : 'mild';
+    }
+    function idleText(key: GatewayApiKey): string { return formatIdleLabel(key, tr); }
+    async function loadMetrics(signal?: AbortSignal): Promise<void> {
+      const next: Record<string, KeyMetrics> = {};
+      const queue = [...keys.slice(0, 30)];
+      const worker = async () => {
+        while (queue.length) {
+          const key = queue.shift()!;
+          try { next[key.id] = metricsFromStatistics(await apiKeyApi.apiKeyStatistics(key.id, range, signal) as unknown as RequestStatistics); }
+          catch { next[key.id] = { ...EMPTY_METRICS, error: true }; }
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      metrics = next;
+    }
+    async function load(signal?: AbortSignal) {
+      loading = true; error = '';
+      try {
+        const [page, s, provs] = await Promise.all([apiKeyApi.apiKeys({}, signal), statisticsApi.statistics(range, signal).catch(() => null), providerApi.providers().catch(() => null)]);
+        keys = page.api_keys; nextCursor = page.next_cursor ?? null; stats = s;
+        providerOptions = (provs ?? []).map((p) => ({ id: p.id, name: p.name }));
+        await loadMetrics(signal);
+      } catch (cause) { error = localizedError(cause, 'Could not load API keys.', tr); }
+      finally { loading = false; }
+    }
+    function openCreate() { newName = ''; newModels = ''; newProviders = []; createdKey = null; keyDialogOpen = true; }
+    async function submitCreate(event: SubmitEvent) {
+      event.preventDefault(); if (!newName.trim() || busy) return; busy = true;
+      try {
+        const created = await apiKeyApi.createApiKey(newName.trim(), { allowed_models: parseModelRules(newModels), allowed_provider_ids: newProviders });
+        createdKey = { name: created.name, key: created.key };
+        showDashboardToast(translate('API key created — copy it now, it is shown once')); await load();
+      } catch (cause) { showDashboardToast(localizedError(cause, 'Could not create API key.', tr)); } finally { busy = false; }
+    }
+    async function copyValue(text: string, label: string) {
+      try { if (!(await copyText(text))) throw new Error('clipboard unavailable'); showDashboardToast(translate('{label} copied', { label })); }
+      catch { showDashboardToast(translate('Copy failed')); }
+    }
+    function openEdit(key: GatewayApiKey) {
+      editTarget = key; editName = key.name; editModels = modelRulesText(key.allowed_models);
+      editProviders = [...(key.allowed_provider_ids ?? [])]; editEnabled = key.enabled; editDialogOpen = true;
+    }
+    async function submitEdit(event: SubmitEvent) {
+      event.preventDefault(); if (!editTarget || busy) return; busy = true;
+      try {
+        await apiKeyApi.updateApiKey(editTarget.id, { name: editName.trim() || undefined, enabled: editEnabled, allowed_models: parseModelRules(editModels), allowed_provider_ids: editProviders });
+        editDialogOpen = false; showDashboardToast(translate('Key updated')); await load();
+      } catch (cause) { showDashboardToast(localizedError(cause, 'Could not update API key.', tr)); } finally { busy = false; }
+    }
+    async function toggleEnabled(key: GatewayApiKey) {
+      if (busy) return; busy = true;
+      try { await apiKeyApi.updateApiKey(key.id, { enabled: !key.enabled }); showDashboardToast(translate('Key updated')); await load(); }
+      catch (cause) { showDashboardToast(localizedError(cause, 'Action failed.', tr)); } finally { busy = false; }
+    }
+    function askConfirm(key: GatewayApiKey, mode: 'disable' | 'delete') { confirmTarget = key; confirmMode = mode; confirmDialogOpen = true; }
+    async function runConfirm() {
+      if (!confirmTarget || busy) return; busy = true;
+      try {
+        if (confirmMode === 'delete') { await apiKeyApi.deleteApiKey(confirmTarget.id); if (detailKey?.id === confirmTarget.id) onNavigate('api-keys'); if (inspectorKeyId === confirmTarget.id) inspectorKeyId = null; showDashboardToast(translate('Deleted "{name}"', { name: confirmTarget.name })); }
+        else { await apiKeyApi.updateApiKey(confirmTarget.id, { enabled: false }); showDashboardToast(translate('Disabled "{name}"', { name: confirmTarget.name })); }
+        confirmDialogOpen = false; await load();
+      } catch (cause) { showDashboardToast(localizedError(cause, 'Action failed.', tr)); } finally { busy = false; }
+    }
+    function exportKeys() {
+      const rows = [['name', 'id', 'enabled', 'created_at', 'last_used_at', 'scope']];
+      for (const k of keys) rows.push([k.name, k.id, String(k.enabled), k.created_at, k.last_used_at ?? '', (k.allowed_models ?? []).join('|')]);
+      downloadTextFile('exoroute-api-keys.csv', rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\n'), 'text/csv');
+      showDashboardToast(translate('Exported API keys CSV'));
+    }
+  function mount() { controller = new AbortController(); void load(controller.signal); return () => dispose(); }
+  function dispose() { controller?.abort(); }
+  return { mount, dispose, load, loadMetrics, openCreate, submitCreate, copyValue, openEdit, submitEdit, toggleEnabled, askConfirm, runConfirm, exportKeys, statusLabel, failureTone, idleText, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get nextCursor() { return nextCursor; }, set nextCursor(value: typeof nextCursor) { nextCursor = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get metrics() { return metrics; }, set metrics(value: typeof metrics) { metrics = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get error() { return error; }, set error(value: typeof error) { error = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get scopeFilter() { return scopeFilter; }, set scopeFilter(value: typeof scopeFilter) { scopeFilter = value; }, get sortBy() { return sortBy; }, set sortBy(value: typeof sortBy) { sortBy = value; }, get view() { return view; }, set view(value: typeof view) { view = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get scopeOpen() { return scopeOpen; }, set scopeOpen(value: typeof scopeOpen) { scopeOpen = value; }, get guideOpen() { return guideOpen; }, set guideOpen(value: typeof guideOpen) { guideOpen = value; }, gatewayBaseUrl, get keyDialogOpen() { return keyDialogOpen; }, set keyDialogOpen(value: typeof keyDialogOpen) { keyDialogOpen = value; }, get editDialogOpen() { return editDialogOpen; }, set editDialogOpen(value: typeof editDialogOpen) { editDialogOpen = value; }, get confirmDialogOpen() { return confirmDialogOpen; }, set confirmDialogOpen(value: typeof confirmDialogOpen) { confirmDialogOpen = value; }, get newName() { return newName; }, set newName(value: typeof newName) { newName = value; }, get newModels() { return newModels; }, set newModels(value: typeof newModels) { newModels = value; }, get newProviders() { return newProviders; }, set newProviders(value: typeof newProviders) { newProviders = value; }, get createdKey() { return createdKey; }, set createdKey(value: typeof createdKey) { createdKey = value; }, get editTarget() { return editTarget; }, set editTarget(value: typeof editTarget) { editTarget = value; }, get editName() { return editName; }, set editName(value: typeof editName) { editName = value; }, get editModels() { return editModels; }, set editModels(value: typeof editModels) { editModels = value; }, get editProviders() { return editProviders; }, set editProviders(value: typeof editProviders) { editProviders = value; }, get editEnabled() { return editEnabled; }, set editEnabled(value: typeof editEnabled) { editEnabled = value; }, get confirmTarget() { return confirmTarget; }, set confirmTarget(value: typeof confirmTarget) { confirmTarget = value; }, get confirmMode() { return confirmMode; }, set confirmMode(value: typeof confirmMode) { confirmMode = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get inspectorKeyId() { return inspectorKeyId; }, set inspectorKeyId(value: typeof inspectorKeyId) { inspectorKeyId = value; }, get detailRouteId() { return detailRouteId; }, get detailKey() { return detailKey; }, get inspectorKey() { return inspectorKey; }, get visibleKeys() { return visibleKeys; }, get activeCount() { return activeCount; }, get pausedCount() { return pausedCount; }, get staleCount() { return staleCount; }, get failingCount() { return failingCount; }, get totalTokens() { return totalTokens; }, get costValue() { return costValue; }, KEY_RANGES, EMPTY_METRICS };
+}
+
+export type ApiKeysStore = ReturnType<typeof createApiKeysStore>;

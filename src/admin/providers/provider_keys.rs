@@ -1,7 +1,8 @@
 use super::ensure_provider_not_deleting;
 use crate::{
     infra::db,
-    infra::storage::{Field, Record, StorageError, Table, WriteTxn},
+    infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore},
+    infra::storage::{Field, Record, StorageError, WriteTxn},
 };
 
 pub(crate) struct ProviderApiKeyRecordData<'a> {
@@ -11,6 +12,7 @@ pub(crate) struct ProviderApiKeyRecordData<'a> {
     pub secret: &'a [u8],
     pub last_error: Option<&'a str>,
     pub last_test_passed: bool,
+    pub last_test_state: &'static str,
     pub last_test_status: Option<i64>,
     pub tested_at: &'a str,
     pub created_at: &'a str,
@@ -24,6 +26,7 @@ pub(crate) fn provider_api_key_record(data: ProviderApiKeyRecordData<'_>) -> Rec
         secret,
         last_error,
         last_test_passed,
+        last_test_state,
         last_test_status,
         tested_at,
         created_at,
@@ -46,6 +49,7 @@ pub(crate) fn provider_api_key_record(data: ProviderApiKeyRecordData<'_>) -> Rec
                 .unwrap_or(Field::Null),
         )
         .with("last_test_passed", Field::Bool(last_test_passed))
+        .with("last_test_state", Field::Text(last_test_state.to_owned()))
         .with(
             "last_test_status",
             last_test_status.map(Field::I64).unwrap_or(Field::Null),
@@ -109,27 +113,19 @@ pub(crate) fn store_provider_api_key(
     let id = record.text("id")?;
     let provider_id = record.text("provider_id")?;
     let provider = transaction
-        .get::<Record>(Table::Providers, provider_id)?
+        .provider_record(provider_id)?
         .ok_or(StorageError::NotFound)?;
     ensure_provider_not_deleting(&provider)?;
     let (all_index, created_index, _) = provider_api_key_index_keys(record)?;
-    transaction.put_if_absent(Table::ProviderApiKeys, id, record)?;
-    transaction.put_if_absent(Table::ProviderApiKeyIndex, &all_index, &id.to_owned())?;
-    transaction.put_if_absent(
-        Table::ProviderApiKeyCreatedIndex,
-        &created_index,
-        &id.to_owned(),
-    )?;
+    transaction.put_provider_api_key_if_absent(id, record)?;
+    transaction.put_provider_api_key_index_if_absent(&all_index, id)?;
+    transaction.put_provider_api_key_created_index_if_absent(&created_index, id)?;
     if record.boolean("enabled")? && !record.boolean("invalid")? {
         let available_index = db::provider_api_key_index_key(provider_id, id, true)?;
-        transaction.put_if_absent(
-            Table::ProviderApiKeyAvailabilityIndex,
-            &available_index,
-            &id.to_owned(),
-        )?;
+        transaction.put_provider_api_key_availability_if_absent(&available_index, id)?;
     }
     if let Some(identity_index) = provider_api_key_identity_index_key(record)? {
-        transaction.put_if_absent(Table::ProviderApiKeyIndex, &identity_index, &id.to_owned())?;
+        transaction.put_provider_api_key_identity_index_if_absent(&identity_index, id)?;
     }
     Ok(())
 }

@@ -1,6 +1,7 @@
 use crate::admin::api_keys::export::{ExportFormat, ExportRange};
 use crate::admin::api_keys::*;
 use crate::infra::db;
+use crate::infra::storage::Table;
 use std::{collections::HashSet, fs};
 
 #[tokio::test]
@@ -133,7 +134,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     .expect("seed provider");
 
     let created = create_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "scoped".to_owned(),
             allowed_provider_ids: Some(vec![" provider-a ".to_owned(), "provider-a".to_owned()]),
@@ -165,7 +167,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     assert_eq!(scope.stored_model_rules(), ["coding", "gpt-4*"]);
 
     let updated = update_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -186,7 +189,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
 
     // A partial scope update could silently drop a restriction.
     let error = update_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -202,7 +206,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     assert_eq!(error.0, StatusCode::BAD_REQUEST);
 
     let missing = update_api_key(
-        State(state),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path("missing-key".to_owned()),
         Json(ApiKeyUpdateInput {
             name: Some("renamed".to_owned()),
@@ -223,7 +228,8 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
     let database = crate::support::test_support::TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
     let unknown_provider = create_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "unknown".to_owned(),
             allowed_provider_ids: Some(vec!["missing-provider".to_owned()]),
@@ -241,7 +247,8 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
     );
 
     let malformed_rule = create_api_key(
-        State(state),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "malformed".to_owned(),
             allowed_provider_ids: None,
@@ -325,9 +332,13 @@ async fn deleting_an_api_key_cascades_across_more_than_1000_stream_runs() {
         .await
         .expect("seed stream runs for cascade");
 
-    let response = delete_api_key(State(state), axum::extract::Path(key_id.to_owned()))
-        .await
-        .expect("delete API key");
+    let response = delete_api_key(
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
+        axum::extract::Path(key_id.to_owned()),
+    )
+    .await
+    .expect("delete API key");
     assert_eq!(response["ok"], json!(true));
 
     let (runs, events, indexes, counter) = fixture
@@ -398,17 +409,19 @@ async fn list_api_keys_aggregates_page_metrics_without_cross_key_leakage() {
         state.enqueue_request_log(request);
     }
     state
-        .telemetry
+        .telemetry()
         .flush()
         .await
         .expect("persist list test logs");
 
     let response = list_api_keys(
-        State(state),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Query(ApiKeyPageQuery {
             cursor: None,
             limit: Some(50),
             q: None,
+            range: None,
         }),
     )
     .await
@@ -442,7 +455,8 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
     let state = AppState::new(database.config(), database.db.clone());
 
     let bad = create_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "bad-expiry".to_owned(),
             allowed_provider_ids: None,
@@ -456,7 +470,8 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
     assert_eq!(bad.0, StatusCode::BAD_REQUEST);
 
     let Json(created) = create_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "budgeted".to_owned(),
             allowed_provider_ids: None,
@@ -473,7 +488,8 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
 
     let id = created["id"].as_str().expect("key id").to_owned();
     let bad_cap = update_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -489,7 +505,8 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
     assert_eq!(bad_cap.0, StatusCode::BAD_REQUEST);
 
     let Json(updated) = update_api_key(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -512,6 +529,7 @@ fn usage_log(id: &str, key_id: &str, model: &str) -> crate::state::RequestLogRec
         id: id.to_owned(),
         request_id: id.to_owned(),
         route_alias: "coding".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: None,
         api_key_id: Some(key_id.to_owned()),
@@ -543,10 +561,11 @@ async fn usage_export_is_scoped_and_has_download_headers() {
         .expect("seed key b");
     state.enqueue_request_log(usage_log("log-a", "key-a", "model-a"));
     state.enqueue_request_log(usage_log("log-b", "key-b", "secret-model-b"));
-    state.telemetry.flush().await.expect("flush telemetry");
+    state.telemetry().flush().await.expect("flush telemetry");
 
     let csv = export_api_key_usage(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path("key-a".to_owned()),
         Query(ExportQuery {
             format: ExportFormat::Csv,
@@ -576,7 +595,8 @@ async fn usage_export_is_scoped_and_has_download_headers() {
     assert!(!text.contains("secret-model-b"));
 
     let json_response = export_api_key_usage(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
         Path("key-a".to_owned()),
         Query(ExportQuery {
             format: ExportFormat::Json,

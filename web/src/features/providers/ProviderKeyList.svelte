@@ -1,26 +1,46 @@
 <script lang="ts">
   import Button from "../../components/ui/Button.svelte";
-  import { ArrowDown, ArrowUp, Check, KeyRound, Pencil, Power, PowerOff, Trash2, X } from '@lucide/svelte';
+  import { ArrowDown, ArrowUp, Check, GripVertical, KeyRound, Pencil, Power, PowerOff, Trash2, X } from '@lucide/svelte';
   import Input from '../../components/ui/Input.svelte';
   import { type Locale } from '../../lib/i18n';
   import { formatDate, type Translate } from '../../lib/format';
   import type { ProviderKey } from '../../lib/types';
 
-  export let keys: ProviderKey[];
-  export let tr: Translate;
-  export let locale: Locale;
-  export let deletingId = '';
-  export let onRemove: (key: ProviderKey) => void;
-  export let onRename: ((key: ProviderKey, name: string) => void) | undefined = undefined;
-  export let onToggle: ((key: ProviderKey, enabled: boolean) => void) | undefined = undefined;
-  export let onMove: ((key: ProviderKey, direction: -1 | 1) => void) | undefined = undefined;
-  export let busyId = '';
-  export let positionOffset = 0;
-  export let hasPreviousPage = false;
-  export let hasNextPage = false;
+  export interface ProviderKeyListPaging {
+    busyId?: string;
+    deletingId?: string;
+    positionOffset?: number;
+    hasPreviousPage?: boolean;
+    hasNextPage?: boolean;
+  }
 
-  let renamingId = '';
-  let renameDraft = '';
+  export interface ProviderKeyListActions {
+    onRemove: (key: ProviderKey) => void;
+    onRename?: ((key: ProviderKey, name: string) => void) | undefined;
+    onToggle?: ((key: ProviderKey, enabled: boolean) => void) | undefined;
+    onMove?: ((key: ProviderKey, delta: number) => void) | undefined;
+  }
+
+  let { keys, tr, locale, paging = {}, actions }: {
+    keys: ProviderKey[];
+    tr: Translate;
+    locale: Locale;
+    paging?: ProviderKeyListPaging;
+    actions: ProviderKeyListActions;
+  } = $props();
+
+  const onRemove = $derived(actions.onRemove);
+  const onRename = $derived(actions.onRename);
+  const onToggle = $derived(actions.onToggle);
+  const onMove = $derived(actions.onMove);
+  const busyId = $derived(paging.busyId ?? '');
+  const deletingId = $derived(paging.deletingId ?? '');
+  const positionOffset = $derived(paging.positionOffset ?? 0);
+  const hasPreviousPage = $derived(paging.hasPreviousPage ?? false);
+  const hasNextPage = $derived(paging.hasNextPage ?? false);
+
+  let renamingId = $state('');
+  let renameDraft = $state('');
 
   const deferredClineApiKeyTest = 'Cline API keys are saved without an automatic inference test; use Test model explicitly.';
 
@@ -31,9 +51,9 @@
   }
 
   function keyErrorMessage(message: string): string {
-    const openRouterStatus = message.match(/^OpenRouter API key could not be verified \(HTTP (\d+)\)$/);
+    const openRouterStatus = message.match(/^OpenRouter API key could not be verified (HTTP (d+))$/);
     if (openRouterStatus) return tr('OpenRouter API key could not be verified (HTTP {status}).', { status: openRouterStatus[1] });
-    const commandCodeStatus = message.match(/^Command Code API key could not be verified \(HTTP (\d+)\)$/);
+    const commandCodeStatus = message.match(/^Command Code API key could not be verified (HTTP (d+))$/);
     if (commandCodeStatus) return tr('Command Code API key could not be verified (HTTP {status}).', { status: commandCodeStatus[1] });
     return message;
   }
@@ -53,13 +73,94 @@
   function canMove(index: number, direction: -1 | 1): boolean {
     return direction === -1 ? index > 0 || hasPreviousPage : index < keys.length - 1 || hasNextPage;
   }
+
+  // Drag-and-drop reordering, mirroring combo targets: the row is the draggable
+  // (so the drag image is the whole row), but a drag may only start after the
+  // pointer went down on the grip handle, so renaming keeps working. Rows move
+  // live under the pointer; on dragend the parent persists the new order in one
+  // reorder call. The handle also reorders with the arrow keys. Dragging only
+  // reorders within the visible page.
+  let dragId = $state('');
+  let dragArmedId = $state('');
+  let dragStartIndex = -1;
+
+  function handleDragStart(event: DragEvent, keyId: string): void {
+    if (dragArmedId !== keyId || busyId) {
+      event.preventDefault();
+      return;
+    }
+    dragArmedId = '';
+    dragId = keyId;
+    if (event.dataTransfer) {
+      event.dataTransfer.setData('text/plain', keyId);
+      event.dataTransfer.effectAllowed = 'move';
+    }
+  }
+
+  function handleDragOver(event: DragEvent, index: number): void {
+    if (!dragId || !onMove) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    const from = keys.findIndex((item) => item.id === dragId);
+    if (from < 0 || from === index) return;
+    const moved = keys[from];
+    const next = [...keys];
+    next.splice(from, 1);
+    next.splice(index, 0, moved);
+    keys = next;
+  }
+
+  function handleDragEnd(): void {
+    const movedId = dragId;
+    dragId = '';
+    dragArmedId = '';
+    if (!movedId || !onMove || busyId) return;
+    const toIndex = keys.findIndex((item) => item.id === movedId);
+    if (dragStartIndex < 0 || toIndex < 0 || dragStartIndex === toIndex) return;
+    onMove(keys[toIndex], toIndex - dragStartIndex);
+  }
+
+  function handleDragKeydown(event: KeyboardEvent, key: ProviderKey, index: number): void {
+    if (!onMove) return;
+    if (event.key === 'ArrowUp' && canMove(index, -1)) {
+      event.preventDefault();
+      onMove(key, -1);
+    } else if (event.key === 'ArrowDown' && canMove(index, 1)) {
+      event.preventDefault();
+      onMove(key, 1);
+    }
+  }
 </script>
 
 <div class="provider-key-list">
   {#each keys as key, index (key.id)}
-    <article class="provider-key-item">
+    <article
+      class="provider-key-item"
+      class:is-dragging={dragId === key.id}
+      draggable={Boolean(onMove)}
+      ondragstart={(event) => {
+        dragStartIndex = index;
+        handleDragStart(event, key.id);
+      }}
+      ondragover={(event) => handleDragOver(event, index)}
+      ondrop={(event) => event.preventDefault()}
+      ondragend={handleDragEnd}
+    >
       <div class="provider-key-info">
-        {#if onMove}<span class="provider-key-position" title={tr('Fallback position {position}', { position: positionOffset + index + 1 })}>{positionOffset + index + 1}</span>{/if}
+        {#if onMove}
+          <button
+            type="button"
+            class="provider-key-drag-handle"
+            aria-label={tr('Reorder keys')}
+            title={tr('Drag to reorder keys')}
+            disabled={busyId === key.id}
+            onmousedown={() => (dragArmedId = key.id)}
+            onkeydown={(event) => handleDragKeydown(event, key, index)}
+          >
+            <GripVertical size={14} />
+          </button>
+          <span class="provider-key-position" title={tr('Fallback position {position}', { position: positionOffset + index + 1 })}>{positionOffset + index + 1}</span>
+        {/if}
         <span class="provider-key-icon"><KeyRound size={14} /></span>
         {#if renamingId === key.id}
           <form
@@ -83,9 +184,11 @@
         {/if}
       </div>
       <div class="provider-key-controls">
-        <span class="provider-key-status" class:invalid={key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}>
-          {tr(key.invalid ? 'Invalid' : key.credential_type === 'oauth' ? key.enabled ? 'Connected' : 'Disabled' : isDeferredClineApiKeyTest(key) ? 'Not tested' : key.last_test_passed === false ? 'Test failed' : key.enabled ? 'Ready' : 'Disabled')}
-        </span>
+        {#if key.credential_type !== 'oauth' || !key.enabled || key.invalid}
+          <span class="provider-key-status" class:invalid={key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}>
+            {tr(key.invalid ? 'Invalid' : key.credential_type === 'oauth' ? 'Disabled' : isDeferredClineApiKeyTest(key) ? 'Not tested' : key.last_test_passed === false ? 'Test failed' : key.enabled ? 'Ready' : 'Disabled')}
+          </span>
+        {/if}
         {#if onMove}
           <Button class="row-icon" aria-label={tr('Move “{name}” up in the fallback order', { name: key.name })} title={tr('Move up')} disabled={busyId === key.id || !canMove(index, -1)} onclick={() => onMove(key, -1)}><ArrowUp size={14} /></Button>
           <Button class="row-icon" aria-label={tr('Move “{name}” down in the fallback order', { name: key.name })} title={tr('Move down')} disabled={busyId === key.id || !canMove(index, 1)} onclick={() => onMove(key, 1)}><ArrowDown size={14} /></Button>

@@ -70,8 +70,10 @@ pub(super) fn new_token() -> Result<String, StorageError> {
 }
 
 pub(super) fn db_now_unix_seconds() -> Result<i64, StorageError> {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+    use crate::state::Clock as _;
+    let seconds = crate::state::clock::system_clock()
+        .now_system_time()
+        .duration_since(std::time::UNIX_EPOCH)
         .map_err(|_| StorageError::Invalid("system clock is invalid".into()))?
         .as_secs();
     i64::try_from(seconds).map_err(|_| StorageError::Invalid("system clock is out of range".into()))

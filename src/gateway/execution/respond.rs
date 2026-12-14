@@ -136,6 +136,7 @@ pub(super) async fn stream_response(
                 state: scope.state.clone(),
                 request_id: scope.request_id.clone(),
                 route_alias: route_alias.to_owned(),
+                route_id: log.route_id.clone(),
                 provider_id,
                 proxy_id,
                 proxy_traffic_sample: proxy_traffic_sample.clone(),
@@ -254,6 +255,7 @@ pub(super) async fn decode_response(
     if let Some(proxy_id) = proxy_id.as_deref() {
         scope
             .state
+            .gates
             .record_proxy_traffic(
                 proxy_id,
                 response_bytes,
@@ -321,7 +323,7 @@ pub(super) async fn decode_response(
 
 async fn read_upstream_value(
     result: ProviderUpstreamResult,
-    adapter: &'static dyn provider_adapters::ProviderAdapter,
+    adapter: &'static dyn provider_adapters::GatewayAttemptAdapter,
     adapter_id: &str,
     response_limit: usize,
 ) -> Result<(Value, u64), String> {
@@ -339,10 +341,10 @@ async fn read_upstream_value(
                 return Err("provider adapter returned a non-SSE response".to_owned());
             }
             let length = upstream.content_length();
-            let value =
-                provider_adapters::read_adapter_event_stream(adapter_id, upstream, response_limit)
-                    .await
-                    .map_err(|error| error.message)?;
+            let value = adapter
+                .read_event_stream(upstream, response_limit)
+                .await
+                .map_err(|error| error.message)?;
             let bytes = length.unwrap_or_else(|| {
                 serde_json::to_vec(&value).map_or(0, |encoded| encoded.len() as u64)
             });
@@ -355,7 +357,7 @@ async fn read_upstream_value(
             let byte_count = bytes.len() as u64;
             let value = serde_json::from_slice::<Value>(&bytes)
                 .map_err(|_| "provider returned invalid JSON".to_owned())
-                .and_then(|value| provider_adapters::normalize_response(adapter_id, value))?;
+                .and_then(|value| adapter.normalize_response(value))?;
             Ok((value, byte_count))
         }
         ProviderUpstreamResult::Stream { .. } => {
@@ -390,6 +392,7 @@ pub(super) async fn final_failure_response(
             api_key_id,
             request_id: &scope.request_id,
             route: route_alias,
+            route_id: None,
             provider: None,
             provider_credential_id: None,
             cost_micro_usd: None,

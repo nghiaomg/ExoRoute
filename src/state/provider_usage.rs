@@ -16,6 +16,10 @@ const MAX_ANTIGRAVITY_QUOTA_BREAKERS: usize = 512;
 const ANTIGRAVITY_QUOTA_STRIKE_WINDOW: Duration = Duration::from_secs(60);
 const ANTIGRAVITY_QUOTA_BLOCK: Duration = Duration::from_secs(15 * 60);
 const MAX_ANTIGRAVITY_RETRY_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
+/// One in every N lookups performs a bounded sweep, so cleanup work stays
+/// proportional to `SWEEP_BUDGET` instead of the whole map on every request.
+const SWEEP_EVERY: u64 = 64;
+const SWEEP_BUDGET: usize = 32;
 
 #[derive(Clone)]
 pub struct ProviderUsageCacheEntry {
@@ -41,6 +45,28 @@ pub(crate) struct ProviderUsageRuntime {
     locks: Mutex<HashMap<String, Weak<Mutex<()>>>>,
     fallback_lock: Arc<Mutex<()>>,
     antigravity_quota_breakers: Mutex<HashMap<String, AntigravityQuotaBreakerEntry>>,
+    sweeps: AtomicU64,
+}
+
+/// Removes at most `SWEEP_BUDGET` entries, never walking the whole map.
+fn sweep<T>(map: &mut HashMap<String, T>, expired: impl Fn(&T) -> bool) {
+    let mut stale = Vec::with_capacity(SWEEP_BUDGET);
+    for (key, value) in map.iter() {
+        if stale.len() == SWEEP_BUDGET {
+            break;
+        }
+        if expired(value) {
+            stale.push(key.clone());
+        }
+    }
+    for key in stale {
+        map.remove(&key);
+    }
+}
+
+fn breaker_live(entry: &AntigravityQuotaBreakerEntry, now: Instant) -> bool {
+    entry.blocked_until.is_some_and(|until| until > now)
+        || now.saturating_duration_since(entry.window_started) <= ANTIGRAVITY_QUOTA_STRIKE_WINDOW
 }
 
 impl ProviderUsageRuntime {
@@ -52,14 +78,26 @@ impl ProviderUsageRuntime {
             locks: Mutex::new(HashMap::new()),
             fallback_lock: Arc::new(Mutex::new(())),
             antigravity_quota_breakers: Mutex::new(HashMap::new()),
+            sweeps: AtomicU64::new(0),
         }
+    }
+
+    fn sweep_due(&self) -> bool {
+        self.sweeps
+            .fetch_add(1, Ordering::Relaxed)
+            .is_multiple_of(SWEEP_EVERY)
     }
 
     pub(crate) async fn lock(&self, credential_id: &str) -> Arc<Mutex<()>> {
         let mut locks = self.locks.lock().await;
-        locks.retain(|_, lock| lock.strong_count() > 0);
         if let Some(lock) = locks.get(credential_id).and_then(Weak::upgrade) {
             return lock;
+        }
+        // A dead weak handle at this key is removed lazily; unrelated keys are
+        // never scanned on the request path.
+        locks.remove(credential_id);
+        if self.sweep_due() {
+            sweep(&mut locks, |lock| lock.strong_count() == 0);
         }
         if locks.len() >= MAX_PROVIDER_USAGE_LOCKS {
             return self.fallback_lock.clone();
@@ -70,12 +108,21 @@ impl ProviderUsageRuntime {
     }
 
     pub(crate) async fn cached(&self, credential_id: &str) -> Option<ProviderUsageCacheEntry> {
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         let mut cache = self.cache.lock().await;
-        cache.retain(|_, entry| {
-            now.saturating_duration_since(entry.last_attempt_at) <= PROVIDER_USAGE_CACHE_MAX_AGE
-        });
-        cache.get(credential_id).cloned()
+        if let Some(entry) = cache.get(credential_id)
+            && now.saturating_duration_since(entry.last_attempt_at) > PROVIDER_USAGE_CACHE_MAX_AGE
+        {
+            cache.remove(credential_id);
+            return None;
+        }
+        let cached = cache.get(credential_id).cloned();
+        if self.sweep_due() {
+            sweep(&mut cache, |entry| {
+                now.saturating_duration_since(entry.last_attempt_at) > PROVIDER_USAGE_CACHE_MAX_AGE
+            });
+        }
+        cached
     }
 
     pub(crate) fn epoch(&self) -> Option<u64> {
@@ -131,20 +178,23 @@ impl ProviderUsageRuntime {
         model: &str,
     ) -> bool {
         let key = antigravity_quota_key(provider_id, credential_id, model);
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         let mut breakers = self.antigravity_quota_breakers.lock().await;
-        breakers.retain(|_, entry| {
-            entry.blocked_until.is_some_and(|until| until > now)
-                || now.saturating_duration_since(entry.window_started)
-                    <= ANTIGRAVITY_QUOTA_STRIKE_WINDOW
-        });
-        breakers
-            .get_mut(&key)
-            .map(|entry| {
+        let blocked = match breakers.get_mut(&key) {
+            Some(entry) if !breaker_live(entry, now) => {
+                breakers.remove(&key);
+                false
+            }
+            Some(entry) => {
                 entry.last_seen = now;
                 entry.blocked_until.is_some_and(|until| until > now)
-            })
-            .unwrap_or(false)
+            }
+            None => false,
+        };
+        if self.sweep_due() {
+            sweep(&mut breakers, |entry| !breaker_live(entry, now));
+        }
+        blocked
     }
 
     pub(crate) async fn record_antigravity_quota_rejection(
@@ -155,13 +205,17 @@ impl ProviderUsageRuntime {
         retry_after: Option<Duration>,
     ) {
         let key = antigravity_quota_key(provider_id, credential_id, model);
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         let mut breakers = self.antigravity_quota_breakers.lock().await;
-        breakers.retain(|_, entry| {
-            entry.blocked_until.is_some_and(|until| until > now)
-                || now.saturating_duration_since(entry.window_started)
-                    <= ANTIGRAVITY_QUOTA_STRIKE_WINDOW
-        });
+        if breakers
+            .get(&key)
+            .is_some_and(|entry| !breaker_live(entry, now))
+        {
+            breakers.remove(&key);
+        }
+        if self.sweep_due() {
+            sweep(&mut breakers, |entry| !breaker_live(entry, now));
+        }
         if !breakers.contains_key(&key)
             && breakers.len() >= MAX_ANTIGRAVITY_QUOTA_BREAKERS
             && let Some(oldest_key) = breakers
@@ -216,14 +270,21 @@ impl ProviderUsageRuntime {
         if self.disabled.load(Ordering::Acquire) || self.epoch.load(Ordering::Acquire) != epoch {
             return;
         }
-        let now = Instant::now();
+        let now = crate::state::clock::now_instant();
         let mut cache = self.cache.lock().await;
         if self.disabled.load(Ordering::Acquire) || self.epoch.load(Ordering::Acquire) != epoch {
             return;
         }
-        cache.retain(|_, cached| {
-            now.saturating_duration_since(cached.last_attempt_at) <= PROVIDER_USAGE_CACHE_MAX_AGE
-        });
+        if cache.get(&credential_id).is_some_and(|entry| {
+            now.saturating_duration_since(entry.last_attempt_at) > PROVIDER_USAGE_CACHE_MAX_AGE
+        }) {
+            cache.remove(&credential_id);
+        }
+        if self.sweep_due() {
+            sweep(&mut cache, |entry| {
+                now.saturating_duration_since(entry.last_attempt_at) > PROVIDER_USAGE_CACHE_MAX_AGE
+            });
+        }
         if !cache.contains_key(&credential_id)
             && cache.len() >= MAX_PROVIDER_USAGE_CACHE_ENTRIES
             && let Some(oldest_id) = cache

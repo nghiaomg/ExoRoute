@@ -67,3 +67,57 @@ test('saveLocale ignores values outside the locale allowlist', async () => {
     });
   }
 });
+
+test('missing keys and missing plurals warn once instead of failing silently', async () => {
+  const { t } = await import('../src/lib/i18n');
+  const warnings: string[] = [];
+  const originalWarn = console.warn;
+  console.warn = (...args: unknown[]) => { warnings.push(args.join(' ')); };
+  try {
+    // Unknown key echoes back but is reported.
+    assert.equal(t('en', 'definitely-missing-key-xyz'), 'definitely-missing-key-xyz');
+    assert.ok(warnings.some((w) => w.includes('definitely-missing-key-xyz')), 'missing key should warn');
+    const before = warnings.length;
+    assert.equal(t('en', 'definitely-missing-key-xyz'), 'definitely-missing-key-xyz');
+    assert.equal(warnings.length, before, 'missing key warning should fire only once');
+    // Count without any plural form warns about the missing plural.
+    assert.equal(t('en', '{count} widgets', { count: 2 }), '2 widgets');
+    assert.ok(warnings.some((w) => w.includes('{count} widgets')), 'missing plural should warn');
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+test('plural selection uses Intl plural categories per locale', async () => {
+  const { t, ensureLocale } = await import('../src/lib/i18n');
+  await Promise.all([ensureLocale('en'), ensureLocale('fr'), ensureLocale('ar'), ensureLocale('vi')]);
+  // English: one vs other
+  assert.equal(t('en', '{count} key', { count: 1 }), '1 key');
+  assert.equal(t('en', '{count} key', { count: 2 }), '2 keys');
+  // Vietnamese has only the other category.
+  assert.match(t('vi', '{count} key', { count: 1 }), /^1 /);
+  // French: 0 and 1 are singular (one).
+  assert.match(t('fr', '{count} key', { count: 0 }), /^0 /);
+  assert.match(t('fr', '{count} key', { count: 1 }), /^1 /);
+  // Arabic has six categories; at least the mapped forms must not echo the raw key.
+  for (const n of [0, 1, 2, 3, 11, 100]) {
+    const out = t('ar', '{count} key', { count: n });
+    assert.ok(out.startsWith(String(n)), `ar plural for ${n} should start with the count, got: ${out}`);
+    assert.ok(!out.includes('{count}'), 'placeholder must be replaced');
+  }
+});
+
+test('server error codes and known messages localize through the dictionary', async () => {
+  const { localizedError } = await import('../src/lib/errors');
+  const { ApiError } = await import('../src/lib/api');
+  const { t } = await import('../src/lib/i18n');
+  const trVi = (key: string, vars?: Record<string, string | number>) => t('vi', key, vars);
+  // By code (new server contract)
+  const busy = new ApiError('The database is busy. Retry this request shortly.', 503, false, false, 'database_busy');
+  assert.notEqual(localizedError(busy, 'fallback', trVi), busy.message, 'busy error should be translated to Vietnamese');
+  // By exact known message (older servers without codes)
+  const legacy = new ApiError('An internal database operation failed.', 500);
+  assert.match(localizedError(legacy, 'fallback', trVi), /cơ sở dữ liệu/i);
+  // Unknown server detail is passed through untouched
+  assert.equal(localizedError(new ApiError('some backend detail', 500), 'fallback', trVi), 'some backend detail');
+});

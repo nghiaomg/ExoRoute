@@ -5,17 +5,38 @@
   import Input from '../../components/ui/Input.svelte';
   import type { ConfigHelp } from './operational-settings.config';
 
-  export let tr: Translate;
-  export let id: string;
-  export let title: string;
-  export let value = 0;
-  export let min: number;
-  export let max: number;
-  export let unit = '';
-  export let hint = '';
-  export let help: ConfigHelp | undefined = undefined;
-  export let onHelp: (help: ConfigHelp) => void = () => {};
-  export let disabled = false;
+  export interface SettingsFieldSpec {
+    id: string;
+    title: string;
+    min: number;
+    max: number;
+    unit?: string;
+    hint?: string;
+    help?: ConfigHelp | undefined;
+  }
+
+  let {
+    tr,
+    field,
+    value = $bindable(0),
+    onHelp = () => {},
+    disabled = false,
+  }: {
+    tr: Translate;
+    /** Field config plus already-localized title/unit/hint. */
+    field: SettingsFieldSpec;
+    value?: number;
+    onHelp?: (help: ConfigHelp) => void;
+    disabled?: boolean;
+  } = $props();
+
+  const id = $derived(field.id);
+  const title = $derived(field.title);
+  const min = $derived(field.min);
+  const max = $derived(field.max);
+  const unit = $derived(field.unit ?? '');
+  const hint = $derived(field.hint ?? '');
+  const help = $derived(field.help);
 </script>
 
 <label class="resource-limit-field" for={id}>

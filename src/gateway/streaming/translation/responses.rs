@@ -91,7 +91,11 @@ fn emit_terminal_response_events(
         return Ok(());
     }
     state.finish_reason = "tool_calls".to_owned();
-    if config.client_protocol == Protocol::Responses && state.forwarded_response_tool_events {
+    if client_stream_encoder(config.client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .is_responses_client()
+        && state.forwarded_response_tool_events
+    {
         return Ok(());
     }
     let has_response_text = output_items.iter().any(|item| {
@@ -113,16 +117,26 @@ fn emit_terminal_response_events(
         &state.upstream_id,
         &config.model,
         has_response_text,
-        config.client_protocol == Protocol::Messages && state.messages_text_started,
+        client_stream_encoder(config.client_protocol)
+            .expect("every client protocol registers a stream encoder")
+            .is_messages_client()
+            && state.messages_text_started,
     )
     .map_err(StreamError::new)?;
-    if config.client_protocol != Protocol::Messages && !tool_events.is_empty() {
+    if client_stream_encoder(config.client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .uses_plain_start()
+        && !tool_events.is_empty()
+    {
         shared::ensure_plain_start(state, config, output);
     }
     if !tool_events.is_empty() {
         state.saw_output = true;
     }
-    if config.client_protocol == Protocol::Messages {
+    if client_stream_encoder(config.client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .reserves_open_tool_blocks()
+    {
         let first_tool_index = usize::from(state.messages_text_started);
         for index in 0..response_tool_calls.len() {
             let output_index = first_tool_index.saturating_add(index);

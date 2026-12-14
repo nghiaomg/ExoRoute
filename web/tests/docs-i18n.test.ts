@@ -53,3 +53,14 @@ test('localization keeps executable examples and technical contracts intact', ()
     );
   }
 });
+
+test('docs code-block labels and troubleshooting titles are localized', () => {
+  const english = docsCopy('en');
+  for (const locale of locales.filter((value) => value !== 'en')) {
+    const copy = docsCopy(locale);
+    assert.notEqual(copy.reference.authCode.label, english.reference.authCode.label, `${locale} auth code label is still English`);
+    assert.notEqual(copy.reference.modelCode.label, english.reference.modelCode.label, `${locale} model code label is still English`);
+    assert.notEqual(copy.nav['docs-overview'].label, english.nav['docs-overview'].label, `${locale} overview nav is still English`);
+    assert.notEqual(copy.nav['docs-overview'].description, english.nav['docs-overview'].description, `${locale} overview description is still English`);
+  }
+});

@@ -2,6 +2,7 @@
   import Dialog from '../../components/ui/Dialog.svelte';
   import Button from '../../components/ui/Button.svelte';
   import { showDashboardToast } from '../../lib/dashboard-ui';
+  import { copyText as sharedCopyText } from '../../lib/clipboard';
   import { formatCount, formatCostMicroUsd } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
@@ -23,11 +24,11 @@
     onClose();
   }
   async function copy(text: string, message: string): Promise<void> {
-    try { await navigator.clipboard.writeText(text); showDashboardToast(message); }
+    try { if (!(await sharedCopyText(text))) throw new Error('clipboard unavailable'); showDashboardToast(message); }
     catch { showDashboardToast(tr('Snippet copy failed')); }
   }
 </script>
-<Dialog open={apiKey !== null} title={tr('Key details')} closeLabel={tr('Close dialog')} class="request-drawer-card" onClose={onClose}>
+<Dialog copy={{ title: tr('Key details'), closeLabel: tr('Close dialog') }}  open={apiKey !== null} variant='drawer' class="request-drawer-card" actions={{ onClose: onClose }}>
   {#if apiKey}
     <div class="inspector">
       <div class="inspector-head"><strong>{apiKey.name}</strong><code title={apiKey.id}>{apiKey.id.slice(0, 12)}…</code></div>
@@ -83,7 +84,7 @@
   .inspector-chips, .inspector-tabs { display:flex; flex-wrap:wrap; gap:6px; }
   .inspector-chips code { display:inline-block; max-width:100%; padding:3px 7px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); font-size:11px; }
   .inspector-tabs button { border:1px solid var(--line); border-radius:999px; padding:4px 9px; background:var(--surface-sunken); color:var(--muted); cursor:pointer; font-size:11px; }
-  .inspector-tabs button.active { color:var(--accent); border-color:var(--accent); }
+  .inspector-tabs button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); border-color:transparent; }
   .inspector-code { margin:8px 0; padding:11px; max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:9px; background:var(--surface-sunken); font-size:11px; line-height:1.5; white-space:pre-wrap; }
   .inspector-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .inspector-note { color:var(--muted); font-size:11px; }

@@ -15,7 +15,7 @@ const MAX_CATALOG_BODY_BYTES: usize = 4 * 1024 * 1024;
 const CATALOG_CONNECT_TIMEOUT_CAP: Duration = Duration::from_secs(3);
 
 pub(super) async fn discover_models(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<ModelDiscoveryResult, String> {
     let loaded = muse_oauth::load_muse_account(state, credential_id).await?;

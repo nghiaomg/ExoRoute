@@ -2,9 +2,7 @@
   import { ChevronDown, X } from '@lucide/svelte';
 
   export interface SelectOption { label: string; value: string; disabled?: boolean; }
-  interface Props {
-    items: SelectOption[];
-    value?: string;
+  export interface SelectOptionsDisplay {
     placeholder?: string;
     label?: string;
     ariaLabel?: string;
@@ -13,12 +11,33 @@
     clearable?: boolean;
     clearLabel?: string;
     noOptionsText?: string;
+    ariaDescribedBy?: string;
+    ariaInvalid?: boolean;
+  }
+
+  interface Props {
+    items: SelectOption[];
+    value?: string;
+    /** Presentation/copy options grouped as one object. */
+    display?: SelectOptionsDisplay;
     class?: string;
-    /** Kept for source compatibility: the native select renders in flow, so no portal is needed. */
-    portalContainer?: HTMLElement;
     onValueChange?: (value: string) => void;
   }
-  let { items = [], value = $bindable(''), placeholder = 'Select…', label = '', ariaLabel = '', groupLabel = '', disabled = false, clearable = false, clearLabel = 'Clear selection', noOptionsText = 'No options', class: className = '', portalContainer, onValueChange }: Props = $props();
+  // No English defaults: callers own the copy. `placeholder`, `clearLabel`
+  // and `noOptionsText` default to empty so a missing translation can never
+  // leak hard-coded English into a localized page.
+  let { items = [], value = $bindable(''), display = {}, class: className = '', onValueChange }: Props = $props();
+
+const placeholder = $derived(display.placeholder ?? '');
+const label = $derived(display.label ?? '');
+const ariaLabel = $derived(display.ariaLabel ?? '');
+const groupLabel = $derived(display.groupLabel ?? '');
+const disabled = $derived(display.disabled ?? false);
+const clearable = $derived(display.clearable ?? false);
+const clearLabel = $derived(display.clearLabel ?? '');
+const noOptionsText = $derived(display.noOptionsText ?? '');
+const ariaDescribedBy = $derived(display.ariaDescribedBy);
+const ariaInvalid = $derived(display.ariaInvalid);
 
   // Native select replacement for the former Ark Select. The leading empty
   // row mirrors the old toInnerValue empty-string semantics: an existing item
@@ -47,9 +66,11 @@
   {#if label}<span class="text-xs font-semibold text-ink">{label}</span>{/if}
   <div class="relative flex w-full items-center">
     <select
-      class={`min-h-[38px] w-full cursor-pointer appearance-none rounded-lg border border-line bg-db-tint py-1.5 pl-3 pr-9 text-dash-body text-ink outline-none transition-[border-color,box-shadow] duration-150 hover:border-text-dim! focus:border-accent! focus:ring-3! focus:ring-accent/15! disabled:cursor-default disabled:opacity-55 ${className}`}
+      class={`min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-line bg-db-tint py-1.5 pl-3 pr-9 text-dash-body text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${className}`}
       {disabled}
       aria-label={ariaLabel || label || undefined}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={ariaInvalid || undefined}
       value={value}
       onchange={handleChange}
     >

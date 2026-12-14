@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardHelpPage from '../../src/features/help/DashboardHelpPage.svelte';
-import { api } from '../../src/lib/api';
+import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayApiKey, Provider } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
@@ -34,18 +34,19 @@ function apiKey(id: string, enabled: boolean): GatewayApiKey {
 }
 
 function setupApi(providers: Provider[], keys: GatewayApiKey[]): void {
-  vi.spyOn(api, 'overview').mockResolvedValue({
+  vi.spyOn(overviewApi, 'overview').mockResolvedValue({
     provider_count: providers.length,
+    api_key_count: keys.length,
+    enabled_api_key_count: keys.filter((k) => k.enabled).length,
     combo_count: 1,
     route_count: 1,
     request_count: 10,
     dropped_request_logs: 0,
     uptime_seconds: 100,
   });
-  vi.spyOn(api, 'statistics').mockResolvedValue(statisticsFixture());
-  vi.spyOn(api, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
-  vi.spyOn(api, 'providers').mockResolvedValue(providers);
-  vi.spyOn(api, 'apiKeys').mockResolvedValue({ api_keys: keys, next_cursor: null });
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
+  vi.spyOn(settingsApi, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
+  vi.spyOn(providerApi, 'providers').mockResolvedValue(providers);
 }
 
 function renderPage() {

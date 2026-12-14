@@ -9,7 +9,7 @@ use std::time::Duration;
 
 pub(crate) async fn discover_models(
     adapter_id: &str,
-    state: &AppState,
+    state: &AdapterServices,
 ) -> Result<ModelDiscoveryResult, String> {
     let models = if adapter_id == CLINEPASS_ADAPTER_ID {
         fetch_json_models(state, RECOMMENDED_MODELS_URL)
@@ -40,12 +40,12 @@ pub(crate) async fn discover_models(
     })
 }
 
-async fn async_fetch_cline_models(state: &AppState) -> Result<Vec<String>, String> {
+async fn async_fetch_cline_models(state: &AdapterServices) -> Result<Vec<String>, String> {
     let value = fetch_json_models(state, MODELS_URL).await?;
     parse_cline_models(&value)
 }
 
-async fn fetch_json_models(state: &AppState, endpoint: &str) -> Result<Value, String> {
+async fn fetch_json_models(state: &AdapterServices, endpoint: &str) -> Result<Value, String> {
     let operational = state.operational_settings().settings;
     let (url, client) = egress::provider_client(
         endpoint,

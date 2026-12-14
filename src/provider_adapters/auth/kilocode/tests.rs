@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     infra::storage::{Field, Record, StorageError, Table},
-    provider_adapters::{AdapterOAuthAccount, KILOCODE_ADAPTER_ID, save_oauth_account},
+    provider_adapters::{AdapterOAuthAccount, KILOCODE_ADAPTER_ID},
     state::AppState,
     support::test_support::{ProviderSeed, TestDatabase, seed_provider},
 };
@@ -16,11 +16,14 @@ fn approval(token: &str, email: Option<&str>) -> AdapterOAuthAccount {
     }
 }
 
-async fn state_with_provider() -> (TestDatabase, AppState) {
+async fn state_with_provider() -> (TestDatabase, crate::provider_adapters::AdapterServices) {
     let database = TestDatabase::open().await;
     let mut config = database.config();
     config.master_key = Some(TEST_MASTER_KEY);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     seed_provider(
         &database.db,
         ProviderSeed {
@@ -101,6 +104,18 @@ fn identity_prefers_the_email_and_never_repeats_the_token() {
         }
         .identity()
     );
+}
+
+async fn save_oauth_account(
+    adapter_id: &str,
+    state: &crate::provider_adapters::AdapterServices,
+    provider_id: &str,
+    account: AdapterOAuthAccount,
+) -> Result<(), String> {
+    let adapter = crate::provider_adapters::adapter(adapter_id).expect("registered adapter");
+    adapter
+        .save_oauth_account(state, provider_id, account)
+        .await
 }
 
 #[tokio::test]

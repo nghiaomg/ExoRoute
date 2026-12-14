@@ -37,7 +37,7 @@ async fn shutdown_flush_still_applies_queued_events() {
         .await
         .expect("seed API key");
     let telemetry = Telemetry::new(database.clone());
-    telemetry.record_api_key_request("key-shutdown".to_owned());
+    telemetry.record_api_key_usage("key-shutdown".to_owned());
     telemetry
         .shutdown(Duration::from_secs(2))
         .await
@@ -84,7 +84,7 @@ async fn shutdown_reports_a_stuck_writer_within_its_budget() {
         .await
         .expect("blocking write entered");
 
-    telemetry.record_api_key_request("key-stuck".to_owned());
+    telemetry.record_api_key_usage("key-stuck".to_owned());
     let error = telemetry
         .shutdown(Duration::from_millis(700))
         .await
@@ -120,11 +120,12 @@ async fn telemetry_persists_log_usage_and_statistics_in_one_backend() {
     analytics.set_token_usage(Some(10), Some(4));
     analytics.set_cached_token_usage(Some(6), Some(10));
     analytics.finish(true);
-    telemetry.record_api_key_request("key-1".to_owned());
+    telemetry.record_api_key_usage("key-1".to_owned());
     telemetry.enqueue_request_log(RequestLogRecord {
         id: "log-1".to_owned(),
         request_id: "request-1".to_owned(),
         route_alias: "default".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: Some("credential-1".to_owned()),
         api_key_id: Some("key-1".to_owned()),
@@ -231,6 +232,7 @@ async fn model_breakdown_splits_one_model_by_serving_provider() {
             id: id.to_owned(),
             request_id: format!("request-{id}"),
             route_alias: "shared-combo".to_owned(),
+            route_id: None,
             provider_id: provider_id.map(str::to_owned),
             provider_credential_id: None,
             api_key_id: None,
@@ -306,6 +308,7 @@ async fn statistics_flag_history_that_covers_fewer_requests_than_the_totals() {
         id: "log-retained".to_owned(),
         request_id: "request-retained".to_owned(),
         route_alias: "default".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: None,
         api_key_id: Some("key-1".to_owned()),
@@ -358,6 +361,7 @@ fn history_row(
         id: id.to_owned(),
         request_id: format!("request-{id}"),
         route_alias: route_alias.to_owned(),
+        route_id: None,
         provider_id: provider_id.map(str::to_owned),
         provider_credential_id: None,
         api_key_id: api_key_id.map(str::to_owned),
@@ -715,6 +719,7 @@ async fn traffic_time_series_reflects_usage_minutes_when_request_logs_are_pruned
         id: "log-only-one".to_owned(),
         request_id: "request-only-one".to_owned(),
         route_alias: "default".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: None,
         api_key_id: None,
@@ -787,6 +792,7 @@ async fn request_logs_survive_telemetry_and_database_restart() {
         id: "log-restart".to_owned(),
         request_id: "request-restart".to_owned(),
         route_alias: "default".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: None,
         api_key_id: None,
@@ -1159,7 +1165,7 @@ fn enqueue_request(telemetry: &Telemetry, index: usize) {
     } else {
         "key-2"
     };
-    telemetry.record_api_key_request(api_key_id.to_owned());
+    telemetry.record_api_key_usage(api_key_id.to_owned());
     let analytics = telemetry.start_request(api_key_id.to_owned());
     analytics.set_requested_model(Some("provider/model"));
     analytics.set_token_usage(Some(10), Some(4));
@@ -1168,6 +1174,7 @@ fn enqueue_request(telemetry: &Telemetry, index: usize) {
         id: format!("log-{index}"),
         request_id: format!("request-{index}"),
         route_alias: "default".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: Some("cred-1".to_owned()),
         api_key_id: Some(api_key_id.to_owned()),
@@ -1338,6 +1345,7 @@ async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
         id: "log-retained-recent".to_owned(),
         request_id: "req-retained".to_owned(),
         route_alias: "default".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: None,
         api_key_id: None,
@@ -1467,6 +1475,47 @@ async fn api_key_time_series_matches_usage_minutes_for_api_key() {
         .map(|p| p["input_tokens"].as_i64().unwrap_or(0))
         .sum();
     assert_eq!(sum_tokens, 500_000);
+
+    drop(telemetry);
+    drop(database);
+    let _ = fs::remove_dir_all(&path);
+}
+
+#[tokio::test]
+async fn api_key_summaries_cover_used_and_unused_keys_in_one_read() {
+    let (database, path) = test_db().await;
+    database
+        .write(|transaction| {
+            transaction.put(Table::ApiKeys, "key-1", &api_key_record("Key One"))?;
+            transaction.put(Table::ApiKeys, "key-2", &api_key_record("Key Two"))
+        })
+        .await
+        .expect("seed API keys");
+    let telemetry = Telemetry::new(database.clone());
+    let analytics = telemetry.start_request("key-1".to_owned());
+    analytics.set_requested_model(Some("provider/model"));
+    analytics.set_token_usage(Some(10), Some(4));
+    analytics.set_cached_token_usage(Some(6), Some(10));
+    analytics.finish(true);
+    telemetry.record_api_key_usage("key-1".to_owned());
+    telemetry.flush().await.expect("flush telemetry");
+
+    let ids = vec!["key-1".to_owned(), "key-2".to_owned()];
+    let payload = api_key_summaries_snapshot(&database, &ids, "1d", 1440)
+        .await
+        .expect("bulk summaries snapshot");
+    assert_eq!(payload["range"], "1d");
+    let keys = payload["keys"].as_array().expect("keys array");
+    assert_eq!(keys.len(), 2);
+    assert_eq!(keys[0]["api_key_id"], "key-1");
+    assert_eq!(keys[0]["total_requests"], 1);
+    assert_eq!(keys[0]["failures"], 0);
+    assert_eq!(keys[0]["input_tokens"], 10);
+    assert_eq!(keys[0]["output_tokens"], 4);
+    assert_eq!(keys[0]["cached_tokens"], 6);
+    assert_eq!(keys[1]["api_key_id"], "key-2");
+    assert_eq!(keys[1]["total_requests"], 0);
+    assert_eq!(keys[1]["success_rate"], 0.0);
 
     drop(telemetry);
     drop(database);

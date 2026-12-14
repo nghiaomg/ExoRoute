@@ -1,3 +1,4 @@
+import { storageGet, storageRemove, storageSet } from '../../lib/storage';
 /* ------------------------------------------------------------------ */
 /* Price table (client-side, operator-configured, no invented numbers) */
 /* ------------------------------------------------------------------ */
@@ -20,9 +21,8 @@ const MAX_PRICE_MODEL_KEY_CHARS = 256;
 
 /** Loads the operator price table from localStorage; corrupt data is ignored. */
 export function loadPriceTable(): PriceTable {
-  if (typeof localStorage === 'undefined') return {};
   try {
-    const raw = localStorage.getItem(PRICE_STORAGE_KEY);
+    const raw = storageGet(PRICE_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -48,9 +48,8 @@ export function loadPriceTable(): PriceTable {
 
 /** Persists the operator price table; failures keep the in-memory copy. */
 export function savePriceTable(table: PriceTable): void {
-  if (typeof localStorage === 'undefined') return;
   try {
-    localStorage.setItem(PRICE_STORAGE_KEY, JSON.stringify(table));
+    storageSet(PRICE_STORAGE_KEY, JSON.stringify(table));
   } catch {
     // Storage may be unavailable (private mode, quota); keep memory only.
   }

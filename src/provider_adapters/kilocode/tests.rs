@@ -145,7 +145,10 @@ async fn oauth_catalog_discovery_sends_the_bearer_token_and_editor_header() {
     let mut config = database.config();
     config.master_key = Some(TEST_MASTER_KEY);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     seed_provider(
         &database.db,
         ProviderSeed {
@@ -251,10 +254,15 @@ async fn device_sign_in_starts_and_polls_against_the_provider_endpoint() {
     let mut config = database.config();
     config.master_key = Some(TEST_MASTER_KEY);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     let base_url = format!("http://{address}/api/openrouter");
 
-    let authorization = start_device_authorization(KILOCODE_ADAPTER_ID, &state, &base_url)
+    let authorization = crate::provider_adapters::adapter(KILOCODE_ADAPTER_ID)
+        .expect("registered adapter")
+        .start_device_authorization(&state, &base_url)
         .await
         .expect("device authorization");
     assert_eq!(authorization.device_code, "device-code-1");
@@ -263,7 +271,9 @@ async fn device_sign_in_starts_and_polls_against_the_provider_endpoint() {
     assert_eq!(authorization.expires_in.as_secs(), 120);
     assert_eq!(authorization.interval.as_secs(), 3);
 
-    let poll = poll_device_authorization(KILOCODE_ADAPTER_ID, &state, &base_url, "device-code-1")
+    let poll = crate::provider_adapters::adapter(KILOCODE_ADAPTER_ID)
+        .expect("registered")
+        .poll_device_authorization(&state, &base_url, "device-code-1")
         .await
         .expect("device poll");
     let AdapterDevicePoll::Approved(account) = poll else {
@@ -312,14 +322,15 @@ async fn save_oauth_credential(
     .expect("encrypt")
     .expect("non-empty encrypted account");
     let now = crate::infra::db::utc_timestamp_now().expect("timestamp");
-    let mut record = crate::admin::providers::provider_api_key_record(
-        crate::admin::providers::ProviderApiKeyRecordData {
+    let mut record = crate::infra::db::providers::provider_api_key_record(
+        crate::infra::db::providers::ProviderApiKeyRecordData {
             id: key_id,
             provider_id,
             name: "Kilo Code account",
             secret: &encrypted,
             last_error: None,
             last_test_passed: true,
+            last_test_state: "completed",
             last_test_status: Some(200),
             tested_at: &now,
             created_at: &now,
@@ -328,7 +339,7 @@ async fn save_oauth_credential(
     record.insert("credential_type", Field::Text("oauth".to_owned()));
     let provider_id = provider_id.to_owned();
     db.write(move |transaction| {
-        crate::admin::providers::store_provider_api_key(transaction, &record)?;
+        crate::infra::db::providers::store_provider_api_key(transaction, &record)?;
         if let Some(mut provider) = transaction.get::<Record>(Table::Providers, &provider_id)? {
             provider.insert(
                 "api_key_count",

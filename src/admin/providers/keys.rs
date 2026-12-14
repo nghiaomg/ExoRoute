@@ -1,4 +1,3 @@
-use super::validation::adapter_is_auth_none_only;
 use super::{
     DEFAULT_PROVIDER_KEY_PAGE_SIZE, MAX_PROVIDER_ID_BYTES, MAX_PROVIDER_KEY_BYTES,
     MAX_PROVIDER_KEY_PAGE_SIZE, MAX_PROVIDER_NAME_BYTES, ProviderApiKeyRecordData,
@@ -7,7 +6,11 @@ use super::{
     test_provider_credential,
 };
 use crate::admin::{ApiResult, fail, internal};
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::providers::adapter_is_auth_none_only;
+use crate::infra::db::stores::{
+    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
+use crate::infra::storage::{Field, Record, StorageError};
 use crate::provider_adapters;
 use crate::security::{SecretContext, encrypt_secret};
 use crate::state::AppState;
@@ -38,6 +41,7 @@ struct ProviderKeyView {
     usage_budget_30d_micros: Option<i64>,
     last_error: Option<String>,
     last_test_passed: Option<bool>,
+    last_test_state: Option<String>,
     last_test_status: Option<i64>,
     created_at: String,
     last_tested_at: Option<String>,
@@ -51,7 +55,8 @@ pub(crate) struct ProviderKeyPageQuery {
 }
 
 pub(crate) async fn list_provider_keys(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Query(query): Query<ProviderKeyPageQuery>,
 ) -> ApiResult {
@@ -76,20 +81,18 @@ pub(crate) async fn list_provider_keys(
     let (provider_exists, adapter_id, rows) = state
         .db
         .read(move |transaction| {
-            let Some(provider) = transaction.get::<Record>(Table::Providers, &provider_id)? else {
+            let Some(provider) = transaction.provider_record(&provider_id)? else {
                 return Ok((false, None, Vec::new()));
             };
             let adapter_id = provider.text("adapter_id")?.to_owned();
-            let prefix = crate::infra::db::provider_api_key_created_prefix(&provider_id)?;
-            let index_rows = transaction.scan_prefix_after::<String>(
-                Table::ProviderApiKeyCreatedIndex,
-                &prefix,
+            let index_rows = transaction.provider_keys_after(
+                &provider_id,
                 after.as_deref(),
                 limit.saturating_add(1),
             )?;
             let mut rows = Vec::with_capacity(index_rows.len());
             for (_, key_id) in index_rows {
-                if let Some(record) = transaction.get::<Record>(Table::ProviderApiKeys, &key_id)? {
+                if let Some(record) = transaction.provider_api_key(&key_id)? {
                     rows.push(record);
                 }
             }
@@ -144,6 +147,10 @@ pub(crate) async fn list_provider_keys(
                     .map_err(internal)?
                     .map(str::to_owned),
                 last_test_passed: passed,
+                last_test_state: row
+                    .optional_text("last_test_state")
+                    .map_err(internal)?
+                    .map(str::to_owned),
                 last_test_status: row.optional_integer("last_test_status").map_err(internal)?,
                 created_at: row.text("created_at").map_err(internal)?.to_owned(),
                 last_tested_at: row
@@ -217,7 +224,11 @@ pub(crate) fn credential_type_for_record(
         Some(_) => Err(StorageError::Invalid(
             "provider credential type is invalid".to_owned(),
         ))?,
-        None if adapter_id == Some(provider_adapters::CODEX_ADAPTER_ID) => {
+        None if adapter_id.is_some_and(|adapter_id| {
+            provider_adapters::adapter(adapter_id)
+                .is_some_and(|adapter| adapter.legacy_rows_are_oauth())
+        }) =>
+        {
             crate::provider_adapters::keys::ProviderCredentialType::OAuth
         }
         None => crate::provider_adapters::keys::ProviderCredentialType::ApiKey,
@@ -240,17 +251,26 @@ pub(crate) fn unix_time_millis() -> i64 {
 }
 
 pub(crate) async fn create_provider_key(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ProviderKeyInput>,
 ) -> ApiResult {
-    let value =
-        add_provider_key_with_id(&state, &id, input.name.as_deref(), &input.api_key, None).await?;
+    let value = add_provider_key_with_id(
+        &state,
+        &gates,
+        &id,
+        input.name.as_deref(),
+        &input.api_key,
+        None,
+    )
+    .await?;
     Ok(Json(value))
 }
 
 pub(crate) async fn add_provider_key_with_id(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     id: &str,
     requested_name: Option<&str>,
     api_key: &str,
@@ -271,9 +291,9 @@ pub(crate) async fn add_provider_key_with_id(
     let (provider, existing) = state
         .db
         .read(move |transaction| {
-            let provider = transaction.get::<Record>(Table::Providers, &provider_id)?;
+            let provider = transaction.provider_record(&provider_id)?;
             let existing = if let Some(key_id) = existing_key_id.as_deref() {
-                transaction.get::<Record>(Table::ProviderApiKeys, key_id)?
+                transaction.provider_api_key(key_id)?
             } else {
                 None
             };
@@ -346,7 +366,7 @@ pub(crate) async fn add_provider_key_with_id(
     let test = test_provider_credential(
         &adapter_id,
         provider_adapters::AdapterApiKeyRequest {
-            state,
+            services: &crate::provider_adapters::AdapterServices::from_slices(state, gates),
             base_url: &base_url,
             auth_type,
             auth_header: auth_header.as_deref(),
@@ -382,6 +402,7 @@ pub(crate) async fn add_provider_key_with_id(
         secret: &secret,
         last_error: test.message.as_deref().filter(|_| !test.test_passed),
         last_test_passed: test.test_passed,
+        last_test_state: test.test_state,
         last_test_status: test.status.map(i64::from),
         tested_at: &timestamp,
         created_at: &timestamp,
@@ -393,12 +414,10 @@ pub(crate) async fn add_provider_key_with_id(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
-            if let Some(existing) =
-                transaction.get::<Record>(Table::ProviderApiKeys, &key_id_owned)?
-            {
+            if let Some(existing) = transaction.provider_api_key(&key_id_owned)? {
                 if existing.text("provider_id")? != provider_id {
                     return Err(StorageError::Conflict);
                 }
@@ -418,7 +437,7 @@ pub(crate) async fn add_provider_key_with_id(
                     StorageError::Invalid("provider API key count overflowed".to_owned())
                 })?;
             provider.insert("api_key_count", Field::I64(count));
-            transaction.put(Table::Providers, &provider_id, &provider)?;
+            transaction.put_provider(&provider_id, &provider)?;
             store_provider_api_key(transaction, &record)?;
             Ok(true)
         })
@@ -442,35 +461,34 @@ pub(crate) async fn add_provider_key_with_id(
 }
 
 pub(crate) async fn delete_provider_key(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path((id, key_id)): Path<(String, String)>,
 ) -> ApiResult {
     let deleted = state
         .db
         .write(move |transaction| {
-            let Some(record) = transaction.get::<Record>(Table::ProviderApiKeys, &key_id)? else {
+            let Some(record) = transaction.provider_api_key(&key_id)? else {
                 return Ok(false);
             };
             if record.text("provider_id")? != id {
                 return Ok(false);
             }
             let provider = transaction
-                .get::<Record>(Table::Providers, &id)?
+                .provider_record(&id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             let (all_index, created_index, _) = provider_api_key_index_keys(&record)?;
             let record_id = record.text("id")?.to_owned();
-            transaction.delete(Table::ProviderApiKeys, &record_id)?;
-            transaction.delete_prefix(Table::ProviderUsageMeters, &format!("{record_id}/"))?;
-            transaction.delete(Table::ProviderApiKeyIndex, &all_index)?;
-            transaction.delete(Table::ProviderApiKeyCreatedIndex, &created_index)?;
+            transaction.delete_provider_api_key_row(&record_id)?;
+            transaction.delete_provider_usage_meters(&record_id)?;
+            transaction.delete_provider_api_key_from_index(&all_index)?;
+            transaction.delete_provider_api_key_created_at(&created_index)?;
             if let Some(identity_index) = provider_api_key_identity_index_key(&record)? {
-                transaction.delete(Table::ProviderApiKeyIndex, &identity_index)?;
+                transaction.delete_provider_api_key_from_index(&identity_index)?;
             }
             if record.boolean("enabled")? && !record.boolean("invalid")? {
-                let available =
-                    crate::infra::db::provider_api_key_index_key(&id, record.text("id")?, true)?;
-                transaction.delete(Table::ProviderApiKeyAvailabilityIndex, &available)?;
+                transaction.delete_provider_api_key_availability(&id, &record_id)?;
             }
             let mut provider = provider;
             provider.insert(
@@ -488,7 +506,7 @@ pub(crate) async fn delete_provider_key(
                     ),
                 );
             }
-            transaction.put(Table::Providers, &id, &provider)?;
+            transaction.put_provider(&id, &provider)?;
             Ok(true)
         })
         .await
@@ -496,7 +514,7 @@ pub(crate) async fn delete_provider_key(
     if !deleted {
         return Err(fail(StatusCode::NOT_FOUND, "provider API key not found"));
     }
-    state.invalidate_provider_usage_cache().await;
+    gates.providers.invalidate_provider_usage_cache().await;
     Ok(Json(json!({"ok":true})))
 }
 
@@ -510,7 +528,8 @@ pub(crate) struct ProviderKeyUpdateInput {
 }
 
 pub(crate) async fn update_provider_key(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path((id, key_id)): Path<(String, String)>,
     Json(input): Json<ProviderKeyUpdateInput>,
 ) -> ApiResult {
@@ -542,15 +561,14 @@ pub(crate) async fn update_provider_key(
     let updated = state
         .db
         .write(move |transaction| {
-            let Some(mut record) = transaction.get::<Record>(Table::ProviderApiKeys, &record_id)?
-            else {
+            let Some(mut record) = transaction.provider_api_key(&record_id)? else {
                 return Ok(None);
             };
             if record.text("provider_id")? != provider_id {
                 return Ok(None);
             }
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             let mut provider = provider;
@@ -560,7 +578,7 @@ pub(crate) async fn update_provider_key(
             }
             if let Some(enabled) = enabled {
                 record.insert("enabled", Field::Bool(enabled));
-                if enabled && record.boolean("invalid").unwrap_or(false) {
+                if enabled && record.boolean("invalid")? {
                     record.insert("invalid", Field::Bool(false));
                     record.insert("invalidated_at", Field::Null);
                     record.insert("last_error", Field::Null);
@@ -569,22 +587,16 @@ pub(crate) async fn update_provider_key(
                         .saturating_sub(1)
                         .max(0);
                     provider.insert("invalid_api_key_count", Field::I64(invalid_count));
-                    transaction.put(Table::Providers, &provider_id, &provider)?;
+                    transaction.put_provider(&provider_id, &provider)?;
                 }
             }
             let is_available = record.boolean("enabled")? && !record.boolean("invalid")?;
-            transaction.put(Table::ProviderApiKeys, &record_id, &record)?;
+            transaction.put_provider_api_key(&record_id, &record)?;
             if was_available != is_available {
-                let available =
-                    crate::infra::db::provider_api_key_index_key(&provider_id, &record_id, true)?;
                 if is_available {
-                    transaction.put(
-                        Table::ProviderApiKeyAvailabilityIndex,
-                        &available,
-                        &record_id,
-                    )?;
+                    transaction.put_provider_api_key_index(true, &provider_id, &record_id)?;
                 } else {
-                    transaction.delete(Table::ProviderApiKeyAvailabilityIndex, &available)?;
+                    transaction.delete_provider_api_key_availability(&provider_id, &record_id)?;
                 }
             }
             Ok(Some((
@@ -619,7 +631,8 @@ pub(crate) struct ProviderKeyOrderInput {
 /// sends the adjacent key when an operator moves a key up or down; the stored
 /// position keeps the swap stable when two keys share a creation timestamp.
 pub(crate) async fn swap_provider_key_order(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path((id, key_id)): Path<(String, String)>,
     Json(input): Json<ProviderKeyOrderInput>,
 ) -> ApiResult {
@@ -636,13 +649,10 @@ pub(crate) async fn swap_provider_key_order(
     let swapped = state
         .db
         .write(move |transaction| {
-            let Some(mut first) = transaction.get::<Record>(Table::ProviderApiKeys, &first_id)?
-            else {
+            let Some(mut first) = transaction.provider_api_key(&first_id)? else {
                 return Ok(false);
             };
-            let Some(mut second) =
-                transaction.get::<Record>(Table::ProviderApiKeys, &swapped_with)?
-            else {
+            let Some(mut second) = transaction.provider_api_key(&swapped_with)? else {
                 return Ok(false);
             };
             if first.text("provider_id")? != provider_id
@@ -651,7 +661,7 @@ pub(crate) async fn swap_provider_key_order(
                 return Ok(false);
             }
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             let first_position = provider_api_key_order_position(&first)?;
@@ -663,16 +673,16 @@ pub(crate) async fn swap_provider_key_order(
             }
             first.insert("order_position", Field::Text(second_position.clone()));
             second.insert("order_position", Field::Text(first_position.clone()));
-            transaction.put(Table::ProviderApiKeys, &first_id, &first)?;
-            transaction.put(Table::ProviderApiKeys, &swapped_with, &second)?;
-            transaction.put(
-                Table::ProviderApiKeyCreatedIndex,
-                &crate::infra::db::provider_api_key_order_key(&provider_id, &first_position)?,
+            transaction.put_provider_api_key(&first_id, &first)?;
+            transaction.put_provider_api_key(&swapped_with, &second)?;
+            transaction.put_provider_api_key_created_index(
+                &provider_id,
+                &first_position,
                 &swapped_with,
             )?;
-            transaction.put(
-                Table::ProviderApiKeyCreatedIndex,
-                &crate::infra::db::provider_api_key_order_key(&provider_id, &second_position)?,
+            transaction.put_provider_api_key_created_index(
+                &provider_id,
+                &second_position,
                 &first_id,
             )?;
             Ok(true)
@@ -686,6 +696,6 @@ pub(crate) async fn swap_provider_key_order(
     if !swapped {
         return Err(fail(StatusCode::NOT_FOUND, "provider API key not found"));
     }
-    state.invalidate_provider_usage_cache().await;
+    gates.providers.invalidate_provider_usage_cache().await;
     Ok(Json(json!({"ok":true,"id":key_id,"swapped_with":other_id})))
 }

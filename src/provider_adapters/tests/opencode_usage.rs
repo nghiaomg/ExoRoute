@@ -12,7 +12,7 @@ async fn opencode_go_and_zen_discovery_use_their_models_endpoints_with_bearer_au
     let go = discover_api_key_models(
         OPENCODE_GO_ADAPTER_ID,
         AdapterApiKeyRequest {
-            state: &state,
+            services: &state,
             base_url: &format!("http://{address}/zen/go/v1"),
             auth_type: "bearer",
             auth_header: None,
@@ -26,7 +26,7 @@ async fn opencode_go_and_zen_discovery_use_their_models_endpoints_with_bearer_au
     let zen = discover_api_key_models(
         OPENCODE_ZEN_ADAPTER_ID,
         AdapterApiKeyRequest {
-            state: &state,
+            services: &state,
             base_url: &format!("http://{address}/zen/v1"),
             auth_type: "bearer",
             auth_header: None,
@@ -68,8 +68,16 @@ async fn opencode_go_and_zen_discovery_use_their_models_endpoints_with_bearer_au
         requests[1].authorization.as_deref(),
         Some("Bearer zen-secret")
     );
-    assert!(!model_catalog_authoritative(OPENCODE_GO_ADAPTER_ID));
-    assert!(!model_catalog_authoritative(OPENCODE_ZEN_ADAPTER_ID));
+    assert!(
+        !capabilities(OPENCODE_GO_ADAPTER_ID)
+            .expect("caps")
+            .model_catalog_authoritative
+    );
+    assert!(
+        !capabilities(OPENCODE_ZEN_ADAPTER_ID)
+            .expect("caps")
+            .model_catalog_authoritative
+    );
 }
 
 #[tokio::test]
@@ -85,14 +93,11 @@ async fn opencode_go_usage_uses_bearer_limits_body_and_keeps_zen_unverified() {
     )])
     .await;
     let (_database, state) = test_state().await;
-    let snapshot = fetch_api_key_usage(
-        OPENCODE_GO_ADAPTER_ID,
-        &state,
-        &format!("http://{address}/zen/go/v1"),
-        "go-secret",
-    )
-    .await
-    .expect("Go quota is available");
+    let snapshot = adapter(OPENCODE_GO_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &format!("http://{address}/zen/go/v1"), "go-secret")
+        .await
+        .expect("Go quota is available");
     let requests = server.await.expect("usage mock server");
     assert_eq!(snapshot.quotas.len(), 3);
     assert!(
@@ -111,14 +116,11 @@ async fn opencode_go_usage_uses_bearer_limits_body_and_keeps_zen_unverified() {
         Some("Bearer go-secret")
     );
 
-    let unsupported = fetch_api_key_usage(
-        OPENCODE_ZEN_ADAPTER_ID,
-        &state,
-        &format!("http://{address}/zen/v1"),
-        "zen-secret",
-    )
-    .await
-    .expect_err("Zen quota has no verified per-key source");
+    let unsupported = adapter(OPENCODE_ZEN_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &format!("http://{address}/zen/v1"), "zen-secret")
+        .await
+        .expect_err("Zen quota has no verified per-key source");
     assert!(unsupported.contains("does not support API-key usage"));
 }
 
@@ -127,28 +129,30 @@ async fn opencode_go_usage_rejects_unauthorized_and_oversized_responses() {
     let (_database, state) = test_state().await;
     let (unauthorized_address, unauthorized_server) =
         spawn_mock_http_server(vec![MockResponse::json(401, b"{}".to_vec())]).await;
-    let unauthorized = fetch_api_key_usage(
-        OPENCODE_GO_ADAPTER_ID,
-        &state,
-        &format!("http://{unauthorized_address}/zen/go/v1"),
-        "bad-secret",
-    )
-    .await
-    .expect_err("401 must be reported as a rejected key");
+    let unauthorized = adapter(OPENCODE_GO_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(
+            &state,
+            &format!("http://{unauthorized_address}/zen/go/v1"),
+            "bad-secret",
+        )
+        .await
+        .expect_err("401 must be reported as a rejected key");
     assert!(unauthorized.contains("rejected this API key"));
     let _ = unauthorized_server.await.expect("unauthorized mock server");
 
     let oversized = vec![b' '; 256 * 1024 + 1];
     let (oversized_address, oversized_server) =
         spawn_mock_http_server(vec![MockResponse::json(200, oversized)]).await;
-    let error = fetch_api_key_usage(
-        OPENCODE_GO_ADAPTER_ID,
-        &state,
-        &format!("http://{oversized_address}/zen/go/v1"),
-        "test-secret",
-    )
-    .await
-    .expect_err("oversized quota response must be rejected");
+    let error = adapter(OPENCODE_GO_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(
+            &state,
+            &format!("http://{oversized_address}/zen/go/v1"),
+            "test-secret",
+        )
+        .await
+        .expect_err("oversized quota response must be rejected");
     assert!(error.contains("256 KiB"));
     let _ = oversized_server.await.expect("oversized mock server");
 }
@@ -166,12 +170,13 @@ async fn opencode_go_usage_has_an_overall_timeout() {
     let started = Instant::now();
     let result = tokio::time::timeout(
         Duration::from_secs(10),
-        fetch_api_key_usage(
-            OPENCODE_GO_ADAPTER_ID,
-            &state,
-            &format!("http://{address}/zen/go/v1"),
-            "test-secret",
-        ),
+        adapter(OPENCODE_GO_ADAPTER_ID)
+            .expect("registered")
+            .fetch_api_key_usage(
+                &state,
+                &format!("http://{address}/zen/go/v1"),
+                "test-secret",
+            ),
     )
     .await
     .expect("quota fetch must return before the outer safety timeout");

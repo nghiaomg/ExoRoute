@@ -1,5 +1,5 @@
 import type { Collection, Provider, ProviderApiKeyAuthStartResult, ProviderApiKeyAuthStatus, ProviderAuthCompletionResult, ProviderAuthPollResult, ProviderAuthStartResult, ProviderAuthStatus, ProviderCreateResult, ProviderCustomHeaderInput, ProviderKey, ProviderKeyCreateResult, ProviderKeyPage, ProviderKeyStrategyInput, ProviderKeyStrategyResult, ProviderModelCatalog, ProviderModelImportResult, ProviderModelRoutingPage, ProviderPreset, ProviderThinkingSettingsInput, ProviderThinkingSettingsResult, ProviderUpdateResult, UpstreamProtocol } from '../types';
-import { collection, request } from './core';
+import { LONG_API_REQUEST_TIMEOUT_MS, collection, request } from './core';
 
 export interface ProviderPresetsReloadResult {
   reloaded: boolean;
@@ -8,7 +8,7 @@ export interface ProviderPresetsReloadResult {
 }
 
 export const providerApi = {
-providers: async () => collection(await request<Collection<Provider> | Record<string, unknown>>('/providers'), 'providers'),
+providers: async (signal?: AbortSignal) => collection(await request<Collection<Provider> | Record<string, unknown>>('/providers', signal ? { signal } : {}), 'providers'),
 providerPresets: async () => collection(await request<Collection<ProviderPreset> | Record<string, unknown>>('/provider-presets'), 'presets'),
 reloadProviderPresets: () => request<ProviderPresetsReloadResult>('/provider-presets/reload', { method: 'POST' }),
 createProvider: (provider: Omit<Provider, 'id' | 'capabilities' | 'api_key' | 'api_key_count' | 'invalid_api_key_count' | 'model_count' | 'custom_headers'> & { api_key?: string; api_keys?: string[]; custom_headers?: ProviderCustomHeaderInput[] }) => request<ProviderCreateResult>('/providers', { method: 'POST', body: JSON.stringify(provider) }),
@@ -36,10 +36,11 @@ importKiroLogin: (id: string, refreshToken: string) => request<{ status: string;
 startProviderApiKeyAuth: (id: string) => request<ProviderApiKeyAuthStartResult>(`/providers/${encodeURIComponent(id)}/api-key-auth/start`, { method: 'POST' }),
 providerApiKeyAuthStatus: (id: string, flowId: string) => request<ProviderApiKeyAuthStatus>(`/providers/${encodeURIComponent(id)}/api-key-auth/${encodeURIComponent(flowId)}`),
 applyProviderApiKeyAuth: (id: string, flowId: string) => request<{ status: 'applied'; key?: ProviderKeyCreateResult }>(`/providers/${encodeURIComponent(id)}/api-key-auth/${encodeURIComponent(flowId)}/apply`, { method: 'POST' }),
-providerModels: (id: string, options: { q?: string; limit?: number; signal?: AbortSignal } = {}) => {
+providerModels: (id: string, options: { q?: string; limit?: number; cursor?: string; signal?: AbortSignal } = {}) => {
   const params = new URLSearchParams();
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (options.q !== undefined) params.set('q', options.q);
+  if (options.cursor) params.set('cursor', options.cursor);
   const query = params.toString();
   const path = `/providers/${encodeURIComponent(id)}/models${query ? `?${query}` : ''}`;
   return request<ProviderModelCatalog>(path, options.signal ? { signal: options.signal } : {});
@@ -54,15 +55,16 @@ updateProviderModelRouting: (id: string, model: string, upstreamProtocol: Upstre
   `/providers/${encodeURIComponent(id)}/models/routing`,
   { method: 'PUT', body: JSON.stringify({ model, upstream_protocol: upstreamProtocol }) },
 ),
-searchProviderModels: (id: string, options: { q?: string; limit?: number; signal?: AbortSignal } = {}) => {
+searchProviderModels: (id: string, options: { q?: string; limit?: number; cursor?: string; signal?: AbortSignal } = {}) => {
   const params = new URLSearchParams();
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (options.q !== undefined) params.set('q', options.q);
+  if (options.cursor) params.set('cursor', options.cursor);
   const query = params.toString();
   const path = `/providers/${encodeURIComponent(id)}/models/search${query ? `?${query}` : ''}`;
   return request<ProviderModelCatalog>(path, options.signal ? { signal: options.signal } : {});
 },
-importProviderModels: (id: string) => request<ProviderModelImportResult>(`/providers/${encodeURIComponent(id)}/models/import`, { method: 'POST' }),
+importProviderModels: (id: string) => request<ProviderModelImportResult>(`/providers/${encodeURIComponent(id)}/models/import`, { method: 'POST', timeoutMs: LONG_API_REQUEST_TIMEOUT_MS }),
 addManualProviderModel: (id: string, model: string) => request<{ model: string; saved: boolean }>(`/providers/${encodeURIComponent(id)}/models/manual`, {
   method: 'POST',
   body: JSON.stringify({ model }),

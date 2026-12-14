@@ -3,9 +3,8 @@
   import { Radio, RefreshCw } from '@lucide/svelte';
   import type { Translate } from '../../lib/format';
 
-  export let message: string;
-  export let tr: Translate;
-  export let onRetry: () => void;
+  interface Props { message: string; tr: Translate; onRetry: () => void }
+  let { message, tr, onRetry }: Props = $props();
 </script>
 
 <section class="state-card error-state">

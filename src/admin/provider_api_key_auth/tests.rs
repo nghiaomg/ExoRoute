@@ -214,7 +214,7 @@ async fn callback_accepts_a_valid_key_once_and_never_returns_the_secret() {
         let flow = flows.get("flow-2").expect("flow state");
         assert_eq!(flow.status, ProviderApiKeyAuthFlowStatus::Received);
         let decrypted = decrypt_secret(
-            state.config.master_key.as_ref(),
+            state.config().master_key.as_ref(),
             &crate::security::SecretContext::pending_provider_key("flow-2"),
             flow.encrypted_api_key.as_deref(),
         )
@@ -258,7 +258,7 @@ async fn callback_accepts_a_valid_key_once_and_never_returns_the_secret() {
 async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     let (_database, state) = test_state().await;
     crate::support::test_support::seed_provider(
-        &state.db,
+        &state.db(),
         crate::support::test_support::ProviderSeed {
             id: "command-code",
             name: "Command Code",
@@ -280,7 +280,7 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     flow.key_name = Some("Studio key".to_owned());
     flow.encrypted_api_key = Some(
         encrypt_secret(
-            state.config.master_key.as_ref(),
+            state.config().master_key.as_ref(),
             &crate::security::SecretContext::pending_provider_key(flow_id),
             "cc-secret-test-value",
         )
@@ -293,7 +293,8 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
         .expect("register received flow");
 
     let Json(result) = apply(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.gates.clone()),
         Path(("command-code".to_owned(), flow_id.to_owned())),
     )
     .await
@@ -304,7 +305,7 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     let key_prefix = crate::infra::db::provider_api_key_index_prefix("command-code", false)
         .expect("provider API key index prefix");
     let saved_secret = state
-        .db
+        .db()
         .read(move |transaction| {
             transaction
                 .scan_prefix::<String>(Table::ProviderApiKeyIndex, &key_prefix, 10)?
@@ -326,7 +327,7 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
         .await
         .expect("saved provider key");
     let decrypted = decrypt_secret(
-        state.config.master_key.as_ref(),
+        state.config().master_key.as_ref(),
         &crate::security::SecretContext::provider_key(&saved_secret.0),
         Some(&saved_secret.1),
     )
@@ -336,7 +337,7 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     let key_prefix = crate::infra::db::provider_api_key_index_prefix("command-code", false)
         .expect("provider API key index prefix");
     let key_count = state
-        .db
+        .db()
         .read(move |transaction| {
             Ok(transaction
                 .scan_prefix::<String>(Table::ProviderApiKeyIndex, &key_prefix, 10)?
@@ -347,7 +348,8 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     assert_eq!(key_count, 1_usize);
 
     let Json(replayed) = apply(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.gates.clone()),
         Path(("command-code".to_owned(), flow_id.to_owned())),
     )
     .await
@@ -356,7 +358,7 @@ async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     let key_prefix = crate::infra::db::provider_api_key_index_prefix("command-code", false)
         .expect("provider API key index prefix");
     let key_count = state
-        .db
+        .db()
         .read(move |transaction| {
             Ok(transaction
                 .scan_prefix::<String>(Table::ProviderApiKeyIndex, &key_prefix, 10)?
@@ -384,8 +386,8 @@ async fn concurrent_apply_requests_claim_a_flow_only_once() {
         .expect("register received flow");
 
     let (first, second) = tokio::join!(
-        claim_api_key_auth_apply(&state, "command-code", "flow-concurrent"),
-        claim_api_key_auth_apply(&state, "command-code", "flow-concurrent"),
+        claim_api_key_auth_apply(&state.admin, "command-code", "flow-concurrent"),
+        claim_api_key_auth_apply(&state.admin, "command-code", "flow-concurrent"),
     );
     let first_claimed = matches!(&first, Ok(ApiKeyAuthApplyClaim::Claimed { .. }));
     let second_claimed = matches!(&second, Ok(ApiKeyAuthApplyClaim::Claimed { .. }));
@@ -416,7 +418,7 @@ async fn abandoned_apply_claims_can_be_retried_after_the_recovery_window() {
         .await
         .expect("register stale apply flow");
 
-    let claim = claim_api_key_auth_apply(&state, "command-code", "flow-retry")
+    let claim = claim_api_key_auth_apply(&state.admin, "command-code", "flow-retry")
         .await
         .expect("stale apply claim is recoverable");
     assert!(matches!(claim, ApiKeyAuthApplyClaim::Claimed { .. }));
@@ -439,7 +441,8 @@ async fn apply_failure_releases_the_claim_for_retry() {
         .expect("register received flow");
 
     let result = apply(
-        State(state.clone()),
+        State(state.admin.clone()),
+        State(state.gates.clone()),
         Path(("command-code".to_owned(), "flow-failure".to_owned())),
     )
     .await;

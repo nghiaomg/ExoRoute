@@ -4,9 +4,10 @@
 //! configured target persists in the provider record.
 
 use super::keys::unix_time_millis;
-use super::validation::{adapter_has_local_quota_tracking, stored_local_rpm_target};
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::providers::{adapter_has_local_quota_tracking, stored_local_rpm_target};
+use crate::infra::db::stores::{ProviderReadStore, ProviderStore, ProviderStoreMut};
+use crate::infra::storage::{Field, Record, StorageError};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -33,14 +34,15 @@ struct ProviderQuotaView {
 }
 
 pub(crate) async fn provider_quota(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
     let provider_id = id.clone();
     let (provider, adapter_id) = state
         .db
         .read(move |transaction| {
-            let provider = transaction.get::<Record>(Table::Providers, &provider_id)?;
+            let provider = transaction.provider_record(&provider_id)?;
             let Some(provider) = provider else {
                 return Ok((None, None));
             };
@@ -65,7 +67,7 @@ pub(crate) async fn provider_quota(
     let target = stored_local_rpm_target(&provider, &adapter_id)
         .map_err(internal)?
         .ok_or_else(|| fail(StatusCode::BAD_REQUEST, "local quota target is unavailable"))?;
-    let snapshot = state.local_quota_snapshot(&id).await;
+    let snapshot = gates.local_quota_snapshot(&id).await;
     let used_percent = ((snapshot.requests_last_60s as f64 / target as f64) * 100.0).min(100.0);
     let remaining_percent = (100.0 - used_percent).clamp(0.0, 100.0);
     let status = match snapshot.status {
@@ -89,7 +91,8 @@ pub(crate) async fn provider_quota(
 }
 
 pub(crate) async fn update_provider_quota_target(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ProviderQuotaTargetInput>,
 ) -> ApiResult {
@@ -106,7 +109,7 @@ pub(crate) async fn update_provider_quota_target(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             let adapter_id = provider.text("adapter_id")?;
@@ -116,7 +119,7 @@ pub(crate) async fn update_provider_quota_target(
                 ));
             }
             provider.insert("local_rpm_target", Field::I64(i64::from(target)));
-            transaction.put(Table::Providers, &provider_id, &provider)?;
+            transaction.put_provider(&provider_id, &provider)?;
             Ok(())
         })
         .await

@@ -12,8 +12,11 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, duplex};
 /// sessions, so parallel tests wait for a permit instead of failing when all
 /// four are momentarily held.
 async fn acquire_test_session_permit() -> tokio::sync::OwnedSemaphorePermit {
+    static PERMITS: std::sync::OnceLock<std::sync::Arc<tokio::sync::Semaphore>> =
+        std::sync::OnceLock::new();
+    let permits = PERMITS.get_or_init(|| std::sync::Arc::new(tokio::sync::Semaphore::new(4)));
     loop {
-        match acquire_session_permit() {
+        match acquire_session_permit(permits) {
             Ok(permit) => return permit,
             Err(_) => tokio::time::sleep(Duration::from_millis(25)).await,
         }

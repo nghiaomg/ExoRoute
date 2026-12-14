@@ -38,10 +38,9 @@ use tokio::{net::TcpListener, sync::watch, task::JoinSet, time::Duration};
 mod api_keys;
 mod auth;
 mod combos;
-pub(crate) use combos::route_name_index_exact_prefix;
-pub(crate) use combos::stored_retry_until_success;
+pub(crate) use crate::infra::db::stores::route_name_index_exact_prefix;
 mod proxies;
-pub(crate) use proxies::{ProxyEndpointGroup, load_proxy_endpoint_configs};
+pub(crate) use crate::infra::db::proxies::{ProxyEndpointGroup, load_proxy_endpoint_configs};
 mod cookie_policy;
 mod database;
 mod errors;
@@ -61,6 +60,7 @@ mod statistics;
 #[cfg(test)]
 mod tests;
 mod update_check;
+pub(crate) mod webhooks;
 mod workspace;
 
 pub(crate) use errors::{ApiResult, fail, internal, internal_message, resource_id};
@@ -76,7 +76,12 @@ pub(crate) use provider_auth::{
     import_antigravity_cli_login, import_kiro_login, list_provider_presets,
     reload_provider_presets, start_provider_auth,
 };
-pub(crate) use router::router;
+/// Builds the authenticated admin router and merges the webhook settings API.
+pub(crate) fn router(state: AppState) -> Router<AppState> {
+    let webhooks = webhooks::routes(state.clone())
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_admin));
+    router::router(state).merge(webhooks)
+}
 
 pub(crate) fn cleanup_stale_database_temp_dirs(app_dir: &std::path::Path) -> io::Result<usize> {
     database::cleanup_stale_temp_directories(app_dir)

@@ -1,0 +1,37 @@
+/* RTL support (Arabic locale sets dir=rtl on <html>).
+   Physical properties across the legacy sheets were converted to logical
+   properties (margin-inline-*, inset-inline-*, border-start/end-*), so most
+   layout already flips automatically. The rules below cover the remaining
+   direction-sensitive patterns: directional icons, the sidebar affordance,
+   and centered labels that used a physical translate. */
+
+:dir(rtl) .help-arrow,
+:dir(rtl) .icon-arrow-right {
+  transform: scaleX(-1);
+}
+
+:dir(rtl) .docs-pager-link:hover .icon,
+:dir(rtl) .docs-pager-link .icon {
+  transform: scaleX(-1);
+}
+
+/* Centered stream label: inset-inline-start:50% + translateX(-50%) centers in
+   LTR; in RTL the inline axis reverses, so flip the translate sign. */
+:dir(rtl) .stream-label {
+  transform: translateX(50%);
+}
+
+/* Sidebar collapse chevron already rotates via Tailwind rtl-agnostic classes;
+   mirror the desktop rail edge shadow direction for visual consistency. */
+:dir(rtl) .sidebar {
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--line);
+}
+
+/* Toast dock anchored with inset-inline-end so it stays at the inline-end
+   corner in both directions (the shell uses fixed right-5 via Tailwind
+   logical `end-5` after migration; keep a CSS fallback for legacy sheets). */
+:dir(rtl) .app-toast {
+  inset-inline-start: auto;
+  inset-inline-end: 20px;
+}

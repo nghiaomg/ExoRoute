@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
-import { api } from '../../src/lib/api';
+import { comboApi, statisticsApi } from '../../src/lib/api';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Translate } from '../../src/lib/format';
@@ -27,16 +27,18 @@ afterEach(() => {
 
 describe('combo modal alignment and footer', () => {
   test('strategy select and served alias input sit on one baseline', async () => {
-    vi.spyOn(api, 'combos').mockResolvedValue([]);
-    vi.spyOn(api, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(api, 'statistics').mockRejectedValue(new Error('unavailable'));
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
+    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
     renderPage();
     await fireEvent.click(await screen.findByRole('button', { name: 'New combo' }));
     expect(await screen.findByRole('heading', { name: 'New combo' })).toBeTruthy();
 
     const strategy = await screen.findByLabelText('Routing strategy');
     const alias = await screen.findByLabelText('Served model alias');
-    expect((alias as HTMLInputElement).disabled).toBe(true);
+    // A brand-new combo derives its alias from the name until saved, so the
+    // field stays editable; the hint below explains the derivation.
+    expect((alias as HTMLInputElement).disabled).toBe(false);
     expect(strategy).toBeTruthy();
     expect(alias).toBeTruthy();
 
@@ -50,9 +52,9 @@ describe('combo modal alignment and footer', () => {
   });
 
   test('footer actions remain reachable in a scrollable body', async () => {
-    vi.spyOn(api, 'combos').mockResolvedValue([]);
-    vi.spyOn(api, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(api, 'statistics').mockRejectedValue(new Error('unavailable'));
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
+    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
     renderPage();
     await fireEvent.click(await screen.findByRole('button', { name: 'New combo' }));
     await screen.findByRole('heading', { name: 'New combo' });

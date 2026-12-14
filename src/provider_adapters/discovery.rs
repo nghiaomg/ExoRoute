@@ -1,6 +1,6 @@
 use super::{
-    AppState, MAX_API_MODEL_PAGE_BYTES, MAX_API_MODELS, ModelDiscoveryResult, ProviderAdapter,
-    ProviderModelPage, adapter, capabilities,
+    AdapterServices, MAX_API_MODEL_PAGE_BYTES, MAX_API_MODELS, ModelDiscoveryEndpoint,
+    ModelDiscoveryResult, ProviderModelPage, adapter, presets::capabilities,
 };
 use crate::security::egress;
 use serde_json::Value;
@@ -84,10 +84,10 @@ pub(crate) async fn discover_api_key_models(
 }
 
 pub(crate) async fn discover_generic_api_key_models(
-    adapter: &dyn ProviderAdapter,
+    adapter: &dyn ModelDiscoveryEndpoint,
     request: super::AdapterApiKeyRequest<'_>,
 ) -> Result<ModelDiscoveryResult, String> {
-    let state = request.state;
+    let state = request.services;
     let base_url = request.base_url;
     let options = GenericModelDiscoveryRequest {
         auth_type: request.auth_type,
@@ -102,7 +102,7 @@ pub(crate) async fn discover_generic_api_key_models(
         base_url,
         options,
         request
-            .state
+            .services
             .operational_settings()
             .settings
             .upstream
@@ -120,8 +120,8 @@ pub(crate) struct GenericModelDiscoveryRequest<'a> {
 }
 
 pub(crate) async fn discover_generic_api_key_models_with_timeout(
-    adapter: &dyn ProviderAdapter,
-    state: &AppState,
+    adapter: &dyn ModelDiscoveryEndpoint,
+    state: &AdapterServices,
     base_url: &str,
     options: GenericModelDiscoveryRequest<'_>,
     request_timeout_cap: std::time::Duration,

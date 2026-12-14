@@ -46,9 +46,9 @@ async fn logging_state(upstream: Router<()>) -> (TestDatabase, AppState) {
 /// body is wrapped so the analytics guard completes when the client finishes or
 /// drops it.
 async fn request_stream(state: &AppState) -> Response {
-    let analytics = state.telemetry.start_request("logging-key".to_owned());
+    let analytics = state.telemetry().start_request("logging-key".to_owned());
     let response = handle_request_inner_with_adapter_base_url_override_and_limits(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -93,7 +93,7 @@ async fn completed_stream_records_one_request_log_with_its_usage() {
         .await
         .expect("streaming response body");
     assert!(String::from_utf8_lossy(&body).contains("hi"));
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
 
     let logs = stored_request_logs(&database).await;
     assert_eq!(logs.len(), 1, "one completed stream records one log");
@@ -125,7 +125,7 @@ async fn abandoned_stream_records_one_request_log_with_observed_usage() {
     // The client disconnects mid-stream: the translated stream is dropped
     // without ever reaching its terminal event.
     drop(chunks);
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
 
     let logs = stored_request_logs(&database).await;
     assert_eq!(
@@ -168,7 +168,7 @@ async fn shutdown_interrupted_stream_records_one_unavailable_request_log() {
         .await
         .expect("shutdown response body");
     assert!(!String::from_utf8_lossy(&body).contains("event: error"));
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
 
     let logs = stored_request_logs(&database).await;
     assert_eq!(logs.len(), 1, "a shutdown still records one log entry");
@@ -211,10 +211,10 @@ async fn statistics_totals_and_request_history_describe_the_same_requests() {
     assert!(chunks.next().await.is_some());
     drop(chunks);
 
-    state.telemetry.flush().await.expect("flush telemetry");
+    state.telemetry().flush().await.expect("flush telemetry");
 
     let snapshot =
-        crate::infra::telemetry::statistics_snapshot(&database.db, "1d", 1440, &state.telemetry)
+        crate::infra::telemetry::statistics_snapshot(&database.db, "1d", 1440, state.telemetry())
             .await
             .expect("statistics snapshot");
     assert_eq!(snapshot["total_requests"], 2);

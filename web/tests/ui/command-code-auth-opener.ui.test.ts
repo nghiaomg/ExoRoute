@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import CommandCodeAuthAssistPanel from '../../src/features/providers/CommandCodeAuthAssistPanel.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key, vars) =>
@@ -45,7 +45,7 @@ function renderPanel(onConnected = vi.fn()) {
 }
 
 function startAuth(authUrl: string) {
-  return vi.spyOn(api, 'startProviderApiKeyAuth').mockResolvedValue({
+  return vi.spyOn(providerApi, 'startProviderApiKeyAuth').mockResolvedValue({
     flow_id: 'flow-1',
     auth_url: authUrl,
     callback_url: 'http://localhost:5959/callback',
@@ -54,7 +54,7 @@ function startAuth(authUrl: string) {
 }
 
 function keepPollingPending() {
-  return vi.spyOn(api, 'providerApiKeyAuthStatus').mockResolvedValue({ status: 'pending' });
+  return vi.spyOn(providerApi, 'providerApiKeyAuthStatus').mockResolvedValue({ status: 'pending' });
 }
 
 function clickConnect() {

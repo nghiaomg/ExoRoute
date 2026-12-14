@@ -1,6 +1,6 @@
 //! Per-key request-history aggregations for API-key administration.
 
-use super::{cache_ratio_percent, history::history_cutoff};
+use super::history::history_cutoff;
 use crate::infra::{
     db,
     storage::{Database, Record, StorageError, Table},

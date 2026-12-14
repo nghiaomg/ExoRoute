@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::config::MAX_PROXY_ENDPOINTS;
+use crate::infra::db::proxies::{ProxyRecordStore, ProxyStoreMut};
 use crate::infra::storage::{Field, Record, StorageError, Table};
 
 type ProxyApiResult<T> = Result<T, (StatusCode, Json<Value>)>;
@@ -129,6 +130,7 @@ pub(super) struct ProxyLastCheck {
     checked_at: u64,
     live_count: usize,
     die_count: usize,
+    unavailable_count: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -160,35 +162,38 @@ pub(super) struct ProxyOptionsQuery {
     pub include_id: Option<String>,
 }
 
-pub(super) async fn list_proxies(State(state): State<AppState>) -> ApiResult {
+pub(super) async fn list_proxies(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+) -> ApiResult {
     let mut proxies = state.db.read(read_all_proxies).await.map_err(internal)?;
     let ids = proxies
         .iter()
         .map(|proxy| proxy.id.clone())
         .collect::<Vec<_>>();
-    let checks = state.proxy_check_snapshot(&ids).await;
+    let checks = gates.proxy_check_snapshot(&ids).await;
     for proxy in &mut proxies {
         if let Some(summary) = checks.get(&proxy.id) {
             proxy.last_check = Some(ProxyLastCheck {
                 checked_at: summary.checked_at,
                 live_count: summary.live_count,
                 die_count: summary.die_count,
+                unavailable_count: summary.unavailable_count,
             });
         }
     }
     Ok(Json(json!({ "proxies": proxies })))
 }
 
-pub(super) async fn proxy_traffic_stats(State(state): State<AppState>) -> ApiResult {
+pub(super) async fn proxy_traffic_stats(
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
+) -> ApiResult {
     let proxy_ids = state
         .db
         .read(|transaction| {
-            let entries = transaction.scan_prefix_after::<Record>(
-                Table::Proxies,
-                "",
-                None,
-                MAX_PROXY_OPTIONS_SCAN.saturating_add(1),
-            )?;
+            let entries =
+                transaction.proxies_page(None, MAX_PROXY_OPTIONS_SCAN.saturating_add(1))?;
             if entries.len() > MAX_PROXY_OPTIONS_SCAN {
                 return Err(StorageError::Busy);
             }
@@ -196,7 +201,7 @@ pub(super) async fn proxy_traffic_stats(State(state): State<AppState>) -> ApiRes
         })
         .await
         .map_err(internal)?;
-    let (stats, truncated) = state.proxy_traffic_snapshot(&proxy_ids).await;
+    let (stats, truncated) = gates.proxy_traffic_snapshot(&proxy_ids).await;
     let data = proxy_ids
         .into_iter()
         .map(|id| {
@@ -228,7 +233,8 @@ pub(super) async fn proxy_traffic_stats(State(state): State<AppState>) -> ApiRes
 }
 
 pub(super) async fn list_proxy_options(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Query(query): Query<ProxyOptionsQuery>,
 ) -> ApiResult {
     if query
@@ -257,10 +263,7 @@ pub(super) async fn list_proxy_options(
     let (options, next_cursor) = state
         .db
         .read(move |transaction| {
-            let entries = transaction.scan_prefix_after::<Record>(
-                Table::Proxies,
-                "",
-                cursor.as_deref(),
+            let entries = transaction.proxies_page(cursor.as_deref(),
                 MAX_PROXY_OPTIONS_SCAN + 1,
             )?;
             if entries.len() > MAX_PROXY_OPTIONS_SCAN {
@@ -286,7 +289,7 @@ pub(super) async fn list_proxy_options(
             let next_cursor = if has_more && !search_active { last_scanned } else { None };
             if let Some(include_id) = include_id.as_deref()
                 && !options.iter().any(|option| option["id"] == include_id)
-                && let Some(record) = transaction.get::<Record>(Table::Proxies, include_id)?
+                && let Some(record) = transaction.proxy_record(include_id)?
             {
                 options.push(json!({"id": include_id, "name": record.text("name")?, "enabled": record.boolean("enabled")?}));
             }
@@ -300,15 +303,17 @@ pub(super) async fn list_proxy_options(
 }
 
 pub(super) async fn create_proxy(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<ProxyInput>,
 ) -> ApiResult {
-    let id = create_item(state, input).await?;
+    let id = create_item(&state, input).await?;
     Ok(Json(json!({ "ok": true, "id": id })))
 }
 
 pub(super) async fn bulk_create_proxies(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<BulkProxyInput>,
 ) -> ApiResult {
     if input.proxies.is_empty() {
@@ -419,21 +424,18 @@ pub(super) async fn bulk_create_proxies(
         .write(move |transaction| {
             let mut prior = Vec::<(String, PendingProxy)>::with_capacity(count);
             for (id, pending, record, name_index, endpoints) in &prepared {
-                if transaction.get::<Record>(Table::Proxies, id)?.is_some() {
+                if transaction.proxy_record(id)?.is_some() {
                     return Err(StorageError::Conflict);
                 }
                 let store = BulkProxyValidationStore::new(&*transaction, id, pending, &prior);
                 ensure_reference_graph(&store, id, pending)?;
-                transaction.put_if_absent(Table::Proxies, id, record)?;
-                transaction.put_if_absent(Table::ProxyNameIndex, name_index, id)?;
+                transaction.put_proxy_if_absent(id, record)?;
+                transaction.put_proxy_name_index_if_absent(name_index, id)?;
                 for endpoint in endpoints {
-                    transaction.put_if_absent(
-                        Table::ProxyEndpoints,
-                        &endpoint.endpoint_key,
-                        &endpoint.record,
-                    )?;
+                    transaction
+                        .put_proxy_endpoint_if_absent(&endpoint.endpoint_key, &endpoint.record)?;
                     if let Some(reference_index) = endpoint.reference_index.as_deref() {
-                        transaction.put(Table::ProxyEndpointRefIndex, reference_index, id)?;
+                        transaction.put_proxy_endpoint_ref_index(reference_index, id)?;
                     }
                 }
                 prior.push((id.clone(), pending.clone()));
@@ -452,7 +454,10 @@ pub(super) async fn bulk_create_proxies(
     Ok(Json(json!({ "ok": true, "created": count, "ids": ids })))
 }
 
-async fn create_item(state: AppState, mut input: ProxyInput) -> ProxyApiResult<String> {
+async fn create_item(
+    state: &crate::state::AdminRuntime,
+    mut input: ProxyInput,
+) -> ProxyApiResult<String> {
     validate_proxy(&mut input).map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     if input.id.trim().is_empty() {
         input.id = resource_id(&input.name);
@@ -476,10 +481,7 @@ async fn create_item(state: AppState, mut input: ProxyInput) -> ProxyApiResult<S
     state
         .db
         .write(move |transaction| {
-            if transaction
-                .get::<Record>(Table::Proxies, &write_id)?
-                .is_some()
-            {
+            if transaction.proxy_record(&write_id)?.is_some() {
                 return Err(StorageError::Conflict);
             }
             ensure_reference_graph(&*transaction, &write_id, &pending)?;
@@ -503,7 +505,8 @@ async fn create_item(state: AppState, mut input: ProxyInput) -> ProxyApiResult<S
 }
 
 pub(super) async fn update_proxy(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(mut input): Json<ProxyInput>,
 ) -> ApiResult {
@@ -529,12 +532,12 @@ pub(super) async fn update_proxy(
     let found = state
         .db
         .write(move |transaction| {
-            let Some(current) = transaction.get::<Record>(Table::Proxies, &id)? else {
+            let Some(current) = transaction.proxy_record(&id)? else {
                 return Ok(false);
             };
             ensure_reference_graph(&*transaction, &id, &pending)?;
             let old_name_index = proxy_name_index_key(current.text("name")?, &id)?;
-            transaction.delete(Table::ProxyNameIndex, &old_name_index)?;
+            transaction.delete_proxy_name_index(&old_name_index)?;
             let mut updated = proxy.clone();
             updated.insert(
                 "created_at",
@@ -549,47 +552,41 @@ pub(super) async fn update_proxy(
         return Err(fail(StatusCode::NOT_FOUND, "proxy not found"));
     }
     // Edited endpoints invalidate the process-local live-check result.
-    state.clear_proxy_check_state(&cleared_id).await;
+    gates.clear_proxy_check_state(&cleared_id).await;
     Ok(Json(json!({ "ok": true })))
 }
 
 pub(super) async fn delete_proxy(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
     let proxy_id = id.clone();
     let outcome = state
         .db
         .write(move |transaction| {
-            let Some(proxy) = transaction.get::<Record>(Table::Proxies, &id)? else {
+            let Some(proxy) = transaction.proxy_record(&id)? else {
                 return Ok(DeleteOutcome::Missing);
             };
             if !transaction.referencing_proxies(&id)?.is_empty() {
                 return Ok(DeleteOutcome::Referenced);
             }
-            let provider_bindings = transaction.scan_prefix::<String>(
-                Table::ProxyProviderIndex,
-                &proxy_provider_index_prefix(&id)?,
-                MAX_PROXY_ENDPOINTS_PAGE,
-            )?;
+            let provider_bindings =
+                transaction.proxy_provider_bindings_page(&id, MAX_PROXY_ENDPOINTS_PAGE)?;
             if !provider_bindings.is_empty() {
                 return Ok(DeleteOutcome::BoundToProvider);
             }
             let name_index = proxy_name_index_key(proxy.text("name")?, &id)?;
-            transaction.delete(Table::Proxies, &id)?;
-            transaction.delete(Table::ProxyNameIndex, &name_index)?;
-            let endpoints = transaction.scan_prefix::<Record>(
-                Table::ProxyEndpoints,
-                &proxy_endpoint_prefix(&id)?,
-                MAX_PROXY_ENDPOINTS_PAGE,
-            )?;
+            transaction.delete_proxy_row(&id)?;
+            transaction.delete_proxy_name_index(&name_index)?;
+            let endpoints = transaction.proxy_endpoints_page(&id, MAX_PROXY_ENDPOINTS_PAGE)?;
             for (endpoint_key, endpoint) in endpoints {
-                transaction.delete(Table::ProxyEndpoints, &endpoint_key)?;
+                transaction.delete_proxy_endpoint(&endpoint_key)?;
                 if let Some(reference) = endpoint.optional_text("ref_proxy_id")? {
-                    transaction.delete(
-                        Table::ProxyEndpointRefIndex,
-                        &proxy_endpoint_ref_index_key(reference, &endpoint_key)?,
-                    )?;
+                    transaction.delete_proxy_endpoint_ref_index(&proxy_endpoint_ref_index_key(
+                        reference,
+                        &endpoint_key,
+                    )?)?;
                 }
             }
             Ok(DeleteOutcome::Deleted)
@@ -604,7 +601,7 @@ pub(super) async fn delete_proxy(
             "This proxy is bound to a provider. Unbind it before deleting the proxy.",
         )),
         DeleteOutcome::Deleted => {
-            state.clear_proxy_runtime_state(&proxy_id).await;
+            gates.clear_proxy_runtime_state(&proxy_id).await;
             Ok(Json(json!({"ok": true})))
         }
     }
@@ -618,13 +615,26 @@ enum DeleteOutcome {
     BoundToProvider,
 }
 
-async fn delete_blocked_error(state: &AppState, proxy_id: &str) -> (StatusCode, Json<Value>) {
+async fn delete_blocked_error(
+    state: &crate::state::AdminRuntime,
+    proxy_id: &str,
+) -> (StatusCode, Json<Value>) {
     let proxy_id = proxy_id.to_owned();
     let names = state
         .db
-        .read(move |transaction| referencing_proxy_names(transaction, &proxy_id))
+        .read({
+            let proxy_id = proxy_id.clone();
+            move |transaction| referencing_proxy_names(transaction, &proxy_id)
+        })
         .await
-        .unwrap_or_default();
+        .unwrap_or_else(|error| {
+            tracing::warn!(
+                %error,
+                proxy_id,
+                "could not look up proxies referencing a proxy being deleted; reporting the generic block message"
+            );
+            Vec::new()
+        });
     let message = match names.len() {
         0 => "This proxy is embedded by another proxy. Remove the embedded references before deleting it.".to_owned(),
         1 => format!(
@@ -643,27 +653,18 @@ async fn delete_blocked_error(state: &AppState, proxy_id: &str) -> (StatusCode, 
 fn read_all_proxies(
     transaction: &crate::infra::storage::ReadTxn<'_, '_>,
 ) -> Result<Vec<ProxyView>, StorageError> {
-    let entries = transaction.scan_prefix_after::<Record>(
-        Table::Proxies,
-        "",
-        None,
-        MAX_PROXY_OPTIONS_SCAN.saturating_add(1),
-    )?;
+    let entries = transaction.proxies_page(None, MAX_PROXY_OPTIONS_SCAN.saturating_add(1))?;
     if entries.len() > MAX_PROXY_OPTIONS_SCAN {
         return Err(StorageError::Busy);
     }
     let mut proxies = Vec::with_capacity(entries.len());
     for (id, _record) in entries {
-        let Some(record) = transaction.get::<Record>(Table::Proxies, &id)? else {
+        let Some(record) = transaction.proxy_record(&id)? else {
             return Err(StorageError::Invalid(
                 "proxy name index points to a missing proxy".to_owned(),
             ));
         };
-        let endpoint_records = transaction.scan_prefix::<Record>(
-            Table::ProxyEndpoints,
-            &proxy_endpoint_prefix(&id)?,
-            MAX_PROXY_ENDPOINTS_PAGE,
-        )?;
+        let endpoint_records = transaction.proxy_endpoints_page(&id, MAX_PROXY_ENDPOINTS_PAGE)?;
         let mut endpoints = Vec::with_capacity(endpoint_records.len());
         for (_, endpoint) in endpoint_records {
             endpoints.push(ProxyEndpointInput {
@@ -682,13 +683,7 @@ fn read_all_proxies(
                 enabled: endpoint.boolean("enabled")?,
             });
         }
-        let provider_count = transaction
-            .scan_prefix::<String>(
-                Table::ProxyProviderIndex,
-                &proxy_provider_index_prefix(&id)?,
-                MAX_PROXY_ENDPOINTS_PAGE,
-            )?
-            .len();
+        let provider_count = transaction.proxy_provider_count(&id, MAX_PROXY_ENDPOINTS_PAGE)?;
         proxies.push(ProxyView {
             id,
             name: record.text("name")?.to_owned(),
@@ -716,10 +711,7 @@ pub(crate) fn ensure_proxy_bindable(
     transaction: &crate::infra::storage::ReadTxn<'_, '_>,
     proxy_id: &str,
 ) -> Result<(), StorageError> {
-    if transaction
-        .get::<Record>(Table::Proxies, proxy_id)?
-        .is_none()
-    {
+    if transaction.proxy_record(proxy_id)?.is_none() {
         return Err(StorageError::Invalid(
             "the selected proxy does not exist".to_owned(),
         ));
@@ -731,7 +723,7 @@ pub(crate) fn ensure_proxy_bindable_write(
     transaction: &crate::infra::storage::WriteTxn<'_, '_>,
     proxy_id: &str,
 ) -> Result<(), StorageError> {
-    let Some(proxy) = transaction.get::<Record>(Table::Proxies, proxy_id)? else {
+    let Some(proxy) = transaction.proxy_record(proxy_id)? else {
         return Err(StorageError::NotFound);
     };
     ensure_proxy_not_deleting(&proxy)
@@ -747,19 +739,12 @@ pub(crate) fn set_provider_proxy_binding(
     if let Some(previous) = previous_proxy_id
         && Some(previous) != next_proxy_id
     {
-        transaction.delete(
-            Table::ProxyProviderIndex,
-            &proxy_provider_index_key(previous, provider_id)?,
-        )?;
+        transaction.delete_proxy_provider_index(previous, provider_id)?;
     }
     if let Some(next) = next_proxy_id
         && Some(next) != previous_proxy_id
     {
-        transaction.put(
-            Table::ProxyProviderIndex,
-            &proxy_provider_index_key(next, provider_id)?,
-            &provider_id.to_owned(),
-        )?;
+        transaction.put_proxy_provider_index(next, provider_id)?;
     }
     Ok(())
 }

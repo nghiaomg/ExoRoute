@@ -5,7 +5,10 @@
 
 use super::models_list::{decode_provider_model_cursor, encode_provider_model_cursor};
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::stores::ProviderModelStore;
+use crate::infra::db::stores::ProviderReadStore;
+use crate::infra::db::stores::{ProviderStore, ProviderStoreMut};
+use crate::infra::storage::{Field, Record, StorageError};
 
 #[derive(Debug, Serialize)]
 struct ProviderModelRoutingView {
@@ -30,7 +33,7 @@ pub(crate) struct ProviderModelRoutingInput {
 }
 
 pub(crate) async fn list_provider_model_routing(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path(id): Path<String>,
     Query(query): Query<ProviderModelRoutingPageQuery>,
 ) -> ApiResult {
@@ -62,7 +65,7 @@ pub(crate) async fn list_provider_model_routing(
     let (adapter_id, rows) = state
         .db
         .read(move |transaction| {
-            let Some(provider) = transaction.get::<Record>(Table::Providers, &provider_id)? else {
+            let Some(provider) = transaction.provider_record(&provider_id)? else {
                 return Ok((None, Vec::new()));
             };
             if provider_is_deleting(&provider)? {
@@ -70,17 +73,15 @@ pub(crate) async fn list_provider_model_routing(
             }
             let adapter_id = provider.text("adapter_id")?.to_owned();
             let after = cursor.as_deref();
-            let index_rows = transaction.scan_prefix_after::<String>(
-                Table::ProviderModelIndex,
-                &prefix,
+            let index_rows = transaction.provider_model_names_after(
+                &provider_id,
                 after,
                 limit.saturating_add(1),
             )?;
             let mut models = Vec::with_capacity(index_rows.len());
             for (index_key, model) in index_rows {
-                let model_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
                 let record = transaction
-                    .get::<Record>(Table::ProviderModels, &model_key)?
+                    .provider_model_record(&provider_id, &model)?
                     .ok_or_else(|| {
                         StorageError::Invalid(
                             "provider model index points to a missing model".to_owned(),
@@ -162,7 +163,7 @@ pub(crate) async fn list_provider_model_routing(
 }
 
 pub(crate) async fn update_provider_model_routing(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     Path(id): Path<String>,
     Json(input): Json<ProviderModelRoutingInput>,
 ) -> ApiResult {
@@ -184,7 +185,7 @@ pub(crate) async fn update_provider_model_routing(
         .db
         .write(move |transaction| {
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             ensure_provider_not_deleting(&provider)?;
             let adapter_id = provider.text("adapter_id")?;
@@ -195,8 +196,7 @@ pub(crate) async fn update_provider_model_routing(
                     "upstream protocol is not supported by this provider adapter".to_owned(),
                 ));
             }
-            let model_index_key = crate::infra::db::provider_model_index_key(&provider_id, &model)?;
-            match transaction.get::<String>(Table::ProviderModelIndex, &model_index_key)? {
+            match transaction.provider_model_by_name(&provider_id, &model)? {
                 Some(indexed_model) if indexed_model == model => {}
                 Some(_) => {
                     return Err(StorageError::Invalid(
@@ -207,7 +207,7 @@ pub(crate) async fn update_provider_model_routing(
             }
             let model_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
             let mut record = transaction
-                .get::<Record>(Table::ProviderModels, &model_key)?
+                .provider_model_record(&provider_id, &model)?
                 .ok_or(StorageError::NotFound)?;
             if record.text("provider_id")? != provider_id || record.text("model")? != model {
                 return Err(StorageError::Invalid(
@@ -220,7 +220,7 @@ pub(crate) async fn update_provider_model_routing(
                     .map(|value| Field::Text(value.as_str().to_owned()))
                     .unwrap_or(Field::Null),
             );
-            transaction.put(Table::ProviderModels, &model_key, &record)?;
+            transaction.put_provider_model_by_key(&model_key, &record)?;
             Ok(())
         })
         .await;

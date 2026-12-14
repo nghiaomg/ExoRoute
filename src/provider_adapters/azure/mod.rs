@@ -62,7 +62,9 @@ impl ProviderAdapter for AzureOpenAiAdapter {
     fn adapter_id(&self) -> &'static str {
         AZURE_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for AzureOpenAiAdapter {
     /// The client API cannot name a deployment, so a bare `endpoint` call has no
     /// meaning; routing always goes through [`Self::upstream_endpoint`].
     fn endpoint(
@@ -96,8 +98,6 @@ impl ProviderAdapter for AzureOpenAiAdapter {
             true,
         )
     }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         let mut url = reqwest::Url::parse(base_url.trim())
@@ -138,7 +138,9 @@ impl ProviderAdapter for AzureOpenAiAdapter {
         }
         Ok(())
     }
+}
 
+impl RequestAuthAdapter for AzureOpenAiAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -161,14 +163,18 @@ impl ProviderAdapter for AzureOpenAiAdapter {
             .map_err(|_| "provider credential contains invalid header characters")?;
         Ok(request.header("api-key", value))
     }
+}
 
+impl DiscoveryAdapter for AzureOpenAiAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, Result<ModelDiscoveryResult, String>> {
         Box::pin(discover_generic_api_key_models(self, request))
     }
+}
 
+impl CredentialPolicyAdapter for AzureOpenAiAdapter {
     /// Azure reports a spent or wrong key as 401/403 like OpenAI. A 404 means the
     /// deployment name is wrong, which retrying with another key cannot fix.
     fn is_key_rejection_status(&self, status: StatusCode) -> bool {
@@ -185,3 +191,15 @@ impl ProviderAdapter for AzureOpenAiAdapter {
 
 #[cfg(test)]
 mod tests;
+
+impl ProbeAdapter for AzureOpenAiAdapter {}
+
+impl EventStreamAdapter for AzureOpenAiAdapter {}
+
+impl OAuthAdapter for AzureOpenAiAdapter {}
+
+impl UsageAdapter for AzureOpenAiAdapter {}
+
+impl ApiKeyAuthAssistAdapter for AzureOpenAiAdapter {}
+
+impl BodyAdapter for AzureOpenAiAdapter {}

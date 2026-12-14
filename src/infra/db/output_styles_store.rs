@@ -17,6 +17,14 @@ pub async fn load_output_styles(database: &Database) -> Result<OutputStylesSnaps
     super::settings_records::output_styles_from_record(&record)
 }
 
+/// Raw singleton record read for restore snapshots that must compare
+/// revision in the same flow as a full load.
+pub async fn load_output_styles_record(database: &Database) -> Result<Record, StorageError> {
+    database
+        .read(|transaction| transaction.get::<Record>(Table::OutputStyles, SINGLETON_KEY))
+        .await?
+        .ok_or_else(|| StorageError::Invalid("output styles record is missing".to_owned()))
+}
 pub async fn save_output_styles(
     database: &Database,
     styles: Vec<OutputStyleSelection>,

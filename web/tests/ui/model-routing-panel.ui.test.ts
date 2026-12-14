@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderModelRouting from '../../src/features/providers/ProviderModelRouting.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderModelRoutingPage } from '../../src/lib/types';
 
@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe('ProviderModelRouting', () => {
   test('flags an OpenCode provider model the default mapping does not know', async () => {
-    const load = vi.spyOn(api, 'providerModelRouting').mockResolvedValue(routingPage(null));
+    const load = vi.spyOn(providerApi, 'providerModelRouting').mockResolvedValue(routingPage(null));
 
     render(ProviderModelRouting, { props: { provider: opencodeGoProvider, tr } });
 
@@ -72,7 +72,7 @@ describe('ProviderModelRouting', () => {
   });
 
   test('does not request routing data for an adapter that routes per model only by default', async () => {
-    const load = vi.spyOn(api, 'providerModelRouting');
+    const load = vi.spyOn(providerApi, 'providerModelRouting');
     const plainProvider = {
       id: 'openrouter',
       adapter_id: 'openrouter',

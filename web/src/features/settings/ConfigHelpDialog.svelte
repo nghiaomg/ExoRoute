@@ -4,17 +4,23 @@
   import type { Translate } from '../../lib/format';
   import type { ConfigHelp } from './operational-settings.config';
 
-  export let tr: Translate;
-  export let help: ConfigHelp | null = null;
-  export let onClose: () => void = () => {};
+  let {
+    tr,
+    help = null,
+    onClose = () => {},
+  }: {
+    tr: Translate;
+    help?: ConfigHelp | null;
+    onClose?: () => void;
+  } = $props();
 </script>
 
-<Dialog
+<Dialog copy={{ title: help ? tr(help.titleKey) : '', kicker: tr('Operational configuration guide'), closeLabel: tr('Close dialog') }} 
   open={help !== null}
-  closeLabel={tr('Close dialog')}
-  title={help ? tr(help.titleKey) : ''}
-  kicker={tr('Operational configuration guide')}
-  onClose={onClose}
+ 
+ 
+ 
+  actions={{ onClose: onClose }}
 >
   {#if help}
     <div class="config-help-modal">

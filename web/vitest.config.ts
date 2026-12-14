@@ -17,6 +17,10 @@ export default defineConfig({
     svelte(),
     svelteTesting(),
   ],
+  cacheDir: resolve(webRoot, 'node_modules/.vitest'),
+  optimizeDeps: {
+    include: ['svelte', '@testing-library/svelte'],
+  },
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },

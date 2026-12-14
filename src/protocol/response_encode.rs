@@ -34,11 +34,69 @@ pub fn encode_response(protocol: Protocol, response: &CanonicalResponse) -> Valu
         .collect::<Vec<_>>()
         .join("\n");
 
-    match protocol {
-        Protocol::ChatCompletions => encode_chat_completion(response, &text, &reasoning_content),
-        Protocol::Responses => encode_responses(response, &text),
-        Protocol::Messages => encode_messages(response, &text),
+    client_response_encoder(protocol)
+        .expect("every client protocol registers a response encoder")
+        .encode_response(response, &text, &reasoning_content)
+}
+
+/// Per-client-protocol canonical response encoding behind the registry.
+pub(crate) trait ClientResponseEncoder: Sync {
+    fn encode_response(
+        &self,
+        response: &CanonicalResponse,
+        text: &str,
+        reasoning_content: &str,
+    ) -> Value;
+}
+
+struct ChatResponseEncoder;
+struct ResponsesResponseEncoder;
+struct MessagesResponseEncoder;
+
+impl ClientResponseEncoder for ChatResponseEncoder {
+    fn encode_response(
+        &self,
+        response: &CanonicalResponse,
+        text: &str,
+        reasoning_content: &str,
+    ) -> Value {
+        encode_chat_completion(response, text, reasoning_content)
     }
+}
+
+impl ClientResponseEncoder for ResponsesResponseEncoder {
+    fn encode_response(
+        &self,
+        response: &CanonicalResponse,
+        text: &str,
+        _reasoning_content: &str,
+    ) -> Value {
+        encode_responses(response, text)
+    }
+}
+
+impl ClientResponseEncoder for MessagesResponseEncoder {
+    fn encode_response(
+        &self,
+        response: &CanonicalResponse,
+        text: &str,
+        _reasoning_content: &str,
+    ) -> Value {
+        encode_messages(response, text)
+    }
+}
+
+static CLIENT_RESPONSE_ENCODERS: &[(Protocol, &dyn ClientResponseEncoder)] = &[
+    (Protocol::ChatCompletions, &ChatResponseEncoder),
+    (Protocol::Responses, &ResponsesResponseEncoder),
+    (Protocol::Messages, &MessagesResponseEncoder),
+];
+
+fn client_response_encoder(protocol: Protocol) -> Option<&'static dyn ClientResponseEncoder> {
+    CLIENT_RESPONSE_ENCODERS
+        .iter()
+        .find(|(candidate, _)| *candidate == protocol)
+        .map(|(_, encoder)| *encoder)
 }
 
 fn encode_chat_completion(

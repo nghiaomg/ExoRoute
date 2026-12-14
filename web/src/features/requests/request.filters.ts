@@ -5,7 +5,7 @@
 //! hide keys. `/providers` returns the whole list, so that field filters the
 //! loaded options locally and this module only loads them once.
 
-import { api } from '../../lib/api';
+import { apiKeyApi, providerApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { GatewayApiKey, Provider } from '../../lib/types';
@@ -134,7 +134,7 @@ export function createRequestFilterOptions(
     apiKeysError = '';
     emit();
     try {
-      const page = await api.apiKeys({ q: query }, controller.signal);
+      const page = await apiKeyApi.apiKeys({ q: query }, controller.signal);
       if (destroyed || generation !== apiKeyGeneration || controller.signal.aborted) return;
       const options = page.api_keys.map(apiKeyFilterOption);
       for (const option of options) {
@@ -157,7 +157,7 @@ export function createRequestFilterOptions(
     providersError = '';
     emit();
     try {
-      const providers = await api.providers();
+      const providers = await providerApi.providers();
       if (destroyed) return;
       const options = providers.map(providerFilterOption);
       for (const option of options) {

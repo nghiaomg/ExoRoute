@@ -10,25 +10,12 @@ import { apiKeyApi } from './api-keys';
 import { modelTestApi } from './model-tests';
 import { requestApi } from './requests';
 import { routeApi } from './routes';
-import { statisticsApi } from './statistics';  import { workspaceChatApi } from './workspace-chat';
-  import { workspaceChatStreamApi } from './workspace-chat-stream';
+import { statisticsApi } from './statistics';
+import { workspaceChatApi } from './workspace-chat';
+import { workspaceChatStreamApi } from './workspace-chat-stream';
+import { webhookApi } from './webhooks';
 
-/**
- * Stable dashboard API surface composed from feature-scoped endpoint modules.
- * Consumers keep using api.<method>; transport/auth policy lives in api/core.
- */
-export const api = {
-  ...authApi,
-  ...overviewApi,
-  ...providerApi,
-  ...quotaApi,
-  ...comboApi,
-  ...apiKeyApi,
-  ...modelTestApi,
-  ...requestApi,
-  ...routeApi,
-  ...settingsApi,
-  ...statisticsApi,
-  ...workspaceChatApi,
-  ...workspaceChatStreamApi,
-};
+export { apiKeyApi, authApi, comboApi, modelTestApi, overviewApi, providerApi, quotaApi, requestApi, routeApi, settingsApi, statisticsApi, webhookApi, workspaceChatApi, workspaceChatStreamApi };
+export { COMBO_STRATEGIES, WEIGHT_MIN, WEIGHT_MAX, WEIGHT_DEFAULT, normalizeWeight } from './combos';
+export type { ComboStrategy } from './combos';
+

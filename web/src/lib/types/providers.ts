@@ -81,6 +81,7 @@ export interface ProviderKey {
   usage_budget_30d_micros?: number | null;
   last_error?: string | null;
   last_test_passed?: boolean | null;
+  last_test_state?: 'completed' | 'deferred' | string | null;
   last_test_status?: number | null;
   created_at: string;
   last_used_at?: string | null;
@@ -167,6 +168,7 @@ export interface ProviderKeyPage {
 export interface ProviderKeyTest {
   index: number;
   test_passed: boolean;
+  test_state?: 'completed' | 'deferred' | string | null;
   status?: number | null;
   message?: string | null;
   warning?: string | null;

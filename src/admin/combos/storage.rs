@@ -1,13 +1,25 @@
 use super::*;
+use crate::infra::db::stores::{
+    ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore, RouteStoreMut,
+};
 use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
 pub(super) fn route_record(input: &ComboInput) -> Result<Record, StorageError> {
     let accepted = serde_json::to_string(&input.accepted_protocols)
         .map_err(|error| StorageError::Codec(error.to_string()))?;
     let now = crate::infra::db::utc_timestamp_now()?;
     Ok(Record::new()
-        .with("id", Field::Text(input.id.clone()))
-        .with("name", Field::Text(input.name.clone()))
-        .with("strategy", Field::Text(input.strategy.clone()))
+        .with("id", Field::Text(input.id.trim().to_owned()))
+        .with("name", Field::Text(input.name.trim().to_owned()))
+        .with("strategy", Field::Text(input.strategy.trim().to_owned()))
+        .with(
+            "idempotency_key",
+            input
+                .idempotency_key
+                .as_deref()
+                .filter(|key| !key.trim().is_empty())
+                .map(|key| Field::Text(key.trim().to_owned()))
+                .unwrap_or(Field::Null),
+        )
         .with("accepted_protocols", Field::Text(accepted))
         .with("enabled", Field::Bool(input.enabled))
         .with(
@@ -43,7 +55,7 @@ pub(super) fn route_target_records(
             // for a provider target with an empty id.
             let record = Record::new()
                 .with("route_id", Field::Text(input.id.clone()))
-                .with("combo_id", Field::Text(combo_id.to_owned()))
+                .with("combo_id", Field::Text(combo_id.trim().to_owned()))
                 .with("provider_id", Field::Null)
                 .with("model", Field::Null)
                 .with("protocol", Field::Null)
@@ -60,7 +72,10 @@ pub(super) fn route_target_records(
         }
         let record = Record::new()
             .with("route_id", Field::Text(input.id.clone()))
-            .with("provider_id", Field::Text(target.provider_id.clone()))
+            .with(
+                "provider_id",
+                Field::Text(target.provider_id.trim().to_owned()),
+            )
             .with("model", Field::Text(target.model.trim().to_owned()))
             .with(
                 "protocol",
@@ -183,46 +198,37 @@ pub(super) fn save_combo(
             continue;
         };
         let provider = transaction
-            .get::<Record>(Table::Providers, provider_id)?
+            .provider_record(provider_id)?
             .ok_or(StorageError::NotFound)?;
         super::providers::ensure_provider_not_deleting(&provider)?;
+        if !provider.boolean("enabled")? {
+            return Err(StorageError::Invalid(
+                "combo target provider is disabled".to_owned(),
+            ));
+        }
     }
     if update {
-        let old_targets = transaction.scan_prefix::<Record>(
-            Table::RouteTargets,
-            &route_target_prefix(id)?,
-            MAX_ROUTE_TARGETS_PAGE,
-        )?;
+        let old_targets = transaction.route_targets(id, MAX_ROUTE_TARGETS_PAGE)?;
         for (old_key, old_target) in old_targets {
-            transaction.delete(Table::RouteTargets, &old_key)?;
+            transaction.delete_route_target(&old_key)?;
             if let Some(provider_id) = old_target.optional_text("provider_id")? {
-                transaction.delete(
-                    Table::RouteTargetProviderIndex,
-                    &route_target_provider_index_key(provider_id, &old_key)?,
-                )?;
+                transaction.delete_route_target_provider_index(provider_id, &old_key)?;
             }
             if let Some(combo_id) = old_target.optional_text("combo_id")? {
-                transaction.delete(
-                    Table::RouteTargetComboIndex,
-                    &route_target_combo_index_key(combo_id, &old_key)?,
-                )?;
+                transaction.delete_route_target_combo_index(combo_id, &old_key)?;
             }
         }
     }
-    transaction.put(Table::Routes, id, route)?;
+    transaction.put_route(id, route)?;
     let route_id = id.to_owned();
-    transaction.put(Table::RouteNameIndex, name_index, &route_id)?;
+    transaction.put_route_name_index(name_index, &route_id)?;
     for target in targets {
-        transaction.put_if_absent(Table::RouteTargets, &target.target_key, &target.record)?;
+        transaction.put_route_target_if_absent(&target.target_key, &target.record)?;
         if let Some(provider_index) = target.provider_index.as_deref() {
-            transaction.put(
-                Table::RouteTargetProviderIndex,
-                provider_index,
-                &target.target_key,
-            )?;
+            transaction.put_route_target_provider_index(provider_index, &target.target_key)?;
         }
         if let Some(combo_index) = target.combo_index.as_deref() {
-            transaction.put(Table::RouteTargetComboIndex, combo_index, &route_id)?;
+            transaction.put_route_target_combo_index(combo_index, &route_id)?;
         }
     }
     Ok(())

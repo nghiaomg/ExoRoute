@@ -20,15 +20,26 @@ pub(crate) mod request_logs;
 #[cfg(test)]
 mod tests;
 
+pub(crate) mod api_keys;
+pub mod fields;
 pub(crate) mod keys;
+pub mod provider_deletion;
+pub mod providers;
+pub mod proxies;
+pub(crate) mod rebuild;
 mod settings_records;
+pub(crate) mod settings_service;
+pub mod stores;
+pub mod stream_store;
+pub mod webhooks;
 #[allow(unused_imports)]
 pub use keys::REQUEST_LOG_DESC_INDEX_PREFIX;
 pub use keys::{
     REQUEST_LOG_INDEX_PREFIX, provider_api_key_created_prefix, provider_api_key_identity_index_key,
     provider_api_key_identity_index_prefix, provider_api_key_index_key,
     provider_api_key_index_prefix, provider_api_key_order_key, provider_model_index_key,
-    provider_model_index_prefix, provider_model_key, provider_model_prefix,
+    provider_model_index_prefix, provider_model_key, provider_model_prefix, proxy_endpoint_prefix,
+    proxy_provider_index_prefix, request_log_api_key_index_key, request_log_api_key_index_prefix,
     request_log_desc_index_key, request_log_index_key,
 };
 pub(crate) use settings_records::{
@@ -42,11 +53,31 @@ pub use clock::{
 };
 pub use gateway_limits::{load_gateway_resource_limits, save_gateway_resource_limits};
 pub use operational_settings::{load_operational_settings, save_operational_settings};
-pub use output_styles_store::{load_output_styles, save_output_styles};
+pub use output_styles_store::{load_output_styles, load_output_styles_record, save_output_styles};
+pub use provider_deletion::{
+    PendingProviderDeletionStore, ProviderDeletionApiKeyStore, ProviderDeletionIdentityStore,
+    ProviderDeletionModelStore, ProviderDeletionRouteTargetStore, ProviderDeletionStore,
+};
+pub use proxies::{MetaCounterStore, ProxyRecordStore, ProxyStoreMut};
+pub use request_logs::RequestLogStore;
 pub use request_logs::prune_request_logs_batch;
+pub use stores::{
+    ApiKeyStore, ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore,
+    ProviderStoreMut, RouteStore, RouteStoreMut,
+};
+pub use stream_store::{
+    StreamRunStore, StreamRunStoreMut, stream_event_key, stream_run_api_key_index_key,
+};
+pub use webhooks::{
+    EVENT_BUDGET_THRESHOLD, EVENT_CIRCUIT_BREAKER_OPEN, EVENT_PROVIDER_AUTH_ERROR, WebhookEvents,
+    WebhookSettings,
+};
 
 const REQUEST_LOG_INDEX_FORMAT_KEY: &str = "request_log_index_format";
-const REQUEST_LOG_INDEX_FORMAT_VERSION: u32 = 1;
+/// v2 adds the per-API-key index (`request_log_by_api_key/`). Environments
+/// stamped v1 are rebuilt at startup, paged by cursor so tables larger
+/// than one repair window still converge instead of staying half-indexed.
+const REQUEST_LOG_INDEX_FORMAT_VERSION: u32 = 2;
 const SINGLETON_KEY: &str = "singleton";
 const STATISTICS_WINDOWS: [i64; 3] = [24 * 60, 7 * 24 * 60, 30 * 24 * 60];
 
@@ -105,25 +136,29 @@ fn read_writable_stream_retained_bytes(
 }
 
 pub async fn connect(path: &Path) -> Result<Database, StorageError> {
-    let database = Database::open(path).await?;
-    // Load the persisted request-log compression dictionary before any step
-    // below touches that table. A request-log frame written with the
-    // dictionary cannot be decoded without it, and a frame that needs it is
-    // rejected as a codec failure rather than silently mis-read, so loading it
-    // second made the startup index repair fail with "Dictionary mismatch" and
-    // abort startup on any environment that had already trained a dictionary.
-    // Test connections skip this to keep the process-global dictionary out of
-    // parallel test runs.
-    crate::infra::storage::load_request_log_dictionary(&database).await;
-    bootstrap::initialize_storage(&database).await?;
-    request_logs::repair_request_log_indexes(&database).await?;
-    bootstrap::recover_abandoned_stream_runs(&database).await?;
-    Ok(database)
+    connect_inner(path, false).await
 }
 
 #[cfg(test)]
 pub async fn connect_for_test(path: &Path) -> Result<Database, StorageError> {
-    let database = Database::open_for_test(path, 32 * 1024 * 1024).await?;
+    connect_inner(path, true).await
+}
+
+async fn connect_inner(path: &Path, for_test: bool) -> Result<Database, StorageError> {
+    #[cfg(test)]
+    let database = if for_test {
+        Database::open_for_test(path, 32 * 1024 * 1024).await?
+    } else {
+        Database::open(path).await?
+    };
+    #[cfg(not(test))]
+    let database = Database::open(path).await?;
+    // The dictionary is an attribute of Database (storage::dictionary);
+    // load it before any step touches the request-log table. Test
+    // connections skip it to keep the process-global copy out of parallel
+    // test runs, exactly as before this refactor.
+    #[cfg(not(test))]
+    crate::infra::storage::load_request_log_dictionary(&database).await;
     bootstrap::initialize_storage(&database).await?;
     request_logs::repair_request_log_indexes(&database).await?;
     bootstrap::recover_abandoned_stream_runs(&database).await?;

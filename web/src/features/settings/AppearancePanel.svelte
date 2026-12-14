@@ -3,17 +3,25 @@
   import { Check, Palette } from '@lucide/svelte';
   import { THEMES, type ThemeId, type ThemePreference } from '../../lib/theme';
   import { type Translate } from '../../lib/format';
+  import { focusElementById } from '../../lib/browser';
 
-  export let tr: Translate;
-  export let theme: ThemeId;
-  export let themePreference: ThemePreference;
-  export let onThemeChange: (id: ThemeId) => void;
-  export let onThemePreferenceChange: (preference: ThemePreference) => void;
+  let {
+    tr,
+    theme,
+    themePreference,
+    onThemeChange,
+    onThemePreferenceChange,
+  }: {
+    tr: Translate;
+    theme: ThemeId;
+    themePreference: ThemePreference;
+    onThemeChange: (id: ThemeId) => void;
+    onThemePreferenceChange: (preference: ThemePreference) => void;
+  } = $props();
 
-  let focusedPreference: ThemePreference = themePreference;
-  $: if (themePreference !== focusedPreference && typeof document !== 'undefined' && !document.activeElement?.matches('[role="radio"]')) {
-    focusedPreference = themePreference;
-  }
+  let focusedPreference = $state<ThemePreference | undefined>(undefined);
+  const effectiveFocus = $derived(focusedPreference ?? themePreference);
+  $effect(() => { if (focusedPreference === undefined) { void themePreference; } });
 
   const entries: Array<{ preference: ThemePreference; theme: (typeof THEMES)[number] | null }> = [
     { preference: 'system', theme: null },
@@ -37,7 +45,7 @@
     const preference = entries[nextIndex].preference;
     focusedPreference = preference;
     select(preference);
-    document.getElementById(`theme-choice-${preference}`)?.focus();
+    focusElementById(`theme-choice-${preference}`);
   }
 
   function isSelected(preference: ThemePreference): boolean {
@@ -73,7 +81,7 @@
         role="radio"
         aria-label={entry.preference === 'system' ? tr('System theme') : entry.theme?.name}
         aria-checked={isSelected(entry.preference)}
-        tabindex={focusedPreference === entry.preference ? 0 : -1}
+        tabindex={effectiveFocus === entry.preference ? 0 : -1}
         onclick={() => select(entry.preference)}
       >
         {#if entry.theme}
@@ -160,7 +168,7 @@
     border: 1px solid var(--border-subtle, var(--line));
     border-radius: var(--radius-md);
     overflow: hidden;
-    background: linear-gradient(90deg, #f6f7fb 0 50%, #11121b 50% 100%);
+    background: linear-gradient(90deg, #f6f7fb 0 50%, #181818 50% 100%);
   }
 
   .system-theme-light, .system-theme-dark {
@@ -172,14 +180,14 @@
     border-radius: 6px;
   }
   .system-theme-light { left: 7%; background: #ffffff; }
-  .system-theme-dark { right: 7%; background: #202332; }
+  .system-theme-dark { right: 7%; background: #181818; }
   .system-theme-preview .appearance-theme-preview-accent {
     left: 7%;
     bottom: 7px;
     width: 86%;
     height: 12px;
-    background: linear-gradient(90deg, #f97316 0 48%, #89b4fa 52% 100%);
-    color: #111827;
+    background: var(--brand-gradient);
+    color: #ffffff;
   }
 
   /* Miniature flat UI: canvas → bordered surface → text lines → accent control.
@@ -239,8 +247,8 @@
     place-items: center;
     border: none;
     border-radius: max(2px, calc(var(--preview-radius, 8px) / 2));
-    background: var(--preview-accent, var(--accent));
-    color: var(--preview-accent-contrast, var(--accent-contrast));
+    background: var(--brand-gradient);
+    color: var(--brand-on-gradient);
     font-size: 8px;
     font-weight: 700;
     line-height: 1;
@@ -290,7 +298,7 @@
     height: 18px;
     border-radius: var(--radius-full);
     color: #fff;
-    background: var(--accent);
+    background: var(--brand-gradient);
   }
 
   @media (max-width: 480px) {

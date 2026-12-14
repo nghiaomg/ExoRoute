@@ -1065,3 +1065,67 @@ async fn reopen_honors_an_oversize_persisted_map_marker() {
     drop(reopened);
     let _ = fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn fold_prefix_aggregates_without_materializing_a_vec() {
+    let root = test_path("fold-prefix");
+    let database = Database::open_for_test(&root.join("exoroute.lmdb"), 4 * 1024 * 1024)
+        .await
+        .expect("open environment");
+    database
+        .write(move |transaction| {
+            for index in 0..5 {
+                let record = Record::new()
+                    .with("id", Field::Text(format!("item-{index}")))
+                    .with("value", Field::I64(index as i64 + 1));
+                transaction.put(Table::Providers, &format!("item-{index:02}"), &record)?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed providers");
+
+    let (count, sum) = database
+        .read(|transaction| {
+            let count = transaction.fold_prefix::<Record, usize, _, _>(
+                Table::Providers,
+                "item-",
+                3,
+                0usize,
+                |acc, _key, _record| acc + 1,
+            )?;
+            let sum = transaction.fold_prefix::<Record, i64, _, _>(
+                Table::Providers,
+                "item-",
+                10,
+                0i64,
+                |acc, _key, record| acc + record.integer("value").unwrap_or(0),
+            )?;
+            Ok((count, sum))
+        })
+        .await
+        .expect("fold providers");
+
+    assert_eq!(count, 3);
+    assert_eq!(sum, 15);
+
+    let visited = database
+        .read(|transaction| {
+            let visited = std::sync::atomic::AtomicUsize::new(0);
+            transaction.for_each_prefix::<Record, _, _>(
+                Table::Providers,
+                "item-",
+                2,
+                |_key, _record| {
+                    visited.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                },
+            )?;
+            Ok(visited)
+        })
+        .await
+        .expect("for_each providers");
+    assert_eq!(visited.load(std::sync::atomic::Ordering::Relaxed), 2);
+
+    drop(database);
+    let _ = fs::remove_dir_all(root);
+}

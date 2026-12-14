@@ -15,6 +15,7 @@ export interface ProxyLastCheck {
   checked_at: number;
   live_count: number;
   die_count: number;
+  unavailable_count?: number;
 }
 
 export interface ProxyCheckEndpointResult {
@@ -32,6 +33,7 @@ export interface ProxyCheckResponse {
   results: ProxyCheckEndpointResult[];
   live_count: number;
   die_count: number;
+  unavailable_count?: number;
 }
 
 export interface GatewayProxy {

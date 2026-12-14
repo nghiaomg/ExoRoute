@@ -56,7 +56,7 @@ pub(super) async fn dispatch_target(
         let preparation = match provider_adapters::prepare_upstream_request(
             &attempt.provider.adapter_id,
             provider_adapters::AdapterRequestContext {
-                state: &attempt.scope.state,
+                services: &attempt.scope.services(),
                 base_url: &attempt.provider.base_url,
                 adapter_base_url_override: attempt.scope.adapter_base_url_override.as_deref(),
                 model: attempt.target_model,
@@ -79,12 +79,9 @@ pub(super) async fn dispatch_target(
             Ok(preparation) => preparation,
             Err(error)
                 if current_credential.id.is_some()
-                    && error.status.is_some_and(|status| {
-                        provider_adapters::is_key_rejection_status(
-                            &attempt.provider.adapter_id,
-                            status,
-                        )
-                    }) =>
+                    && error
+                        .status
+                        .is_some_and(|status| attempt.adapter.is_key_rejection_status(status)) =>
             {
                 if handle_key_rejection(&attempt, failures, log, live, &current_credential, error)
                     .await
@@ -169,7 +166,7 @@ pub(super) async fn dispatch_target(
 /// Advances rotation; `Some` means storage failed and the loop must stop.
 async fn advance_rotation(
     rotation: &mut CredentialRotation,
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
 ) -> Option<DispatchOutcome> {
     match rotation.advance(state).await {
         Ok(()) => None,

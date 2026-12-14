@@ -107,6 +107,12 @@ impl ProviderAdapter for QoderAdapter {
         QODER_ADAPTER_ID
     }
 
+    fn wants_event_stream(&self) -> bool {
+        true
+    }
+}
+
+impl EndpointAdapter for QoderAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -137,27 +143,6 @@ impl ProviderAdapter for QoderAdapter {
         qoder_url(base_url, "models")
     }
 
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn prepare_upstream_request<'a>(
-        &'a self,
-        context: AdapterRequestContext<'a>,
-        body: &'a mut Value,
-    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
-        Box::pin(prepare_qoder_request(context, body))
-    }
-
-    fn apply_client_headers(
-        &self,
-        request: reqwest::RequestBuilder,
-        _client_headers: &HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        request
-            .header(QODER_IDE_VERSION_HEADER, QODER_IDE_VERSION)
-            .header(QODER_CLIENT_TYPE_HEADER, QODER_CLIENT_TYPE)
-            .header(QODER_LOGIN_VERSION_HEADER, QODER_LOGIN_VERSION)
-    }
-
     fn validate_config(
         &self,
         preset: &ProviderPreset,
@@ -178,7 +163,30 @@ impl ProviderAdapter for QoderAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for QoderAdapter {
+    fn prepare_upstream_request<'a>(
+        &'a self,
+        context: AdapterRequestContext<'a>,
+        body: &'a mut Value,
+    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
+        Box::pin(prepare_qoder_request(context, body))
+    }
+
+    fn apply_client_headers(
+        &self,
+        request: reqwest::RequestBuilder,
+        _client_headers: &HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        request
+            .header(QODER_IDE_VERSION_HEADER, QODER_IDE_VERSION)
+            .header(QODER_CLIENT_TYPE_HEADER, QODER_CLIENT_TYPE)
+            .header(QODER_LOGIN_VERSION_HEADER, QODER_LOGIN_VERSION)
+    }
+}
+
+impl RequestAuthAdapter for QoderAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -202,11 +210,9 @@ impl ProviderAdapter for QoderAdapter {
         // Do not overwrite it with a standard bearer token.
         Ok(request)
     }
+}
 
-    fn wants_event_stream(&self) -> bool {
-        true
-    }
-
+impl EventStreamAdapter for QoderAdapter {
     fn read_event_stream<'a>(
         &'a self,
         response: reqwest::Response,
@@ -214,10 +220,12 @@ impl ProviderAdapter for QoderAdapter {
     ) -> AdapterFuture<'a, Result<Value, AdapterSseError>> {
         Box::pin(stream::read_qoder_event_stream(response, max_bytes))
     }
+}
 
+impl OAuthAdapter for QoderAdapter {
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -233,7 +241,7 @@ impl ProviderAdapter for QoderAdapter {
 
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(catalog::discover_models(
@@ -249,7 +257,7 @@ impl ProviderAdapter for QoderAdapter {
 
     fn start_device_authorization<'a>(
         &'a self,
-        _state: &'a AppState,
+        _state: &'a AdapterServices,
         _base_url: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDeviceAuthorization, String>> {
         Box::pin(async move { device::start_authorization("intl") })
@@ -257,7 +265,7 @@ impl ProviderAdapter for QoderAdapter {
 
     fn poll_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _base_url: &'a str,
         device_code: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDevicePoll, String>> {
@@ -277,7 +285,7 @@ impl ProviderAdapter for QoderAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -298,7 +306,7 @@ impl ProviderAdapter for QoderAdapter {
 
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
@@ -311,6 +319,12 @@ impl ProviderAdapter for QoderCnAdapter {
         QODER_CN_ADAPTER_ID
     }
 
+    fn wants_event_stream(&self) -> bool {
+        true
+    }
+}
+
+impl EndpointAdapter for QoderCnAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -341,27 +355,6 @@ impl ProviderAdapter for QoderCnAdapter {
         qoder_url(base_url, "models")
     }
 
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn prepare_upstream_request<'a>(
-        &'a self,
-        context: AdapterRequestContext<'a>,
-        body: &'a mut Value,
-    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
-        Box::pin(prepare_qoder_request(context, body))
-    }
-
-    fn apply_client_headers(
-        &self,
-        request: reqwest::RequestBuilder,
-        _client_headers: &HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        request
-            .header(QODER_IDE_VERSION_HEADER, QODER_IDE_VERSION)
-            .header(QODER_CLIENT_TYPE_HEADER, QODER_CLIENT_TYPE)
-            .header(QODER_LOGIN_VERSION_HEADER, QODER_LOGIN_VERSION)
-    }
-
     fn validate_config(
         &self,
         preset: &ProviderPreset,
@@ -382,7 +375,30 @@ impl ProviderAdapter for QoderCnAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for QoderCnAdapter {
+    fn prepare_upstream_request<'a>(
+        &'a self,
+        context: AdapterRequestContext<'a>,
+        body: &'a mut Value,
+    ) -> AdapterFuture<'a, Result<AdapterRequestPreparation, AdapterRequestError>> {
+        Box::pin(prepare_qoder_request(context, body))
+    }
+
+    fn apply_client_headers(
+        &self,
+        request: reqwest::RequestBuilder,
+        _client_headers: &HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        request
+            .header(QODER_IDE_VERSION_HEADER, QODER_IDE_VERSION)
+            .header(QODER_CLIENT_TYPE_HEADER, QODER_CLIENT_TYPE)
+            .header(QODER_LOGIN_VERSION_HEADER, QODER_LOGIN_VERSION)
+    }
+}
+
+impl RequestAuthAdapter for QoderCnAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -406,11 +422,9 @@ impl ProviderAdapter for QoderCnAdapter {
         // Do not overwrite it with a standard bearer token.
         Ok(request)
     }
+}
 
-    fn wants_event_stream(&self) -> bool {
-        true
-    }
-
+impl EventStreamAdapter for QoderCnAdapter {
     fn read_event_stream<'a>(
         &'a self,
         response: reqwest::Response,
@@ -418,10 +432,12 @@ impl ProviderAdapter for QoderCnAdapter {
     ) -> AdapterFuture<'a, Result<Value, AdapterSseError>> {
         Box::pin(stream::read_qoder_event_stream(response, max_bytes))
     }
+}
 
+impl OAuthAdapter for QoderCnAdapter {
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -437,7 +453,7 @@ impl ProviderAdapter for QoderCnAdapter {
 
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(catalog::discover_models(
@@ -453,7 +469,7 @@ impl ProviderAdapter for QoderCnAdapter {
 
     fn start_device_authorization<'a>(
         &'a self,
-        _state: &'a AppState,
+        _state: &'a AdapterServices,
         _base_url: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDeviceAuthorization, String>> {
         Box::pin(async move { device::start_authorization("cn") })
@@ -461,7 +477,7 @@ impl ProviderAdapter for QoderCnAdapter {
 
     fn poll_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         _base_url: &'a str,
         device_code: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDevicePoll, String>> {
@@ -481,7 +497,7 @@ impl ProviderAdapter for QoderCnAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -502,7 +518,7 @@ impl ProviderAdapter for QoderCnAdapter {
 
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
@@ -541,3 +557,23 @@ pub(super) fn qoder_url(base_url: &str, endpoint: &str) -> Result<reqwest::Url, 
     url.set_fragment(None);
     Ok(url)
 }
+
+impl DiscoveryAdapter for QoderAdapter {}
+
+impl ProbeAdapter for QoderAdapter {}
+
+impl UsageAdapter for QoderAdapter {}
+
+impl ApiKeyAuthAssistAdapter for QoderAdapter {}
+
+impl CredentialPolicyAdapter for QoderAdapter {}
+
+impl DiscoveryAdapter for QoderCnAdapter {}
+
+impl ProbeAdapter for QoderCnAdapter {}
+
+impl UsageAdapter for QoderCnAdapter {}
+
+impl ApiKeyAuthAssistAdapter for QoderCnAdapter {}
+
+impl CredentialPolicyAdapter for QoderCnAdapter {}

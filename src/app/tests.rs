@@ -278,7 +278,7 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
     assert_eq!(limited.headers()["retry-after"], "60");
     assert_eq!(limited.headers()["x-ratelimit-remaining"], "0");
 
-    state.telemetry.flush().await.expect("flush usage");
+    state.telemetry().flush().await.expect("flush usage");
     let request_count = database
         .db
         .read(|transaction| {

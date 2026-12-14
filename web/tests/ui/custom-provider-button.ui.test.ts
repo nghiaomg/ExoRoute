@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 function setup() {
-  vi.spyOn(api, 'providers').mockResolvedValue([]);
-  vi.spyOn(api, 'providerPresets').mockResolvedValue([]);
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+  vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([]);
   render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {} } });
 }
 afterEach(() => vi.restoreAllMocks());

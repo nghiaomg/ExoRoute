@@ -15,7 +15,20 @@ pub(super) async fn persist_batch(
                 let stored = request_log_record(record, &now)?;
                 let index = db::request_log_index_key(&now, &record.id)?;
                 let descending_index = db::request_log_desc_index_key(&now, &record.id)?;
-                logs.push((record.id.clone(), stored, index, descending_index));
+                let api_key_index = record
+                    .api_key_id
+                    .as_deref()
+                    .map(|api_key_id| {
+                        db::request_log_api_key_index_key(api_key_id, &now, &record.id)
+                    })
+                    .transpose()?;
+                logs.push((
+                    record.id.clone(),
+                    stored,
+                    index,
+                    descending_index,
+                    api_key_index,
+                ));
             }
             TelemetryMessage::ApiKeyUsage(api_key_id) => {
                 let count = api_key_counts.entry(api_key_id.clone()).or_default();
@@ -59,10 +72,13 @@ pub(super) async fn persist_batch(
     }
 
     db.write(move |transaction| {
-        for (id, record, index_key, descending_index) in &logs {
+        for (id, record, index_key, descending_index, api_key_index) in &logs {
             transaction.put_if_absent(Table::RequestLogs, id, record)?;
             transaction.put_if_absent(Table::RequestLogIndex, index_key, id)?;
             transaction.put_if_absent(Table::RequestLogIndex, descending_index, id)?;
+            if let Some(api_key_index) = api_key_index {
+                transaction.put_if_absent(Table::RequestLogIndex, api_key_index, id)?;
+            }
         }
         if !logs.is_empty() {
             let current = transaction
@@ -186,6 +202,7 @@ pub(super) fn request_log_record(
         .with("id", Field::Text(record.id.clone()))
         .with("request_id", Field::Text(record.request_id.clone()))
         .with("route_alias", Field::Text(record.route_alias.clone()))
+        .with("route_id", optional_text(&record.route_id))
         .with("provider_id", optional_text(&record.provider_id))
         .with(
             "provider_credential_id",
@@ -305,6 +322,7 @@ mod tests {
             id: "log-proxy".to_owned(),
             request_id: "request-proxy".to_owned(),
             route_alias: "coding".to_owned(),
+            route_id: None,
             provider_id: Some("provider".to_owned()),
             provider_credential_id: None,
             api_key_id: None,

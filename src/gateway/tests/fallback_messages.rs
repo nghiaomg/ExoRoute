@@ -28,7 +28,7 @@ async fn fallback_to_a_messages_target_translates_the_system_prompt() {
     seed_messages_combo(&database.db).await;
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         system_prompt_request("coding", false),
         Protocol::ChatCompletions,
@@ -71,7 +71,7 @@ async fn fallback_to_a_messages_stream_translates_the_system_prompt() {
     seed_messages_combo(&database.db).await;
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         system_prompt_request("coding", true),
         Protocol::ChatCompletions,

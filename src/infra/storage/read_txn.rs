@@ -7,6 +7,48 @@ use crate::infra::storage::environment::RawDatabase;
 use crate::infra::storage::{StorageError, Table, codec, keys};
 use serde::de::DeserializeOwned;
 
+/// Result adapter for [`ReadTxn::fold_prefix`]: accepts closures that return
+/// either a plain accumulator or a `Result` so callers can propagate storage
+/// or domain errors without a separate helper.
+pub trait FoldPrefixResult<A> {
+    fn into_fold_result(self) -> Result<A, StorageError>;
+}
+
+impl<A> FoldPrefixResult<A> for A {
+    fn into_fold_result(self) -> Result<A, StorageError> {
+        Ok(self)
+    }
+}
+
+impl<A, E> FoldPrefixResult<A> for Result<A, E>
+where
+    E: Into<StorageError>,
+{
+    fn into_fold_result(self) -> Result<A, StorageError> {
+        self.map_err(Into::into)
+    }
+}
+
+/// Result adapter for [`ReadTxn::for_each_prefix`].
+pub trait ForEachPrefixResult {
+    fn into_for_each_result(self) -> Result<(), StorageError>;
+}
+
+impl ForEachPrefixResult for () {
+    fn into_for_each_result(self) -> Result<(), StorageError> {
+        Ok(())
+    }
+}
+
+impl<E> ForEachPrefixResult for Result<(), E>
+where
+    E: Into<StorageError>,
+{
+    fn into_for_each_result(self) -> Result<(), StorageError> {
+        self.map_err(Into::into)
+    }
+}
+
 pub struct ReadTxn<'view, 'env> {
     pub(super) txn: &'view heed::RoTxn<'env, heed::WithoutTls>,
     pub(super) tables: &'view std::collections::HashMap<Table, RawDatabase>,
@@ -101,6 +143,98 @@ impl ReadTxn<'_, '_> {
             }
         }
         Ok(values)
+    }
+
+    /// Folds over at most `limit` records whose key starts with `prefix`,
+    /// deserializing one record at a time instead of materializing the whole
+    /// scan into a `Vec`. The accumulator is returned directly.
+    pub fn fold_prefix<T, A, F, R>(
+        &self,
+        table: Table,
+        prefix: &str,
+        limit: usize,
+        init: A,
+        mut f: F,
+    ) -> Result<A, StorageError>
+    where
+        T: DeserializeOwned,
+        F: FnMut(A, &str, T) -> R,
+        R: FoldPrefixResult<A>,
+    {
+        if limit == 0 {
+            return Ok(init);
+        }
+        keys::validate_prefix(prefix)?;
+        let database = self.database(table)?;
+        let mut acc = init;
+        let mut seen = 0usize;
+        if prefix.is_empty() {
+            for item in database.iter(self.txn)? {
+                let (key, value) = item?;
+                let decoded: T = codec::decode_stored_record(table, value)?;
+                acc = f(acc, key, decoded).into_fold_result()?;
+                seen += 1;
+                if seen == limit {
+                    break;
+                }
+            }
+        } else {
+            for item in database.prefix_iter(self.txn, prefix)? {
+                let (key, value) = item?;
+                let decoded: T = codec::decode_stored_record(table, value)?;
+                acc = f(acc, key, decoded).into_fold_result()?;
+                seen += 1;
+                if seen == limit {
+                    break;
+                }
+            }
+        }
+        Ok(acc)
+    }
+
+    /// Visits at most `limit` records whose key starts with `prefix` without
+    /// collecting them into a `Vec`. The visitor may be infallible or return a
+    /// `Result`; any error stops the scan.
+    pub fn for_each_prefix<T, F, R>(
+        &self,
+        table: Table,
+        prefix: &str,
+        limit: usize,
+        mut f: F,
+    ) -> Result<(), StorageError>
+    where
+        T: DeserializeOwned,
+        F: FnMut(&str, T) -> R,
+        R: ForEachPrefixResult,
+    {
+        if limit == 0 {
+            return Ok(());
+        }
+        keys::validate_prefix(prefix)?;
+        let database = self.database(table)?;
+        let mut seen = 0usize;
+        if prefix.is_empty() {
+            for item in database.iter(self.txn)? {
+                let (key, value) = item?;
+                let decoded: T = codec::decode_stored_record(table, value)?;
+                f(key, decoded).into_for_each_result()?;
+                seen += 1;
+                if seen == limit {
+                    break;
+                }
+            }
+        } else {
+            for item in database.prefix_iter(self.txn, prefix)? {
+                let (key, value) = item?;
+                let decoded: T = codec::decode_stored_record(table, value)?;
+                f(key, decoded).into_for_each_result()?;
+                seen += 1;
+                if seen == limit {
+                    break;
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn scan_prefix_reverse_after<T: DeserializeOwned>(

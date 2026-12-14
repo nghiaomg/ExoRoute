@@ -1,66 +1,65 @@
 @media (max-width: 650px) {
   /* API Keys Mobile Card Feed */
   .provider-key-list {
-    max-height: none !important;
+    max-height: none;
     gap: 10px;
   }
   .provider-key-item {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-    padding: 12px 14px !important;
-    border-radius: 12px !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: #f8f9fd;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--line);
+
+    background: var(--surface);
     box-sizing: border-box;
   }
   .provider-key-info {
-    display: flex !important;
-    align-items: flex-start !important;
-    gap: 10px !important;
-    width: 100% !important;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
   }
   .provider-key-info > div {
     flex: 1;
     min-width: 0;
   }
   .provider-key-info strong {
-    max-width: 100% !important;
-    font-size: 13px !important;
+    max-width: 100%;
+    font-size: var(--text-sm);
     font-weight: 600;
     word-break: break-word;
-    white-space: normal !important;
+    white-space: normal;
   }
   .provider-key-controls {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 6px !important;
-    width: 100% !important;
-    padding-top: 10px !important;
-    border-top: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
     flex-wrap: wrap;
   }
   .provider-key-status {
-    font-size: 11.5px !important;
-    padding: 3px 8px !important;
-    border-radius: 999px !important;
-    border: none !important;
+    font-size: var(--text-xs);
+    padding: 3px 8px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--line);
   }
   .provider-key-controls .row-icon {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 8px !important;
-    background: #f0f1f7;
-    border: none !important;
-    box-shadow: none !important;
+    width: var(--control-height-touch);
+    height: var(--control-height-touch);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+
   }
   .provider-key-controls .row-icon:hover {
-    background: #e5e7f2;
+    background: var(--surface-sunken);
   }
   .provider-key-controls .row-icon.danger-hover:hover {
-    background: #fee2e2;
+    background: var(--surface-sunken);
   }
   .provider-key-pagination {
     display: flex;
@@ -72,11 +71,10 @@
   }
   .provider-key-pagination .secondary-button {
     flex: 1;
-    height: 38px;
-    min-height: 38px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
     justify-content: center;
-    border: none !important;
-    box-shadow: none !important;
+
   }
 
   /* Saved Models & Testing Section */
@@ -91,20 +89,18 @@
   .provider-model-section-heading .primary-button,
   .provider-model-section-heading .secondary-button {
     width: 100%;
-    height: 40px;
-    min-height: 40px;
-    border-radius: 10px;
-    font-size: 12px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    border-radius: var(--radius-card);
+    font-size: var(--text-xs);
     font-weight: 600;
     justify-content: center;
     box-sizing: border-box;
-    border: none !important;
-    box-shadow: none !important;
+
   }
   .provider-manual-model-form {
     margin-bottom: 14px;
-    border: none !important;
-    box-shadow: none !important;
+
   }
   .provider-manual-model-row {
     flex-direction: column;
@@ -113,14 +109,13 @@
   }
   .provider-manual-model-row .secondary-button {
     width: 100%;
-    height: 40px;
-    min-height: 40px;
-    border-radius: 10px;
-    font-size: 12px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    border-radius: var(--radius-card);
+    font-size: var(--text-xs);
     font-weight: 600;
     justify-content: center;
-    border: none !important;
-    box-shadow: none !important;
+
   }
   .provider-model-filter {
     flex-direction: column;
@@ -129,11 +124,11 @@
   }
   .provider-model-filter .search-box {
     width: 100%;
-    height: 40px;
-    border-radius: 10px;
+    height: var(--control-height-touch);
+    border-radius: var(--radius-card);
     box-sizing: border-box;
-    border: none !important;
-    box-shadow: none !important;
+    border: var(--nb-border);
+
   }
   .model-test-toolbar {
     flex-direction: column;
@@ -141,7 +136,6 @@
     gap: 10px;
     min-height: auto;
     padding: 6px 0;
-    border: none !important;
     border-radius: 0;
     background: transparent;
     box-sizing: border-box;
@@ -151,145 +145,136 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
   .model-test-toolbar-actions .primary-button {
     flex: 1;
-    height: 38px;
-    min-height: 38px;
-    border-radius: 8px;
-    font-size: 12px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    border-radius: var(--radius-control);
+    font-size: var(--text-xs);
     justify-content: center;
-    border: none !important;
-    box-shadow: none !important;
+
   }
   .model-test-toolbar-actions .text-button {
-    height: 38px;
+    height: var(--control-height-touch);
     padding: 0 12px;
-    font-size: 12px;
-    border: none !important;
+    font-size: var(--text-xs);
   }
 
   /* Model Card Grid on Mobile */
   .provider-model-list {
-    max-height: min(65vh, 600px) !important;
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-    padding: 2px !important;
+    max-height: min(65vh, 600px);
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 2px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   @media (min-width: 481px) and (max-width: 650px) {
     .provider-model-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   .provider-model-card {
-    padding: 13px 14px !important;
-    border-radius: 12px !important;
-    gap: 10px !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: #f8f9fd;
+    padding: var(--space-3) 14px;
+    border-radius: var(--radius-card);
+    gap: 10px;
+    border: var(--nb-border);
+
+    background: var(--surface);
   }
   .model-copy-btn {
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 8px !important;
-    border: none !important;
-    box-shadow: none !important;
+    width: 32px;
+    height: var(--control-height-touch);
+    border-radius: var(--radius-control);
+
   }
   .model-card-header-actions .row-icon {
-    width: 32px !important;
-    height: 32px !important;
-    border-radius: 8px !important;
-    border: none !important;
-    box-shadow: none !important;
+    width: var(--control-height-touch);
+    height: var(--control-height-touch);
+    border-radius: var(--radius-control);
+
   }
   .model-card-footer {
-    padding-top: 8px !important;
-    gap: 8px !important;
+    padding-top: 8px;
+    gap: 8px;
   }
   .model-test-btn {
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 0 12px !important;
-    border-radius: 8px !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    border: none !important;
-    box-shadow: none !important;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    padding: 0 12px;
+    border-radius: var(--radius-control);
+    font-size: var(--text-xs);
+    font-weight: 600;
+
   }
 
   /* Model Protocol Routing Table to Mobile Card Stack */
   .model-routing-table-scroll {
-    max-height: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    overflow: visible !important;
+    max-height: none;
+    border-radius: 0;
+    overflow: visible;
   }
   .model-routing-table {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 10px !important;
-    min-width: 0 !important;
-    width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    width: 100%;
   }
   .model-routing-table thead {
-    display: none !important;
+    display: none;
   }
   .model-routing-table tbody {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 10px !important;
-    width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
   }
   .model-routing-table tr {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 10px !important;
-    padding: 12px 14px !important;
-    border: none !important;
-    border-radius: 12px !important;
-    background: #f8f9fd;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border: var(--nb-border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
     box-sizing: border-box;
-    box-shadow: none !important;
+
   }
   .model-routing-table td {
-    display: block !important;
-    padding: 0 !important;
-    border: none !important;
-    width: 100% !important;
+    display: block;
+    padding: 0;
+    width: 100%;
   }
   .model-routing-table td:first-child code {
-    max-width: 100% !important;
-    font-size: 13px !important;
+    max-width: 100%;
+    font-size: var(--text-sm);
     font-weight: 600;
     color: var(--accent-strong);
-    background: color-mix(in srgb, var(--accent) 7%, #fff);
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
     padding: 3px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     display: inline-block;
-    border: none !important;
   }
   .model-routing-actions {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    padding-top: 8px !important;
-    border-top: none !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
   }
   .model-routing-actions .secondary-button {
-    flex: 1 !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    justify-content: center !important;
-    border-radius: 8px !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    border: none !important;
-    box-shadow: none !important;
+    flex: 1;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+    justify-content: center;
+    border-radius: var(--radius-control);
+    font-size: var(--text-xs);
+    font-weight: 600;
+
   }
   .model-routing-pagination {
     display: flex;
@@ -301,19 +286,17 @@
   }
   .model-routing-pagination .secondary-button {
     flex: 1;
-    height: 38px;
-    min-height: 38px;
+    height: var(--control-height-touch);
+    min-height: var(--control-height-touch);
     justify-content: center;
-    border: none !important;
-    box-shadow: none !important;
+
   }
 
   .no-providers-banner {
     flex-direction: column;
     text-align: center;
     padding: 24px 16px;
-    border: none !important;
-    box-shadow: none !important;
+
   }
   .resource-limits-grid {
     grid-template-columns: 1fr;
@@ -324,73 +307,73 @@
 
   /* Combos View Mobile Flow */
   .combos-summary-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px !important;
-    margin-bottom: 14px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
   }
   .summary-metric-card {
-    padding: 10px 12px !important;
-    border-radius: 10px !important;
-    gap: 10px !important;
+    padding: 10px 12px;
+    border-radius: var(--radius-card);
+    gap: 10px;
   }
   .summary-metric-card .metric-icon {
-    width: 32px !important;
-    height: 32px !important;
-    flex: 0 0 32px !important;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
   }
   .summary-metric-card .metric-count {
-    font-size: 15px !important;
+    font-size: var(--text-md);
   }
   .summary-metric-card .metric-name {
-    font-size: 11px !important;
+    font-size: var(--text-xs);
   }
   .combos-view .combo-list {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
   .combos-view .combo-card {
-    padding: 14px 14px !important;
-    border-radius: 12px !important;
+    padding: 14px 14px;
+    border-radius: var(--radius-card);
   }
   .combos-view .combo-meta {
-    flex-wrap: wrap !important;
-    gap: 8px 12px !important;
-    padding: 8px 0 6px !important;
-    font-size: 11.5px !important;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 0 6px;
+    font-size: var(--text-xs);
   }
   .pipeline-target-item {
-    padding: 8px 10px !important;
-    border-radius: 8px !important;
+    padding: 8px 10px;
+    border-radius: var(--radius-control);
   }
   .target-details {
-    flex-wrap: wrap !important;
-    gap: 6px !important;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .target-provider-model {
-    width: 100% !important;
-    justify-content: space-between !important;
+    width: 100%;
+    justify-content: space-between;
   }
   .target-model-chip {
-    max-width: 160px !important;
-    font-size: 11px !important;
+    max-width: 160px;
+    font-size: var(--text-xs);
   }
   .modal-card.combo-editor-dialog {
-    padding: 16px 14px !important;
+    padding: 16px 14px;
   }
   .combo-config-grid,
   .target-card-grid {
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
   .combo-targets-section-bar {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 8px !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
   .add-target-header-btn {
-    width: 100% !important;
-    height: 38px !important;
-    justify-content: center !important;
+    width: 100%;
+    height: var(--control-height-touch);
+    justify-content: center;
   }
 
 }

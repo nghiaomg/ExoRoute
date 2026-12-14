@@ -7,32 +7,21 @@ use crate::infra::storage::StorageError;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub fn utc_timestamp_now() -> Result<String, StorageError> {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| StorageError::Invalid("system clock is before the Unix epoch".to_owned()))?
-        .as_secs();
-    Ok(format_utc_timestamp(seconds))
+    use crate::state::Clock as _;
+    crate::state::clock::system_clock()
+        .utc_timestamp_now()
+        .ok_or_else(|| StorageError::Invalid("system clock is before the Unix epoch".to_owned()))
 }
 
 pub fn utc_timestamp_before(duration: Duration) -> Result<String, StorageError> {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| StorageError::Invalid("system clock is before the Unix epoch".to_owned()))?
-        .as_secs();
-    Ok(format_utc_timestamp(now.saturating_sub(duration.as_secs())))
+    use crate::state::Clock as _;
+    crate::state::clock::system_clock()
+        .utc_timestamp_before(duration)
+        .ok_or_else(|| StorageError::Invalid("system clock is before the Unix epoch".to_owned()))
 }
 
 pub(super) fn unix_minute_now() -> Result<i64, StorageError> {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| StorageError::Invalid("system clock is before the Unix epoch".to_owned()))?
-        .as_secs();
-    let minute = seconds / 60;
-    Ok(if minute > i64::MAX as u64 {
-        i64::MAX
-    } else {
-        minute as i64
-    })
+    Ok(crate::state::clock::unix_minutes())
 }
 
 /// Parses the `YYYY-MM-DD HH:MM:SS` shape [`format_utc_timestamp`] writes.

@@ -3,7 +3,7 @@ use super::*;
 pub(crate) type RestoreTaskResult = Result<(), (bool, &'static str)>;
 
 pub(crate) fn spawn_restore_reconciliation_task(
-    state: AppState,
+    state: crate::state::RestoreRuntime,
     import_path: PathBuf,
     confirm_unlimited: bool,
     previous_required: bool,
@@ -30,7 +30,7 @@ pub(crate) fn spawn_restore_reconciliation_task(
         // sessions or a stale forced-password-change flag.
         state.clear_admin_sessions().await;
         let database_requires_change = match crate::infra::db::admin_password_change_required(
-            &state.db,
+            state.db(),
         )
         .await
         {
@@ -45,7 +45,7 @@ pub(crate) fn spawn_restore_reconciliation_task(
         };
         let requires_change = database_requires_change.unwrap_or_else(|| {
             state
-                .admin_key
+                .admin_key()
                 .try_read()
                 .ok()
                 .and_then(|key| key.clone())
@@ -71,7 +71,7 @@ pub(crate) async fn restore_application_data(
 }
 
 pub(crate) async fn restore_application_data_with_runtime(
-    state: &AppState,
+    state: &crate::state::RestoreRuntime,
     import_path: &Path,
     confirm_unlimited: bool,
 ) -> Result<(), &'static str> {
@@ -82,7 +82,7 @@ pub(crate) async fn restore_application_data_with_runtime(
         .await;
     let _operational_guard = state.runtime.operational_settings_update_lock.lock().await;
     let _output_styles_guard = state.runtime.output_styles_update_lock.lock().await;
-    restore_application_data_inner(&state.db, import_path, Some(state), confirm_unlimited)
+    restore_application_data_inner(state.db(), import_path, Some(state), confirm_unlimited)
         .await
         .map(|_| ())
 }
@@ -90,12 +90,12 @@ pub(crate) async fn restore_application_data_with_runtime(
 async fn restore_application_data_inner(
     database: &Database,
     import_path: &Path,
-    runtime_state: Option<&AppState>,
+    runtime_state: Option<&crate::state::RestoreRuntime>,
     confirm_unlimited: bool,
 ) -> Result<RestoredRuntimeSettings, &'static str> {
     let path = import_path.to_path_buf();
     let allow_private_provider_urls =
-        runtime_state.is_some_and(|state| state.config.allow_private_provider_urls);
+        runtime_state.is_some_and(|state| state.config().allow_private_provider_urls);
     let (mut entries, mut restored) = tokio::task::spawn_blocking(move || {
         let file_len = fs::metadata(&path)
             .map_err(|error| {
@@ -119,15 +119,10 @@ async fn restore_application_data_inner(
         tracing::error!(%error, "LMDB backup validation task failed");
         "Database import failed. The current database was left unchanged."
     })??;
-    let current_output_styles = database
-        .read(|transaction| transaction.get::<Record>(Table::OutputStyles, "singleton"))
+    let current_output_styles = crate::infra::db::load_output_styles_record(database)
         .await
         .map_err(|error| {
             tracing::warn!(%error, "could not read current output style settings before restore");
-            "Database import failed. The current database was left unchanged."
-        })?
-        .ok_or_else(|| {
-            tracing::warn!("current output style settings record is missing before restore");
             "Database import failed. The current database was left unchanged."
         })?;
     let current_output_styles = crate::infra::db::output_styles_from_record(&current_output_styles)
@@ -182,14 +177,17 @@ async fn restore_application_data_inner(
     if let Some(state) = runtime_state {
         // Publish synchronously after the durable transaction commits, before
         // the next await can leave database and runtime settings inconsistent.
-        state.apply_gateway_resource_limits(restored.gateway_resource_limits);
-        state.apply_operational_settings(restored.operational_settings);
+        let settings = state.settings();
+        settings.apply_gateway_resource_limits(restored.gateway_resource_limits);
+        settings.apply_operational_settings(restored.operational_settings);
         if let Some(output_styles) = restored.output_styles.as_ref() {
-            state.apply_output_styles(output_styles.clone());
+            settings.apply_output_styles(output_styles.clone());
         }
-        state.clear_restored_provider_runtime_state().await;
-        state.provider_deletion_notify.notify_one();
-        if let Err(error) = super::providers::refresh_enabled_provider_count(state).await {
+        state.gates.clear_restored_provider_runtime_state().await;
+        state.admin.provider_deletion_notify.notify_one();
+        if let Err(error) =
+            super::providers::refresh_enabled_provider_count(&state.admin, &state.gates).await
+        {
             tracing::warn!(%error, "could not refresh the overview upstream count after database import");
         }
     }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::infra::db::stores::ProviderReadStore;
 use bytes::Bytes;
 
 /// Client-visible bytes for a failed stream: the translated error event
@@ -12,7 +13,10 @@ pub(in crate::gateway::streaming) fn fail_events(
         config.client_protocol,
         error,
     ))];
-    if config.client_protocol == Protocol::ChatCompletions {
+    if client_stream_encoder(config.client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .uses_done_sentinel()
+    {
         events.push(Bytes::from_static(b"data: [DONE]\n\n"));
     }
     events
@@ -26,10 +30,13 @@ pub(in crate::gateway::streaming) fn complete_events(
 ) -> Vec<Bytes> {
     let mut events = Vec::new();
     let client_protocol = config.client_protocol;
-    let upstream_protocol = config.upstream_protocol;
+    let client_encoder = client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder");
+    let extractor = crate::protocol::stream_frame_extractor(config.upstream_protocol)
+        .expect("every upstream protocol registers an extractor");
     if !state.sent_start {
-        let start = if client_protocol == Protocol::Messages {
-            if upstream_protocol == UpstreamProtocol::GoogleGenerateContent {
+        let start = if client_encoder.is_messages_client() {
+            if extractor.uses_google_messages_start() {
                 google_messages_stream_start(
                     &state.upstream_id,
                     &config.model,
@@ -60,13 +67,11 @@ pub(in crate::gateway::streaming) fn complete_events(
         state.cached_tokens,
         state.cache_input_tokens,
     ));
-    if upstream_protocol == UpstreamProtocol::ChatCompletions
-        && client_protocol != Protocol::ChatCompletions
-    {
+    if extractor.replays_accumulated_tool_calls() && !client_encoder.is_chat_client() {
         if state.finish_reason == "stop" {
             state.finish_reason = "tool_calls".to_owned();
         }
-        if client_protocol == Protocol::Messages {
+        if client_encoder.reserves_open_tool_blocks() {
             let first_tool_index = usize::from(state.messages_text_started);
             let tool_count = state.chat_tool_calls.call_count();
             for offset in 0..tool_count {
@@ -76,7 +81,7 @@ pub(in crate::gateway::streaming) fn complete_events(
                 }
             }
         }
-        if client_protocol == Protocol::Responses
+        if client_encoder.wants_buffered_output_slot()
             && state.response_output.is_none()
             && !state.saw_output
         {
@@ -106,9 +111,7 @@ pub(in crate::gateway::streaming) fn complete_events(
             events.extend(tool_events);
         }
     }
-    let finish = if upstream_protocol == UpstreamProtocol::GoogleGenerateContent
-        && client_protocol == Protocol::Messages
-    {
+    let finish = if extractor.uses_google_messages_finish() && client_encoder.is_messages_client() {
         google_messages_stream_finish(
             &state.finish_reason,
             state.input_tokens,
@@ -118,7 +121,7 @@ pub(in crate::gateway::streaming) fn complete_events(
             state.cost_micro_usd,
             state.google_message_text_started,
         )
-    } else if client_protocol == Protocol::Messages {
+    } else if client_encoder.is_messages_client() {
         messages_stream_finish(
             &state.finish_reason,
             state.input_tokens,
@@ -140,7 +143,7 @@ pub(in crate::gateway::streaming) fn complete_events(
         )
     };
     events.push(Bytes::from(finish));
-    if client_protocol == Protocol::ChatCompletions {
+    if client_encoder.uses_done_sentinel() {
         if usage.is_some() {
             events.push(Bytes::from(encode_stream_usage(
                 state.input_tokens,
@@ -186,16 +189,9 @@ pub(in crate::gateway::streaming) async fn log_completed(log: StreamLog, state: 
         let lookup_id = provider_id.clone();
         let adapter_id = log
             .state
-            .db
+            .db()
             .read(move |transaction| {
-                let Some(record) = transaction
-                    .get::<crate::infra::storage::Record>(
-                        crate::infra::storage::Table::Providers,
-                        &lookup_id,
-                    )
-                    .ok()
-                    .flatten()
-                else {
+                let Some(record) = transaction.provider_record(&lookup_id).ok().flatten() else {
                     return Ok(None);
                 };
                 Ok(record.text("adapter_id").ok().map(str::to_owned))

@@ -115,7 +115,7 @@ async fn no_cost_stream_upstream() -> axum::response::Response {
 }
 
 async fn logged_cost(database: &TestDatabase, state: &AppState) -> Option<i64> {
-    state.telemetry.flush().await.expect("flush telemetry");
+    state.telemetry().flush().await.expect("flush telemetry");
     let logs = database
         .db
         .read(|transaction| transaction.scan_prefix::<Record>(Table::RequestLogs, "", 16))
@@ -140,7 +140,7 @@ async fn non_streaming_cost_assertions() {
     )
     .await;
     let response = execute_with_server_retries(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({"model":"coding","messages":[{"role":"user","content":"hello"}]})),
         Protocol::ChatCompletions,
@@ -157,7 +157,7 @@ async fn non_streaming_cost_assertions() {
     )
     .await;
     let response2 = execute_with_server_retries(
-        state2.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state2),
         HeaderMap::new(),
         Arc::new(json!({"model":"coding","messages":[{"role":"user","content":"hello"}]})),
         Protocol::ChatCompletions,
@@ -176,7 +176,7 @@ async fn streaming_cost_assertions() {
     )
     .await;
     let response = execute_with_server_retries(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(
             json!({"model":"coding","messages":[{"role":"user","content":"hello"}],"stream":true}),
@@ -199,7 +199,7 @@ async fn streaming_cost_assertions() {
     )
     .await;
     let response2 = execute_with_server_retries(
-        state2.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state2),
         HeaderMap::new(),
         Arc::new(
             json!({"model":"coding","messages":[{"role":"user","content":"hello"}],"stream":true}),

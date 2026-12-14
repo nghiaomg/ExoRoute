@@ -36,10 +36,11 @@ const HEADER = [
   'error',
 ] as const;
 
-/** RFC 4180 field escaping: quote when needed, double inner quotes. */
+/** RFC 4180 field escaping plus spreadsheet formula-injection guard. */
 export function escapeCsvField(value: string): string {
-  if (!/[";\n\r,]/.test(value)) return value;
-  return `"${value.replaceAll('"', '""')}"`;
+  const guarded = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  if (!/[";\n\r,]/.test(guarded)) return guarded;
+  return `"${guarded.replaceAll('"', '""')}"`;
 }
 
 function cell(row: RequestLog, field: (typeof HEADER)[number]): string {
@@ -60,6 +61,9 @@ export function requestsToCsv(rows: readonly RequestLog[], options: CsvExportOpt
       if (masked?.model && field === 'model') value = value ? maskTextValue(value) : '';
       if (masked?.alias && field === 'route_alias') value = value ? maskTextValue(value) : '';
       if (masked?.provider && field === 'provider_id') value = value ? maskTextValue(value) : '';
+      if (masked?.cost && field === 'cost_micro_usd') value = value ? '***' : '';
+      if (masked?.tokens && ['input_tokens', 'output_tokens', 'cached_tokens', 'cache_input_tokens'].includes(field)) value = value ? '***' : '';
+      if (masked?.status && field === 'status') value = value ? '***' : '';
       return escapeCsvField(value);
     });
     lines.push(cells.join(','));

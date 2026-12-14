@@ -24,7 +24,7 @@ use axum::extract::{Json as AxumJson, State as AxumState};
 async fn provider_preset_catalog_exposes_categories_labels_and_adapter_ids() {
     let database = TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
-    let Json(value) = list_provider_presets(AxumState(state))
+    let Json(value) = list_provider_presets(AxumState(state.admin.clone()))
         .await
         .expect("provider preset catalog");
     let presets = value["presets"]
@@ -91,6 +91,9 @@ fn codex_provider_requires_its_fixed_responses_endpoint_without_api_keys() {
         proxy_id: super::providers::provider_view::ProxyBindingUpdate::Unchanged,
         preferred_protocol: "responses".to_owned(),
         supported_protocols: vec!["responses".to_owned()],
+        thinking_mode: None,
+        thinking_override: None,
+        key_strategy: None,
     };
     assert!(validate_provider(&input, provider_adapters::CODEX_ADAPTER_ID, false).is_ok());
     assert!(validate_provider(&input, "unregistered", false).is_err());
@@ -129,6 +132,9 @@ fn devin_cli_provider_accepts_the_local_process_endpoint() {
         proxy_id: super::providers::provider_view::ProxyBindingUpdate::Unchanged,
         preferred_protocol: "chat_completions".to_owned(),
         supported_protocols: vec!["chat_completions".to_owned()],
+        thinking_mode: None,
+        thinking_override: None,
+        key_strategy: None,
     };
     assert!(validate_provider(&input, provider_adapters::DEVIN_CLI_ADAPTER_ID, false).is_ok());
     input.base_url = "https://attacker.example/acp".to_owned();
@@ -172,6 +178,9 @@ fn header_auth_defaults_the_api_key_header_name() {
         proxy_id: super::providers::provider_view::ProxyBindingUpdate::Unchanged,
         preferred_protocol: "messages".to_owned(),
         supported_protocols: vec!["messages".to_owned()],
+        thinking_mode: None,
+        thinking_override: None,
+        key_strategy: None,
     };
     assert!(validate_provider(&input, provider_adapters::ANTHROPIC_ADAPTER_ID, false).is_ok());
     input.auth_header = Some("x-custom-auth".to_owned());
@@ -293,9 +302,13 @@ async fn failed_provider_key_is_saved_with_warning_and_never_returned() {
         "supported_protocols":["chat_completions"]
     }))
     .expect("provider request");
-    let AxumJson(response) = providers::create_provider(AxumState(state.clone()), AxumJson(input))
-        .await
-        .expect("provider with failed credential is still saved");
+    let AxumJson(response) = providers::create_provider(
+        AxumState(state.admin.clone()),
+        AxumState(state.gates.clone()),
+        AxumJson(input),
+    )
+    .await
+    .expect("provider with failed credential is still saved");
 
     assert_eq!(response["key_tests"][0]["test_passed"], false);
     assert!(response["key_tests"][0]["warning"].as_str().is_some());
@@ -305,7 +318,7 @@ async fn failed_provider_key_is_saved_with_warning_and_never_returned() {
         .expect("created provider id")
         .to_owned();
     let rows = state
-        .db
+        .db()
         .read(move |transaction| {
             let provider = transaction
                 .get::<Record>(Table::Providers, &provider_id)?
@@ -338,7 +351,7 @@ async fn failed_provider_key_is_saved_with_warning_and_never_returned() {
     );
     assert_eq!(
         crate::security::decrypt_secret(
-            state.config.master_key.as_ref(),
+            state.config().master_key.as_ref(),
             &crate::security::SecretContext::provider_key(rows.1.text("id").expect("key id")),
             Some(encrypted),
         )
@@ -394,7 +407,9 @@ async fn provider_catalog_template_and_invalid_yaml_fall_back_to_builtin() {
     let state = AppState::new(database.config(), database.db.clone());
     assert_eq!(
         state.provider_presets_snapshot().all().len(),
-        provider_adapters::provider_preset_catalog().all().len()
+        provider_adapters::ProviderPresetCatalog::built_in()
+            .all()
+            .len()
     );
     assert!(
         state
@@ -415,7 +430,7 @@ async fn get_presets_and_reload_endpoint_reflect_catalog_overlay() {
     .expect("write catalog");
     let state = AppState::new(database.config(), database.db.clone());
 
-    let Json(value) = list_provider_presets(AxumState(state.clone()))
+    let Json(value) = list_provider_presets(AxumState(state.admin.clone()))
         .await
         .expect("preset list");
     let presets = value["presets"].as_array().expect("presets array");
@@ -436,7 +451,7 @@ async fn get_presets_and_reload_endpoint_reflect_catalog_overlay() {
         "providers:\n  opencode_go:\n    default_models: [reloaded-go-model]\n",
     )
     .expect("rewrite catalog");
-    let Json(reloaded) = reload_provider_presets(AxumState(state.clone()))
+    let Json(reloaded) = reload_provider_presets(AxumState(state.admin.clone()))
         .await
         .expect("reload succeeds");
     assert_eq!(reloaded["reloaded"], true);
@@ -452,7 +467,7 @@ async fn get_presets_and_reload_endpoint_reflect_catalog_overlay() {
     );
 
     std::fs::write(&path, "providers:\n  opencode_go:\n    default_models: [too, many, x]\n    model_overrides:\n      x:\n        pricing: { input_per_million: -1.0 }\n").expect("write invalid edit");
-    let (bad_status, _) = reload_provider_presets(AxumState(state.clone()))
+    let (bad_status, _) = reload_provider_presets(AxumState(state.admin.clone()))
         .await
         .expect_err("invalid YAML is rejected");
     assert_eq!(bad_status, axum::http::StatusCode::BAD_REQUEST);

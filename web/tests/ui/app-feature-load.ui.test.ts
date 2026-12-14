@@ -5,16 +5,20 @@ import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
 import HelpPage from '../../src/features/help/DashboardHelpPage.svelte';
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
-import { api, setAdminAccessToken } from '../../src/lib/api';
+import { setAdminAccessToken, apiKeyApi, overviewApi, providerApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 
 // The route bundles are code-split dynamic imports, so a missing or unrunnable
 // chunk is a normal production failure. Mock the registry to drive it.
 const { loadFeature } = vi.hoisted(() => ({ loadFeature: vi.fn() }));
 
-vi.mock('../../src/lib/feature-registry', () => ({
-  featureComponentLoader: (page: string) => () => loadFeature(page),
-}));
+vi.mock('../../src/lib/feature-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/feature-registry')>();
+  return {
+    ...actual,
+    featureComponentLoader: (page: string) => () => loadFeature(page),
+  };
+});
 
 vi.mock('../../src/lib/auth-flow', () => ({
   restoreSessionOnce: async () => ({ kind: 'ready', authenticated: true, mustChangePassword: false }),
@@ -40,9 +44,9 @@ describe('dashboard feature loading', () => {
     loadFeature.mockImplementation(async (page: string) => ({
       default: page === 'help' ? HelpPage : SettingsPage,
     }));
-    vi.spyOn(api, 'settings').mockRejectedValue(new Error('offline'));
-    vi.spyOn(api, 'operationalSettings').mockRejectedValue(new Error('offline'));
-    vi.spyOn(api, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
+    vi.spyOn(settingsApi, 'settings').mockRejectedValue(new Error('offline'));
+    vi.spyOn(settingsApi, 'operationalSettings').mockRejectedValue(new Error('offline'));
+    vi.spyOn(settingsApi, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/settings');
     render(App, {});
@@ -62,16 +66,16 @@ describe('dashboard feature loading', () => {
     loadFeature.mockResolvedValue({ default: component });
 
     if (page === 'api-keys') {
-      vi.spyOn(api, 'apiKeys').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'statistics').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'providers').mockRejectedValue(new Error('offline'));
+      vi.spyOn(apiKeyApi, 'allApiKeys').mockRejectedValue(new Error('offline'));
+      vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
+      vi.spyOn(providerApi, 'providers').mockRejectedValue(new Error('offline'));
     } else if (page === 'settings') {
-      vi.spyOn(api, 'settings').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'operationalSettings').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
+      vi.spyOn(settingsApi, 'settings').mockRejectedValue(new Error('offline'));
+      vi.spyOn(settingsApi, 'operationalSettings').mockRejectedValue(new Error('offline'));
+      vi.spyOn(settingsApi, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
     } else {
-      vi.spyOn(api, 'overview').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'statistics').mockRejectedValue(new Error('offline'));
+      vi.spyOn(overviewApi, 'overview').mockRejectedValue(new Error('offline'));
+      vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
     }
 
     setAdminAccessToken('test-token');
@@ -88,7 +92,7 @@ describe('dashboard feature loading', () => {
         ? Promise.resolve({ default: DashboardChatPage })
         : Promise.reject(new Error('Failed to fetch dynamically imported module')),
     );
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/chat');
 

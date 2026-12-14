@@ -4,27 +4,26 @@
   import { type Translate } from '../../lib/format';
   import type { ProviderKeyStrategy } from '../../lib/types';
 
-  export let strategy: ProviderKeyStrategy = 'priority';
-  export let disabled = false;
-  export let tr: Translate;
+  interface Props { strategy?: ProviderKeyStrategy; disabled?: boolean; tr: Translate }
+  let { strategy = $bindable('priority'), disabled = false, tr }: Props = $props();
 
-  $: strategyOptions = [
+  const strategyOptions = $derived([
     { label: tr('Ordered fallback'), value: 'priority' },
     { label: tr('Round robin'), value: 'round_robin' },
-  ];
+  ]);
 </script>
 
 <div class="detail-form-section provider-key-strategy">
   <div>
     <SelectOptions
-      label={tr('Key rotation strategy')}
+     
       items={strategyOptions}
       value={strategy}
-      disabled={disabled}
+     
       onValueChange={(val) => {
         strategy = val === 'round_robin' ? 'round_robin' : 'priority';
       }}
-    />
+    display={{ label: tr('Key rotation strategy'), disabled: disabled }} />
   </div>
 
   <div class="combo-strategy-callout" class:is-round-robin={strategy === 'round_robin'}>

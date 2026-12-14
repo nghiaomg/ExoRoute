@@ -1,6 +1,6 @@
 [package]
 name = "exoroute"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 rust-version = "1.88"
 description = "A lightweight AI protocol gateway and router"
@@ -63,9 +63,25 @@ serde_yaml_ng = "0.10"
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
 
-# One codegen unit per crate trades build time for a smaller binary.
-# Measured on the published Windows x86_64 artifact with rustc 1.88.0: the zip
-# dropped from 8,667,041 to 7,778,162 bytes (-10.3%) for +120s of build time.
-# Adding lto = "thin" or "fat" on top of it measured *larger*, so it stays off.
+# Fast incremental dev/test builds: keep the workspace crate unoptimized (opt-level 0)
+# so rebuilds stay near-instant, but optimize external dependencies (LMDB, rustls/ring,
+# serde_json, tokio, ...) at opt-level 2 so tests run at near-release speed.
+[profile.dev]
+opt-level = 0
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.test]
+opt-level = 0
+incremental = true
+
+[profile.test.package."*"]
+opt-level = 2
+
+# Release: one codegen unit + thin LTO for a smaller, faster binary; strip symbols.
 [profile.release]
 codegen-units = 1
+lto = "thin"
+strip = "symbols"

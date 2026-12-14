@@ -11,7 +11,8 @@
 
 use super::*;
 use crate::config::{MAX_PROXY_ENDPOINTS, MAX_PROXY_NESTING_DEPTH};
-use crate::infra::storage::{ReadTxn, StorageError, Table, WriteTxn};
+use crate::infra::db::proxies::{MetaCounterStore, ProxyRecordStore};
+use crate::infra::storage::{ReadTxn, StorageError, WriteTxn};
 use std::collections::HashMap;
 
 use super::storage::{proxy_endpoint_prefix, proxy_endpoint_ref_index_prefix};
@@ -75,29 +76,21 @@ trait ProxyNodeReader {
 
 impl ProxyNodeReader for ReadTxn<'_, '_> {
     fn read_proxy(&self, proxy_id: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::Proxies, proxy_id)
+        self.proxy_record(proxy_id)
     }
 
     fn read_endpoints(&self, proxy_id: &str) -> Result<Vec<(String, Record)>, StorageError> {
-        self.scan_prefix::<Record>(
-            Table::ProxyEndpoints,
-            &proxy_endpoint_prefix(proxy_id)?,
-            MAX_PROXY_ENDPOINTS,
-        )
+        self.proxy_endpoints_page(proxy_id, MAX_PROXY_ENDPOINTS)
     }
 }
 
 impl ProxyNodeReader for WriteTxn<'_, '_> {
     fn read_proxy(&self, proxy_id: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::Proxies, proxy_id)
+        self.proxy_record(proxy_id)
     }
 
     fn read_endpoints(&self, proxy_id: &str) -> Result<Vec<(String, Record)>, StorageError> {
-        self.scan_prefix::<Record>(
-            Table::ProxyEndpoints,
-            &proxy_endpoint_prefix(proxy_id)?,
-            MAX_PROXY_ENDPOINTS,
-        )
+        self.proxy_endpoints_page(proxy_id, MAX_PROXY_ENDPOINTS)
     }
 }
 
@@ -128,7 +121,7 @@ impl ProxyReferences for ReadTxn<'_, '_> {
     }
 
     fn proxy_name(&self, proxy_id: &str) -> Result<Option<String>, StorageError> {
-        self.get::<Record>(Table::Proxies, proxy_id)?
+        self.proxy_record(proxy_id)?
             .map(|record| record.text("name").map(str::to_owned))
             .transpose()
     }
@@ -140,7 +133,7 @@ impl ProxyReferences for WriteTxn<'_, '_> {
     }
 
     fn proxy_name(&self, proxy_id: &str) -> Result<Option<String>, StorageError> {
-        self.get::<Record>(Table::Proxies, proxy_id)?
+        self.proxy_record(proxy_id)?
             .map(|record| record.text("name").map(str::to_owned))
             .transpose()
     }
@@ -168,13 +161,13 @@ trait ProxyEndpointRefScan {
 
 impl ProxyEndpointRefScan for ReadTxn<'_, '_> {
     fn scan_reference_index(&self, prefix: &str) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::ProxyEndpointRefIndex, prefix, MAX_PROXY_NESTING_SCAN)
+        self.proxy_endpoint_ref_rows_after(prefix, None, MAX_PROXY_NESTING_SCAN)
     }
 }
 
 impl ProxyEndpointRefScan for WriteTxn<'_, '_> {
     fn scan_reference_index(&self, prefix: &str) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::ProxyEndpointRefIndex, prefix, MAX_PROXY_NESTING_SCAN)
+        self.proxy_endpoint_ref_rows_after(prefix, None, MAX_PROXY_NESTING_SCAN)
     }
 }
 
@@ -415,7 +408,7 @@ impl ProxyStore for StoredProxyGraph<'_> {
 
 /// Async pre-check that yields a precise 400 before the write is attempted.
 pub(super) async fn validate_proxy_references(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     proxy_id: String,
     pending: PendingProxy,
 ) -> Result<(), (axum::http::StatusCode, axum::Json<serde_json::Value>)> {

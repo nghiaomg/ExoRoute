@@ -1,194 +1,76 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import DashboardIconSprite from './DashboardIconSprite.svelte';
-  import { dashboardToast, submitTopSearch } from '../../lib/dashboard-ui';
-  import { getStoredSidebarCollapsed, saveSidebarCollapsed } from '../../lib/sidebar';
   import { DASHBOARD_VERSION } from '../../lib/version';
   import { type Locale } from '../../lib/i18n';
   import LanguageSelect from './LanguageSelect.svelte';
   import Input from '../ui/Input.svelte';
   import type { Translate } from '../../lib/format';
   import '../../styles/dashboard/base.css';
+  import { failureAlertMessage } from '../../lib/failure-rate';
+  import { createShellStore } from './shell.store.svelte';
 
-  interface Props {
-    /** Dashboard page id — also scopes its page stylesheet. */
+  export interface ShellState {
     page: string;
-    /** Nav entry to highlight; defaults to `page` ('provider' maps to 'providers'). */
     activePage?: string;
     providerCount?: number;
     gatewayAddress?: string;
-    /** Active dashboard language; drives the topbar language selector. */
     locale: Locale;
-    /** Translation function for shell-owned copy. */
     tr: Translate;
+  }
+
+  export interface ShellActions {
     onLocaleChange: (next: Locale) => void;
     onNavigate: (page: string) => void;
     onSignOut?: () => void;
-    /** Override topbar search behavior; default submits to pendingRequestSearch + navigates to requests. */
+    onRefresh?: () => void;
     onTopSearch?: (query: string) => void;
+  }
+
+  interface Props {
+    shell: ShellState;
+    actions: ShellActions;
     children?: Snippet;
   }
 
-  let {
-    page,
-    activePage,
-    providerCount = 0,
-    gatewayAddress = '127.0.0.1:8686',
-    locale,
-    tr,
-    onLocaleChange,
-    onNavigate,
-    onSignOut,
-    onTopSearch,
-    children,
-  }: Props = $props();
+  let { shell, actions, children }: Props = $props();
 
-  let collapsed = $state(typeof window !== 'undefined' ? getStoredSidebarCollapsed() : false);
-  let mobileOpen = $state(false);
-  let searchQuery = $state('');
+  const page = $derived(shell.page);
+  const activePage = $derived(shell.activePage);
+  const providerCount = $derived(shell.providerCount ?? 0);
+  const gatewayAddress = $derived(shell.gatewayAddress ?? '127.0.0.1:8686');
+  const locale = $derived(shell.locale);
+  const tr = $derived(shell.tr);
+  const onLocaleChange = $derived(actions.onLocaleChange);
+  const onNavigate = $derived(actions.onNavigate);
+  const onSignOut = $derived(actions.onSignOut);
+  const onRefresh = $derived(actions.onRefresh);
+  const onTopSearch = $derived(actions.onTopSearch);
 
-  const navPage = $derived(page === 'provider' ? 'providers' : (activePage ?? page));
-
-  const menuItems = $derived([
-    { id: 'overview', label: tr('Overview'), icon: 'i-grid', count: '' },
-    { id: 'providers', label: tr('Providers'), icon: 'i-link', count: providerCount ? String(providerCount) : '' },
-    { id: 'combos', label: tr('Combos'), icon: 'i-code', count: '' },
-    { id: 'proxies', label: tr('Proxies'), icon: 'i-link', count: '' },
-    { id: 'quota', label: tr('Quota'), icon: 'i-chart', count: '' },
-    { id: 'requests', label: tr('Requests'), icon: 'i-clipboard', count: '' },
-    { id: 'chat', label: tr('Chat'), icon: 'i-video', count: '' },
-  ]);
-
-  const bottomItems = $derived([
-    { id: 'overview', label: tr('Overview'), icon: 'i-grid' },
-    { id: 'providers', label: tr('Providers'), shortLabel: tr('Providers compact'), icon: 'i-link' },
-    { id: 'requests', label: tr('Requests'), icon: 'i-clipboard' },
-    { id: 'chat', label: tr('Chat'), shortLabel: tr('Chat compact'), icon: 'i-video' },
-    { id: 'more', label: tr('More'), icon: 'i-menu' },
-  ]);
-
-  const generalItems = $derived([
-    { id: 'api-keys', label: tr('API keys'), icon: 'i-key' },
-    { id: 'settings', label: tr('Settings'), icon: 'i-settings' },
-    { id: 'docs', label: tr('Docs'), icon: 'i-book' },
-    { id: 'help', label: tr('Help Center'), icon: 'i-help' },
-  ]);
-
-  function toggleCollapse() {
-    collapsed = !collapsed;
-    saveSidebarCollapsed(collapsed);
-  }
-
-  function setMobileOpen(open: boolean) {
-    mobileOpen = open;
-  }
-
-  function handleNav(id: string) {
-    mobileOpen = false;
-    onNavigate(id);
-  }
-
-  function handleTopSearch() {
-    const q = searchQuery.trim();
-    if (onTopSearch) {
-      onTopSearch(q);
-      return;
-    }
-    submitTopSearch(q);
-    if (q) onNavigate('requests');
-  }
-
-  function handleSignOut() {
-    mobileOpen = false;
-    onSignOut?.();
-  }
-
-  // Modal delegation: [data-open-modal] / [data-close-modal], backdrop click, Esc.
-  function onShellClick(event: MouseEvent) {
-    const target = event.target as HTMLElement;
-    const opener = target.closest('[data-open-modal]') as HTMLElement | null;
-    if (opener) {
-      const modalId = opener.dataset.openModal;
-      const dialog = modalId ? document.getElementById(modalId) : null;
-      if (dialog instanceof HTMLDialogElement) dialog.showModal();
-      return;
-    }
-    const closer = target.closest('[data-close-modal]');
-    if (closer) {
-      const dialog = closer.closest('dialog');
-      if (dialog instanceof HTMLDialogElement) dialog.close();
-    }
-  }
-
-  function onShellKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      mobileOpen = false;
-      document.querySelectorAll('dialog[open]:not([data-prevent-close])').forEach((d) => (d as HTMLDialogElement).close());
-    }
-  }
-
-  function onDialogClick(event: MouseEvent) {
-    if (event.target instanceof HTMLDialogElement) event.target.close();
-  }
-
-  $effect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') mobileOpen = false;
-    };
-    const mq = window.matchMedia('(min-width: 681px)');
-    const onMq = (e: MediaQueryListEvent) => { if (e.matches) mobileOpen = false; };
-    window.addEventListener('keydown', onKey);
-    mq.addEventListener('change', onMq);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      mq.removeEventListener('change', onMq);
-    };
+  const store = createShellStore({
+    getPage: () => page,
+    getActivePage: () => activePage,
+    getProviderCount: () => providerCount,
+    getTr: () => tr,
+    onNavigate: (next) => onNavigate(next),
+    onSignOut: () => onSignOut?.(),
+    onTopSearch: (q) => onTopSearch?.(q),
   });
-
-  /* Shared shell utility strings. Breakpoints: `nav:` = >=681px (desktop
-     fixed sidebar), `max-nav:` = <=680px (mobile drawer), `@max-[920px]:` =
-     the dashboard-card container query. Colors come from the @theme bridge in
-     styles/tailwind.css, which references the live theme custom properties.
-     `!` marks utilities that must out-rank the unlayered legacy resets
-     (`.dashboard-app button { color: inherit }`, `.icon` sizing). */
-  const focusRing = 'focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-db-accent-ring';
-
-  const layoutClass = $derived(`grid min-w-0 max-nav:h-auto max-nav:min-h-[100svh] max-nav:grid-cols-[minmax(0,1fr)] max-nav:gap-2.5 nav:block nav:h-[100svh] nav:min-h-[max(700px,100svh)] @max-[920px]:gap-3 [--shell-header-row:60px] ${collapsed ? 'nav:[--shell-header-row:72px]' : ''}`);
-
-  const sidebarClass = $derived(`grid min-w-0 min-h-0 max-nav:fixed max-nav:top-3 max-nav:bottom-3 max-nav:left-3 max-nav:z-50 max-nav:w-[min(300px,84vw)] max-nav:h-auto max-nav:gap-[9px] max-nav:[grid-template-rows:54px_auto] max-nav:transition-transform max-nav:duration-200 ${mobileOpen ? 'max-nav:translate-x-0' : 'max-nav:-translate-x-[115%]'} nav:fixed nav:inset-y-0 nav:left-0 nav:z-40 nav:transition-[width] nav:duration-200 nav:gap-[clamp(10px,1.32vw,18px)] nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] ${collapsed ? 'nav:w-[78px]' : 'nav:w-[232px]'}`);
-
-  const brandCardClass = $derived(`flex min-w-0 items-center justify-between rounded-[15px] bg-surface max-nav:px-3.5 nav:px-[8%] ${collapsed ? 'nav:flex-col nav:justify-start nav:gap-2 nav:px-1 nav:py-2' : ''}`);
-
-  const brandClass = $derived(`flex min-w-0 items-center gap-[7px] text-ink text-section-title font-bold tracking-[-0.035em] ${collapsed ? 'nav:justify-center' : ''}`);
-
-  const sidePanelClass = $derived(`flex min-h-0 flex-col overflow-y-auto rounded-[17px] bg-surface px-[6%] py-[4%] max-nav:p-2.5 [scrollbar-width:thin] [scrollbar-color:var(--text-dim)_transparent] @max-[920px]:p-[9px] ${collapsed ? 'nav:px-2 nav:py-2.5 nav:items-center' : ''}`);
-
-  function navButtonClass(active: boolean): string {
-    return `relative flex w-full min-w-0 min-h-[clamp(30px,2.7vw,38px)] items-center justify-start gap-2 rounded-full border-0 px-[7px] text-left cursor-pointer ${focusRing} @max-[920px]:min-h-[30px] @max-[920px]:gap-1.5 @max-[920px]:px-1 max-nav:min-h-[38px] max-nav:gap-[7px] max-nav:px-1.5 ${collapsed ? 'nav:justify-center nav:min-h-10 nav:px-0' : ''} ${active ? 'bg-db-accent-tint text-accent-strong!' : 'bg-transparent text-ink hover:bg-db-tint-strong'} [aria-current='page']:cursor-default`;
-  }
-
-  function navIconClass(active: boolean): string {
-    return `grid size-[clamp(24px,2.3vw,30px)] shrink-0 place-items-center rounded-full @max-[920px]:size-[24px] max-nav:size-[29px] ${collapsed ? 'nav:size-[30px]' : ''} ${active ? 'bg-accent text-accent-contrast' : 'bg-line text-muted'}`;
-  }
-
-  function navCountClass(active: boolean): string {
-    // leading-none + a fixed-height pill keeps the digits centered: the
-    // inherited body line-height (~1.45) made caption-size digits spill past
-    // the rounded edge at larger font sizes.
-    return `grid ms-auto h-5 min-w-5 shrink-0 place-items-center rounded-full px-2 text-[11px] leading-none whitespace-nowrap font-semibold tabular-nums @max-[920px]:h-4 @max-[920px]:min-w-4 @max-[920px]:px-1 @max-[920px]:text-[10px] max-nav:h-[18px] max-nav:min-w-[18px] max-nav:px-1.5 max-nav:text-[10px] ${collapsed ? 'nav:hidden' : ''} ${active ? 'bg-accent text-accent-contrast' : 'bg-ink text-canvas'}`;
-  }
+  const dashboardToast = store.dashboardToast;
+  const openDialogCountStore = store.openDialogCountStore;
 </script>
 
-<svelte:window onclick={onShellClick} />
+<svelte:window onclick={store.onShellClick} />
 
-<div class="dashboard-app dashboard-page-{page}">
+<div class="dashboard-app dashboard-page-{page}" class:sidebar-collapsed={store.collapsed}>
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:m-3 focus:rounded-[var(--radius-card)] focus:bg-surface focus:px-4 focus:py-2 focus:text-ink focus:shadow-lg">{tr('Skip to main content')}</a>
   <DashboardIconSprite />
   <main class="poster relative min-h-[100svh] bg-db-tint-strong max-nav:block max-nav:h-[100svh] max-nav:overflow-y-auto max-nav:overflow-x-hidden max-nav:[-webkit-overflow-scrolling:touch]">
-    <section class="dashboard-card relative w-full min-h-[100svh] bg-db-tint-strong @container max-nav:p-3" aria-label="ExoRoute dashboard">
-      <div class={layoutClass}>
-        <aside class={sidebarClass} class:open={mobileOpen}>
-          <div class={brandCardClass}>
-            <div class={brandClass}>
+    <section class="dashboard-card relative w-full min-h-[100svh] bg-db-tint-strong @container max-nav:p-3" aria-label={tr('ExoRoute dashboard')}>
+      <div class={store.layoutClass}>
+        <aside class="{store.sidebarClass} sidebar" class:collapsed={store.collapsed} class:open={store.mobileOpen} bind:this={store.sidebarEl} inert={store.isMobileViewport && !store.mobileOpen || undefined} aria-hidden={store.isMobileViewport && !store.mobileOpen || undefined} id="dashboard-sidebar">
+          <div class={store.brandCardClass}>
+            <div class={store.brandClass}>
               <svg class="w-[clamp(25px,2.05vw,29px)] h-[clamp(25px,2.05vw,29px)] shrink-0 overflow-visible max-nav:size-[27px]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                 <defs>
                   <linearGradient id="compBodyGrad" x1="12" y1="46" x2="56" y2="16" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--accent-deep)"></stop><stop offset="50%" style="stop-color: var(--accent)"></stop><stop offset="100%" style="stop-color: var(--accent-glow)"></stop></linearGradient>
@@ -215,84 +97,86 @@
                 <circle cx="48.5" cy="19.8" r="1.1" style="fill: var(--accent-deep)"></circle>
                 <circle cx="54" cy="18" r="1" style="fill: var(--accent-soft)"></circle>
               </svg>
-              <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap {collapsed ? 'nav:hidden' : ''}">ExoRoute</span>
-              <span class="shrink-0 self-center ms-0.5 rounded border px-[5px] py-[3px] text-[12px] font-bold leading-none tracking-[0.3px] whitespace-nowrap border-[color-mix(in_srgb,var(--accent)_15%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-accent-strong @max-[920px]:hidden {collapsed ? 'nav:hidden' : ''}">{DASHBOARD_VERSION}</span>
+              <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap {store.collapsed ? 'nav:hidden' : ''}">ExoRoute</span>
+              <span class="shrink-0 self-center ms-0.5 rounded border px-[5px] py-[3px] text-[12px] font-bold leading-none tracking-[0.3px] whitespace-nowrap border-[color-mix(in_srgb,var(--accent)_15%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-accent-strong @max-[920px]:hidden {store.collapsed ? 'nav:hidden' : ''}">{DASHBOARD_VERSION}</span>
             </div>
-            <button type="button" aria-label={tr('Collapse sidebar')} onclick={toggleCollapse} class="group/collapse inline-grid size-[25px] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-text-dim cursor-pointer transition-colors {focusRing} max-nav:hidden">
-              <svg class="icon size-[13px]! transition-transform duration-200 group-hover/collapse:-translate-x-0.5 {collapsed ? 'nav:rotate-180 nav:group-hover/collapse:translate-x-0.5' : ''}"><use href="#i-chevron" /></svg>
+            <button type="button" aria-label={tr(store.collapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!store.collapsed} onclick={store.toggleCollapse} class="group/collapse inline-grid size-[25px] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-text-dim cursor-pointer transition-colors focusRing={store.focusRing} max-nav:hidden">
+              <svg class="icon size-[13px]! transition-colors duration-200 group-hover/collapse:text-accent-text {store.collapsed ? 'nav:rotate-180' : ''}"><use href="#i-chevron" /></svg>
             </button>
           </div>
 
-          <nav class={sidePanelClass} aria-label={tr('Main navigation')}>
+          <nav class={store.sidePanelClass} aria-label={tr('Main navigation')}>
             <div>
-              <p class="m-0 mb-1.5 ms-[7px] text-[11px] font-medium tracking-[0.03em] text-muted uppercase {collapsed ? 'nav:hidden' : ''}">{tr('Menu')}</p>
-              <div class="grid gap-0.5 {collapsed ? 'nav:justify-items-center' : ''}">
-                {#each menuItems as item (item.id)}
-                  {@const active = navPage === item.id}
+              <p class="m-0 mb-1.5 ms-[7px] text-[12px] font-medium tracking-[0.03em] text-muted uppercase {store.collapsed ? 'nav:hidden' : ''}">{tr('Menu')}</p>
+              <div class="grid gap-0.5 {store.collapsed ? 'nav:justify-items-center' : ''}">
+                {#each store.menuItems as item (item.id)}
+                  {@const active = store.navPage === item.id}
                   <button
                     type="button"
+                    aria-label={item.label}
                     aria-current={active ? 'page' : undefined}
-                    onclick={() => handleNav(item.id)}
-                    class={navButtonClass(active)}
+                    onclick={() => store.handleNav(item.id)}
+                    class={store.navButtonClass(active)}
                   >
-                    <span class={navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
-                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {collapsed ? 'nav:hidden' : ''}">{item.label}</span>
-                    {#if item.count}<span class={navCountClass(active)}>{item.count}</span>{/if}
+                    <span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
+                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
+                    {#if item.count}<span class={store.navCountClass(active)}>{item.count}</span>{/if}
                   </button>
                 {/each}
               </div>
             </div>
 
             <div class="mt-4 max-nav:mt-2.5">
-              <p class="m-0 mb-1.5 ms-[7px] text-[11px] font-medium tracking-[0.03em] text-muted uppercase {collapsed ? 'nav:hidden' : ''}">{tr('General')}</p>
-              <div class="grid gap-0.5 {collapsed ? 'nav:justify-items-center' : ''}">
-                {#each generalItems as item (item.id)}
-                  {@const active = navPage === item.id}
+              <p class="m-0 mb-1.5 ms-[7px] text-[12px] font-medium tracking-[0.03em] text-muted uppercase {store.collapsed ? 'nav:hidden' : ''}">{tr('General')}</p>
+              <div class="grid gap-0.5 {store.collapsed ? 'nav:justify-items-center' : ''}">
+                {#each store.generalItems as item (item.id)}
+                  {@const active = store.navPage === item.id}
                   <button
                     type="button"
-                    onclick={() => handleNav(item.id)}
-                    class={navButtonClass(active)}
+                    aria-label={item.label}
+                    onclick={() => store.handleNav(item.id)}
+                    class={store.navButtonClass(active)}
                   >
-                    <span class={navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
-                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {collapsed ? 'nav:hidden' : ''}">{item.label}</span>
+                    <span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
+                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
                   </button>
                 {/each}
               </div>
             </div>
 
             {#if onSignOut}
-              <button type="button" onclick={handleSignOut} class="mt-3 text-accent! {navButtonClass(false)}">
-                <span class={navIconClass(true)}><svg class="icon size-[53%]!"><use href="#i-logout" /></svg></span>
-                <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {collapsed ? 'nav:hidden' : ''}">{tr('Log Out')}</span>
+              <button type="button" aria-label={tr('Log Out')} onclick={store.handleSignOut} class="mt-3 text-accent-text! {store.navButtonClass(false)}">
+                <span class={store.navIconClass(true)}><svg class="icon size-[53%]!"><use href="#i-logout" /></svg></span>
+                <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{tr('Log Out')}</span>
               </button>
             {/if}
           </nav>
         </aside>
-        <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-        <div role="presentation" class="max-nav:fixed max-nav:inset-0 max-nav:z-[45] max-nav:bg-surface-backdrop max-nav:backdrop-blur-[2px]" hidden={!mobileOpen} onclick={() => setMobileOpen(false)}></div>
+        <button type="button" aria-label={tr('Close navigation')} class="max-nav:fixed max-nav:inset-0 max-nav:z-[45] max-nav:bg-surface-backdrop max-nav:backdrop-blur-[2px] max-nav:border-0 max-nav:p-0 max-nav:cursor-pointer" hidden={!store.mobileOpen} onclick={() => store.closeMobileDrawer()}></button>
 
-        <section class="grid min-w-0 min-h-0 max-nav:min-h-[100svh] max-nav:[grid-template-rows:56px_auto] max-nav:gap-2.5 nav:h-full nav:ml-[252px] nav:gap-3 nav:pe-4 nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] {collapsed ? 'nav:ml-[92px]' : ''}">
-          <header class="flex h-full min-w-0 items-center justify-between gap-[18px] rounded-[16px] bg-surface px-4 max-nav:gap-2 max-nav:rounded-[13px] max-nav:px-[9px]">
-            <label class="group/search hidden w-[min(43%,370px)] min-w-[120px] items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2 text-text-dim transition-colors duration-150 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15 nav:flex">
-              <svg class="icon size-3.5! transition-colors duration-200 group-focus-within/search:text-accent" aria-hidden="true"><use href="#i-search" /></svg>
+        <section class="grid min-w-0 min-h-0 max-nav:min-h-[100svh] max-nav:[grid-template-rows:56px_auto] max-nav:gap-2.5 nav:h-full nav:ml-[252px] nav:gap-3 nav:pe-4 nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] {store.collapsed ? 'nav:ml-[92px]' : ''}">
+          <header class="flex h-full min-w-0 items-center justify-between gap-[18px] rounded-[16px] bg-surface px-4 max-nav:gap-2 max-nav:rounded-[var(--radius-card)] max-nav:px-[9px]">
+            <label class="group/search top-search relative hidden h-[var(--control-height)] w-[min(43%,370px)] max-nav:flex max-nav:w-auto max-nav:flex-1 min-w-[120px] items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 ps-9 text-text-dim transition-[border-color,outline-color] duration-150 focus-within:border-accent-text focus-within:outline-2 focus-within:outline-solid focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-2 nav:flex" style="border-radius:var(--radius-control);font-size:var(--text-sm);line-height:1.3;">
+              <svg class="top-search-icon pointer-events-none absolute left-[11px] top-1/2 size-[14px] -translate-y-1/2 transition-colors duration-200 group-focus-within/search:text-accent-text" aria-hidden="true"><use href="#i-search" /></svg>
               <Input
                 type="search"
                 placeholder={tr('Search requests...')}
                 aria-label={tr('Search requests')}
-                bind:value={searchQuery}
-                onkeydown={(e) => { if (e.key === 'Enter') handleTopSearch(); }}
+                bind:value={store.searchQuery}
+                onkeydown={(e) => { if (e.key === 'Enter') store.handleTopSearch(); }}
                 bare
-class="m-0 w-full appearance-none border-0 border-none bg-transparent! p-0 text-[13px] font-normal outline-none placeholder:text-muted focus:border-transparent! focus-visible:border-transparent!"
+class="top-search-input m-0 h-full w-full appearance-none border-0 bg-transparent p-0 text-[13px] leading-[1.3] placeholder:text-muted"
               />
             </label>
             <div class="flex min-w-0 items-center gap-[clamp(8px,1.2vw,17px)] max-nav:gap-1.5">
-              <button type="button" aria-label={tr('Toggle navigation')} aria-expanded={mobileOpen} onclick={() => setMobileOpen(!mobileOpen)} class="group/menu inline-grid size-[38px] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-muted transition-colors cursor-pointer hover:bg-line {focusRing} nav:hidden">
-                <svg class="icon transition-transform duration-200 group-hover/menu:scale-110"><use href="#i-menu" /></svg>
+              <button type="button" aria-label={tr('Toggle navigation')} aria-expanded={store.mobileOpen} aria-controls="dashboard-sidebar" onclick={() => store.setMobileOpen(!store.mobileOpen)} class="group/menu inline-grid size-[var(--control-height)] max-nav:size-[var(--control-height-touch)] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-muted transition-colors cursor-pointer hover:bg-line hover:text-ink focusRing={store.focusRing} nav:hidden">
+                <svg class="icon transition-colors duration-200 group-hover/menu:text-accent-text"><use href="#i-menu" /></svg>
               </button>
+              {#if onRefresh}<button type="button" aria-label={tr('Refresh current page')} title={tr('Refresh current page')} onclick={onRefresh} class="group/refresh inline-grid size-[var(--control-height)] max-nav:size-[var(--control-height-touch)] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-muted transition-colors cursor-pointer hover:bg-line hover:text-ink {store.focusRing}"><svg class="icon size-4"><use href="#i-refresh" /></svg></button>{/if}
               <LanguageSelect {locale} {tr} onLocaleChange={onLocaleChange} />
               <span class="hidden w-px h-6 bg-line nav:block" aria-hidden="true"></span>
               <div class="group/profile flex min-w-0 items-center gap-2.5 max-nav:gap-1.5">
-                <svg class="size-[clamp(28px,2.4vw,34px)] shrink-0 overflow-hidden rounded-full border-2 border-line max-nav:size-[28px] transition-transform duration-200 group-hover/profile:scale-[1.06]" viewBox="0 0 44 44" role="img" aria-label={tr('ExoRoute Admin')}>
+                <svg class="size-[clamp(28px,2.4vw,34px)] shrink-0 overflow-hidden rounded-full border-2 border-line max-nav:size-[28px] transition-colors duration-200" viewBox="0 0 44 44" role="img" aria-label={tr('ExoRoute Admin')}>
                   <defs>
                     <linearGradient id="avatar-bg" x1="0" y1="0" x2="1" y2="1">
                       <stop stop-color="var(--surface-raised)" />
@@ -307,17 +191,30 @@ class="m-0 w-full appearance-none border-0 border-none bg-transparent! p-0 text-
                   <path d="M20 26c1.5 1.1 3.4 1.1 4.9 0" fill="none" stroke="var(--accent-strong)" stroke-width="1.2" stroke-linecap="round" />
                 </svg>
                 <div class="hidden grid gap-[2px] whitespace-nowrap leading-[1.15] nav:grid">
-                  <strong class="overflow-hidden text-ellipsis text-[13px] font-medium transition-colors duration-150 group-hover/profile:text-accent max-nav:max-w-[78px]">{tr('ExoRoute Admin')}</strong>
-                  <span class="text-muted text-[11px] font-normal">{gatewayAddress}</span>
+                  <strong class="overflow-hidden text-ellipsis text-[13px] font-medium transition-colors duration-150 group-hover/profile:text-accent-text max-nav:max-w-[78px]">{tr('ExoRoute Admin')}</strong>
+                  <span class="text-muted text-[12px] font-normal">{gatewayAddress}</span>
                 </div>
               </div>
             </div>
           </header>
 
-          <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-          <div role="presentation" class="grid min-w-0 min-h-0 max-w-full gap-3 overflow-x-hidden max-nav:gap-3 max-nav:[grid-template-rows:auto_auto] max-nav:pb-[calc(80px+env(safe-area-inset-bottom,0px))] nav:flex nav:w-full nav:flex-col nav:h-full nav:min-h-0 nav:overflow-y-auto nav:[&>*]:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onclick={onDialogClick}>
+          {#if store.updateNotice}
+            <div class="update-notice" role="status"><span class="update-notice-icon" aria-hidden="true"><svg class="icon" style="width:15px;height:15px"><use href="#i-refresh" /></svg></span>
+              <p class="update-notice-text"><strong>{tr('Update available')}</strong><span>{tr('ExoRoute {latest} is available. You are running {current}.', { latest: store.updateNotice.latest, current: DASHBOARD_VERSION })}</span></p>
+              <a class="update-notice-link" href={store.updateNotice.url} target="_blank" rel="noopener noreferrer">{tr('View release')}</a>
+              <button type="button" class="update-notice-dismiss" aria-label={tr('Dismiss notification')} onclick={store.dismissUpdateNotice}>×</button>
+            </div>
+          {/if}
+          {#if store.failureAlert}
+            <div class="failure-notice" role="alert"><span class="failure-notice-icon" aria-hidden="true"><svg class="icon" style="width:15px;height:15px"><use href="#i-alert" /></svg></span>
+              <p class="failure-notice-text"><strong>{tr('High failure rate')}</strong><span>{failureAlertMessage(store.failureAlert, locale)}</span></p>
+              <a class="failure-notice-link" href="/requests" onclick={(event: MouseEvent) => { const modifier = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey; if (modifier) return; event.preventDefault(); store.dismissFailureNotice(); onNavigate('requests'); }}>{tr('Requests')}</a>
+              <button type="button" class="update-notice-dismiss" aria-label={tr('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button>
+            </div>
+          {/if}
+          <main id="main-content" tabindex="-1" class="grid min-w-0 min-h-0 max-w-full gap-3 overflow-x-hidden max-nav:gap-3 max-nav:[grid-template-rows:auto_auto] max-nav:pb-[calc(80px+env(safe-area-inset-bottom,0px))] nav:flex nav:w-full nav:flex-col nav:h-full nav:min-h-0 nav:overflow-y-auto nav:[&>*]:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {@render children?.()}
-          </div>
+          </main>
         </section>
       </div>
     </section>
@@ -328,15 +225,17 @@ class="m-0 w-full appearance-none border-0 border-none bg-transparent! p-0 text-
        navigation. -->
   <nav
     class="max-nav:fixed max-nav:inset-x-0 max-nav:bottom-0 max-nav:z-40 max-nav:grid max-nav:grid-cols-5 max-nav:border-t max-nav:border-line max-nav:bg-surface max-nav:pt-1 max-nav:pb-[env(safe-area-inset-bottom,0px)] nav:hidden"
-    aria-label={tr('Main navigation')}
+    aria-label={tr('Mobile navigation')}
   >
-    {#each bottomItems as item (item.id)}
+    {#each store.bottomItems as item (item.id)}
       <button
         type="button"
         aria-label={item.label}
-        aria-current={item.id !== 'more' && navPage === item.id ? 'page' : undefined}
-        onclick={() => (item.id === 'more' ? setMobileOpen(true) : handleNav(item.id))}
-        class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 border-0 bg-transparent px-0.5 py-1 text-[10px] font-medium leading-tight tracking-tight cursor-pointer transition-colors {navPage === item.id && item.id !== 'more' ? 'text-accent-strong border-b-2! border-accent!' : 'text-muted'} {focusRing}"
+        aria-expanded={item.id === 'more' ? store.mobileOpen : undefined}
+        aria-controls={item.id === 'more' ? 'dashboard-sidebar' : undefined}
+        aria-current={item.id !== 'more' && store.navPage === item.id ? 'page' : undefined}
+        onclick={() => (item.id === 'more' ? store.setMobileOpen(true) : store.handleNav(item.id))}
+        class="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 border-0 bg-transparent px-0.5 py-1 text-[12px] font-medium leading-tight tracking-tight cursor-pointer transition-colors {store.navPage === item.id && item.id !== 'more' ? 'text-accent-strong border-b-2! border-accent!' : 'text-muted'} {store.focusRing}"
       >
         <svg class="icon size-[18px]!"><use href="#{item.icon}" /></svg>
         <span class="max-w-full truncate">{item.shortLabel ?? item.label}</span>
@@ -345,6 +244,10 @@ class="m-0 w-full appearance-none border-0 border-none bg-transparent! p-0 text-
   </nav>
 
   {#if $dashboardToast}
-    <div class="fixed right-5 bottom-5 z-20 max-nav:bottom-[calc(84px+env(safe-area-inset-bottom,0px))] max-w-[min(380px,calc(100vw-40px))] rounded-xl border border-ink bg-ink px-4 py-3 text-canvas text-dash-body leading-[1.4]" role="status" aria-live="polite">{$dashboardToast.message}</div>
+    <!-- Rendered into the top layer (outside this component's stacking context) so native <dialog> elements cannot cover it. -->
+    <div data-dashboard-toast={$dashboardToast.id} class="fixed right-5 bottom-5 z-[100] flex max-w-[min(380px,calc(100vw-40px))] items-start gap-2 rounded-[var(--radius-card)] border border-line bg-surface-popover px-4 py-3 text-ink text-dash-body leading-[1.4] shadow-lg {$dashboardToast.tone === 'error' ? 'border-chart-critical text-chart-critical' : 'border-good-text text-good-text'} max-nav:bottom-[calc(84px+env(safe-area-inset-bottom,0px))]" role={$dashboardToast.tone === 'error' ? 'alert' : 'status'} aria-live={$dashboardToast.tone === 'error' ? 'assertive' : 'polite'} onmouseenter={store.pauseDashboardToast} onmouseleave={store.resumeDashboardToast} onfocusin={store.pauseDashboardToast} onfocusout={store.resumeDashboardToast}>
+      <span class="min-w-0 flex-1">{$dashboardToast.message}</span>
+      <button type="button" class="shrink-0 rounded-[var(--radius-control)] px-1.5 py-0.5 text-sm leading-none opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-white focus-visible:outline-offset-2" aria-label={tr('Dismiss')} onclick={store.dismissDashboardToast}>×</button>
+    </div>
   {/if}
 </div>

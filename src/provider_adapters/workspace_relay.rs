@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 pub struct AdapterWorkspaceChatRequest<'a> {
-    pub state: &'a AppState,
+    pub services: &'a AdapterServices,
     pub base_url: &'a str,
     pub provider_id: &'a str,
     pub model: &'a str,
@@ -70,14 +70,14 @@ async fn prepare_workspace_request<A: ProviderAdapter + ?Sized>(
             None,
         )
         .map_err(|message| AdapterRequestError::new(None, None, message))?;
-    let upstream = request.state.operational_settings().settings.upstream;
+    let upstream = request.services.operational_settings().settings.upstream;
     let connect_timeout = request
-        .state
+        .services
         .config
         .connect_timeout
         .min(Duration::from_secs(3));
     let request_timeout = request
-        .state
+        .services
         .config
         .request_timeout
         .min(Duration::from_secs(30));
@@ -86,7 +86,7 @@ async fn prepare_workspace_request<A: ProviderAdapter + ?Sized>(
         Some(proxy) => egress::provider_client_with_proxy(
             endpoint.as_str(),
             egress::ProviderClientOptions {
-                allow_local: request.state.config.allow_private_provider_urls,
+                allow_local: request.services.config.allow_private_provider_urls,
                 connect_timeout,
                 request_timeout,
                 streaming,
@@ -101,7 +101,7 @@ async fn prepare_workspace_request<A: ProviderAdapter + ?Sized>(
         })?,
         None => egress::provider_client(
             endpoint.as_str(),
-            request.state.config.allow_private_provider_urls,
+            request.services.config.allow_private_provider_urls,
             connect_timeout,
             request_timeout,
             streaming,
@@ -190,7 +190,7 @@ async fn send_local_workspace_request<A: ProviderAdapter + ?Sized>(
     streaming: bool,
 ) -> Result<reqwest::Response, AdapterRequestError> {
     let request_timeout = request
-        .state
+        .services
         .operational_settings()
         .settings
         .request_timeout;
@@ -199,7 +199,7 @@ async fn send_local_workspace_request<A: ProviderAdapter + ?Sized>(
     let _ = adapter
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: request.state,
+                services: request.services,
                 base_url: request.base_url,
                 adapter_base_url_override: None,
                 model: request.model,
@@ -219,7 +219,7 @@ async fn send_local_workspace_request<A: ProviderAdapter + ?Sized>(
         )
         .await?;
     send_local_upstream_request(
-        request.state,
+        request.services,
         adapter.adapter_id(),
         &body,
         request.model,
@@ -255,7 +255,7 @@ async fn send_workspace_request_with_fallbacks<A: ProviderAdapter + ?Sized>(
     let preparation = adapter
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: request.state,
+                services: request.services,
                 base_url: request.base_url,
                 adapter_base_url_override: None,
                 model: request.model,
@@ -298,7 +298,7 @@ async fn send_workspace_request_with_fallbacks<A: ProviderAdapter + ?Sized>(
     }
 }
 
-pub(super) async fn relay_workspace_inference_impl<A: ProviderAdapter + ?Sized>(
+pub(crate) async fn relay_workspace_inference_impl<A: ProviderAdapter + ?Sized>(
     adapter: &A,
     request: AdapterWorkspaceChatRequest<'_>,
 ) -> Result<AdapterWorkspaceChatOutcome, AdapterRequestError> {
@@ -366,7 +366,7 @@ pub(super) async fn relay_workspace_inference_impl<A: ProviderAdapter + ?Sized>(
 /// provably never received those requests). The caller owns liveness (idle
 /// and overall deadlines) and must consume or drop the body; dropping it
 /// releases the connection.
-pub(super) async fn relay_workspace_inference_stream_impl<A: ProviderAdapter + ?Sized>(
+pub(crate) async fn relay_workspace_inference_stream_impl<A: ProviderAdapter + ?Sized>(
     adapter: &A,
     request: AdapterWorkspaceChatRequest<'_>,
 ) -> Result<reqwest::Response, AdapterRequestError> {

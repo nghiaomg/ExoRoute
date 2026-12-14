@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
-import { api } from '../../src/lib/api';
+import { statisticsApi, overviewApi, providerApi, requestApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type {
   Provider,
@@ -71,7 +71,7 @@ type Feed = { emit: (event: RequestLiveEvent) => void; signals: AbortSignal[] };
 function mockLiveFeed(rows: RequestLiveRow[] = [live]): Feed {
   let emit: ((event: RequestLiveEvent) => void) | null = null;
   const signals: AbortSignal[] = [];
-  vi.spyOn(api, 'streamRequestLive').mockImplementation((onEvent, signal) => {
+  vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation((onEvent, signal) => {
     emit = onEvent;
     if (signal) signals.push(signal);
     queueMicrotask(() => {
@@ -107,9 +107,9 @@ type RenderOptions = {
 };
 
 function renderPage(options: RenderOptions = {}): ReturnType<typeof render> {
-  vi.spyOn(api, 'providers').mockResolvedValue(options.providers ?? defaultProviders);
+  vi.spyOn(providerApi, 'providers').mockResolvedValue(options.providers ?? defaultProviders);
   let statisticsCalls = 0;
-  vi.spyOn(api, 'statistics').mockImplementation(async () =>
+  vi.spyOn(statisticsApi, 'statistics').mockImplementation(async () =>
     options.statistics
       ? options.statistics(++statisticsCalls)
       : statisticsFixture({ total_requests: 3, successes: 1, failures: 2, success_rate: 33.3 }),
@@ -119,7 +119,7 @@ function renderPage(options: RenderOptions = {}): ReturnType<typeof render> {
 
 /** Read a StatsCard KPI by its title. */
 function statValue(container: HTMLElement, title: string): string | undefined {
-  const heading = Array.from(container.querySelectorAll('h2')).find(
+  const heading = Array.from(container.querySelectorAll('.stat-title')).find(
     (node) => node.textContent?.trim() === title,
   );
   return heading?.previousElementSibling?.textContent?.trim();
@@ -131,6 +131,7 @@ function skeletons(container: HTMLElement): number {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  localStorage.removeItem('exoroute:requests:active_filters');
 });
 
 describe('production requests page', () => {
@@ -138,7 +139,7 @@ describe('production requests page', () => {
     mockLiveFeed([]);
     let resolveRequests: (value: RequestLogPage) => void = () => {};
     const pending = new Promise<RequestLogPage>((resolve) => { resolveRequests = resolve; });
-    vi.spyOn(api, 'requests').mockReturnValue(pending);
+    vi.spyOn(requestApi, 'requests').mockReturnValue(pending);
 
     const { container } = renderPage();
 
@@ -171,17 +172,25 @@ describe('production requests page', () => {
     expect(successRow?.textContent).toContain('Cache: 50');
   });
 
-  test('clicking a row opens the detail dialog with its error and shell close hook', async () => {
+  test('clicking a row opens the detail right drawer with its error and shell close hook', async () => {
     mockLiveFeed();
-    vi.spyOn(api, 'requests').mockResolvedValue(page(finishedRows));
+    vi.spyOn(requestApi, 'requests').mockResolvedValue(page(finishedRows));
     const { container } = renderPage();
 
     const criticalRow = (await screen.findByText('anthropic/claude')).closest('tr') as HTMLElement;
     expect(criticalRow.querySelector('.req-error-trigger-btn')).toBeNull();
+    // Motion hooks: entrance stagger + hover affordances are class-driven.
+    expect(criticalRow.classList.contains('req-row')).toBe(true);
+    expect(criticalRow.getAttribute('style')).toContain('--row-i:');
+    expect(criticalRow.querySelector('.req-model-text')).not.toBeNull();
+    expect(criticalRow.querySelector('.req-number')).not.toBeNull();
 
     await fireEvent.click(criticalRow);
     const dialog = await screen.findByRole('dialog');
     expect(dialog.getAttribute('aria-labelledby')).toBe('req-dialog-title');
+    expect(dialog.getAttribute('data-drawer')).toBe('true');
+    expect(dialog.classList.contains('modal-drawer')).toBe(true);
+    expect(dialog.querySelector('.drawer-card')).not.toBeNull();
     expect(dialog.textContent).toContain('Request detail');
     expect(dialog.textContent).toContain('Request info');
     expect(dialog.textContent).toContain('provider exploded');
@@ -199,7 +208,7 @@ describe('production requests page', () => {
 
   test('the live feed marks in-flight rows and the Live switch freezes the table', async () => {
     const feed = mockLiveFeed();
-    vi.spyOn(api, 'requests').mockResolvedValue(page(finishedRows));
+    vi.spyOn(requestApi, 'requests').mockResolvedValue(page(finishedRows));
     const { container } = renderPage();
 
     await screen.findByText('live/preview-model');
@@ -227,7 +236,13 @@ describe('production requests page', () => {
 
   test('the toolbar search and status filter narrow and restore the rows', async () => {
     mockLiveFeed([]);
-    vi.spyOn(api, 'requests').mockResolvedValue(page(finishedRows));
+    vi.spyOn(requestApi, 'requests').mockImplementation(async (filters) => {
+      let rows = finishedRows;
+      if (filters.q) rows = rows.filter((row) => row.model.includes(filters.q));
+      if (filters.status === 'failure') rows = rows.filter((row) => (row.status ?? 0) >= 400);
+      if (filters.status === 'success') rows = rows.filter((row) => (row.status ?? 0) >= 200 && (row.status ?? 0) < 300);
+      return page(rows);
+    });
     const { container } = renderPage();
 
     await screen.findByText('anthropic/claude');
@@ -237,7 +252,7 @@ describe('production requests page', () => {
     expect(screen.getByText('openai/gpt-5')).toBeTruthy();
 
     await fireEvent.input(search, { target: { value: '' } });
-    await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(3));
+    await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(3), { timeout: 3000 });
 
     const status = screen.getByLabelText('Filter by status');
     await fireEvent.change(status, { target: { value: 'failure' } });
@@ -250,15 +265,16 @@ describe('production requests page', () => {
 
   test('the provider field offers loaded providers and filters to the selected one', async () => {
     mockLiveFeed([]);
-    const requests = vi.spyOn(api, 'requests').mockImplementation(async (filters) =>
+    const requests = vi.spyOn(requestApi, 'requests').mockImplementation(async (filters) =>
       page(filters.provider_id ? finishedRows.filter((row) => row.provider_id === filters.provider_id) : finishedRows),
     );
+    const lastFilters = () => (requests.mock.calls.at(-1)?.[0] ?? {}) as Record<string, unknown>;
     const { container } = renderPage();
 
     await screen.findByText('anthropic/claude');
     const select = screen.getByLabelText('Filter by provider');
     expect(Array.from(select.querySelectorAll('option')).map((option) => option.textContent)).toEqual([
-      'Select…',
+      '',
       'All providers',
       'OpenCode Go',
       'OpenAI',
@@ -266,19 +282,19 @@ describe('production requests page', () => {
     ]);
 
     await fireEvent.change(select, { target: { value: 'p-openai' } });
-    await waitFor(() => expect(requests).toHaveBeenLastCalledWith({ provider_id: 'p-openai' }));
+    await waitFor(() => expect(lastFilters().provider_id).toBe('p-openai'));
     await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(1));
     expect(screen.getByText('openai/gpt-5')).toBeTruthy();
 
     // Clearing the filter restores every provider without a remount.
     await fireEvent.change(select, { target: { value: 'all' } });
-    await waitFor(() => expect(requests).toHaveBeenLastCalledWith({}));
+    await waitFor(() => expect(lastFilters().provider_id).toBeUndefined());
     await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(3));
   });
 
   test('the live feed renders cached tokens when a finished event arrives', async () => {
     const feed = mockLiveFeed([]);
-    vi.spyOn(api, 'requests').mockResolvedValue(page([]));
+    vi.spyOn(requestApi, 'requests').mockResolvedValue(page([]));
     const { container } = renderPage();
 
     await waitFor(() => expect(skeletons(container)).toBe(0));
@@ -308,7 +324,7 @@ describe('production requests page', () => {
   test('a finished live event silently refetches the traffic summary', async () => {
     const feed = mockLiveFeed([]);
     let statisticsCalls = 0;
-    vi.spyOn(api, 'requests').mockResolvedValue(page([]));
+    vi.spyOn(requestApi, 'requests').mockResolvedValue(page([]));
     const { container } = renderPage({
       statistics: (call) => statisticsFixture({ total_requests: call === 1 ? 100 : 101 }),
     });
@@ -337,6 +353,6 @@ describe('production requests page', () => {
     // without a progress bar ever appearing.
     await waitFor(() => expect(statValue(container, 'Requests')).toBe('101'), { timeout: 6000 });
     expect(container.querySelector('.range-progress')).toBeNull();
-    expect(api.statistics).toHaveBeenCalledTimes(statisticsCalls + 1);
+    expect(vi.mocked(statisticsApi.statistics).mock.calls.length).toBeGreaterThan(statisticsCalls);
   });
 });

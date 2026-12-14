@@ -35,7 +35,9 @@ impl ProviderAdapter for KilocodeAdapter {
     fn adapter_id(&self) -> &'static str {
         KILOCODE_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for KilocodeAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -50,16 +52,6 @@ impl ProviderAdapter for KilocodeAdapter {
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         kilocode_url(base_url, "models")
-    }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn apply_client_headers(
-        &self,
-        request: reqwest::RequestBuilder,
-        _client_headers: &HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        request.header(EDITOR_NAME_HEADER, EDITOR_NAME)
     }
 
     fn validate_config(
@@ -85,7 +77,19 @@ impl ProviderAdapter for KilocodeAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for KilocodeAdapter {
+    fn apply_client_headers(
+        &self,
+        request: reqwest::RequestBuilder,
+        _client_headers: &HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        request.header(EDITOR_NAME_HEADER, EDITOR_NAME)
+    }
+}
+
+impl RequestAuthAdapter for KilocodeAdapter {
     fn apply_request_auth(
         &self,
         request: reqwest::RequestBuilder,
@@ -99,10 +103,12 @@ impl ProviderAdapter for KilocodeAdapter {
             .ok_or_else(|| "Kilo Code requires a connected Kilo Code account".to_owned())?;
         Ok(request.bearer_auth(&account.access_token))
     }
+}
 
+impl OAuthAdapter for KilocodeAdapter {
     fn discover_oauth_models<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Vec<String>, String>> {
         Box::pin(async move {
@@ -115,7 +121,7 @@ impl ProviderAdapter for KilocodeAdapter {
 
     fn test_oauth_model<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         model: &'a str,
         credential_id: &'a str,
@@ -135,7 +141,7 @@ impl ProviderAdapter for KilocodeAdapter {
 
     fn start_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDeviceAuthorization, String>> {
         let operational = state.operational_settings().settings;
@@ -155,7 +161,7 @@ impl ProviderAdapter for KilocodeAdapter {
 
     fn poll_device_authorization<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         base_url: &'a str,
         device_code: &'a str,
     ) -> AdapterFuture<'a, Result<AdapterDevicePoll, String>> {
@@ -192,7 +198,7 @@ impl ProviderAdapter for KilocodeAdapter {
 
     fn resolve_oauth_request_auth<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         credential_id: &'a str,
     ) -> AdapterFuture<'a, Result<Option<OAuthRequestAuth>, String>> {
         Box::pin(async move {
@@ -207,7 +213,7 @@ impl ProviderAdapter for KilocodeAdapter {
 
     fn save_oauth_account<'a>(
         &'a self,
-        state: &'a AppState,
+        state: &'a AdapterServices,
         provider_id: &'a str,
         account: AdapterOAuthAccount,
     ) -> AdapterFuture<'a, Result<(), String>> {
@@ -256,3 +262,15 @@ pub(super) fn kilocode_url(base_url: &str, endpoint: &str) -> Result<reqwest::Ur
     url.set_fragment(None);
     Ok(url)
 }
+
+impl DiscoveryAdapter for KilocodeAdapter {}
+
+impl ProbeAdapter for KilocodeAdapter {}
+
+impl EventStreamAdapter for KilocodeAdapter {}
+
+impl UsageAdapter for KilocodeAdapter {}
+
+impl ApiKeyAuthAssistAdapter for KilocodeAdapter {}
+
+impl CredentialPolicyAdapter for KilocodeAdapter {}

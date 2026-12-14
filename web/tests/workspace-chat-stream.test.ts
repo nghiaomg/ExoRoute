@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { ApiError, api, setAdminAccessToken } from '../src/lib/api';
+import { ApiError, setAdminAccessToken, workspaceChatStreamApi } from '../src/lib/api';
 import type { WorkspaceChatInput } from '../src/lib/types';
 
 /** One minimal wire input: the transport tests exercise framing, not drafts. */
@@ -18,7 +18,7 @@ const input: WorkspaceChatInput = {
   max_tokens: null,
 };
 
-type Handlers = Parameters<typeof api.chatStream>[1];
+type Handlers = Parameters<typeof workspaceChatStreamApi.chatStream>[1];
 
 type Captured = { deltas: string[]; reasoning: string[]; errors: string[]; done: unknown };
 
@@ -73,7 +73,7 @@ test('the chat stream authenticates and turns canonical SSE frames into deltas',
         headers: { 'content-type': 'text/event-stream' },
       });
     },
-    () => api.chatStream(input, captureHandlers(captured)),
+    () => workspaceChatStreamApi.chatStream(input, captureHandlers(captured)),
   );
 
   assert.equal(calls.length, 1);
@@ -103,7 +103,7 @@ test('an in-stream error event reaches the page as a terminal error, not a rejec
   await withFetch(
     async () =>
       new Response(payload, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
-    () => api.chatStream(input, captureHandlers(captured)),
+    () => workspaceChatStreamApi.chatStream(input, captureHandlers(captured)),
   );
 
   assert.deepEqual(captured.deltas, ['partial']);
@@ -123,7 +123,7 @@ test('a rejected chat stream keeps the relay message so the page can show the ca
       }),
     async () => {
       await assert.rejects(
-        () => api.chatStream(input, captureHandlers(captured)),
+        () => workspaceChatStreamApi.chatStream(input, captureHandlers(captured)),
         (error: unknown) => {
           assert.ok(error instanceof ApiError);
           assert.equal(error.message, detail);
@@ -142,7 +142,7 @@ test('a chat stream without a body reports a localized transport failure', async
     async () => new Response(null, { status: 200 }),
     async () => {
       await assert.rejects(
-        () => api.chatStream(input, captureHandlers(emptyCapture())),
+        () => workspaceChatStreamApi.chatStream(input, captureHandlers(emptyCapture())),
         (error: unknown) => error instanceof ApiError && error.message.length > 0,
       );
     },

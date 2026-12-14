@@ -1,3 +1,4 @@
+import { parseUtcTimestamp } from '../../lib/format';
 import { getIntlLocale, type Locale } from '../../lib/i18n';
 
 /**
@@ -9,7 +10,7 @@ import { getIntlLocale, type Locale } from '../../lib/i18n';
  */
 export function formatUtcTimestamp(value: string | null | undefined, locale: Locale): string | null {
   if (!value) return null;
-  const parsed = new Date(`${value.replace(' ', 'T')}Z`);
+  const parsed = parseUtcTimestamp(value);
   if (Number.isNaN(parsed.valueOf())) return null;
   return new Intl.DateTimeFormat(getIntlLocale(locale), {
     dateStyle: 'medium',

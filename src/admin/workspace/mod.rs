@@ -13,6 +13,7 @@
 
 use super::*;
 use crate::protocol::ContentBlock;
+use crate::state::clock::shared_now_instant;
 use serde_json::{Value, json};
 use std::time::Instant;
 
@@ -20,8 +21,6 @@ mod input;
 mod proxy_selection;
 mod stream;
 mod target;
-
-mod delta;
 
 use input::{parse_chat_attachments, parse_chat_target_ids, parse_chat_text_input};
 pub(crate) use proxy_selection::{ProxyEgressError, resolve_provider_proxy_egress};
@@ -38,20 +37,38 @@ pub(crate) const MAX_WORKSPACE_CHAT_BODY_BYTES: usize = 16 * 1024 * 1024;
 /// request log, no telemetry, no usage meter, and no credential state change,
 /// which is the contract the workspace chat promises the admin.
 pub(crate) async fn send_workspace_chat(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<Value>,
 ) -> ApiResult {
     let (provider_id, model) = parse_chat_target_ids(&input)?;
     let text = parse_chat_text_input(&input)?;
     let attachments = parse_chat_attachments(&input)?;
-    let turn = prepare_chat_turn(&state, &provider_id, &model, &text, &attachments, false).await?;
-    let credential = resolve_turn_credential(&state, &turn).await?;
+    let turn = prepare_chat_turn(
+        &state,
+        &gates,
+        &provider_id,
+        &model,
+        &text,
+        &attachments,
+        false,
+    )
+    .await?;
+    let credential = resolve_turn_credential(&state, &gates, &turn).await?;
     let auth = credential.as_turn_auth();
-    let started = Instant::now();
+    let started = shared_now_instant();
     let outcome = provider_adapters::relay_workspace_inference(
         &turn.adapter_id,
         provider_adapters::AdapterWorkspaceChatRequest {
-            state: &state,
+            services: &crate::provider_adapters::AdapterServices {
+                db: state.db.clone(),
+                config: state.config.clone(),
+                runtime: gates.runtime.clone(),
+                providers: gates.providers.clone(),
+                clock: std::sync::Arc::new(crate::state::SystemClock),
+                alerts: std::sync::Arc::new(crate::state::AlertsCell::new()),
+                probe_permit: state.admin_provider_probe_in_flight.clone(),
+            },
             base_url: &turn.base_url,
             provider_id: &turn.provider_id,
             model: &turn.model,
@@ -125,7 +142,9 @@ pub(crate) async fn send_workspace_chat(
 
 /// Lists the workspace model picker options in `{prefix}/{model}` form,
 /// mirroring the gateway's public alias resolution. Read-only and bounded.
-pub(crate) async fn workspace_chat_models(State(state): State<AppState>) -> ApiResult {
+pub(crate) async fn workspace_chat_models(
+    State(state): State<crate::state::AdminRuntime>,
+) -> ApiResult {
     let (models, truncated) = workspace_model_options(&state).await?;
     let models = models
         .into_iter()

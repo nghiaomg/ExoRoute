@@ -77,7 +77,7 @@ async fn read_callback_payload(
 /// Resolves the pending flow for the submitted state and checks that the
 /// callback origin is registered for that provider's assist flow.
 async fn resolve_callback_flow(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     callback_state: &str,
     origin: &str,
 ) -> Result<(String, Vec<u8>, String), Box<Response>> {
@@ -90,22 +90,33 @@ async fn resolve_callback_flow(
     };
     let submitted_state_hash = token_hash(callback_state);
     let adapter_id = {
-        let mut flows = state.admin.provider_api_key_auth_flows.lock().await;
-        pending_callback_adapter_id(&mut flows, &submitted_state_hash, Instant::now())
+        let mut flows = state.provider_api_key_auth_flows.lock().await;
+        pending_callback_adapter_id(
+            &mut flows,
+            &submitted_state_hash,
+            crate::state::clock::shared_now_instant(),
+        )
     };
     let Some(adapter_id) = adapter_id else {
         return Err(invalid_state());
     };
-    if !provider_adapters::api_key_auth_assist_origin_allowed(&adapter_id, origin) {
+    if !provider_adapters::adapter(&adapter_id).is_some_and(|adapter| {
+        provider_adapters::capabilities(&adapter_id).is_some_and(|caps| caps.api_key_auth_assist)
+            && adapter.api_key_auth_assist_origins().contains(&origin)
+    }) {
         return Err(Box::new(callback_response(
             StatusCode::FORBIDDEN,
             json!({"success":false,"error":"Origin not allowed for this provider"}),
             Some(origin.to_owned()),
         )));
     }
-    let flows = state.admin.provider_api_key_auth_flows.lock().await;
-    let flow_id = pending_callback_flow_id(&flows, &submitted_state_hash, Instant::now())
-        .ok_or_else(invalid_state)?;
+    let flows = state.provider_api_key_auth_flows.lock().await;
+    let flow_id = pending_callback_flow_id(
+        &flows,
+        &submitted_state_hash,
+        crate::state::clock::shared_now_instant(),
+    )
+    .ok_or_else(invalid_state)?;
     Ok((adapter_id, submitted_state_hash, flow_id))
 }
 
@@ -123,8 +134,16 @@ fn parse_callback_payload(
             Some(origin.to_owned()),
         ))
     };
-    let payload =
-        provider_adapters::parse_api_key_auth_callback(adapter_id, body).map_err(|_| invalid())?;
+    let payload = match provider_adapters::adapter(adapter_id) {
+        Some(adapter)
+            if provider_adapters::capabilities(adapter_id)
+                .is_some_and(|caps| caps.api_key_auth_assist) =>
+        {
+            adapter.parse_api_key_auth_callback(body)
+        }
+        _ => Err("provider adapter does not support API-key sign-in assistance".to_owned()),
+    }
+    .map_err(|_| invalid())?;
     let api_key = payload.api_key.trim();
     let bounded = |value: &Option<String>| value.as_ref().is_none_or(|value| value.len() <= 256);
     if api_key.is_empty()
@@ -140,7 +159,7 @@ fn parse_callback_payload(
 }
 
 fn encrypt_callback_key(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     flow_id: &str,
     api_key: &str,
     origin: &str,
@@ -164,7 +183,10 @@ fn encrypt_callback_key(
     }
 }
 
-pub(crate) async fn callback(State(state): State<AppState>, request: Request<Body>) -> Response {
+pub(crate) async fn callback(
+    State(state): State<crate::state::AdminRuntime>,
+    request: Request<Body>,
+) -> Response {
     let headers = request.headers().clone();
     let Some(origin) = callback_origin(&headers) else {
         return callback_response(
@@ -192,9 +214,9 @@ pub(crate) async fn callback(State(state): State<AppState>, request: Request<Bod
         Ok(secret) => secret,
         Err(response) => return *response,
     };
-    let now = Instant::now();
+    let now = crate::state::clock::shared_now_instant();
     let metadata = {
-        let mut flows = state.admin.provider_api_key_auth_flows.lock().await;
+        let mut flows = state.provider_api_key_auth_flows.lock().await;
         let Some(metadata) = accept_callback_state(
             &mut flows,
             ApiKeyCallbackAcceptance {
@@ -264,7 +286,14 @@ pub(crate) async fn preflight(headers: HeaderMap) -> Response {
 
 pub(crate) fn callback_origin(headers: &HeaderMap) -> Option<String> {
     let origin = headers.get(header::ORIGIN)?.to_str().ok()?;
-    provider_adapters::api_key_auth_assist_origin_registered(origin).then(|| origin.to_owned())
+    provider_adapters::adapters()
+        .iter()
+        .any(|adapter| {
+            provider_adapters::capabilities(adapter.adapter_id())
+                .is_some_and(|caps| caps.api_key_auth_assist)
+                && adapter.api_key_auth_assist_origins().contains(&origin)
+        })
+        .then(|| origin.to_owned())
 }
 
 fn callback_response(status: StatusCode, body: Value, origin: Option<String>) -> Response {

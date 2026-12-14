@@ -1,4 +1,7 @@
 use super::*;
+use crate::infra::db::stores::{
+    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
+};
 
 use super::token::{oauth_client, read_token_response};
 use super::usage::usage_core::unix_now;
@@ -108,21 +111,21 @@ pub enum RefreshError {
 }
 
 pub async fn account_for_use(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     credential_id: &str,
 ) -> Result<CodexAccount, String> {
     load_account_for_use(state, credential_id, false, false).await
 }
 
 pub async fn force_refresh_account_for_use(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     credential_id: &str,
 ) -> Result<CodexAccount, String> {
     load_account_for_use(state, credential_id, true, false).await
 }
 
 pub(super) async fn load_account_for_use(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     credential_id: &str,
     force_refresh: bool,
     allow_disabled: bool,
@@ -133,9 +136,7 @@ pub(super) async fn load_account_for_use(
     let encrypted = state
         .db
         .read(move |transaction| {
-            let Some(record) =
-                transaction.get::<Record>(Table::ProviderApiKeys, &credential_id_owned)?
-            else {
+            let Some(record) = transaction.provider_api_key(&credential_id_owned)? else {
                 return Ok(None);
             };
             if !allow_disabled && !record.boolean("enabled")? {
@@ -190,13 +191,13 @@ pub(super) async fn load_account_for_use(
                     .db
                     .write(move |transaction| {
                         let mut key = transaction
-                            .get::<Record>(Table::ProviderApiKeys, &id)?
+                            .provider_api_key(&id)?
                             .ok_or(StorageError::NotFound)?;
                         let provider_id = key.text("provider_id")?.to_owned();
                         let provider = transaction
-                            .get::<Record>(Table::Providers, &provider_id)?
+                            .provider_record(&provider_id)?
                             .ok_or(StorageError::NotFound)?;
-                        crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+                        crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
                         let was_invalid = key.boolean("invalid")?;
                         key.insert("name", Field::Text(display_name.clone()));
                         key.insert("secret", Field::Bytes(encrypted.clone()));
@@ -205,7 +206,7 @@ pub(super) async fn load_account_for_use(
                         key.insert("last_test_passed", Field::Bool(true));
                         key.insert("last_test_status", Field::I64(200));
                         key.insert("last_tested_at", Field::Text(updated_at.clone()));
-                        transaction.put(Table::ProviderApiKeys, &id, &key)?;
+                        transaction.put_provider_api_key(&id, &key)?;
                         if key.boolean("enabled")?
                             && (was_invalid
                                 || transaction
@@ -231,7 +232,7 @@ pub(super) async fn load_account_for_use(
                         }
                         if was_invalid {
                             let mut provider = transaction
-                                .get::<Record>(Table::Providers, &provider_id)?
+                                .provider_record(&provider_id)?
                                 .ok_or(StorageError::NotFound)?;
                             provider.insert(
                                 "invalid_api_key_count",
@@ -242,7 +243,7 @@ pub(super) async fn load_account_for_use(
                                         .max(0),
                                 ),
                             );
-                            transaction.put(Table::Providers, &provider_id, &provider)?;
+                            transaction.put_provider(&provider_id, &provider)?;
                         }
                         Ok(())
                     })
@@ -257,33 +258,27 @@ pub(super) async fn load_account_for_use(
                     .db
                     .write(move |transaction| {
                         let mut key = transaction
-                            .get::<Record>(Table::ProviderApiKeys, &id)?
+                            .provider_api_key(&id)?
                             .ok_or(StorageError::NotFound)?;
                         let was_invalid = key.boolean("invalid")?;
                         let provider_id = key.text("provider_id")?.to_owned();
                         let provider = transaction
-                            .get::<Record>(Table::Providers, &provider_id)?
+                            .provider_record(&provider_id)?
                             .ok_or(StorageError::NotFound)?;
-                        crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+                        crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
                         key.insert("invalid", Field::Bool(true));
                         key.insert(
                             "last_error",
                             Field::Text("OpenAI Codex account needs to be reconnected".to_owned()),
                         );
                         key.insert("last_test_passed", Field::Bool(false));
-                        transaction.put(Table::ProviderApiKeys, &id, &key)?;
+                        transaction.put_provider_api_key(&id, &key)?;
                         if key.boolean("enabled")? {
-                            let available = crate::infra::db::provider_api_key_index_key(
-                                &provider_id,
-                                &id,
-                                true,
-                            )?;
-                            transaction
-                                .delete(Table::ProviderApiKeyAvailabilityIndex, &available)?;
+                            transaction.delete_provider_api_key_availability(&provider_id, &id)?;
                         }
                         if !was_invalid {
                             let mut provider = transaction
-                                .get::<Record>(Table::Providers, &provider_id)?
+                                .provider_record(&provider_id)?
                                 .ok_or(StorageError::NotFound)?;
                             provider.insert(
                                 "invalid_api_key_count",
@@ -291,7 +286,7 @@ pub(super) async fn load_account_for_use(
                                     provider.integer("invalid_api_key_count")?.saturating_add(1),
                                 ),
                             );
-                            transaction.put(Table::Providers, &provider_id, &provider)?;
+                            transaction.put_provider(&provider_id, &provider)?;
                         }
                         Ok(())
                     })

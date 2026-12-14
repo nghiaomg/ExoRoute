@@ -2,18 +2,25 @@ use super::super::{ApiResult, fail, internal};
 use super::{
     ProviderRecordData,
     custom_headers::{custom_headers_for_input, encrypt_custom_headers},
-    notify_enabled_provider_count_changed,
-    provider_keys::{ProviderApiKeyRecordData, provider_api_key_record, store_provider_api_key},
-    provider_name_index_key, provider_prefix_index_key, provider_record,
+    notify_enabled_provider_count_changed, provider_name_index_key, provider_prefix_index_key,
+    provider_record,
     provider_view::ProviderInput,
     validation::{
-        DEFAULT_KEY_STRATEGY, adapter_is_auth_none_only, create_local_rpm_target,
-        effective_adapter_id, normalized_provider_auth_header, normalized_provider_logo_url,
-        normalized_provider_model_prefix_for_adapter, provider_keys, validate_provider,
+        create_local_rpm_target, effective_adapter_id, normalized_provider_auth_header,
+        normalized_provider_logo_url, provider_keys, validate_provider,
     },
 };
+use crate::infra::db::providers::{
+    DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, ProviderApiKeyRecordData,
+    adapter_is_auth_none_only, normalized_provider_model_prefix_for_adapter,
+    provider_api_key_record, store_provider_api_key, stored_custom_headers, stored_key_strategy,
+    stored_thinking_settings,
+};
+use crate::infra::db::proxies::{MetaCounterStore, ProxyStoreMut};
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
-    infra::storage::{Record, StorageError, Table},
+    infra::db::stores::{ProviderStore, ProviderStoreMut},
+    infra::storage::{Record, StorageError},
     provider_adapters,
     security::{SecretContext, encrypt_secret},
     state::AppState,
@@ -23,7 +30,8 @@ use serde_json::json;
 use std::collections::BTreeMap;
 
 pub(crate) async fn create_provider(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<ProviderInput>,
 ) -> ApiResult {
     let adapter_id = effective_adapter_id(&input);
@@ -83,7 +91,7 @@ pub(crate) async fn create_provider(
         .db
         .read({
             let id = id.clone();
-            move |transaction| Ok(transaction.get::<Record>(Table::Providers, &id)?.is_some())
+            move |transaction| Ok(transaction.provider_record(&id)?.is_some())
         })
         .await
         .map_err(internal)?
@@ -95,9 +103,7 @@ pub(crate) async fn create_provider(
         // auth_type "none" even if stray keys were supplied.
         "none".to_owned()
     } else if provider_adapters::is_oauth_only_adapter(&adapter_id) {
-        provider_adapters::default_auth_type(&adapter_id)
-            .expect("registered OAuth adapter has a default auth type")
-            .to_owned()
+        crate::admin::providers::validation::oauth_default_auth_type(&adapter_id)?.to_owned()
     } else if keys.is_empty() {
         let preset = provider_adapters::preset_for_adapter(&adapter_id);
         if preset.is_some_and(|preset| preset.supported_auth_types.contains(&"none")) {
@@ -123,7 +129,7 @@ pub(crate) async fn create_provider(
         let result = super::probes::test_provider_credential(
             &adapter_id,
             provider_adapters::AdapterApiKeyRequest {
-                state: &state,
+                services: &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
                 base_url: &input.base_url,
                 auth_type: &effective_auth_type,
                 auth_header: auth_header.as_deref(),
@@ -145,6 +151,7 @@ pub(crate) async fn create_provider(
         key_tests.push(json!({
             "index": index,
             "test_passed": result.test_passed,
+            "test_state": result.test_state,
             "status": result.status,
             "message": result.message,
             "warning": result.warning,
@@ -179,6 +186,11 @@ pub(crate) async fn create_provider(
                 .as_str()
                 .filter(|_| test["test_passed"] == false),
             last_test_passed: test["test_passed"].as_bool().unwrap_or(false),
+            last_test_state: if test["test_state"] == "deferred" {
+                "deferred"
+            } else {
+                "completed"
+            },
             last_test_status: test["status"].as_i64(),
             tested_at: &timestamp,
             created_at: &timestamp,
@@ -187,14 +199,11 @@ pub(crate) async fn create_provider(
     state
         .db
         .write(move |transaction| {
-            if transaction
-                .get::<Record>(Table::Providers, &provider_id)?
-                .is_some()
-            {
+            if transaction.provider_record(&provider_id)?.is_some() {
                 return Err(StorageError::Conflict);
             }
             if transaction
-                .get::<String>(Table::Indexes, &prefix_index)?
+                .provider_by_model_prefix(&model_prefix)?
                 .is_some()
             {
                 return Err(StorageError::Conflict);
@@ -226,26 +235,21 @@ pub(crate) async fn create_provider(
                 local_rpm_target,
                 proxy_id: proxy_id.as_deref(),
             });
-            transaction.put_if_absent(Table::Providers, &provider_id, &provider)?;
-            transaction.put_if_absent(Table::ProviderNameIndex, &name_index, &provider_id)?;
-            transaction.put_if_absent(Table::Indexes, &prefix_index, &provider_id)?;
+            transaction.put_provider_if_absent(&provider_id, &provider)?;
+            transaction.put_provider_name_index_if_absent(&name_index, &provider_id)?;
+            transaction.put_provider_prefix_index_if_absent(&prefix_index, &provider_id)?;
             if let Some(proxy_id) = proxy_id.as_deref() {
-                transaction.put(
-                    Table::ProxyProviderIndex,
-                    &crate::admin::proxies::proxy_provider_index_key(proxy_id, &provider_id)?,
-                    &provider_id,
-                )?;
+                transaction.put_proxy_provider_index(proxy_id, &provider_id)?;
             }
             for record in &key_records {
                 store_provider_api_key(transaction, record)?;
             }
             let count = transaction
-                .get::<i64>(Table::Meta, "provider_count")?
+                .meta_counter("provider_count")?
                 .ok_or_else(|| StorageError::Invalid("provider counter is missing".to_owned()))?;
-            transaction.put(
-                Table::Meta,
+            transaction.put_meta_counter(
                 "provider_count",
-                &count
+                count
                     .checked_add(1)
                     .ok_or_else(|| StorageError::Invalid("provider count overflowed".to_owned()))?,
             )?;
@@ -276,7 +280,7 @@ pub(crate) async fn create_provider(
         .await?;
     }
     if enabled {
-        notify_enabled_provider_count_changed(&state).await;
+        notify_enabled_provider_count_changed(&state, &gates).await;
     }
     Ok(Json(json!({"ok":true,"id":id,"key_tests":key_tests})))
 }

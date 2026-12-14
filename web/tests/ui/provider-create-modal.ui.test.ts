@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderCreateDialog from '../../src/features/providers/ProviderCreateDialog.svelte';
-import { api } from '../../src/lib/api';
+import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, n) => String(vars?.[n] ?? '{'+n+'}'));
@@ -14,7 +14,7 @@ function renderModal() {
 
 describe('custom provider modal layout and validation', () => {
   test('required fields show inline validation without calling the API', async () => {
-    const create = vi.spyOn(api, 'createProvider');
+    const create = vi.spyOn(providerApi, 'createProvider');
     renderModal();
     await fireEvent.click(screen.getByRole('button', { name: 'Add provider' }));
     await waitFor(() => expect(screen.getByText('provider name is required')).toBeTruthy());
@@ -23,7 +23,7 @@ describe('custom provider modal layout and validation', () => {
   });
 
   test('invalid base URL shows inline validation', async () => {
-    const create = vi.spyOn(api, 'createProvider');
+    const create = vi.spyOn(providerApi, 'createProvider');
     renderModal();
     await fireEvent.input(screen.getByPlaceholderText('e.g. OpenAI compatible'), { target: { value: 'Test' } });
     await fireEvent.input(screen.getByPlaceholderText('https://api.example.com/v1'), { target: { value: 'not-a-url' } });

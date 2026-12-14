@@ -231,8 +231,10 @@ fn registry_has_unique_ids_and_valid_metadata() {
             .default_auth_type,
         "antigravity_oauth"
     );
-    assert!(supports_custom_oauth_redirect_uri(ANTIGRAVITY_ADAPTER_ID));
-    assert!(!supports_custom_oauth_redirect_uri(CODEX_ADAPTER_ID));
+    assert!(
+        adapter(ANTIGRAVITY_ADAPTER_ID).is_some_and(|a| a.supports_custom_oauth_redirect_uri())
+    );
+    assert!(!adapter(CODEX_ADAPTER_ID).is_some_and(|a| a.supports_custom_oauth_redirect_uri()));
 }
 
 #[test]
@@ -330,7 +332,7 @@ async fn freebuff_static_catalog_does_not_need_a_key_or_upstream_call() {
     let discovery = discover_api_key_models(
         FREEBUFF_ADAPTER_ID,
         AdapterApiKeyRequest {
-            state: &state,
+            services: &state,
             base_url: "https://www.codebuff.com/api/v1",
             auth_type: "bearer",
             auth_header: None,
@@ -405,33 +407,24 @@ fn devin_desktop_declares_the_reverse_engineered_http_transport() {
 
 #[test]
 fn only_credential_level_rejections_mark_provider_keys_invalid() {
-    assert!(should_mark_api_key_invalid(
-        GENERIC_ADAPTER_ID,
-        http::StatusCode::UNAUTHORIZED,
-        "invalid API key"
-    ));
-    assert!(!should_mark_api_key_invalid(
-        GENERIC_ADAPTER_ID,
-        http::StatusCode::FORBIDDEN,
-        "model access denied"
-    ));
-    assert!(!should_mark_api_key_invalid(
-        GENERIC_ADAPTER_ID,
-        http::StatusCode::TOO_MANY_REQUESTS,
-        "rate limited"
-    ));
-    assert!(should_mark_api_key_invalid(
-        super::super::azure::AZURE_ADAPTER_ID,
-        http::StatusCode::FORBIDDEN,
-        "provider key rejected"
-    ));
-    assert!(should_mark_api_key_invalid(
-        ANTIGRAVITY_ADAPTER_ID,
+    let generic = adapter(GENERIC_ADAPTER_ID).expect("registered");
+    assert!(generic.should_mark_api_key_invalid(http::StatusCode::UNAUTHORIZED, "invalid API key"));
+    assert!(
+        !generic.should_mark_api_key_invalid(http::StatusCode::FORBIDDEN, "model access denied")
+    );
+    assert!(
+        !generic.should_mark_api_key_invalid(http::StatusCode::TOO_MANY_REQUESTS, "rate limited")
+    );
+    let azure = adapter(super::super::azure::AZURE_ADAPTER_ID).expect("registered");
+    assert!(
+        azure.should_mark_api_key_invalid(http::StatusCode::FORBIDDEN, "provider key rejected")
+    );
+    let antigravity = adapter(ANTIGRAVITY_ADAPTER_ID).expect("registered");
+    assert!(antigravity.should_mark_api_key_invalid(
         http::StatusCode::FORBIDDEN,
         "Your account has been suspended"
     ));
-    assert!(!should_mark_api_key_invalid(
-        ANTIGRAVITY_ADAPTER_ID,
+    assert!(!antigravity.should_mark_api_key_invalid(
         http::StatusCode::FORBIDDEN,
         "Verify your account to continue"
     ));

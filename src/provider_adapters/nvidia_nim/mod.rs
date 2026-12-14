@@ -13,7 +13,9 @@ impl ProviderAdapter for NvidiaNimAdapter {
     fn adapter_id(&self) -> &'static str {
         NVIDIA_NIM_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for NvidiaNimAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -27,8 +29,6 @@ impl ProviderAdapter for NvidiaNimAdapter {
         reqwest::Url::parse(NVIDIA_NIM_CHAT_COMPLETIONS_URL)
             .map_err(|error| format!("invalid NVIDIA NIM URL: {error}"))
     }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         validate_base_url(base_url)?;
@@ -59,7 +59,9 @@ impl ProviderAdapter for NvidiaNimAdapter {
         }
         Ok(())
     }
+}
 
+impl DiscoveryAdapter for NvidiaNimAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
@@ -91,17 +93,17 @@ async fn discover_nvidia_models(
     request: AdapterApiKeyRequest<'_>,
 ) -> Result<ModelDiscoveryResult, String> {
     let endpoint = adapter.model_list_endpoint(request.base_url)?;
-    let operational = request.state.operational_settings().settings;
+    let operational = request.services.operational_settings().settings;
     let (endpoint, client) = egress::provider_client(
         endpoint.as_str(),
-        request.state.config.allow_private_provider_urls,
+        request.services.config.allow_private_provider_urls,
         request
-            .state
+            .services
             .config
             .connect_timeout
             .min(std::time::Duration::from_secs(3)),
         request
-            .state
+            .services
             .config
             .request_timeout
             .min(operational.upstream.discovery_request_timeout),
@@ -321,3 +323,19 @@ mod tests {
         assert!(parse_nvidia_model_list(&json!({"data":[{"id":"x".repeat(257)}]})).is_err());
     }
 }
+
+impl ProbeAdapter for NvidiaNimAdapter {}
+
+impl EventStreamAdapter for NvidiaNimAdapter {}
+
+impl OAuthAdapter for NvidiaNimAdapter {}
+
+impl UsageAdapter for NvidiaNimAdapter {}
+
+impl ApiKeyAuthAssistAdapter for NvidiaNimAdapter {}
+
+impl CredentialPolicyAdapter for NvidiaNimAdapter {}
+
+impl BodyAdapter for NvidiaNimAdapter {}
+
+impl RequestAuthAdapter for NvidiaNimAdapter {}

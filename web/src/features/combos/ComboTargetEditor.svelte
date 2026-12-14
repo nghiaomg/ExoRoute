@@ -8,10 +8,7 @@
   import ComboProviderPicker from './ComboProviderPicker.svelte';
   import ComboReferencePicker from './ComboReferencePicker.svelte';
 
-  export let view: ComboTargetView;
-  export let actions: ComboTargetActions;
-  export let active: boolean;
-  export let tr: Translate;
+  let { view, actions, active, tr }: { view: ComboTargetView; actions: ComboTargetActions; active: boolean; tr: Translate } = $props();
 </script>
 
 <div class="combo-target-card" class:is-primary={view.index === 0} class:is-disabled={!view.target.enabled}>
@@ -138,10 +135,12 @@
             target={view.target}
             {active}
             {tr}
-            onModelChange={actions.onModelChange}
-            onActivate={actions.onActivateModelPicker}
-            onDeactivate={actions.onDeactivateModelPicker}
-            onOpenProviders={actions.onOpenProviders}
+            actions={{
+              onModelChange: actions.onModelChange,
+              onActivate: actions.onActivateModelPicker,
+              onDeactivate: actions.onDeactivateModelPicker,
+              onOpenProviders: actions.onOpenProviders,
+            }}
           />
         </div>
       </div>

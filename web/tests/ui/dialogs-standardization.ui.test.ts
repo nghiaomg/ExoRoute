@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
-import { api } from '../../src/lib/api';
+import { workspaceChatApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 
@@ -38,7 +38,7 @@ describe('dialog standardization', () => {
   });
 
   test('Parameters opens the shared Dialog with its content and closes cleanly', async () => {
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     render(DashboardChatPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
 
     await screen.findByPlaceholderText('Select a model');

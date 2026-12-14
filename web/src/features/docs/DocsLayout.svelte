@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '../../lib/clipboard';
   import Button from '../../components/ui/Button.svelte';
   import Input from '../../components/ui/Input.svelte';
   import SelectOptions from '../../components/ui/SelectOptions.svelte';
@@ -38,7 +39,7 @@
   }
   async function copyBaseUrl(): Promise<void> {
     const baseUrl = `http://${gatewayAddress}/v1`;
-    try { await navigator.clipboard.writeText(baseUrl); showDashboardToast(`${copy.shell.copied}: ${baseUrl}`); }
+    try { if (!(await copyText(baseUrl))) throw new Error('clipboard unavailable'); showDashboardToast(`${copy.shell.copied}: ${baseUrl}`); }
     catch { showDashboardToast(copy.shell.copyFailed); }
   }
 </script>
@@ -68,7 +69,7 @@
     </nav>
     <div class="docs-sidebar-foot">
       <span class="docs-gateway-pill"><i></i>{tr('Gateway local-first')} · {gatewayAddress}</span>
-      <label class="docs-theme-select"><span class="sr-only">{tr('All themes')}</span><SelectOptions ariaLabel={tr('All themes')} value={preferences.themePreference} items={themeItems} onValueChange={(value) => preferences.setThemePreference(value as ThemePreference)} /></label>
+      <label class="docs-theme-select"><span class="sr-only">{tr('All themes')}</span><SelectOptions value={preferences.themePreference} items={themeItems} onValueChange={(value) => preferences.setThemePreference(value as ThemePreference)} display={{ ariaLabel: tr('All themes') }} /></label>
     </div>
   </aside>
 
@@ -78,7 +79,7 @@
       <div class="docs-breadcrumb"><span>{copy.shell.documentation}</span><span class="crumb-sep">/</span><strong>{activeNav.label}</strong></div>
       <div class="docs-topbar-actions">
         <LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} />
-        <Button class="icon-button" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} title={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.scheme === 'light' ? 'dark' : 'light')}>
+        <Button class="icon-button" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} title={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.theme === 'claude-light' ? 'claude-dark' : preferences.theme === 'claude-dark' ? 'claude-light' : preferences.scheme === 'light' ? 'dark' : 'light')}>
           {#if preferences.scheme === 'light'}<Moon size={15} />{:else}<Sun size={15} />{/if}
         </Button>
         <Button class="action-button" type="button" onclick={copyBaseUrl}><Copy size={14} /><span class="button-label">{tr('Copy base URL')}</span></Button>
@@ -105,7 +106,7 @@
   .docs-sidebar { position:sticky; top:0; display:flex; flex-direction:column; width:260px; height:100dvh; flex:0 0 260px; gap:14px; padding:18px 14px; border-right:1px solid var(--line); background:var(--surface); z-index:30; }
   .docs-sidebar-head { display:grid; gap:10px; }
   .docs-brand { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--ink); }
-  .docs-brand-mark { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--accent); color:var(--accent-contrast); font:700 11px var(--font-mono); }
+  .docs-brand-mark { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); font:700 11px var(--font-mono); }
   .docs-version { padding:2px 6px; border:1px solid var(--line); border-radius:6px; color:var(--muted); font-size:10px; }
   :global(.docs-close) { display:none; }
   :global(.docs-back) { width:100%; }

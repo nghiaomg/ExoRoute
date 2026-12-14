@@ -55,7 +55,7 @@ test('countMaskedColumns counts active masked columns correctly', () => {
 
 test('MASKABLE_COLUMNS exposes expected columns', () => {
   const columnIds = MASKABLE_COLUMNS.map((col) => col.id);
-  assert.deepEqual(columnIds, ['key', 'model', 'alias', 'provider']);
+  assert.deepEqual(columnIds, ['key', 'model', 'alias', 'provider', 'cost', 'tokens', 'status']);
 });
 
 test('loadMaskedColumns and saveMaskedColumns persist state safely', () => {
@@ -81,9 +81,13 @@ test('loadMaskedColumns and saveMaskedColumns persist state safely', () => {
     // 2. Save and reload
     const state: MaskedColumnsState = {
       alias: true,
+      cost: false,
       key: false,
       model: true,
       provider: false,
+      sensitive: false,
+      status: false,
+      tokens: false,
     };
     saveMaskedColumns(state);
     assert.deepEqual(loadMaskedColumns(), state);

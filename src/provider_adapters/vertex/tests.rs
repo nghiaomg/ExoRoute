@@ -223,17 +223,15 @@ fn vertex_model_list_endpoint_targets_the_publisher_catalog() {
 }
 
 #[test]
-fn vertex_token_cache_expires_and_evicts() {
+fn vertex_token_cache_skips_short_lived_tokens() {
     // Direct cache checks avoid a live network exchange.
+    let cache = crate::state::VertexTokenCache::default();
     let key = "cache-probe@example.com:https://oauth2.googleapis.com/token";
-    store_token(key, "first".to_owned(), Duration::from_secs(3600));
-    assert_eq!(cached_token(key).as_deref(), Some("first"));
+    cache.store(key, "first".to_owned(), Duration::from_secs(3600));
+    assert_eq!(cache.cached(key).as_deref(), Some("first"));
 
     // A lifetime shorter than the refresh margin must not cache at all.
     let short = "short-probe@example.com:https://oauth2.googleapis.com/token";
-    store_token(short, "second".to_owned(), Duration::from_secs(60));
-    assert_eq!(cached_token(short), None);
-
-    let mut cache = token_cache().lock().unwrap();
-    cache.clear();
+    cache.store(short, "second".to_owned(), Duration::from_secs(60));
+    assert_eq!(cache.cached(short), None);
 }

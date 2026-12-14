@@ -7,11 +7,13 @@
 //! a bounded interval, using the same validated discovery path as the admin
 //! import endpoint, and never overwrites manual rows or `providers.yaml` data.
 
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
     infra::{
         db::{
             provider_api_key_created_prefix, provider_model_index_key, provider_model_index_prefix,
             provider_model_key,
+            stores::{ProviderStore, ProviderStoreMut},
         },
         storage::{Field, Record, StorageError, Table},
     },
@@ -60,20 +62,18 @@ fn is_deleting(provider: &Record) -> Result<bool, StorageError> {
 }
 
 fn opencode_provider(adapter_id: &str) -> bool {
-    adapter_id == OPENCODE_GO_ADAPTER_ID || adapter_id == OPENCODE_ZEN_ADAPTER_ID
+    // Providers with per-model protocol routing (OpenCode Go/Zen) are the
+    // ones whose live catalog must be synced with resolved protocols.
+    provider_adapters::capabilities(adapter_id).is_some_and(|caps| caps.model_protocol_routing)
 }
 
 /// Bounded scan of enabled OpenCode providers and their usable API keys.
 async fn sync_targets(state: &AppState) -> Result<Vec<SyncProvider>, StorageError> {
-    let master_key = state.config.master_key;
+    let master_key = state.config().master_key;
     state
-        .db
+        .db()
         .read(move |transaction| {
-            let providers = transaction.scan_prefix::<Record>(
-                Table::Providers,
-                "",
-                MAX_SYNC_PROVIDERS.saturating_add(1),
-            )?;
+            let providers = transaction.all_providers(MAX_SYNC_PROVIDERS.saturating_add(1))?;
             if providers.len() > MAX_SYNC_PROVIDERS {
                 return Err(StorageError::Busy);
             }
@@ -87,10 +87,9 @@ async fn sync_targets(state: &AppState) -> Result<Vec<SyncProvider>, StorageErro
                     continue;
                 }
                 let provider_id = provider.text("id")?.to_owned();
-                let prefix = provider_api_key_created_prefix(&provider_id)?;
-                let rows = transaction.scan_prefix::<String>(
-                    Table::ProviderApiKeyCreatedIndex,
-                    &prefix,
+                let rows = transaction.provider_keys_after(
+                    &provider_id,
+                    None,
                     MAX_SYNC_KEYS.saturating_add(1),
                 )?;
                 let mut key_ids = Vec::with_capacity(rows.len().min(MAX_SYNC_KEYS));
@@ -98,8 +97,7 @@ async fn sync_targets(state: &AppState) -> Result<Vec<SyncProvider>, StorageErro
                     if key_ids.len() >= MAX_SYNC_KEYS {
                         break;
                     }
-                    let Some(key) = transaction.get::<Record>(Table::ProviderApiKeys, &key_id)?
-                    else {
+                    let Some(key) = transaction.provider_api_key(&key_id)? else {
                         continue;
                     };
                     if key.boolean("enabled")? && !key.boolean("invalid")? {
@@ -166,20 +164,16 @@ async fn merge_discovered_models(
 
     let provider_id = provider_id.to_owned();
     state
-        .db
+        .db()
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             if is_deleting(&provider)? {
                 return Ok(0);
             }
-            let prefix = provider_model_index_prefix(&provider_id)?;
-            let rows = transaction.scan_prefix::<String>(
-                Table::ProviderModelIndex,
-                &prefix,
-                MAX_SYNC_MODELS.saturating_add(1),
-            )?;
+            let rows = transaction
+                .provider_model_names(&provider_id, MAX_SYNC_MODELS.saturating_add(1))?;
             if rows.len() > MAX_SYNC_MODELS {
                 return Err(StorageError::Busy);
             }
@@ -209,8 +203,8 @@ async fn merge_discovered_models(
                     .with("model", Field::Text(model.clone()))
                     .with("upstream_protocol", protocol_field.clone())
                     .with("source", Field::Text(IMPORT_SOURCE.to_owned()));
-                transaction.put(Table::ProviderModels, &primary_key, &record)?;
-                transaction.put(Table::ProviderModelIndex, &index_key, model)?;
+                transaction.put_provider_model(&provider_id, model, &record)?;
+                transaction.put_provider_model_index(&provider_id, model)?;
                 added = added.checked_add(1).ok_or_else(|| {
                     StorageError::Invalid("provider model count overflowed".to_owned())
                 })?;
@@ -218,7 +212,7 @@ async fn merge_discovered_models(
             if added > 0 {
                 let count = provider.integer("model_count").unwrap_or(0);
                 provider.insert("model_count", Field::I64(count.saturating_add(added)));
-                transaction.put(Table::Providers, &provider_id, &provider)?;
+                transaction.put_provider(&provider_id, &provider)?;
             }
             Ok(added as usize)
         })
@@ -234,7 +228,7 @@ pub(crate) async fn sync_opencode_models(state: &AppState) -> Result<usize, Stri
         .map_err(|error| format!("could not scan OpenCode providers: {error}"))?;
     let mut total = 0_usize;
     for provider in targets {
-        let Some(master_key) = state.config.master_key else {
+        let Some(master_key) = state.config().master_key else {
             tracing::warn!(
                 provider_id = %provider.id,
                 "skipping OpenCode model sync: no master key is configured"
@@ -244,12 +238,12 @@ pub(crate) async fn sync_opencode_models(state: &AppState) -> Result<usize, Stri
         let mut discovered = None;
         for key_id in &provider.key_ids {
             let key = state
-                .db
+                .db()
                 .read({
                     let key_id = key_id.clone();
                     move |transaction| {
                         transaction
-                            .get::<Record>(Table::ProviderApiKeys, &key_id)?
+                            .provider_api_key(&key_id)?
                             .ok_or(StorageError::NotFound)
                     }
                 })
@@ -286,7 +280,7 @@ pub(crate) async fn sync_opencode_models(state: &AppState) -> Result<usize, Stri
             match provider_adapters::discover_api_key_models(
                 &provider.adapter_id,
                 AdapterApiKeyRequest {
-                    state,
+                    services: &crate::provider_adapters::AdapterServices::from_app_state(state),
                     base_url: &provider.base_url,
                     auth_type: &provider.auth_type,
                     auth_header: provider.auth_header.as_deref(),
@@ -448,13 +442,7 @@ mod tests {
     async fn saved_models(database: &TestDatabase) -> Vec<String> {
         database
             .db
-            .read(|transaction| {
-                transaction.scan_prefix::<String>(
-                    Table::ProviderModelIndex,
-                    &provider_model_index_prefix("opencode")?,
-                    64,
-                )
-            })
+            .read(|transaction| transaction.provider_model_names("opencode", 64))
             .await
             .expect("scan saved models")
             .into_iter()
@@ -463,11 +451,11 @@ mod tests {
     }
 
     async fn model_protocol(database: &TestDatabase, model: &str) -> Option<String> {
-        let key = provider_model_key("opencode", model).expect("model key");
+        let model = model.to_owned();
         database
             .db
             .read(move |transaction| {
-                let Some(record) = transaction.get::<Record>(Table::ProviderModels, &key)? else {
+                let Some(record) = transaction.provider_model_record("opencode", &model)? else {
                     return Ok(None);
                 };
                 Ok(record
@@ -482,7 +470,7 @@ mod tests {
     async fn discovery_merges_new_models_without_overwriting_config_or_db_entries() {
         let (database, state) = fixture(models_router()).await;
         std::fs::write(
-            state.config.app_dir.join("providers.yaml"),
+            state.config().app_dir.join("providers.yaml"),
             "providers:\n  opencode:\n    remove_models: [removed-by-config]\n    model_overrides:\n      existing-model:\n        pricing: { input_per_million: 2.5 }\n",
         )
         .expect("write provider catalog");

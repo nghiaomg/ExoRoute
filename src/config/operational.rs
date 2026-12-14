@@ -136,10 +136,10 @@ impl Default for UpstreamSettings {
             continuity_retry_base_delay: Duration::from_millis(250),
             continuity_retry_max_delay: Duration::from_secs(60),
             gateway_body_processing_queue_timeout: Duration::from_secs(5),
-            continuity_replay_bytes_per_run: 8 * MIB,
-            continuity_replay_bytes_total: 128 * MIB,
+            continuity_replay_bytes_per_run: MIB,
+            continuity_replay_bytes_total: 4 * MIB,
             continuity_replay_events_per_run: 50_000,
-            continuity_retained_runs: 128,
+            continuity_retained_runs: 16,
             continuity_resume_page_size: 8,
             continuity_poll_interval: Duration::from_millis(200),
             continuity_heartbeat_interval: Duration::from_secs(15),
@@ -163,7 +163,7 @@ impl Default for UpstreamSettings {
             remote_image_request_timeout: Duration::from_secs(15),
             codex_image_preparation_timeout: Duration::from_secs(30),
             provider_client_cache_ttl: Duration::from_secs(30),
-            provider_client_cache_max_entries: 256,
+            provider_client_cache_max_entries: 32,
             provider_client_max_resolved_addresses: 64,
         }
     }
@@ -193,7 +193,7 @@ pub struct OperationalSettings {
 impl OperationalSettings {
     pub const DEFAULT_GATEWAY_MAX_IN_FLIGHT: usize = 64;
     pub const MAX_GATEWAY_MAX_IN_FLIGHT: usize = 64;
-    pub const DEFAULT_UPSTREAM_RESPONSE_LIMIT_BYTES: usize = 16 * 1024 * 1024;
+    pub const DEFAULT_UPSTREAM_RESPONSE_LIMIT_BYTES: usize = 2 * 1024 * 1024;
     pub const MIN_UPSTREAM_RESPONSE_LIMIT_BYTES: usize = 1024 * 1024;
     pub const MAX_UPSTREAM_RESPONSE_LIMIT_BYTES: usize = 16 * 1024 * 1024;
     pub const MAX_REQUEST_LOG_ROWS: u32 = 100_000;
@@ -258,7 +258,7 @@ impl OperationalSettings {
         let circuit_breaker_threshold = parse_env("CIRCUIT_BREAKER_FAILURE_THRESHOLD", 5u32)?;
         let circuit_breaker_cooldown_seconds =
             parse_env("CIRCUIT_BREAKER_COOLDOWN_SECONDS", 30u64)?;
-        let response_limit_mib = parse_env("UPSTREAM_RESPONSE_LIMIT_MIB", 16u64)?;
+        let response_limit_mib = parse_env("UPSTREAM_RESPONSE_LIMIT_MIB", 2u64)?;
         let response_limit_bytes = response_limit_mib
             .checked_mul(1024 * 1024)
             .and_then(|value| usize::try_from(value).ok())

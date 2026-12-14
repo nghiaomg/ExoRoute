@@ -1,9 +1,10 @@
 //! Bounded per-key usage export handlers.
+use super::super::internal;
 use super::super::key_portal::{api_key_is_expired, api_key_spent_cost, export_rows, usage_csv};
-use super::super::{ApiResult, internal};
-use super::{api_key_index_key, api_key_json, api_key_request_count};
+use super::api_key_json;
 use crate::infra::{
-    storage::{Record, StorageError, Table},
+    db::stores::ApiKeyStore,
+    storage::{Record, StorageError},
     telemetry::api_key_statistics_snapshot,
 };
 use crate::state::AppState;
@@ -65,7 +66,8 @@ pub(crate) struct ExportQuery {
 /// Shared export builder used by admin and key-portal handlers. Caller has
 /// already authenticated; this function never trusts a client-supplied id.
 pub(crate) async fn build_usage_export(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    telemetry: &crate::infra::telemetry::Telemetry,
     key_id: &str,
     query: &ExportQuery,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
@@ -75,7 +77,7 @@ pub(crate) async fn build_usage_export(
             let key_id = key_id.to_owned();
             move |transaction| {
                 transaction
-                    .get::<Record>(Table::ApiKeys, &key_id)?
+                    .api_key_record(&key_id)?
                     .ok_or(StorageError::NotFound)
             }
         })
@@ -88,10 +90,10 @@ pub(crate) async fn build_usage_export(
         ));
     }
     let request_count = record.integer("request_count").map_err(internal)?;
-    let spent = api_key_spent_cost(state, key_id).await;
+    let spent = crate::infra::db::api_keys::api_key_spent_cost(&state.db, telemetry, key_id).await;
     let key = api_key_json(&record, request_count, spent).map_err(internal)?;
     let (range, minutes) = query.range.parts();
-    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, &state.telemetry)
+    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, &telemetry)
         .await
         .map_err(internal)?;
     let requests = export_rows(state, key_id).await.map_err(internal)?;
@@ -148,11 +150,12 @@ impl ExportFormat {
 }
 
 pub(crate) async fn export_api_key_usage(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(telemetry): State<crate::infra::telemetry::Telemetry>,
     Path(id): Path<String>,
     Query(query): Query<ExportQuery>,
 ) -> Response {
-    match build_usage_export(&state, &id, &query).await {
+    match build_usage_export(&state, &telemetry, &id, &query).await {
         Ok(response) => response,
         Err((status, body)) => (status, body).into_response(),
     }

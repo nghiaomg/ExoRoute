@@ -16,7 +16,9 @@ impl ProviderAdapter for EnvelopeAdapter {
     fn adapter_id(&self) -> &'static str {
         "envelope"
     }
+}
 
+impl EndpointAdapter for EnvelopeAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -29,7 +31,9 @@ impl ProviderAdapter for EnvelopeAdapter {
         ))
         .map_err(|_| "envelope adapter URL is invalid".to_owned())
     }
+}
 
+impl BodyAdapter for EnvelopeAdapter {
     fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn normalize_response(&self, value: Value) -> Result<Value, String> {
@@ -49,7 +53,9 @@ impl ProviderAdapter for PreparingAdapter {
     fn adapter_id(&self) -> &'static str {
         "preparing"
     }
+}
 
+impl EndpointAdapter for PreparingAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -77,7 +83,9 @@ impl ProviderAdapter for PreparingAdapter {
         ))
         .map_err(|_| "preparing adapter URL is invalid".to_owned())
     }
+}
 
+impl BodyAdapter for PreparingAdapter {
     fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn prepare_upstream_request<'a>(
@@ -99,12 +107,12 @@ impl ProviderAdapter for PreparingAdapter {
 }
 
 fn chat_request<'a>(
-    state: &'a AppState,
+    state: &'a AdapterServices,
     base_url: &'a str,
     custom_headers: &'a BTreeMap<String, String>,
 ) -> AdapterWorkspaceChatRequest<'a> {
     AdapterWorkspaceChatRequest {
-        state,
+        services: state,
         base_url,
         provider_id: "provider",
         model: "sample-model",
@@ -264,7 +272,9 @@ impl ProviderAdapter for LocalTransportAdapter {
     fn adapter_id(&self) -> &'static str {
         "devin_cli"
     }
+}
 
+impl EndpointAdapter for LocalTransportAdapter {
     fn endpoint(
         &self,
         _base_url: &str,
@@ -273,7 +283,9 @@ impl ProviderAdapter for LocalTransportAdapter {
     ) -> Result<reqwest::Url, String> {
         reqwest::Url::parse("devin://acp/stdio").map_err(|error| error.to_string())
     }
+}
 
+impl BodyAdapter for LocalTransportAdapter {
     fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
 
     fn normalize_response(&self, value: Value) -> Result<Value, String> {
@@ -318,3 +330,51 @@ async fn workspace_relay_routes_local_transport_adapters_without_http_egress() {
         error.message
     );
 }
+
+impl DiscoveryAdapter for EnvelopeAdapter {}
+
+impl ProbeAdapter for EnvelopeAdapter {}
+
+impl EventStreamAdapter for EnvelopeAdapter {}
+
+impl OAuthAdapter for EnvelopeAdapter {}
+
+impl UsageAdapter for EnvelopeAdapter {}
+
+impl ApiKeyAuthAssistAdapter for EnvelopeAdapter {}
+
+impl CredentialPolicyAdapter for EnvelopeAdapter {}
+
+impl DiscoveryAdapter for PreparingAdapter {}
+
+impl ProbeAdapter for PreparingAdapter {}
+
+impl EventStreamAdapter for PreparingAdapter {}
+
+impl OAuthAdapter for PreparingAdapter {}
+
+impl UsageAdapter for PreparingAdapter {}
+
+impl ApiKeyAuthAssistAdapter for PreparingAdapter {}
+
+impl CredentialPolicyAdapter for PreparingAdapter {}
+
+impl DiscoveryAdapter for LocalTransportAdapter {}
+
+impl ProbeAdapter for LocalTransportAdapter {}
+
+impl EventStreamAdapter for LocalTransportAdapter {}
+
+impl OAuthAdapter for LocalTransportAdapter {}
+
+impl UsageAdapter for LocalTransportAdapter {}
+
+impl ApiKeyAuthAssistAdapter for LocalTransportAdapter {}
+
+impl CredentialPolicyAdapter for LocalTransportAdapter {}
+
+impl RequestAuthAdapter for EnvelopeAdapter {}
+
+impl RequestAuthAdapter for PreparingAdapter {}
+
+impl RequestAuthAdapter for LocalTransportAdapter {}

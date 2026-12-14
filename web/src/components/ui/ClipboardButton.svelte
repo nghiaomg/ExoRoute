@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Check, Copy } from '@lucide/svelte';
+  import { copyText } from '../../lib/clipboard';
 
   interface Props {
     value: string;
@@ -25,16 +26,14 @@
   });
 
   function copy(): void {
-    void navigator.clipboard.writeText(value).then(() => {
+    void copyText(value).then((ok) => {
+      if (!ok) return;
       copied = true;
       if (resetTimer) clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         copied = false;
         resetTimer = undefined;
       }, 1500);
-    }).catch(() => {
-      // Clipboard permission denied or unsupported: keep the idle state, as
-      // the previous Ark clipboard did (no error surface existed).
     });
   }
 </script>

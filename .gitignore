@@ -97,3 +97,7 @@ docs/*
 # Generated page mockups (rebuilt by sketch/build-pages.mjs)
 /sketch/*.html
 !/sketch/main.html
+
+# Locally built release binary dropped at the repo root
+/exoroute
+/exoroute.exe

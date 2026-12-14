@@ -1,4 +1,5 @@
 import { DASHBOARD_VERSION } from './version';
+import { storageGet, storageSet } from './storage';
 
 /**
  * Release update check for the dashboard.
@@ -20,6 +21,7 @@ const FETCH_TIMEOUT_MS = 8_000;
 
 const CHECK_STORAGE_KEY = 'exoroute.release-check';
 const DISMISSED_STORAGE_KEY = 'exoroute.dismissed-release';
+const OPT_OUT_STORAGE_KEY = 'exoroute.release-check-disabled';
 
 export interface ReleaseUpdate {
   /** Latest release version without the leading `v`, e.g. `0.1.3`. */
@@ -59,7 +61,7 @@ export function isNewerRelease(currentVersion: string, latestTag: string): boole
 
 function readStoredJson(key: string): unknown {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = storageGet(key);
     if (raw === null) return null;
     return JSON.parse(raw) as unknown;
   } catch {
@@ -71,7 +73,7 @@ function readStoredJson(key: string): unknown {
 
 function writeStoredJson(key: string, value: unknown): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    storageSet(key, JSON.stringify(value));
   } catch {
     // Same best-effort contract as readStoredJson.
   }
@@ -86,6 +88,16 @@ export function getDismissedRelease(): string | null {
 export function dismissRelease(version: string): void {
   if (parseVersionTag(version) === null) return;
   writeStoredJson(DISMISSED_STORAGE_KEY, version);
+}
+
+/** True when the user opted out of the automatic GitHub release check. */
+export function isReleaseCheckEnabled(): boolean {
+  return readStoredJson(OPT_OUT_STORAGE_KEY) !== true;
+}
+
+/** Persists the opt-out choice; disabling also stops any in-flight cadence. */
+export function setReleaseCheckEnabled(enabled: boolean): void {
+  writeStoredJson(OPT_OUT_STORAGE_KEY, !enabled);
 }
 
 function readStoredCheck(): StoredCheck | null {
@@ -105,6 +117,7 @@ export interface ReleaseCheckOptions {
   timeoutMs?: number;
   currentVersion?: string;
   forceRefresh?: boolean;
+  enabled?: boolean;
 }
 
 /**
@@ -113,6 +126,7 @@ export interface ReleaseCheckOptions {
  * unexpected (status, shape, tag format) yields null instead of throwing.
  */
 export async function fetchLatestRelease(options: ReleaseCheckOptions = {}): Promise<ReleaseUpdate | null> {
+  if (!(options.enabled ?? isReleaseCheckEnabled())) return null;
   const fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? FETCH_TIMEOUT_MS);
@@ -142,6 +156,7 @@ export async function fetchLatestRelease(options: ReleaseCheckOptions = {}): Pro
  * reloads do not spend GitHub's unauthenticated rate limit.
  */
 export async function checkForReleaseUpdate(options: ReleaseCheckOptions = {}): Promise<ReleaseUpdate | null> {
+  if (!(options.enabled ?? isReleaseCheckEnabled())) return null;
   const now = options.now ?? Date.now;
   const currentVersion = options.currentVersion ?? DASHBOARD_VERSION;
 

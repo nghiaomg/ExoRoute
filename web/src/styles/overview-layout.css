@@ -14,16 +14,16 @@
   align-items: flex-start;
   gap: 8px;
   min-height: 124px;
-  padding: 18px 22px;
-  text-align: left;
+  padding: var(--space-5) 22px;
+  text-align: start;
   border: none;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: none;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--motion-duration) var(--motion-easing), box-shadow var(--motion-duration) var(--motion-easing), background-color var(--motion-duration) var(--motion-easing);
 }
 .setup-card:hover {
   border: none;
@@ -31,18 +31,17 @@
   box-shadow: none;
 }
 .setup-card:active {
-  transform: scale(0.985);
-  transition-duration: 0.08s;
+  transition-duration: var(--motion-duration);
 }
 .setup-step {
   position: absolute;
   top: 14px;
-  right: 18px;
+  inset-inline-end: 18px;
   color: var(--accent-soft);
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: var(--font-extrabold);
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-wide);
 }
 
 /* ─── Overview Glassmorphism Layout & Cards ─── */
@@ -53,52 +52,51 @@
 }
 .overview-view .section-card {
   background: var(--surface);
-  border: none !important;
-  box-shadow: none !important;
+  border: var(--nb-border);
+  box-shadow: none;
 }
 .overview-view .setup-card {
   background: var(--surface);
-  border: none !important;
-  box-shadow: none !important;
-  transition: background-color 0.16s ease;
+  border: var(--nb-border);
+  box-shadow: none;
+  transition: background-color var(--motion-duration) ease;
 }
 .overview-view .setup-card:hover {
   background: var(--surface-sunken);
 }
 .overview-view .setup-card:active {
-  transform: scale(0.985);
-  transition-duration: 0.08s;
+  transition-duration: var(--motion-duration);
 }
 .overview-view .combo-mini-item,
 .overview-view .provider-mini-row {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-duration) ease;
 }
 .overview-view .combo-mini-item:hover,
 .overview-view .provider-mini-row:hover {
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface)) !important;
+  background: var(--surface-hover, var(--surface-raised));
 }
 .overview-view .combo-mini-item:active,
 .overview-view .provider-mini-row:active {
-  transform: none;
+  background: var(--surface-sunken);
 }
 .overview-view .mini-target-chip {
-  background: var(--surface-sunken) !important;
-  border: none !important;
-  box-shadow: none !important;
+  background: var(--surface-sunken);
+  border: none;
+  box-shadow: none;
 }
 .overview-view .empty-inline {
   background: var(--surface-raised);
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .overview-view .secondary-button {
-  border: 1px solid var(--line) !important;
-  box-shadow: var(--shadow-popover) !important;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-popover);
   background: color-mix(in srgb, var(--surface-raised) 75%, transparent);
 }
 .overview-view .secondary-button:hover {
@@ -110,12 +108,12 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   margin-bottom: 2px;
 }
-.setup-icon.mint-icon { color: var(--chart-good); background: color-mix(in srgb, var(--chart-good) 10%, var(--surface)); }
+.setup-icon.mint-icon { color: var(--good-text); background: var(--good-tint); }
 .setup-icon.blue-icon { color: var(--info); background: color-mix(in srgb, var(--info) 10%, var(--surface)); }
-.setup-icon.violet-icon { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.setup-icon.violet-icon { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .setup-card strong {
   color: var(--ink);
   font-size: var(--text-sm);
@@ -125,17 +123,16 @@
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
-  padding-right: 20px;
+  padding-inline-end: 20px;
 }
 .setup-arrow {
   position: absolute;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   color: var(--accent-soft);
-  transition: transform 0.16s ease, color 0.16s ease;
+  transition: transform var(--motion-duration) ease, color var(--motion-duration) ease;
 }
 .setup-card:hover .setup-arrow {
-  transform: translateX(4px);
   color: var(--violet);
 }
 
@@ -145,10 +142,10 @@
   align-items: center;
   gap: 14px;
   padding: 12px 18px;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  border: none !important;
-  box-shadow: none !important;
+  border: var(--nb-border);
+  box-shadow: none;
   flex-shrink: 0;
   user-select: none;
 }
@@ -156,13 +153,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: var(--tracking-wide);
   color: var(--muted);
-  padding-right: 14px;
-  border: none !important;
+  padding-inline-end: 14px;
+  border: none;
   flex-shrink: 0;
 }
 .quick-strip-dot {
@@ -183,16 +180,16 @@
   align-items: center;
   gap: 9px;
   padding: 8px 16px;
-  min-height: 38px;
-  border-radius: var(--radius-md);
+  min-height: var(--control-height);
+  border-radius: var(--radius-control);
   background: var(--surface-sunken);
-  border: none !important;
-  box-shadow: none !important;
+  border: none;
+  box-shadow: none;
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color var(--motion-duration) ease, color var(--motion-duration) ease;
   white-space: nowrap;
   flex: 1;
   min-width: 0;
@@ -204,15 +201,14 @@
   color: var(--ink);
 }
 .quick-strip-btn:active {
-  transform: scale(0.985);
-  transition-duration: 0.08s;
+  transition-duration: var(--motion-duration);
 }
 .quick-step-num {
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 800;
-  color: #9aa0b6;
+  color: var(--text-dim);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .quick-step-icon {
@@ -220,26 +216,25 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   flex-shrink: 0;
 }
-.quick-step-icon.mint-icon { color: var(--chart-good); background: color-mix(in srgb, var(--chart-good) 10%, var(--surface)); }
+.quick-step-icon.mint-icon { color: var(--good-text); background: var(--good-tint); }
 .quick-step-icon.blue-icon { color: var(--info); background: color-mix(in srgb, var(--info) 10%, var(--surface)); }
 .quick-step-icon.violet-icon { color: var(--violet); background: color-mix(in srgb, var(--violet) 10%, var(--surface)); }
 .quick-step-text {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: left;
+  text-align: start;
 }
 .quick-step-arrow {
   color: var(--text-dim);
   flex-shrink: 0;
-  transition: transform 0.16s ease, color 0.16s ease;
+  transition: transform var(--motion-duration) ease, color var(--motion-duration) ease;
 }
 .quick-strip-btn:hover .quick-step-arrow {
   color: var(--info);
-  transform: translateX(2px);
 }
 
 /* ─── Cockpit Metric Strip Inner Structure ─── */
@@ -265,10 +260,10 @@
 
 /* ─── Overview page: compact card typography ─── */
 .dashboard-app.dashboard-page-overview .card-title-row h2 {
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 .dashboard-app.dashboard-page-overview .card-subtitle {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 400;
 }
