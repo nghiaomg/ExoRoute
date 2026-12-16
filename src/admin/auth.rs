@@ -1,6 +1,7 @@
 use super::*;
 use crate::infra::db::stores::{AdminAuthStore, AdminAuthStoreMut};
 use crate::infra::storage::{Field, Record};
+use crate::security::password_policy::password_needs_change;
 
 pub(super) const MAX_ADMIN_PASSWORD_HASH_BYTES: usize = 1024;
 const MIN_ARGON2_MEMORY_KIB: u32 = 19_456;
@@ -255,15 +256,6 @@ pub(super) async fn verify_admin_password_async(
     tokio::task::spawn_blocking(move || verify_admin_password(&encoded_hash, &password))
         .await
         .map_err(|error| format!("password verification task failed: {error}"))
-}
-
-pub(crate) fn password_needs_change(password: &str) -> bool {
-    let normalized = password.trim().to_ascii_lowercase();
-    let chars: Vec<char> = normalized.chars().collect();
-    let repeated = chars
-        .first()
-        .is_some_and(|first| chars.iter().all(|c| c == first));
-    chars.len() < 12 || repeated || zxcvbn::zxcvbn(password, &[]).score() < zxcvbn::Score::Three
 }
 
 async fn password_needs_change_async(password: String) -> Result<bool, String> {

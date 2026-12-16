@@ -98,7 +98,10 @@ pub(crate) async fn send_workspace_chat(
             .map_err(|error| {
             fail(
                 StatusCode::BAD_GATEWAY,
-                crate::gateway::provider_decode_failure_message(&error, outcome.body()),
+                crate::security::provider_errors::provider_decode_failure_message(
+                    &error,
+                    outcome.body(),
+                ),
             )
         })?;
     let reply = decoded

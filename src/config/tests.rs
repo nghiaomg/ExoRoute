@@ -219,7 +219,9 @@ fn missing_admin_key_is_generated_and_persisted() {
     let (first, generated) = ensure_admin_key(&env_path, None).expect("generate admin key");
     assert!(generated);
     assert!(first.len() >= 32);
-    assert!(!crate::admin::password_needs_change(&first));
+    assert!(!crate::security::password_policy::password_needs_change(
+        &first
+    ));
     assert!(
         fs::read_to_string(&env_path)
             .expect("read env")

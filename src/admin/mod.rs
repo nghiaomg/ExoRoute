@@ -89,7 +89,6 @@ pub(crate) fn cleanup_stale_database_temp_dirs(app_dir: &std::path::Path) -> io:
 
 #[cfg(test)]
 pub(crate) use auth::hash_admin_password;
-pub(crate) use auth::password_needs_change;
 #[cfg(test)]
 use auth::{MAX_ADMIN_PASSWORD_HASH_BYTES, is_supported_admin_password_hash};
 #[cfg(test)]

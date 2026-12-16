@@ -224,7 +224,10 @@ pub(super) async fn decode_response(
                 circuit_probe.failed();
                 failures.last_status = StatusCode::BAD_GATEWAY;
                 failures.last_error =
-                    crate::gateway::provider_decode_failure_message(&error, &upstream_value);
+                    crate::security::provider_errors::provider_decode_failure_message(
+                        &error,
+                        &upstream_value,
+                    );
                 log_request(
                     &scope.state,
                     Some(live),

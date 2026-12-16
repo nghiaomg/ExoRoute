@@ -4,7 +4,7 @@ pub(super) const MAX_MODEL_TEST_RESPONSE_BYTES: usize = 256 * 1024;
 const MAX_MODEL_TEST_PROVIDER_RESPONSE_CHARS: usize = 8 * 1024;
 
 pub(super) fn model_test_provider_response_body(body: &[u8]) -> Option<String> {
-    let detail = crate::gateway::sanitize_provider_error_body(body);
+    let detail = crate::security::provider_errors::sanitize_provider_error_body(body);
     if detail.trim().is_empty() {
         return None;
     }

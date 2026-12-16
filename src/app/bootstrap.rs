@@ -77,7 +77,7 @@ fn ensure_admin_access(
         && config
             .admin_key
             .as_deref()
-            .map(crate::admin::password_needs_change)
+            .map(crate::security::password_policy::password_needs_change)
             .unwrap_or(true)
     {
         tracing::warn!(
@@ -295,7 +295,7 @@ pub(crate) async fn check_configuration(config: Config) -> Result<(), Box<dyn st
         config
             .admin_key
             .as_deref()
-            .map(crate::admin::password_needs_change)
+            .map(crate::security::password_policy::password_needs_change)
             .unwrap_or(true)
     });
     if !password_change_required {

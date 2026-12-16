@@ -18,12 +18,12 @@
 //! body is closed with it, releasing the provider socket.
 
 use super::*;
-use crate::gateway::{provider_failure_message, sanitize_provider_error_body};
 use crate::protocol::UpstreamProtocol;
 use crate::provider_adapters::{
     MAX_WORKSPACE_CHAT_RESPONSE_BYTES, accepts_event_stream_response, read_limited_response,
     upstream_transport_error_message,
 };
+use crate::security::provider_errors::{provider_failure_message, sanitize_provider_error_body};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use futures_util::StreamExt;
 use std::time::Duration;

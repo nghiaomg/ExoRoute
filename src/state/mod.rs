@@ -294,7 +294,7 @@ impl AppState {
         let password_change_required = config
             .admin_key
             .as_deref()
-            .is_some_and(crate::admin::password_needs_change);
+            .is_some_and(crate::security::password_policy::password_needs_change);
         let config_arc = Arc::new(config);
         let (shutdown, _) = watch::channel(false);
         let telemetry = Telemetry::new(db.clone());
