@@ -34,25 +34,3 @@ where
     .await
     .map_err(|error| StorageError::Task(format!("settings update task failed: {error}")))?
 }
-
-/// Same detached commit+publish for domains without a revision CAS
-/// (gateway resource limits): the guard is caller-owned so the handler can
-/// hold it across its own read of the saved value.
-pub async fn commit_and_publish_unit<Fut, Publish>(
-    update_guard: tokio::sync::OwnedMutexGuard<()>,
-    commit: Fut,
-    publish: Publish,
-) -> Result<(), StorageError>
-where
-    Fut: std::future::Future<Output = Result<(), StorageError>> + Send + 'static,
-    Publish: FnOnce() + Send + 'static,
-{
-    tokio::spawn(async move {
-        let _guard = update_guard;
-        commit.await?;
-        publish();
-        Ok(())
-    })
-    .await
-    .map_err(|error| StorageError::Task(format!("settings update task failed: {error}")))?
-}

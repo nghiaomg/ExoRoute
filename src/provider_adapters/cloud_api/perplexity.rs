@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static PERPLEXITY_ADAPTER: PerplexityAdapter = PerplexityAdapter;
 pub(crate) struct PerplexityAdapter;

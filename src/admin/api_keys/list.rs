@@ -1,5 +1,3 @@
-pub(crate) use super::key_portal::api_key_spent_cost;
-use super::key_portal::{api_key_spent_cost_cached, parse_rfc3339_epoch};
 use super::*;
 use crate::infra::storage::{Field, Record, StorageError};
 use crate::security::api_key_scope::ApiKeyScope;
@@ -32,14 +30,13 @@ fn api_key_range_window(range: Option<&str>) -> Option<(&'static str, i64)> {
 }
 
 #[derive(Debug)]
-pub(super) struct ApiKeyCursor {
+pub(crate) struct ApiKeyCursor {
     pub(super) created_at: String,
     pub(super) id: String,
 }
 
 pub(crate) async fn list_api_keys(
     State(state): State<crate::state::AdminRuntime>,
-    State(telemetry): State<crate::infra::telemetry::Telemetry>,
     Query(query): Query<ApiKeyPageQuery>,
 ) -> ApiResult {
     let limit = query.limit.unwrap_or(DEFAULT_API_KEY_PAGE_SIZE);

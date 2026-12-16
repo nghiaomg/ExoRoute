@@ -1,4 +1,3 @@
-use super::{OPENCODE_GO_ADAPTER_ID, OPENCODE_ZEN_ADAPTER_ID};
 use crate::protocol::UpstreamProtocol;
 pub(super) fn open_code_root(base_url: &str) -> Result<(reqwest::Url, String), String> {
     let url =

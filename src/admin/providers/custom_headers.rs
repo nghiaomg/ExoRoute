@@ -2,7 +2,7 @@ use super::{
     MAX_PROVIDER_CUSTOM_HEADER_NAME_BYTES, MAX_PROVIDER_CUSTOM_HEADER_VALUE_BYTES,
     MAX_PROVIDER_CUSTOM_HEADERS_BYTES,
 };
-use crate::{infra::storage::Record, security::egress};
+use crate::security::egress;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 
@@ -86,13 +86,6 @@ pub(crate) fn encrypt_custom_headers(
         &crate::security::SecretContext::provider(record_id, "custom_headers"),
         &serialized,
     )
-}
-
-pub(crate) fn stored_custom_headers(
-    record: &Record,
-    master_key: Option<&[u8; 32]>,
-) -> Result<BTreeMap<String, String>, String> {
-    crate::infra::db::providers::stored_custom_headers(record, master_key)
 }
 
 pub(crate) fn custom_headers_for_input(

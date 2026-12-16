@@ -416,6 +416,18 @@ pub(super) async fn fetch_openrouter_usage(
     parse_openrouter_key_usage(&value)
 }
 
+impl EventStreamAdapter for OpenRouterAdapter {}
+
+impl OAuthAdapter for OpenRouterAdapter {}
+
+impl ApiKeyAuthAssistAdapter for OpenRouterAdapter {}
+
+impl CredentialPolicyAdapter for OpenRouterAdapter {}
+
+impl BodyAdapter for OpenRouterAdapter {}
+
+impl RequestAuthAdapter for OpenRouterAdapter {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -563,15 +575,3 @@ mod tests {
         assert!(serde_json::from_str::<Value>(r#"{"data":{"limit":NaN}}"#).is_err());
     }
 }
-
-impl EventStreamAdapter for OpenRouterAdapter {}
-
-impl OAuthAdapter for OpenRouterAdapter {}
-
-impl ApiKeyAuthAssistAdapter for OpenRouterAdapter {}
-
-impl CredentialPolicyAdapter for OpenRouterAdapter {}
-
-impl BodyAdapter for OpenRouterAdapter {}
-
-impl RequestAuthAdapter for OpenRouterAdapter {}

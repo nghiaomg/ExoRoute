@@ -135,7 +135,6 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
 
     let created = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "scoped".to_owned(),
             allowed_provider_ids: Some(vec![" provider-a ".to_owned(), "provider-a".to_owned()]),
@@ -229,7 +228,6 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
     let state = AppState::new(database.config(), database.db.clone());
     let unknown_provider = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "unknown".to_owned(),
             allowed_provider_ids: Some(vec!["missing-provider".to_owned()]),
@@ -248,7 +246,6 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
 
     let malformed_rule = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "malformed".to_owned(),
             allowed_provider_ids: None,
@@ -334,7 +331,6 @@ async fn deleting_an_api_key_cascades_across_more_than_1000_stream_runs() {
 
     let response = delete_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         axum::extract::Path(key_id.to_owned()),
     )
     .await
@@ -416,7 +412,6 @@ async fn list_api_keys_aggregates_page_metrics_without_cross_key_leakage() {
 
     let response = list_api_keys(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Query(ApiKeyPageQuery {
             cursor: None,
             limit: Some(50),
@@ -456,7 +451,6 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
 
     let bad = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "bad-expiry".to_owned(),
             allowed_provider_ids: None,
@@ -471,7 +465,6 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
 
     let Json(created) = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Json(ApiKeyInput {
             name: "budgeted".to_owned(),
             allowed_provider_ids: None,

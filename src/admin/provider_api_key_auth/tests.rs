@@ -258,7 +258,7 @@ async fn callback_accepts_a_valid_key_once_and_never_returns_the_secret() {
 async fn apply_persists_the_encrypted_key_once_and_never_returns_it() {
     let (_database, state) = test_state().await;
     crate::support::test_support::seed_provider(
-        &state.db(),
+        state.db(),
         crate::support::test_support::ProviderSeed {
             id: "command-code",
             name: "Command Code",

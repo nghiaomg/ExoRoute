@@ -1,7 +1,5 @@
-use crate::protocol::{
-    CanonicalRequest, ContentBlock, DocumentSource, Message, Protocol, Role, Tool, Usage,
-};
-use serde_json::{Value, json};
+use crate::protocol::Usage;
+use serde_json::Value;
 
 pub(crate) fn parse_string_list(value: Option<&Value>) -> Vec<String> {
     match value {

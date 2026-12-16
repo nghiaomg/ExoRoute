@@ -1,5 +1,7 @@
 //! Stream-run record storage: creation with retention, event journal
 //! append/replay reads, completion, and bounded cleanup helpers.
+#[cfg(test)]
+use bytes::Bytes;
 
 use super::replay_reads::{
     remove_stream_run, stream_event_key, stream_run_api_key_index_key, truncate_error,
@@ -7,7 +9,7 @@ use super::replay_reads::{
 use crate::{
     config::UpstreamSettings,
     infra::db::{
-        add_stream_retained_bytes, deduct_stream_retained_bytes,
+        add_stream_retained_bytes,
         fields::{stream_event_fields as ef, stream_run_fields as sf},
         set_stream_retained_bytes, stream_retained_bytes,
         stream_store::{StreamRunStore, StreamRunStoreMut},
@@ -15,12 +17,7 @@ use crate::{
     infra::storage::{Database, Field, Record, StorageError, WriteTxn},
     infra::telemetry::RequestAnalytics,
 };
-use bytes::Bytes;
-use std::{sync::Arc, time::Duration};
-use tokio::{
-    sync::{mpsc, oneshot},
-    task::JoinHandle,
-};
+use std::time::Duration;
 
 /// Hard safety bound on the number of live runs. Pruning now runs *before*
 /// this check so the bound is a backstop rather than a wedge.

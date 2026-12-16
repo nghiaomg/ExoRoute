@@ -1,10 +1,10 @@
 use super::AppState;
 use super::providers::{MAX_CODEX_REFRESH_LOCKS, ProviderRuntime};
 use crate::state::{FreebuffSessionCacheEntry, ProviderUsageCacheEntry};
-use std::{
-    sync::{Arc, Weak},
-    time::Duration,
-};
+use std::sync::Arc;
+use std::sync::Weak;
+#[cfg(test)]
+use std::time::Duration;
 use tokio::sync::Mutex;
 
 impl ProviderRuntime {
@@ -40,61 +40,8 @@ impl ProviderRuntime {
         self.provider_usage.lock(credential_id).await
     }
 
-    pub(crate) async fn antigravity_quota_is_blocked(
-        &self,
-        provider_id: &str,
-        credential_id: &str,
-        model: &str,
-    ) -> bool {
-        self.provider_usage
-            .antigravity_quota_is_blocked(provider_id, credential_id, model)
-            .await
-    }
-
-    pub(crate) async fn record_antigravity_quota_rejection(
-        &self,
-        provider_id: &str,
-        credential_id: &str,
-        model: &str,
-        retry_after: Option<Duration>,
-    ) {
-        self.provider_usage
-            .record_antigravity_quota_rejection(provider_id, credential_id, model, retry_after)
-            .await;
-    }
-
-    pub(crate) async fn clear_antigravity_quota_breaker(
-        &self,
-        provider_id: &str,
-        credential_id: &str,
-        model: &str,
-    ) {
-        self.provider_usage
-            .clear_antigravity_quota_breaker(provider_id, credential_id, model)
-            .await;
-    }
-
     pub(crate) async fn freebuff_session_lock(&self, key: [u8; 32]) -> Arc<Mutex<()>> {
         self.freebuff_sessions.lock(key).await
-    }
-
-    pub(crate) async fn cached_freebuff_session(
-        &self,
-        key: [u8; 32],
-    ) -> Option<FreebuffSessionCacheEntry> {
-        self.freebuff_sessions.cached(key).await
-    }
-
-    pub(crate) async fn cache_freebuff_session(
-        &self,
-        key: [u8; 32],
-        entry: FreebuffSessionCacheEntry,
-    ) {
-        self.freebuff_sessions.insert(key, entry).await;
-    }
-
-    pub(crate) async fn invalidate_freebuff_session(&self, key: [u8; 32]) {
-        self.freebuff_sessions.invalidate(key).await;
     }
 
     pub async fn cached_provider_usage(
@@ -102,10 +49,6 @@ impl ProviderRuntime {
         credential_id: &str,
     ) -> Option<ProviderUsageCacheEntry> {
         self.provider_usage.cached(credential_id).await
-    }
-
-    pub(crate) fn provider_usage_cache_epoch(&self) -> Option<u64> {
-        self.provider_usage.epoch()
     }
 
     /// Invalidate quota snapshots after provider keys are removed or restored.
@@ -124,6 +67,26 @@ impl ProviderRuntime {
         self.provider_usage
             .insert(credential_id, entry, epoch)
             .await;
+    }
+
+    pub(crate) async fn cached_freebuff_session(
+        &self,
+        key: [u8; 32],
+    ) -> Option<FreebuffSessionCacheEntry> {
+        self.freebuff_sessions.cached(key).await
+    }
+    pub(crate) async fn cache_freebuff_session(
+        &self,
+        key: [u8; 32],
+        entry: FreebuffSessionCacheEntry,
+    ) {
+        self.freebuff_sessions.insert(key, entry).await;
+    }
+    pub(crate) async fn invalidate_freebuff_session(&self, key: [u8; 32]) {
+        self.freebuff_sessions.invalidate(key).await;
+    }
+    pub(crate) fn provider_usage_cache_epoch(&self) -> Option<u64> {
+        self.provider_usage.epoch()
     }
 }
 
@@ -160,75 +123,11 @@ impl AppState {
         self.providers.provider_usage.lock(credential_id).await
     }
 
-    pub(crate) async fn antigravity_quota_is_blocked(
-        &self,
-        provider_id: &str,
-        credential_id: &str,
-        model: &str,
-    ) -> bool {
-        self.providers
-            .provider_usage
-            .antigravity_quota_is_blocked(provider_id, credential_id, model)
-            .await
-    }
-
-    pub(crate) async fn record_antigravity_quota_rejection(
-        &self,
-        provider_id: &str,
-        credential_id: &str,
-        model: &str,
-        retry_after: Option<Duration>,
-    ) {
-        self.providers
-            .provider_usage
-            .record_antigravity_quota_rejection(provider_id, credential_id, model, retry_after)
-            .await;
-    }
-
-    pub(crate) async fn clear_antigravity_quota_breaker(
-        &self,
-        provider_id: &str,
-        credential_id: &str,
-        model: &str,
-    ) {
-        self.providers
-            .provider_usage
-            .clear_antigravity_quota_breaker(provider_id, credential_id, model)
-            .await;
-    }
-
-    pub(crate) async fn freebuff_session_lock(&self, key: [u8; 32]) -> Arc<Mutex<()>> {
-        self.providers.freebuff_sessions.lock(key).await
-    }
-
-    pub(crate) async fn cached_freebuff_session(
-        &self,
-        key: [u8; 32],
-    ) -> Option<FreebuffSessionCacheEntry> {
-        self.providers.freebuff_sessions.cached(key).await
-    }
-
-    pub(crate) async fn cache_freebuff_session(
-        &self,
-        key: [u8; 32],
-        entry: FreebuffSessionCacheEntry,
-    ) {
-        self.providers.freebuff_sessions.insert(key, entry).await;
-    }
-
-    pub(crate) async fn invalidate_freebuff_session(&self, key: [u8; 32]) {
-        self.providers.freebuff_sessions.invalidate(key).await;
-    }
-
     pub async fn cached_provider_usage(
         &self,
         credential_id: &str,
     ) -> Option<ProviderUsageCacheEntry> {
         self.providers.provider_usage.cached(credential_id).await
-    }
-
-    pub(crate) fn provider_usage_cache_epoch(&self) -> Option<u64> {
-        self.providers.provider_usage.epoch()
     }
 
     /// Invalidate quota snapshots after provider keys are removed or restored.
@@ -247,6 +146,49 @@ impl AppState {
         self.providers
             .provider_usage
             .insert(credential_id, entry, epoch)
+            .await;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn provider_usage_cache_epoch(&self) -> Option<u64> {
+        self.providers.provider_usage.epoch()
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn antigravity_quota_is_blocked(
+        &self,
+        provider_id: &str,
+        credential_id: &str,
+        model: &str,
+    ) -> bool {
+        self.providers
+            .provider_usage
+            .antigravity_quota_is_blocked(provider_id, credential_id, model)
+            .await
+    }
+    #[cfg(test)]
+    pub(crate) async fn record_antigravity_quota_rejection(
+        &self,
+        provider_id: &str,
+        credential_id: &str,
+        model: &str,
+        retry_after: Option<Duration>,
+    ) {
+        self.providers
+            .provider_usage
+            .record_antigravity_quota_rejection(provider_id, credential_id, model, retry_after)
+            .await;
+    }
+    #[cfg(test)]
+    pub(crate) async fn clear_antigravity_quota_breaker(
+        &self,
+        provider_id: &str,
+        credential_id: &str,
+        model: &str,
+    ) {
+        self.providers
+            .provider_usage
+            .clear_antigravity_quota_breaker(provider_id, credential_id, model)
             .await;
     }
 }

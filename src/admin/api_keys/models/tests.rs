@@ -114,7 +114,6 @@ async fn paginated_api_key_list_attaches_single_pass_model_metrics() {
 
     let Json(payload) = list_api_keys(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Query(ApiKeyPageQuery {
             cursor: None,
             limit: Some(50),

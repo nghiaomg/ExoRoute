@@ -67,7 +67,7 @@ pub(super) async fn authenticate_client(
         )));
     }
     if let Some(cap) = max_cost.filter(|cap| *cap > 0)
-        && api_key_spent_cost(&state.db(), &state.telemetry, &key_id).await >= cap
+        && api_key_spent_cost(state.db(), &state.telemetry, &key_id).await >= cap
     {
         return Err(Box::new(gateway_error(
             StatusCode::FORBIDDEN,
@@ -91,15 +91,6 @@ pub(super) async fn authenticate_client(
         key_id,
         scope: Arc::new(scope),
     })
-}
-
-fn hex_bytes(value: &[u8]) -> String {
-    let mut encoded = String::with_capacity(value.len().saturating_mul(2));
-    for byte in value {
-        use std::fmt::Write as _;
-        let _ = write!(encoded, "{byte:02x}");
-    }
-    encoded
 }
 
 #[cfg(test)]

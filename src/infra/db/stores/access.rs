@@ -23,11 +23,6 @@ pub trait ApiKeyStore {
     ) -> Result<Vec<(String, String)>, StorageError>;
     fn put_api_key(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
     fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
-    fn put_api_key_created_index(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
     fn put_api_key_created_index_if_absent(
         &mut self,
         index_key: &str,
@@ -98,7 +93,6 @@ pub trait AdminAuthStoreMut: AdminAuthStore {
         record: &Record,
     ) -> Result<(), StorageError>;
     fn delete_refresh_token(&mut self, token_key: &str) -> Result<bool, StorageError>;
-    fn put_session_index(&mut self, index_key: &str, value: &str) -> Result<(), StorageError>;
     fn put_session_index_if_absent(
         &mut self,
         index_key: &str,
@@ -107,46 +101,6 @@ pub trait AdminAuthStoreMut: AdminAuthStore {
     fn delete_session_index(&mut self, index_key: &str) -> Result<bool, StorageError>;
     fn put_admin_auth(&mut self, record: &Record) -> Result<(), StorageError>;
     fn put_admin_auth_if_absent(&mut self, record: &Record) -> Result<(), StorageError>;
-}
-
-/// Durable key-portal session revocations (logout tombstones).
-pub trait KeyPortalRevocationStore {
-    fn put_key_portal_revocation(
-        &mut self,
-        nonce: &str,
-        expires_at: i64,
-    ) -> Result<(), StorageError>;
-    fn key_portal_revocation(&self, nonce: &str) -> Result<Option<Record>, StorageError>;
-}
-
-impl KeyPortalRevocationStore for ReadTxn<'_, '_> {
-    fn put_key_portal_revocation(
-        &mut self,
-        _nonce: &str,
-        _expires_at: i64,
-    ) -> Result<(), StorageError> {
-        Err(StorageError::Invalid(
-            "read transaction cannot write".to_owned(),
-        ))
-    }
-    fn key_portal_revocation(&self, nonce: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::KeyPortalRevokedSessions, nonce)
-    }
-}
-
-impl KeyPortalRevocationStore for WriteTxn<'_, '_> {
-    fn put_key_portal_revocation(
-        &mut self,
-        nonce: &str,
-        expires_at: i64,
-    ) -> Result<(), StorageError> {
-        let record =
-            Record::new().with("expires_at", crate::infra::storage::Field::I64(expires_at));
-        self.put(Table::KeyPortalRevokedSessions, nonce, &record)
-    }
-    fn key_portal_revocation(&self, nonce: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::KeyPortalRevokedSessions, nonce)
-    }
 }
 
 pub fn api_key_token_index_key(token_hash: &[u8]) -> String {
@@ -224,15 +178,6 @@ impl ApiKeyStore for ReadTxn<'_, '_> {
         &mut self,
         _key_id: &str,
         _record: &Record,
-    ) -> Result<(), StorageError> {
-        Err(StorageError::Invalid(
-            "read transaction cannot write".to_owned(),
-        ))
-    }
-    fn put_api_key_created_index(
-        &mut self,
-        _index_key: &str,
-        _key_id: &str,
     ) -> Result<(), StorageError> {
         Err(StorageError::Invalid(
             "read transaction cannot write".to_owned(),
@@ -371,13 +316,6 @@ impl ApiKeyStore for WriteTxn<'_, '_> {
     fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
         self.put_if_absent(Table::ApiKeys, key_id, record)
     }
-    fn put_api_key_created_index(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put(Table::ApiKeyIndex, index_key, &key_id.to_owned())
-    }
     fn put_api_key_created_index_if_absent(
         &mut self,
         index_key: &str,
@@ -481,9 +419,6 @@ impl AdminAuthStoreMut for WriteTxn<'_, '_> {
     }
     fn delete_refresh_token(&mut self, token_key: &str) -> Result<bool, StorageError> {
         self.delete(Table::AdminRefreshTokens, token_key)
-    }
-    fn put_session_index(&mut self, index_key: &str, value: &str) -> Result<(), StorageError> {
-        self.put(Table::SessionIndex, index_key, &value.to_owned())
     }
     fn put_session_index_if_absent(
         &mut self,

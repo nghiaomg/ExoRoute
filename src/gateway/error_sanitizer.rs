@@ -2,7 +2,6 @@ use super::MAX_PROVIDER_ERROR_BODY_BYTES;
 use crate::provider_adapters;
 use crate::security::provider_errors::sanitize_provider_error_body;
 use axum::http::StatusCode;
-use serde_json::Value;
 
 pub(super) async fn read_provider_error_detail(
     response: reqwest::Response,

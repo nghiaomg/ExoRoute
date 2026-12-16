@@ -5,13 +5,10 @@ use super::*;
 use crate::infra::db::RequestLogStore;
 use crate::infra::db::proxies::ProxyRecordStore;
 use crate::infra::db::stores::ApiKeyStore;
-use crate::infra::storage::{Database, Record, StorageError, Table};
-use crate::state::{RequestLiveEvent, RequestLiveRow, RequestLiveSnapshot, RequestLogRecord};
-use axum::response::sse::{Event, KeepAlive, Sse};
+use crate::infra::storage::StorageError;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::convert::Infallible;
 
 #[derive(Debug, Deserialize, Default)]
 pub(crate) struct RequestLogQuery {

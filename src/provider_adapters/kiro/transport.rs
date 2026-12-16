@@ -7,7 +7,6 @@
 use super::eventstream::{EventFrame, FrameParser};
 use super::transform;
 use crate::provider_adapters::AdapterServices;
-use crate::state::AppState;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::time::Duration;

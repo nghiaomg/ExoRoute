@@ -1,12 +1,9 @@
 use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::infra::db::{
-    fields::{
-        provider_fields as pf, provider_model_fields as pmf, route_fields as rf,
-        route_target_fields as rtf,
-    },
-    stores::ProviderStore,
+use crate::infra::db::fields::{
+    provider_fields as pf, provider_model_fields as pmf, route_fields as rf,
+    route_target_fields as rtf,
 };
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 
 const MODEL_SNAPSHOT_EPOCH: u64 = 1;
 fn model_scope_key(scope: Option<&ApiKeyScope>) -> String {

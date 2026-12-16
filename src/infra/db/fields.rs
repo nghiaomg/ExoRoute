@@ -10,7 +10,6 @@ pub mod provider_fields {
     pub const ID: &str = "id";
     pub const NAME: &str = "name";
     pub const BASE_URL: &str = "base_url";
-    pub const LOGO_URL: &str = "logo_url";
     pub const MODEL_PREFIX: &str = "model_prefix";
     pub const ADAPTER_ID: &str = "adapter_id";
     pub const ENABLED: &str = "enabled";
@@ -22,11 +21,8 @@ pub mod provider_fields {
     pub const THINKING_MODE: &str = "thinking_mode";
     pub const THINKING_OVERRIDE: &str = "thinking_override";
     pub const KEY_STRATEGY: &str = "key_strategy";
-    pub const CREATED_AT: &str = "created_at";
-    pub const UPDATED_AT: &str = "updated_at";
     pub const API_KEY_COUNT: &str = "api_key_count";
     pub const INVALID_API_KEY_COUNT: &str = "invalid_api_key_count";
-    pub const MODEL_COUNT: &str = "model_count";
     pub const LOCAL_RPM_TARGET: &str = "local_rpm_target";
     pub const PROXY_ID: &str = "proxy_id";
     pub const DELETING: &str = "deleting";
@@ -70,7 +66,6 @@ pub mod route_fields {
     pub const ACCEPTED_PROTOCOLS: &str = "accepted_protocols";
     pub const ENABLED: &str = "enabled";
     pub const RETRY_UNTIL_SUCCESS: &str = "retry_until_success";
-    pub const UPDATED_AT: &str = "updated_at";
 }
 
 pub mod route_target_fields {
@@ -79,19 +74,15 @@ pub mod route_target_fields {
     pub const COMBO_ID: &str = "combo_id";
     pub const MODEL: &str = "model";
     pub const PROTOCOL: &str = "protocol";
-    pub const PRIORITY: &str = "priority";
     pub const WEIGHT: &str = "weight";
     pub const ENABLED: &str = "enabled";
 }
 
 pub mod api_key_fields {
     pub const ID: &str = "id";
-    pub const NAME: &str = "name";
     pub const TOKEN_HASH: &str = "token_hash";
-    pub const ENABLED: &str = "enabled";
     pub const CREATED_AT: &str = "created_at";
     pub const LAST_USED_AT: &str = "last_used_at";
-    pub const REQUEST_COUNT: &str = "request_count";
     pub const EXPIRES_AT: &str = "expires_at";
     pub const MAX_COST_MICRO_USD: &str = "max_cost_micro_usd";
     pub const SPENT_COST_MICRO_USD: &str = "spent_cost_micro_usd";
@@ -102,17 +93,11 @@ pub mod proxy_fields {
     pub const NAME: &str = "name";
     pub const STRATEGY: &str = "strategy";
     pub const ENABLED: &str = "enabled";
-    pub const CREATED_AT: &str = "created_at";
-    pub const UPDATED_AT: &str = "updated_at";
 }
 
 pub mod proxy_endpoint_fields {
     pub const PROXY_ID: &str = "proxy_id";
     pub const ENDPOINT_ID: &str = "endpoint_id";
-    pub const URL: &str = "url";
-    pub const SECRET: &str = "secret";
-    pub const LABEL: &str = "label";
-    pub const PRIORITY: &str = "priority";
     pub const ENABLED: &str = "enabled";
     pub const REF_PROXY_ID: &str = "ref_proxy_id";
 }
@@ -171,6 +156,4 @@ pub mod stream_event_fields {
     pub const PAYLOAD: &str = "payload";
 }
 
-pub mod request_log_fields {
-    pub const API_KEY_ID: &str = "api_key_id";
-}
+pub mod request_log_fields {}

@@ -3,7 +3,7 @@ use crate::{
     infra::storage::{Record, Table},
     provider_adapters,
     security::{SecretContext, decrypt_secret, token_hash},
-    state::{AppState, PendingProviderApiKeyAuthFlow, ProviderApiKeyAuthFlowStatus},
+    state::{PendingProviderApiKeyAuthFlow, ProviderApiKeyAuthFlowStatus},
 };
 use axum::{
     Json,

@@ -21,6 +21,9 @@ use std::{future::Future, pin::Pin, time::Duration};
 
 /// Boxed adapter future; the one alias every capability trait returns.
 pub(crate) type AdapterFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+/// Adapter-owned transport function; the future lives as long as the request.
+pub(crate) type LocalTransportFn =
+    for<'a> fn(LocalTransportRequest<'a>) -> AdapterFuture<'a, Result<reqwest::Response, String>>;
 
 /// Typed adapter failure. [`AdapterError::Unsupported`] is the typed form of
 /// "this adapter does not implement that capability" (L-10): callers can
@@ -33,10 +36,6 @@ pub enum AdapterError {
 }
 
 impl AdapterError {
-    pub fn unsupported(message: &'static str) -> Self {
-        Self::Unsupported(message)
-    }
-
     pub fn message(&self) -> &str {
         match self {
             Self::Unsupported(message) => message,
@@ -754,18 +753,8 @@ pub trait ProviderAdapter:
     /// its transport (a local CLI process, a binary framing the shared path
     /// cannot express) overrides this one method; the registry never needs
     /// a new branch for a new transport.
-    fn local_transport(
-        &self,
-    ) -> Option<fn(LocalTransportRequest<'_>) -> AdapterFuture<'_, Result<reqwest::Response, String>>>
-    {
+    fn local_transport(&self) -> Option<LocalTransportFn> {
         None
-    }
-
-    /// Whether this adapter's rows store OAuth account credentials rather
-    /// than API keys. Derived from the preset capabilities, the same single
-    /// source every other capability flag reads.
-    fn requires_oauth_accounts(&self) -> bool {
-        capabilities(self.adapter_id()).is_some_and(|capabilities| capabilities.oauth_accounts)
     }
 
     /// Whether a credential row with no `credential_type` field belongs to

@@ -190,7 +190,6 @@ pub(super) async fn decode_response(
     let (upstream_value, response_bytes) = match read_upstream_value(
         result,
         adapter,
-        &adapter_id,
         scope.operational_settings.upstream_response_limit_bytes,
     )
     .await
@@ -327,7 +326,6 @@ pub(super) async fn decode_response(
 async fn read_upstream_value(
     result: ProviderUpstreamResult,
     adapter: &'static dyn provider_adapters::GatewayAttemptAdapter,
-    adapter_id: &str,
     response_limit: usize,
 ) -> Result<(Value, u64), String> {
     match result {

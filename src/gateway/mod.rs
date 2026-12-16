@@ -1,14 +1,24 @@
 #[cfg(test)]
+pub(super) use crate::infra::storage::Field;
+#[cfg(test)]
+pub(super) use crate::infra::storage::Record;
+#[cfg(test)]
+pub(super) use crate::infra::storage::Table;
+#[cfg(test)]
 pub(super) use crate::provider_adapters;
+#[cfg(test)]
+pub(crate) use crate::security::provider_errors::provider_decode_failure_message;
+#[cfg(test)]
+pub(super) use crate::state::AppState;
 pub(super) use crate::{
     config::{GatewayResourceLimits, OperationalSettings},
-    infra::storage::{Field, Record, StorageError, Table},
+    infra::storage::StorageError,
     infra::telemetry::RequestAnalytics,
     protocol::{Protocol, UpstreamProtocol},
     security::api_key_scope::ApiKeyScope,
-    security::rate_limit::{RateLimitPolicy, RateLimiter, RateLimiterConfig},
+    security::rate_limit::RateLimitPolicy,
     security::{secure_eq, token_hash},
-    state::{AppState, RequestLiveGuard, RequestLogRecord},
+    state::{RequestLiveGuard, RequestLogRecord},
 };
 pub(super) use axum::{
     Json,
@@ -21,11 +31,7 @@ pub(super) use axum::{
 pub(super) use bytes::Bytes;
 pub(super) use futures_util::StreamExt;
 pub(super) use serde_json::{Value, json};
-pub(super) use std::{
-    sync::atomic::Ordering,
-    sync::{Arc, LazyLock},
-    time::Duration,
-};
+pub(super) use std::{sync::Arc, sync::atomic::Ordering, time::Duration};
 
 mod auth;
 pub(crate) mod continuity;
@@ -40,9 +46,7 @@ mod retry_policy;
 mod routes;
 mod streaming;
 
-pub(crate) use crate::security::provider_errors::{
-    provider_decode_failure_message, provider_failure_message, sanitize_provider_error_body,
-};
+pub(crate) use crate::security::provider_errors::sanitize_provider_error_body;
 use auth::{AuthenticatedClient, authenticate_client};
 use error_sanitizer::{provider_http_error_message, read_provider_error_detail};
 use execution::handle_request_inner_with_adapter_base_url_override_and_limits;

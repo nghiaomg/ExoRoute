@@ -38,7 +38,6 @@ use tokio::{net::TcpListener, sync::watch, task::JoinSet, time::Duration};
 mod api_keys;
 mod auth;
 mod combos;
-pub(crate) use crate::infra::db::stores::route_name_index_exact_prefix;
 mod proxies;
 pub(crate) use crate::infra::db::proxies::{ProxyEndpointGroup, load_proxy_endpoint_configs};
 mod cookie_policy;

@@ -57,18 +57,15 @@ pub(super) fn validate_api_key(
     Ok(())
 }
 pub(super) fn validate_request_log(
-    state: &mut ValidationState,
     entry: &SnapshotEntry,
     request_log_dictionary: Option<&[u8]>,
 ) -> Result<(), &'static str> {
     // Request logs may be stored compressed or raw depending on
     // the build that produced the backup; both are valid, and
     // frames are decoded with the backup's own dictionary.
-    let record: Record = crate::infra::storage::decode_request_log_bytes(
-        &entry.value,
-        request_log_dictionary.as_deref(),
-    )
-    .map_err(|_| "A request log record in the backup is invalid.")?;
+    let record: Record =
+        crate::infra::storage::decode_request_log_bytes(&entry.value, request_log_dictionary)
+            .map_err(|_| "A request log record in the backup is invalid.")?;
     if record
         .text("id")
         .map_err(|_| "A request log record in the backup is invalid.")?

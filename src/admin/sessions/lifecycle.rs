@@ -11,8 +11,7 @@ use super::records::{
 use super::{IssuedAdminSession, MAX_REFRESH_GENERATION, MAX_SESSION_FAMILIES, RefreshResult};
 use crate::{
     infra::db::stores::{AdminAuthStore, AdminAuthStoreMut},
-    infra::storage::{Field, Record, StorageError, Table, WriteTxn},
-    state::AppState,
+    infra::storage::{Field, StorageError, WriteTxn},
 };
 
 pub(crate) async fn issue_admin_session(

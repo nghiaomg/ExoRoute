@@ -4,7 +4,6 @@ use crate::provider_adapters::BodyAdapter;
 use crate::provider_adapters::CredentialPolicyAdapter;
 use crate::provider_adapters::EndpointAdapter;
 use crate::provider_adapters::OAuthRequestAuth;
-use crate::provider_adapters::ProviderAdapter;
 use crate::provider_adapters::UpstreamAuthContext;
 use crate::provider_adapters::antigravity::ANTIGRAVITY_ADAPTER;
 use crate::provider_adapters::antigravity::antigravity_oauth;

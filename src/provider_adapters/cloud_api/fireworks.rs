@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static FIREWORKS_ADAPTER: FireworksAdapter = FireworksAdapter;
 pub(crate) struct FireworksAdapter;

@@ -8,7 +8,7 @@ use crate::{
 #[cfg(test)]
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
 };

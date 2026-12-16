@@ -1,13 +1,12 @@
 pub(crate) use super::key_portal::api_key_spent_cost;
 use super::key_portal::{api_key_spent_cost_cached, parse_rfc3339_epoch};
 use super::*;
-use crate::infra::storage::{Field, Record, StorageError};
+use crate::infra::storage::{Field, Record};
 use crate::security::api_key_scope::ApiKeyScope;
 
 use super::list::*;
 pub(crate) async fn create_api_key(
     State(state): State<crate::state::AdminRuntime>,
-    State(telemetry): State<crate::infra::telemetry::Telemetry>,
     Json(input): Json<ApiKeyInput>,
 ) -> ApiResult {
     let name = validated_api_key_name(&input.name)
@@ -245,7 +244,6 @@ pub(crate) async fn update_api_key(
 
 pub(crate) async fn delete_api_key(
     State(state): State<crate::state::AdminRuntime>,
-    State(telemetry): State<crate::infra::telemetry::Telemetry>,
     Path(id): Path<String>,
 ) -> ApiResult {
     let result = state

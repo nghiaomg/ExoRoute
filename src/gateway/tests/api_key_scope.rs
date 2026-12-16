@@ -76,7 +76,7 @@ fn settings(scope: Option<ApiKeyScope>) -> GatewayExecutionSettings {
 
 async fn chat_request(state: &AppState, settings: GatewayExecutionSettings) -> Response {
     handle_request_inner_with_adapter_base_url_override_and_limits(
-        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -92,7 +92,7 @@ async fn chat_request(state: &AppState, settings: GatewayExecutionSettings) -> R
 
 async fn streaming_chat_request(state: &AppState, settings: GatewayExecutionSettings) -> Response {
     handle_request_inner_with_adapter_base_url_override_and_limits(
-        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",

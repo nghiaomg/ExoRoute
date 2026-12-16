@@ -1,9 +1,7 @@
 use crate::infra::db::fields::{provider_api_key_fields as pkf, provider_fields as pf};
-use crate::infra::db::stores::{
-    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::{
-    infra::storage::{Field, Record, StorageError, Table},
+    infra::storage::{Field, Record, StorageError},
     protocol::{self, UpstreamProtocol},
     provider_adapters::keys::ProviderCredentialType,
     provider_adapters::{self, AdapterSseError},

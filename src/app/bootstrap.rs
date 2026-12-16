@@ -1,7 +1,7 @@
 use super::*;
 use crate::state::clock::shared_now_instant;
 
-struct LoadedRuntimeSettings {
+pub(crate) struct LoadedRuntimeSettings {
     gateway_resource_limits: crate::config::GatewayResourceLimits,
     operational_record: OperationalSettingsRecord,
     env_operational: Result<OperationalSettings, String>,
@@ -194,7 +194,7 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
         state.shutdown_receiver(),
     ));
     let database_requires_password_change =
-        crate::infra::db::admin_password_change_required(&state.db()).await?;
+        crate::infra::db::admin_password_change_required(state.db()).await?;
     if let Some(required) = database_requires_password_change {
         state
             .admin

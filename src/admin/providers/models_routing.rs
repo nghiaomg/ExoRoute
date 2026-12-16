@@ -7,8 +7,8 @@ use super::models_list::{decode_provider_model_cursor, encode_provider_model_cur
 use super::*;
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;
-use crate::infra::db::stores::{ProviderStore, ProviderStoreMut};
-use crate::infra::storage::{Field, Record, StorageError};
+use crate::infra::db::stores::ProviderStoreMut;
+use crate::infra::storage::{Field, StorageError};
 
 #[derive(Debug, Serialize)]
 struct ProviderModelRoutingView {
@@ -61,7 +61,6 @@ pub(crate) async fn list_provider_model_routing(
     }
 
     let provider_id = id.clone();
-    let prefix = index_prefix;
     let (adapter_id, rows) = state
         .db
         .read(move |transaction| {

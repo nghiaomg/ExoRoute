@@ -1,6 +1,6 @@
 use super::auth::antigravity as antigravity_oauth;
 use super::*;
-use crate::{protocol::UpstreamProtocol, state::AppState};
+use crate::protocol::UpstreamProtocol;
 use http::StatusCode;
 
 mod probes;

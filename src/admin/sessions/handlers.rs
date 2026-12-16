@@ -9,7 +9,6 @@ use super::records::digest_key;
 use super::*;
 use crate::{
     infra::db::stores::AdminAuthStore,
-    infra::storage::{Record, Table},
     state::{AdminRequestContext, AdminStepUpScope},
 };
 use axum::extract::Extension;

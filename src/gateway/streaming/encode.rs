@@ -24,6 +24,7 @@ pub(crate) trait ClientStreamEncoder: Sync {
     fn keepalive_frame(&self) -> &'static str {
         ": keep-alive\n\n"
     }
+    #[allow(clippy::too_many_arguments)]
     fn tool_call_events(
         &self,
         _call: &GoogleStreamToolCall,

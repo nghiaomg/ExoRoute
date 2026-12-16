@@ -4,16 +4,12 @@
 use crate::{
     config::UpstreamSettings,
     infra::db::{
-        add_stream_retained_bytes, deduct_stream_retained_bytes,
+        deduct_stream_retained_bytes,
         fields::{stream_event_fields as ef, stream_run_fields as sf},
-        set_stream_retained_bytes,
         stream_store::{StreamRunStore, StreamRunStoreMut},
     },
-    infra::storage::{Database, Field, Record, StorageError, WriteTxn},
-    infra::telemetry::RequestAnalytics,
+    infra::storage::{Database, Record, StorageError, WriteTxn},
 };
-use bytes::Bytes;
-use std::{sync::Arc, time::Duration};
 // ---------------------------------------------------------------------------
 // Replay reads and key helpers
 // ---------------------------------------------------------------------------

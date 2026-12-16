@@ -8,20 +8,15 @@
 //! import endpoint, and never overwrites manual rows or `providers.yaml` data.
 
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+#[cfg(test)]
+use crate::provider_adapters::OPENCODE_GO_ADAPTER_ID;
 use crate::{
     infra::{
-        db::{
-            provider_api_key_created_prefix, provider_model_index_key, provider_model_index_prefix,
-            provider_model_key,
-            stores::{ProviderStore, ProviderStoreMut},
-        },
-        storage::{Field, Record, StorageError, Table},
+        db::stores::ProviderStoreMut,
+        storage::{Field, Record, StorageError},
     },
     protocol::UpstreamProtocol,
-    provider_adapters::{
-        self, AdapterApiKeyRequest, ModelDiscoveryResult, OPENCODE_GO_ADAPTER_ID,
-        OPENCODE_ZEN_ADAPTER_ID,
-    },
+    provider_adapters::{self, AdapterApiKeyRequest, ModelDiscoveryResult},
     security::{SecretContext, decrypt_secret},
     state::AppState,
 };
@@ -196,8 +191,6 @@ async fn merge_discovered_models(
                 if existing.contains(model) {
                     continue;
                 }
-                let primary_key = provider_model_key(&provider_id, model)?;
-                let index_key = provider_model_index_key(&provider_id, model)?;
                 let record = Record::new()
                     .with("provider_id", Field::Text(provider_id.clone()))
                     .with("model", Field::Text(model.clone()))

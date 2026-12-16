@@ -22,12 +22,11 @@ pub(super) async fn provider_api_key_usage_for_key(
     if provider_adapters::capabilities(adapter_id)
         .is_some_and(|capabilities| capabilities.local_usage_meter)
     {
-        return provider_local_meter_for_key(state, gates, key).await;
+        return provider_local_meter_for_key(state, key).await;
     }
     let disabled = !key.enabled;
     if key.invalid {
         return cached_usage_view(
-            state,
             gates,
             key,
             if disabled {
@@ -70,7 +69,6 @@ pub(super) async fn provider_api_key_usage_for_key(
             && now.saturating_duration_since(entry.last_attempt_at) < Duration::from_secs(30)
         {
             return cached_usage_view(
-                state,
                 gates,
                 key,
                 if disabled { "disabled" } else { "" },
@@ -89,7 +87,6 @@ pub(super) async fn provider_api_key_usage_for_key(
         Ok(permit) => permit,
         Err(_) => {
             return cached_usage_view(
-                state,
                 gates,
                 key,
                 "",
@@ -234,12 +231,11 @@ pub(super) async fn provider_usage_for_key(
     if provider_adapters::capabilities(adapter_id)
         .is_some_and(|capabilities| capabilities.local_usage_meter)
     {
-        return provider_local_meter_for_key(state, gates, key).await;
+        return provider_local_meter_for_key(state, key).await;
     }
     let disabled = !key.enabled;
     if key.invalid {
         return cached_usage_view(
-            state,
             gates,
             key,
             if disabled {
@@ -282,7 +278,6 @@ pub(super) async fn provider_usage_for_key(
             && now.saturating_duration_since(entry.last_attempt_at) < Duration::from_secs(30)
         {
             return cached_usage_view(
-                state,
                 gates,
                 key,
                 if disabled { "disabled" } else { "" },
@@ -301,7 +296,6 @@ pub(super) async fn provider_usage_for_key(
         Ok(permit) => permit,
         Err(_) => {
             return cached_usage_view(
-                state,
                 gates,
                 key,
                 "",
@@ -421,7 +415,6 @@ pub(super) async fn provider_usage_for_key(
 
 pub(super) async fn provider_local_meter_for_key(
     state: &AdminRuntime,
-    gates: &GatewayGates,
     key: ProviderUsageKey,
 ) -> ProviderUsageAccountView {
     let (mut local_meter, meter_error) =
@@ -489,7 +482,6 @@ pub(super) async fn provider_local_meter_for_key(
 }
 
 pub(super) async fn cached_usage_view(
-    state: &AdminRuntime,
     gates: &GatewayGates,
     key: ProviderUsageKey,
     fallback_status: &'static str,

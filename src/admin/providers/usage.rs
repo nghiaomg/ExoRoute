@@ -8,10 +8,8 @@ use super::usage_fetch::{
 };
 use super::{DEFAULT_PROVIDER_KEY_PAGE_SIZE, provider_api_key_order_position};
 use crate::admin::{ApiResult, fail, internal};
-use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStore};
-use crate::infra::storage::Record;
+use crate::infra::db::stores::ProviderReadStore;
 use crate::provider_adapters;
-use crate::state::AppState;
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -176,7 +174,6 @@ async fn provider_usage_response(
                 && encrypted_secret.is_empty()
             {
                 return cached_usage_view(
-                    &state,
                     &gates,
                     key,
                     "unavailable",
@@ -284,7 +281,7 @@ pub(super) async fn provider_key_usage_response(
         .is_some_and(|capabilities| capabilities.local_usage_meter)
     {
         return Ok(Json(json!({
-            "account": provider_local_meter_for_key(&state, &gates, key).await
+            "account": provider_local_meter_for_key(&state, key).await
         })));
     }
     let encrypted_secret = match row.optional_bytes("secret").map_err(internal)? {
@@ -292,7 +289,7 @@ pub(super) async fn provider_key_usage_response(
         _ => {
             return Ok(Json(json!({
                 "account": cached_usage_view(
-                    &state, &gates,
+                    &gates,
                     key,
                     "unavailable",
                     Some("This provider key has no stored credential to check.".to_owned()),

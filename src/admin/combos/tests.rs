@@ -822,7 +822,6 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
 
     let list_response = super::list_combos(
         axum::extract::State(state.admin.clone()),
-        axum::extract::State(state.gates.clone()),
         axum::extract::Query(super::ComboListQuery {
             cursor: None,
             limit: None,

@@ -8,15 +8,10 @@ use super::runs::{
 };
 use crate::{
     config::UpstreamSettings,
-    infra::db::{
-        add_stream_retained_bytes, deduct_stream_retained_bytes, set_stream_retained_bytes,
-        stream_retained_bytes,
-    },
-    infra::storage::{Database, Field, Record, StorageError, Table, WriteTxn},
-    infra::telemetry::RequestAnalytics,
+    infra::storage::{Database, StorageError, WriteTxn},
 };
 use bytes::Bytes;
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 use tokio::{
     sync::{mpsc, oneshot},
     task::JoinHandle,

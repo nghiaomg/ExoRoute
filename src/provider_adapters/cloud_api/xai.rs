@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static XAI_ADAPTER: XAiAdapter = XAiAdapter;
 pub(crate) struct XAiAdapter;

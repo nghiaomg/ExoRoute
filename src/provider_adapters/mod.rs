@@ -53,10 +53,11 @@ mod openrouter;
 mod qoder;
 mod vertex;
 
+#[cfg(test)]
+use crate::state::AppState;
 use crate::{
     protocol::{Protocol, UpstreamProtocol},
     security::egress,
-    state::AppState,
 };
 use http::{HeaderMap, HeaderValue, StatusCode};
 use serde::Deserialize;
@@ -105,29 +106,35 @@ pub use usage::{
     ProviderUsageCreditBalance, ProviderUsageQuota, ProviderUsageResetPeriod, ProviderUsageSnapshot,
 };
 
+#[cfg(test)]
+pub use dispatch::retry_upstream_response_as_key_rejection;
 pub use dispatch::{
-    apply_custom_headers, finish_upstream_request, prepare_provider_images, prepare_request_body,
-    prepare_upstream_request, repair_rejected_credential, retry_upstream_response_as_key_rejection,
+    apply_custom_headers, prepare_provider_images, prepare_request_body, prepare_upstream_request,
 };
+#[cfg(test)]
+pub use runtime::auth_panel_is_known;
+#[cfg(test)]
+pub use runtime::known_auth_panels;
 pub use runtime::{
-    auth_panel_is_known, default_auth_type, is_oauth_only_adapter, known_auth_panels,
-    legacy_adapter_id, model_upstream_protocol, supports_upstream_protocol,
-    validate_adapter_config,
+    default_auth_type, is_oauth_only_adapter, legacy_adapter_id, model_upstream_protocol,
+    supports_upstream_protocol, validate_adapter_config,
 };
 pub use workspace_relay::{AdapterWorkspaceChatOutcome, AdapterWorkspaceChatRequest};
 
 pub(crate) use model_test::model_probe_body;
+#[cfg(test)]
+use model_test::model_test_non_sse_response;
 use model_test::{
-    MAX_MODEL_TEST_RESPONSE_BYTES, model_test_non_sse_response, model_test_provider_response_body,
-    test_api_key_credential_impl, test_api_key_model_impl,
+    MAX_MODEL_TEST_RESPONSE_BYTES, model_test_provider_response_body, test_api_key_credential_impl,
+    test_api_key_model_impl,
 };
 #[cfg(test)]
 use model_test::{model_probe_event_stream, provider_event_stream_error};
 
 pub(crate) use sse::{
     AdapterSseError, ResponsesStreamAccumulator, accepts_event_stream_response,
-    adapter_sse_error_can_fail_over, parse_adapter_event_stream, read_adapter_event_stream,
-    read_codex_event_stream, read_limited_response, upstream_transport_error_message,
+    adapter_sse_error_can_fail_over, parse_adapter_event_stream, read_codex_event_stream,
+    read_limited_response, upstream_transport_error_message,
 };
 pub(crate) use workspace_relay::{
     MAX_WORKSPACE_CHAT_RESPONSE_BYTES, relay_workspace_inference_impl,

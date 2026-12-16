@@ -38,15 +38,13 @@ pub(in crate::gateway::streaming) fn handle_upstream_frame(
     config: &StreamTranslationConfig,
     output: &mut Vec<bytes::Bytes>,
 ) -> Result<(), StreamError> {
-    const HANDLERS: &[(
-        UpstreamProtocol,
-        fn(
-            &StreamFrame,
-            &mut TranslationState,
-            &StreamTranslationConfig,
-            &mut Vec<bytes::Bytes>,
-        ) -> Result<(), StreamError>,
-    )] = &[
+    type FrameHandler = fn(
+        &StreamFrame,
+        &mut TranslationState,
+        &StreamTranslationConfig,
+        &mut Vec<bytes::Bytes>,
+    ) -> Result<(), StreamError>;
+    const HANDLERS: &[(UpstreamProtocol, FrameHandler)] = &[
         (UpstreamProtocol::ChatCompletions, chat::handle_chat_frame),
         (
             UpstreamProtocol::Responses,
@@ -66,16 +64,12 @@ pub(in crate::gateway::streaming) fn handle_upstream_frame(
     handler(frame, state, config, output)
 }
 
-pub(in crate::gateway::streaming) use chat::handle_chat_frame;
 #[cfg(test)]
 pub(in crate::gateway::streaming) use driver::stream_keepalive_frame;
 pub(in crate::gateway::streaming) use driver::translation_stream;
 pub(in crate::gateway::streaming) use finalize::{
     complete_events, fail_events, log_completed, log_failed,
 };
-pub(in crate::gateway::streaming) use google::handle_google_frame;
-pub(in crate::gateway::streaming) use messages::handle_messages_frame;
-pub(in crate::gateway::streaming) use responses::handle_responses_frame;
 pub(in crate::gateway::streaming) use state::{
     StreamError, StreamFrame, StreamTerminal, TranslationState,
 };

@@ -8,7 +8,6 @@ use super::catalog::FREEBUFF_SESSION_USER_AGENT;
 use super::client::{freebuff_client, read_auxiliary_body, send_bounded};
 use super::{AdapterRequestPreparation, UpstreamAuthContext, freebuff_session_cache_key};
 use crate::provider_adapters::AdapterServices;
-use crate::state::AppState;
 use http::StatusCode;
 use serde_json::json;
 

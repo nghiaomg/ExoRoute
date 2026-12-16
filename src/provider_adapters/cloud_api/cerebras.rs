@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static CEREBRAS_ADAPTER: CerebrasAdapter = CerebrasAdapter;
 pub(crate) struct CerebrasAdapter;

@@ -10,7 +10,6 @@ use super::{
 use crate::{
     provider_adapters,
     security::{SecretContext, encrypt_secret, token_hash},
-    state::AppState,
 };
 use axum::{
     Json,
@@ -20,7 +19,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde_json::{Value, json};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Reads and bounds the callback body, then extracts a syntactically valid
 /// `state` string. Returns the raw body for the adapter-specific parser.

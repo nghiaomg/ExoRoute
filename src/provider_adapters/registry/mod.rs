@@ -7,17 +7,13 @@
 mod catalog;
 mod types;
 
-pub(super) use crate::provider_adapters::traits::AdapterFuture;
-pub use crate::provider_adapters::traits::{
-    AdapterError, ApiKeyAuthAssistAdapter, CredentialPolicyAdapter, DiscoveryAdapter,
-    EventStreamAdapter, LocalTransportRequest, OAuthAdapter, ProbeAdapter, ProviderAdapter,
-    RetryAction, TestOutcomeKind, UsageAdapter,
-};
-pub use catalog::{
-    ProviderCapabilities, ProviderDescriptor, provider_descriptor, provider_descriptors,
-    send_local_upstream_request, uses_local_transport,
-};
+pub use crate::provider_adapters::traits::{LocalTransportRequest, TestOutcomeKind};
+#[cfg(test)]
+pub use catalog::provider_descriptor;
+#[cfg(test)]
+pub use catalog::provider_descriptors;
 pub(crate) use catalog::{adapter, adapters, gateway_attempt_adapter, local_transport_client};
+pub use catalog::{send_local_upstream_request, uses_local_transport};
 pub use types::{
     AdapterApiKeyRequest, AdapterCapabilities, AdapterDeviceAuthorization, AdapterDevicePoll,
     AdapterKeyTestOutcome, AdapterModelTestOutcome, AdapterModelTestRequest, AdapterOAuthAccount,

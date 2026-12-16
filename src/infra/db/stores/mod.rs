@@ -12,17 +12,14 @@ pub(crate) mod provider;
 pub(crate) mod route;
 
 pub use access::{
-    AdminAuthStore, AdminAuthStoreMut, ApiKeyStore, KeyPortalRevocationStore, api_key_index_key,
-    api_key_token_index_key,
+    AdminAuthStore, AdminAuthStoreMut, ApiKeyStore, api_key_index_key, api_key_token_index_key,
 };
 pub use provider::{
     ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-    ensure_provider_bindable,
 };
 pub use route::{
-    RouteStore, RouteStoreMut, route_name_index_exact_prefix, route_name_index_key,
-    route_target_combo_index_key, route_target_combo_index_prefix, route_target_key,
-    route_target_prefix, route_target_provider_index_key, route_target_provider_index_prefix,
+    RouteStore, RouteStoreMut, route_name_index_key, route_target_combo_index_key,
+    route_target_provider_index_key, route_target_provider_index_prefix,
 };
 
 fn hex_component(value: &str) -> String {

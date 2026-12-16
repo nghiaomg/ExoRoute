@@ -1,14 +1,10 @@
 //! Request-log administration: paginated history, live SSE stream,
 //! deletion, and cursor handling for the requests page.
 
-use super::*;
 use crate::infra::db::proxies::ProxyRecordStore;
 use crate::infra::db::stores::ApiKeyStore;
-use crate::infra::storage::{Database, StorageError};
-use crate::state::{RequestLiveEvent, RequestLiveRow, RequestLiveSnapshot, RequestLogRecord};
-use axum::response::sse::{Event, KeepAlive, Sse};
+use crate::infra::storage::Database;
 use std::collections::HashMap;
-use std::convert::Infallible;
 
 /// Resolves the display name of one API key. A key that was deleted has no name
 /// to show, so the row reports the unknown-key state rather than a key id.

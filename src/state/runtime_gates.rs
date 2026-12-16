@@ -10,8 +10,8 @@ use crate::{
     },
 };
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::{sync::Arc, time::Instant};
 
 /// Monotonic generation bump compatible with the crate's MSRV (1.88).
 /// `try_update` is newer and `fetch_update` is deprecated on current toolchains.
@@ -264,7 +264,7 @@ impl crate::state::GatewayGates {
         }
     }
 
-    pub async fn proxy_traffic_snapshot(
+    pub(crate) async fn proxy_traffic_snapshot(
         &self,
         proxy_ids: &[String],
     ) -> (
@@ -461,7 +461,11 @@ impl super::AppState {
         self.gates
             .try_record_proxy_traffic(proxy_id, received_bytes, sent_bytes, elapsed_millis)
     }
-    pub async fn proxy_traffic_snapshot(
+    pub async fn clear_proxy_runtime_state(&self, proxy_id: &str) {
+        self.gates.clear_proxy_runtime_state(proxy_id).await
+    }
+    #[cfg(test)]
+    pub(crate) async fn proxy_traffic_snapshot(
         &self,
         proxy_ids: &[String],
     ) -> (
@@ -469,9 +473,6 @@ impl super::AppState {
         bool,
     ) {
         self.gates.proxy_traffic_snapshot(proxy_ids).await
-    }
-    pub async fn clear_proxy_runtime_state(&self, proxy_id: &str) {
-        self.gates.clear_proxy_runtime_state(proxy_id).await
     }
     pub async fn clear_restored_provider_runtime_state(&self) {
         self.gates.clear_restored_provider_runtime_state().await

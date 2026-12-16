@@ -33,9 +33,7 @@ pub(crate) fn validate_backup_payload(
             Table::ProviderApiKeys => validate_provider_api_key(&mut state, entry)?,
             Table::ProviderModels => validate_provider_model(&mut state, entry)?,
             Table::RouteTargets => validate_route_target(&mut state, entry)?,
-            Table::RequestLogs => {
-                validate_request_log(&mut state, entry, request_log_dictionary.as_deref())?
-            }
+            Table::RequestLogs => validate_request_log(entry, request_log_dictionary.as_deref())?,
             Table::ProviderUsageMeters => validate_provider_usage_meter(&mut state, entry)?,
             Table::OutputStyles => validate_output_styles(&mut state, entry)?,
             _ => {}

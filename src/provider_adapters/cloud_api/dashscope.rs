@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static DASHSCOPE_ADAPTER: DashScopeAdapter = DashScopeAdapter;
 pub(crate) struct DashScopeAdapter;

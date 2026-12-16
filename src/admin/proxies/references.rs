@@ -15,7 +15,7 @@ use crate::infra::db::proxies::{MetaCounterStore, ProxyRecordStore};
 use crate::infra::storage::{ReadTxn, StorageError, WriteTxn};
 use std::collections::HashMap;
 
-use super::storage::{proxy_endpoint_prefix, proxy_endpoint_ref_index_prefix};
+use super::storage::proxy_endpoint_ref_index_prefix;
 
 /// Upper bound on the number of stored rows the walk may visit. Bounds work on a
 /// hostile or corrupt graph rather than a legitimate one.

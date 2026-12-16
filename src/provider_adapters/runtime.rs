@@ -8,7 +8,7 @@
 //! whose logic is genuinely registry- or preset-level rather than
 //! per-adapter behaviour.
 
-use super::{ProviderAdapter, presets};
+use super::presets;
 use crate::protocol::UpstreamProtocol;
 
 /// Whether `adapter_id` is a registered adapter that declares `protocol` as
@@ -75,6 +75,7 @@ pub fn is_oauth_only_adapter(adapter_id: &str) -> bool {
         .is_some_and(|capabilities| capabilities.oauth_accounts && !capabilities.api_keys)
 }
 
+#[cfg(test)]
 /// Whether any registered adapter declares `panel` in its preset registry.
 /// Unknown panels are rejected at build time by `build.rs`; this is the
 /// runtime mirror used by contract tests.
@@ -82,6 +83,7 @@ pub fn known_auth_panels() -> &'static [&'static str] {
     super::auth::panels::KNOWN_PANELS.as_slice()
 }
 
+#[cfg(test)]
 /// Whether `panel` is a declared auth panel.
 pub fn auth_panel_is_known(panel: &str) -> bool {
     super::auth::panels::is_known(panel)

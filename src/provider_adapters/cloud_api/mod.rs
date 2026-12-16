@@ -1,7 +1,5 @@
 use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::protocol::Protocol;
-use reqwest::header::HeaderValue;
 
 #[cfg(test)]
 mod tests;
@@ -60,15 +58,15 @@ mod perplexity;
 mod together;
 mod xai;
 
-pub(super) use anthropic::{ANTHROPIC_ADAPTER, AnthropicAdapter};
-pub(super) use cerebras::{CEREBRAS_ADAPTER, CerebrasAdapter};
-pub(super) use dashscope::{DASHSCOPE_ADAPTER, DashScopeAdapter};
-pub(super) use deepseek::{DEEPSEEK_ADAPTER, DeepSeekAdapter};
-pub(super) use fireworks::{FIREWORKS_ADAPTER, FireworksAdapter};
-pub(super) use gemini::{GEMINI_ADAPTER, GeminiAdapter};
-pub(super) use groq::{GROQ_ADAPTER, GroqAdapter};
-pub(super) use mistral::{MISTRAL_ADAPTER, MistralAdapter};
-pub(super) use openai::{OPENAI_ADAPTER, OpenAiAdapter};
-pub(super) use perplexity::{PERPLEXITY_ADAPTER, PerplexityAdapter};
-pub(super) use together::{TOGETHER_ADAPTER, TogetherAdapter};
-pub(super) use xai::{XAI_ADAPTER, XAiAdapter};
+pub(super) use anthropic::ANTHROPIC_ADAPTER;
+pub(super) use cerebras::CEREBRAS_ADAPTER;
+pub(super) use dashscope::DASHSCOPE_ADAPTER;
+pub(super) use deepseek::DEEPSEEK_ADAPTER;
+pub(super) use fireworks::FIREWORKS_ADAPTER;
+pub(super) use gemini::GEMINI_ADAPTER;
+pub(super) use groq::GROQ_ADAPTER;
+pub(super) use mistral::MISTRAL_ADAPTER;
+pub(super) use openai::OPENAI_ADAPTER;
+pub(super) use perplexity::PERPLEXITY_ADAPTER;
+pub(super) use together::TOGETHER_ADAPTER;
+pub(super) use xai::XAI_ADAPTER;

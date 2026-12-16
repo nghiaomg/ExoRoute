@@ -5,35 +5,28 @@
 //! the smallest matching slice rather than as another unrelated AppState
 //! field.
 
-use crate::config::provider_catalog::ModelLimitsConfig;
-use crate::config::provider_catalog::{
-    ModelPricingConfig, ProviderCatalogError, ProvidersYamlConfig,
-};
+use crate::config::provider_catalog::{ProviderCatalogError, ProvidersYamlConfig};
 use crate::config::{Config, GatewayResourceLimits, OperationalSettings};
 use crate::gateway::continuity::JournalBatch;
 use crate::infra::db::OperationalSettingsRecord;
-#[cfg(test)]
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::infra::storage::Database;
 use crate::infra::telemetry::Telemetry;
-use crate::provider_adapters::ProviderPresetCatalog;
 use crate::support::output_styles::{self, OutputStylesSnapshot};
 use serde::Serialize;
 use std::{
-    collections::HashMap,
     path::PathBuf,
     sync::{
-        Arc, RwLock as StdRwLock, Weak,
+        Arc, RwLock as StdRwLock,
         atomic::{AtomicBool, AtomicU64, AtomicUsize},
     },
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
-use tokio::sync::{Mutex, Notify, OwnedSemaphorePermit, RwLock, Semaphore, watch};
+use tokio::sync::{Mutex, Notify, RwLock, watch};
 
 pub mod alerts;
 pub mod clock;
 pub mod telemetry_sink;
-pub(crate) use alerts::{AlertEvent, AlertSink, AlertsCell, NoopAlertSink};
+pub(crate) use alerts::{AlertEvent, AlertSink, AlertsCell};
 pub(crate) use clock::{Clock, SystemClock};
 pub(crate) use telemetry_sink::{TelemetryEvent, TelemetrySink};
 
@@ -58,26 +51,25 @@ mod runtime;
 mod runtime_controls;
 mod runtime_gates;
 mod settings;
-pub(crate) use admin::{AdminRuntime, last_used_limiter};
+pub(crate) use admin::AdminRuntime;
 pub(crate) use auth::{
-    AdminRequestContext, AdminSession, AdminStepUpProof, AdminStepUpScope,
-    MAX_ADMIN_STEP_UP_PROOFS, PendingProviderApiKeyAuthFlow, PendingProviderAuthFlow,
-    ProviderApiKeyAuthFlowStatus, ProviderAuthFlowMethod, ProviderAuthFlowStatus,
-    admin_token_digest, new_admin_token,
+    AdminRequestContext, AdminStepUpScope, MAX_ADMIN_STEP_UP_PROOFS, PendingProviderApiKeyAuthFlow,
+    PendingProviderAuthFlow, ProviderApiKeyAuthFlowStatus, ProviderAuthFlowMethod,
+    ProviderAuthFlowStatus, admin_token_digest, new_admin_token,
 };
 pub(crate) use bundles::{CallbackRuntime, LimiterSpec, RestoreRuntime};
-pub(crate) use freebuff::{FreebuffSessionCacheEntry, FreebuffSessionRuntime};
+pub(crate) use freebuff::FreebuffSessionCacheEntry;
 pub(crate) use gateway::{
-    ComboModelsCacheInner, GatewayGates, GatewayRuntime, MAX_TRACKED_PROVIDER_SEMAPHORES,
-    MAX_TRACKED_PROXY_CHECKS, MAX_TRACKED_PROXY_TRAFFIC, ModelSnapshotCache,
-    ProxyCheckPermitOutcome, ProxyCheckRecord, ProxyCheckRegistry, ProxyCheckSummary,
+    GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord, ProxyCheckSummary,
     ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample, ProxyTrafficTotals,
 };
 #[cfg(test)]
 use local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;
-pub(crate) use local_rpm::{LocalQuotaSnapshot, LocalQuotaTrackingStatus, ProviderRpmTracker};
-pub(crate) use provider_usage::{ProviderUsageCacheEntry, ProviderUsageRuntime};
-pub(crate) use providers::{CachedVertexToken, ProviderRuntime, VertexTokenCache};
+#[cfg(test)]
+pub(crate) use local_rpm::ProviderRpmTracker;
+pub(crate) use local_rpm::{LocalQuotaSnapshot, LocalQuotaTrackingStatus};
+pub(crate) use provider_usage::ProviderUsageCacheEntry;
+pub(crate) use providers::{ProviderRuntime, VertexTokenCache};
 pub(crate) use request_live::{
     RequestLiveEvent, RequestLiveGuard, RequestLiveRegistry, RequestLiveRow, RequestLiveSnapshot,
 };
@@ -143,7 +135,7 @@ impl AppState {
     pub fn db(&self) -> &Database {
         &self.admin.db
     }
-    pub fn runtime(&self) -> &RuntimeState {
+    pub(crate) fn runtime(&self) -> &RuntimeState {
         &self.runtime
     }
     pub fn telemetry(&self) -> &Telemetry {
@@ -176,9 +168,6 @@ impl AppState {
     pub fn telemetry_handle(&self) -> Telemetry {
         self.telemetry.clone()
     }
-    pub fn continuity_journal(&self) -> &JournalBatch {
-        &self.continuity_journal
-    }
     pub fn request_log_retention_notify(&self) -> &Arc<Notify> {
         &self.runtime.request_log_retention_notify
     }
@@ -208,6 +197,11 @@ impl AppState {
     }
     pub fn record_output_styles_result(&self, result: crate::support::output_styles::ApplyResult) {
         self.runtime.record_output_styles_result(result)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn continuity_journal(&self) -> &JournalBatch {
+        &self.continuity_journal
     }
 }
 
@@ -269,6 +263,7 @@ impl AppState {
     pub fn builder() -> AppStateBuilder {
         AppStateBuilder::default()
     }
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn build_with(
         config: Config,
         db: Database,
@@ -302,7 +297,6 @@ impl AppState {
         let gateway_provider_max_concurrency = Arc::new(AtomicUsize::new(
             gateway_resource_limits.provider_max_concurrency,
         ));
-        let (upstream_live_count, _rx) = watch::channel(0_usize);
         let runtime = RuntimeState {
             operational_settings: Arc::new(StdRwLock::new(operational_record)),
             operational_env_settings: Arc::new(operational_env_settings),
@@ -315,7 +309,7 @@ impl AppState {
             gateway_provider_max_concurrency: gateway_provider_max_concurrency.clone(),
             request_log_retention_notify: Arc::new(Notify::new()),
         };
-        let providers = ProviderRuntime::new(db.clone(), started_at);
+        let providers = ProviderRuntime::new(started_at);
         Self {
             admin: AdminRuntime::new(
                 db.clone(),
@@ -330,7 +324,6 @@ impl AppState {
                 db.clone(),
                 &operational,
                 &gateway_resource_limits,
-                gateway_provider_max_concurrency.clone(),
                 runtime.clone(),
                 providers.clone(),
             ),

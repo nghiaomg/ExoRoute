@@ -40,23 +40,21 @@ use super::{
     is_retryable, log_request, preflight_stream, provider_http_error_message,
     read_provider_error_detail, stream_translation_from_chunks,
 };
-use crate::{
-    infra::storage::{Record, StorageError, Table},
-    protocol::{self, Protocol, UpstreamProtocol},
-    provider_adapters::{self, AdapterSseError, GatewayAttemptAdapter, ProviderAdapter},
-    security::egress,
-    state::DynamicSemaphorePermit,
-};
+use crate::infra::storage::StorageError;
+use crate::protocol::Protocol;
+use crate::protocol::UpstreamProtocol;
+use crate::protocol::{self};
+use crate::provider_adapters::AdapterSseError;
+use crate::provider_adapters::{self};
+use crate::security::egress;
+use crate::state::DynamicSemaphorePermit;
 use axum::{
     Json,
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde_json::{Value, json};
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{sync::Arc, time::Instant};
 
 mod classify;
 mod credential_rotation;
@@ -78,16 +76,6 @@ use outcome::DispatchOutcome;
 use provider::{ProviderUpstreamResult, mark_provider_key_invalid, mark_provider_key_used};
 use provider_adapters::keys::ProviderApiKeyCursor;
 use target_preparation::AttemptContext;
-
-fn retry_after_duration(value: &HeaderValue) -> Option<Duration> {
-    value
-        .to_str()
-        .ok()?
-        .trim()
-        .parse::<u64>()
-        .ok()
-        .map(|seconds| Duration::from_secs(seconds.min(24 * 60 * 60)))
-}
 
 /// Facade for the gateway execution pipeline. The request lifecycle is
 /// intentionally kept here as a small boundary; preparation, credential

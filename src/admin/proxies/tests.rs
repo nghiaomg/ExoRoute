@@ -116,13 +116,7 @@ fn check_proxy_input(dead_port: u16, disabled_url: Option<&str>) -> ProxyInput {
 }
 
 async fn created_proxy_id(state: &AppState, proxy: ProxyInput) -> String {
-    let Ok(Json(created)) = create_proxy(
-        State(state.admin.clone()),
-        State(state.gates.clone()),
-        Json(proxy),
-    )
-    .await
-    else {
+    let Ok(Json(created)) = create_proxy(State(state.admin.clone()), Json(proxy)).await else {
         panic!("proxy saves");
     };
     created["id"].as_str().expect("created proxy id").to_owned()

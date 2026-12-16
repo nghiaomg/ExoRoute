@@ -6,7 +6,7 @@
 
 use super::models_store::{ProviderModelSource, prune_stale_models, store_provider_models};
 use super::*;
-use crate::infra::db::stores::{ProviderReadStore, ProviderStore};
+use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::storage::Record;
 
 pub(crate) async fn import_provider_models(

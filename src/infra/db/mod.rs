@@ -38,9 +38,8 @@ pub use keys::{
     REQUEST_LOG_INDEX_PREFIX, provider_api_key_created_prefix, provider_api_key_identity_index_key,
     provider_api_key_identity_index_prefix, provider_api_key_index_key,
     provider_api_key_index_prefix, provider_api_key_order_key, provider_model_index_key,
-    provider_model_index_prefix, provider_model_key, provider_model_prefix, proxy_endpoint_prefix,
-    proxy_provider_index_prefix, request_log_api_key_index_key, request_log_api_key_index_prefix,
-    request_log_desc_index_key, request_log_index_key,
+    provider_model_index_prefix, provider_model_key, request_log_api_key_index_key,
+    request_log_api_key_index_prefix, request_log_desc_index_key, request_log_index_key,
 };
 pub(crate) use settings_records::{
     gateway_limits_from_record, operational_settings_from_record, output_styles_from_record,
@@ -56,22 +55,10 @@ pub use operational_settings::{load_operational_settings, save_operational_setti
 pub use output_styles_store::{load_output_styles, load_output_styles_record, save_output_styles};
 pub use provider_deletion::{
     PendingProviderDeletionStore, ProviderDeletionApiKeyStore, ProviderDeletionIdentityStore,
-    ProviderDeletionModelStore, ProviderDeletionRouteTargetStore, ProviderDeletionStore,
+    ProviderDeletionModelStore, ProviderDeletionRouteTargetStore,
 };
-pub use proxies::{MetaCounterStore, ProxyRecordStore, ProxyStoreMut};
 pub use request_logs::RequestLogStore;
 pub use request_logs::prune_request_logs_batch;
-pub use stores::{
-    ApiKeyStore, ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore,
-    ProviderStoreMut, RouteStore, RouteStoreMut,
-};
-pub use stream_store::{
-    StreamRunStore, StreamRunStoreMut, stream_event_key, stream_run_api_key_index_key,
-};
-pub use webhooks::{
-    EVENT_BUDGET_THRESHOLD, EVENT_CIRCUIT_BREAKER_OPEN, EVENT_PROVIDER_AUTH_ERROR, WebhookEvents,
-    WebhookSettings,
-};
 
 const REQUEST_LOG_INDEX_FORMAT_KEY: &str = "request_log_index_format";
 /// v2 adds the per-API-key index (`request_log_by_api_key/`). Environments
@@ -144,9 +131,9 @@ pub async fn connect_for_test(path: &Path) -> Result<Database, StorageError> {
     connect_inner(path, true).await
 }
 
-async fn connect_inner(path: &Path, for_test: bool) -> Result<Database, StorageError> {
+async fn connect_inner(path: &Path, _for_test: bool) -> Result<Database, StorageError> {
     #[cfg(test)]
-    let database = if for_test {
+    let database = if _for_test {
         Database::open_for_test(path, 32 * 1024 * 1024).await?
     } else {
         Database::open(path).await?

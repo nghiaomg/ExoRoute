@@ -6,7 +6,7 @@
 use super::fail;
 use crate::{
     security::secure_eq,
-    state::{AppState, PendingProviderApiKeyAuthFlow, ProviderApiKeyAuthFlowStatus},
+    state::{PendingProviderApiKeyAuthFlow, ProviderApiKeyAuthFlowStatus},
 };
 use axum::{Json, http::StatusCode};
 use serde_json::{Value, json};

@@ -8,7 +8,7 @@
 
 use super::*;
 use crate::infra::db::stores::{
-    ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut, RouteStore,
+    ProviderModelStore, ProviderReadStore, ProviderStoreMut, RouteStore,
 };
 use crate::infra::storage::{Field, ReadTxn, Record, StorageError};
 
@@ -190,7 +190,6 @@ pub(super) fn manual_model_names(
 ) -> Result<Vec<String>, StorageError> {
     let mut manual = Vec::new();
     for model in models {
-        let primary_key = crate::infra::db::provider_model_key(provider_id, model)?;
         let record = transaction
             .provider_model_record(provider_id, model)?
             .ok_or_else(|| {
@@ -230,7 +229,6 @@ pub(super) async fn prune_stale_models(
             ));
         }
         let fresh: std::collections::HashSet<&str> = fresh.iter().map(String::as_str).collect();
-        let target_prefix = crate::admin::combos::route_target_provider_index_prefix(&provider_id)?;
         let target_rows = transaction.route_target_provider_index_page(
             &provider_id,
             MAX_PROVIDER_SCAN_ROWS.saturating_add(1),

@@ -81,7 +81,7 @@ impl AppStateBuilder {
             });
         let operational_env = self
             .operational_env_settings
-            .unwrap_or_else(|| Ok(operational_record.settings));
+            .unwrap_or(Ok(operational_record.settings));
         let limits = self.gateway_resource_limits.unwrap_or_default();
         let styles = self.output_styles_record.unwrap_or_default();
         let providers_yaml_path = self

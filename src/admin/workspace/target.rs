@@ -13,7 +13,6 @@ use super::input::{
 };
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;
-use crate::infra::db::stores::ProviderStore;
 use crate::infra::storage::{Record, StorageError};
 use crate::protocol::{
     CanonicalRequest, ContentBlock, DEFAULT_THINKING_MODE, DocumentSource, Message, Protocol, Role,

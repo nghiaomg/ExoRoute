@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::infra::db::proxies::ProxyStoreMut;
-use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
+use crate::infra::storage::{Field, Record, StorageError, WriteTxn};
 
 /// The stored shape of one proxy row.
 pub(super) fn proxy_record(input: &ProxyInput) -> Result<Record, StorageError> {
@@ -191,28 +191,6 @@ pub(crate) fn proxy_endpoint_ref_index_key(
     let key = format!(
         "{}{endpoint_key}",
         proxy_endpoint_ref_index_prefix(reference)?
-    );
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
-/// `pr/{hex}/` — every provider bound to one proxy.
-pub(crate) fn proxy_provider_index_prefix(proxy_id: &str) -> Result<String, StorageError> {
-    let prefix = format!("pr/{}/", hex_component(proxy_id));
-    crate::infra::storage::validate_key(&prefix)?;
-    Ok(prefix)
-}
-
-/// `pr/{hex(proxy id)}/{hex(provider id)}` — the reverse binding written when a
-/// provider is created or updated with a proxy and removed when it is deleted.
-pub(crate) fn proxy_provider_index_key(
-    proxy_id: &str,
-    provider_id: &str,
-) -> Result<String, StorageError> {
-    let key = format!(
-        "{}{}",
-        proxy_provider_index_prefix(proxy_id)?,
-        hex_component(provider_id)
     );
     crate::infra::storage::validate_key(&key)?;
     Ok(key)

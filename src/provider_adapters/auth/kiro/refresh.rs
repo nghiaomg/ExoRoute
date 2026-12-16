@@ -7,7 +7,7 @@
 use super::account::{KiroAccount, email_from_jwt, unix_now};
 use super::{MAX_ACCOUNT_BYTES, MAX_TOKEN_BYTES};
 use crate::provider_adapters::AdapterServices;
-use crate::{security::egress, state::AppState};
+use crate::security::egress;
 use serde_json::{Value, json};
 use std::time::Duration;
 

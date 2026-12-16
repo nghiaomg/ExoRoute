@@ -3,7 +3,7 @@
 //! [`token`], usage HTTP fetching in [`usage`], and provider response
 //! parsing in [`usage_core`].
 
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::storage::{Field, StorageError, Table};
 use crate::security::egress;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

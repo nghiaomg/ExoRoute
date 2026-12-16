@@ -5,8 +5,7 @@
 //! against spreadsheet formula injection.
 
 use crate::infra::db::RequestLogStore;
-use crate::infra::storage::{Record, StorageError};
-use crate::state::AppState;
+use crate::infra::storage::StorageError;
 use serde_json::{Value, json};
 
 /// Rows emitted per export; exports stop at this bound.

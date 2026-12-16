@@ -1,6 +1,5 @@
 //! Antigravity CLI (`agy`) credential import endpoint.
 use super::*;
-use crate::state::clock::shared_now_instant;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

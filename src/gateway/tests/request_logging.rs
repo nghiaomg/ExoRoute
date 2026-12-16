@@ -48,7 +48,7 @@ async fn logging_state(upstream: Router<()>) -> (TestDatabase, AppState) {
 async fn request_stream(state: &AppState) -> Response {
     let analytics = state.telemetry().start_request("logging-key".to_owned());
     let response = handle_request_inner_with_adapter_base_url_override_and_limits(
-        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",

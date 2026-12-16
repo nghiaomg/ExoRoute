@@ -29,7 +29,6 @@ impl axum::extract::FromRef<AppState> for GatewayRuntime {
             shutdown: s.shutdown.clone(),
             request_live: s.request_live.clone(),
             alerts: s.alerts.clone(),
-            clock: s.clock.clone(),
             process: s.process.clone(),
         }
     }

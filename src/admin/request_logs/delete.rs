@@ -2,11 +2,6 @@
 //! deletion, and cursor handling for the requests page.
 
 use super::*;
-use crate::infra::storage::{Database, Record, StorageError, Table};
-use crate::state::{RequestLiveEvent, RequestLiveRow, RequestLiveSnapshot, RequestLogRecord};
-use axum::response::sse::{Event, KeepAlive, Sse};
-use std::collections::HashMap;
-use std::convert::Infallible;
 
 pub(crate) async fn delete_request_logs(
     State(state): State<crate::state::AdminRuntime>,

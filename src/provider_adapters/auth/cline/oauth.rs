@@ -2,9 +2,7 @@ use super::account::RefreshError;
 use super::payload::decode_embedded_payload;
 use super::token::unix_now;
 use super::*;
-use crate::infra::db::stores::{
-    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::provider_adapters::AdapterServices;
 
 pub fn authorization_url(state: &str, challenge: &str) -> Result<String, String> {

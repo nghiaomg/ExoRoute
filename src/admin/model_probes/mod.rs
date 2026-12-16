@@ -1,9 +1,9 @@
+#[cfg(test)]
+use crate::protocol::UpstreamProtocol;
+
 use super::*;
-use crate::admin::workspace::{ProxyEgressError, resolve_provider_proxy_egress};
 #[cfg(test)]
 use crate::protocol::Protocol;
-use crate::protocol::UpstreamProtocol;
-use crate::provider_adapters::keys::ProviderApiKeyCursor;
 
 mod execute;
 mod handlers;

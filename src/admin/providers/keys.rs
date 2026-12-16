@@ -7,13 +7,10 @@ use super::{
 };
 use crate::admin::{ApiResult, fail, internal};
 use crate::infra::db::providers::adapter_is_auth_none_only;
-use crate::infra::db::stores::{
-    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::{Field, Record, StorageError};
 use crate::provider_adapters;
 use crate::security::{SecretContext, encrypt_secret};
-use crate::state::AppState;
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -56,7 +53,6 @@ pub(crate) struct ProviderKeyPageQuery {
 
 pub(crate) async fn list_provider_keys(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Query(query): Query<ProviderKeyPageQuery>,
 ) -> ApiResult {
@@ -529,7 +525,6 @@ pub(crate) struct ProviderKeyUpdateInput {
 
 pub(crate) async fn update_provider_key(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Path((id, key_id)): Path<(String, String)>,
     Json(input): Json<ProviderKeyUpdateInput>,
 ) -> ApiResult {

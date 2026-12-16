@@ -31,9 +31,8 @@ use references::{
 pub(crate) use references::{ProxyNode, ProxyStore, validate_stored_proxy_graph};
 pub(crate) use storage::{
     proxy_endpoint_key_components, proxy_endpoint_ref_index_key, proxy_name_index_key,
-    proxy_provider_index_key, proxy_provider_index_prefix,
 };
-use storage::{proxy_endpoint_prefix, proxy_endpoint_records, proxy_record, save_proxy};
+use storage::{proxy_endpoint_records, proxy_record, save_proxy};
 pub(crate) use validation::normalize_proxy_url;
 use validation::{apply_path_id_for_update, validate_proxy};
 
@@ -234,7 +233,6 @@ pub(super) async fn proxy_traffic_stats(
 
 pub(super) async fn list_proxy_options(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Query(query): Query<ProxyOptionsQuery>,
 ) -> ApiResult {
     if query
@@ -304,7 +302,6 @@ pub(super) async fn list_proxy_options(
 
 pub(super) async fn create_proxy(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<ProxyInput>,
 ) -> ApiResult {
     let id = create_item(&state, input).await?;
@@ -313,7 +310,6 @@ pub(super) async fn create_proxy(
 
 pub(super) async fn bulk_create_proxies(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Json(input): Json<BulkProxyInput>,
 ) -> ApiResult {
     if input.proxies.is_empty() {
@@ -474,7 +470,7 @@ async fn create_item(
         endpoint.has_secret = endpoint.secret_ciphertext.is_some();
     }
     let pending = PendingProxy::from_input(&input);
-    validate_proxy_references(&state, id.clone(), pending.clone()).await?;
+    validate_proxy_references(state, id.clone(), pending.clone()).await?;
     let proxy = proxy_record(&input).map_err(internal)?;
     let name_index = proxy_name_index_key(&input.name, &id).map_err(internal)?;
     let endpoints = proxy_endpoint_records(&input).map_err(internal)?;

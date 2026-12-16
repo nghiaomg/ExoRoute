@@ -2,14 +2,10 @@ use super::*;
 use crate::admin::workspace::{ProxyEgressError, resolve_provider_proxy_egress};
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;
-use crate::infra::db::stores::ProviderStore;
-#[cfg(test)]
-use crate::protocol::Protocol;
 use crate::protocol::UpstreamProtocol;
-use crate::provider_adapters::keys::ProviderApiKeyCursor;
 
 use super::handlers::{model_test_database_error, parse_model_test_protocol, probe_protocol};
-use super::types::{MAX_PARALLEL_MODEL_TESTS, ModelTestResult, SavedModelTestConfig};
+use super::types::ModelTestResult;
 pub(super) fn parse_probe_target(entry: &Value) -> Result<(String, String), ModelTestResult> {
     let provider_id = entry
         .get("provider_id")
@@ -42,7 +38,6 @@ pub(super) fn parse_probe_target(entry: &Value) -> Result<(String, String), Mode
 
 pub(super) async fn acquire_probe_permit(
     state: &crate::state::AdminRuntime,
-    gates: &crate::state::GatewayGates,
     provider_id: String,
     model: String,
 ) -> Result<tokio::sync::OwnedSemaphorePermit, ModelTestResult> {
@@ -66,7 +61,6 @@ pub(super) async fn acquire_probe_permit(
 /// cannot be pointed at an arbitrary upstream model name.
 pub(super) async fn load_probe_target(
     state: &crate::state::AdminRuntime,
-    gates: &crate::state::GatewayGates,
     provider_id: &str,
     model: &str,
 ) -> Result<(Option<crate::infra::storage::Record>, bool), ModelTestResult> {

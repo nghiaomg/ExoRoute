@@ -13,14 +13,14 @@
 //! ([`replace_oauth_account_secret`]) go through the same module for the
 //! same reason.
 
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::infra::db::stores::ProviderReadStore;
 use crate::{
     infra::db::{
         fields::{provider_api_key_fields as pkf, provider_fields as pf},
-        stores::{ProviderKeyStoreMut, ProviderStore, ProviderStoreMut},
+        stores::{ProviderKeyStoreMut, ProviderStoreMut},
     },
-    infra::storage::{Field, Record, StorageError},
-    provider_adapters::{AdapterOAuthAccount, AdapterServices},
+    infra::storage::{Field, StorageError},
+    provider_adapters::AdapterServices,
     security,
 };
 
@@ -41,11 +41,7 @@ pub(crate) struct OAuthAccountSave<'a> {
     pub extra_fields: Vec<(&'static str, Field)>,
 }
 
-impl<'a> OAuthAccountSave<'a> {
-    fn allows(&self, adapter_id: &str) -> bool {
-        self.adapter_ids.contains(&adapter_id)
-    }
-}
+impl<'a> OAuthAccountSave<'a> {}
 
 /// Encrypts and stores the account a sign-in or import just produced.
 ///
@@ -154,8 +150,7 @@ pub(crate) async fn save_oauth_account_record(
                             .ok()
                             .flatten()
                             .is_some_and(|existing| {
-                                existing.text(pkf::PROVIDER_ID).ok().as_deref()
-                                    == Some(provider_id.as_str())
+                                existing.text(pkf::PROVIDER_ID).ok() == Some(provider_id.as_str())
                                     && existing.optional_text(pkf::CREDENTIAL_TYPE).ok().flatten()
                                         == Some("oauth")
                             })
@@ -234,172 +229,6 @@ pub(crate) async fn save_oauth_account_record(
         .map_err(|_| format!("could not save {label} account credentials"))?;
     let _ = (encrypt_error, empty_error);
     Ok(())
-}
-
-/// Loads the encrypted secret bytes of a stored OAuth credential whose
-/// provider row still uses one of `adapter_ids`. Returns `Ok(None)` when the
-/// credential is missing, disabled, or no longer belongs to the adapter.
-/// `include_invalid` keeps a credential that was marked invalid — Muse
-/// keeps one because its durable device token can still repair it.
-pub(crate) async fn load_oauth_account_secret(
-    state: &AdapterServices,
-    credential_id: &str,
-    adapter_ids: &[&'static str],
-    include_invalid: bool,
-    not_found_message: String,
-    load_error: String,
-) -> Result<Vec<u8>, String> {
-    let id = credential_id.to_owned();
-    let allowed: Vec<String> = adapter_ids.iter().map(|id| (*id).to_owned()).collect();
-    let stored = state
-        .db
-        .read(move |transaction| {
-            let Some(key) = transaction.provider_api_key(&id)? else {
-                return Ok(None);
-            };
-            if !key.boolean(pkf::ENABLED)?
-                || (!include_invalid && key.boolean(pkf::INVALID)?)
-                || key.optional_text(pkf::CREDENTIAL_TYPE)? != Some("oauth")
-            {
-                return Ok(None);
-            }
-            let provider_id = key.text(pkf::PROVIDER_ID)?.to_owned();
-            let provider = transaction
-                .provider_record(&provider_id)?
-                .ok_or(StorageError::NotFound)?;
-            let adapter_id = provider.text(pf::ADAPTER_ID)?.to_owned();
-            if !allowed.iter().any(|id| *id == adapter_id) {
-                return Ok(None);
-            }
-            Ok(Some(key.bytes(pkf::SECRET)?.to_vec()))
-        })
-        .await
-        .map_err(|_| load_error)?
-        .ok_or(not_found_message)?;
-    Ok(stored)
-}
-
-/// Rewrites a stored OAuth credential's secret in place after a token
-/// refresh or repair, clearing the rejected-key state so the credential
-/// returns to rotation. Only the secret and the test/invalid bookkeeping
-/// change: the credential id, its identity index, and its display name stay
-/// as they are.
-pub(crate) async fn replace_oauth_account_secret(
-    state: &AdapterServices,
-    credential_id: &str,
-    adapter_ids: &[&'static str],
-    encrypted_secret: Vec<u8>,
-    clear_rejected_state: bool,
-    label: &'static str,
-) -> Result<(), String> {
-    let id = credential_id.to_owned();
-    let allowed: Vec<String> = adapter_ids.iter().map(|id| (*id).to_owned()).collect();
-    let now = if clear_rejected_state {
-        Some(
-            crate::infra::db::utc_timestamp_now()
-                .map_err(|_| format!("could not save {label} account credentials"))?,
-        )
-    } else {
-        None
-    };
-    state
-        .db
-        .write(move |transaction| {
-            let Some(mut key) = transaction.provider_api_key(&id)? else {
-                return Err(StorageError::NotFound);
-            };
-            if key.optional_text(pkf::CREDENTIAL_TYPE)? != Some("oauth") {
-                return Err(StorageError::Conflict);
-            }
-            let provider_id = key.text(pkf::PROVIDER_ID)?.to_owned();
-            let Some(mut provider) = transaction.provider_record(&provider_id)? else {
-                return Err(StorageError::NotFound);
-            };
-            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
-            let allowed_adapter = provider.text(pf::ADAPTER_ID)?.to_owned();
-            if !allowed
-                .iter()
-                .any(|allowed_id| *allowed_id == allowed_adapter)
-            {
-                return Err(StorageError::Conflict);
-            }
-            let was_invalid = key.boolean(pkf::INVALID)?;
-            let enabled = key.boolean(pkf::ENABLED)?;
-            key.insert(pkf::SECRET, Field::Bytes(encrypted_secret.clone()));
-            if clear_rejected_state {
-                let now = now.as_ref().expect("timestamp read for clearing state");
-                key.insert(pkf::INVALID, Field::Bool(false));
-                key.insert(pkf::LAST_ERROR, Field::Null);
-                key.insert(pkf::LAST_TEST_PASSED, Field::Bool(true));
-                key.insert(pkf::LAST_TEST_STATUS, Field::I64(200));
-                key.insert(pkf::LAST_TESTED_AT, Field::Text(now.clone()));
-            }
-            transaction.put_provider_api_key(&id, &key)?;
-            if clear_rejected_state && enabled {
-                transaction.put_provider_api_key_index(true, &provider_id, &id)?;
-            }
-            if clear_rejected_state && was_invalid {
-                provider.insert(
-                    pf::INVALID_API_KEY_COUNT,
-                    Field::I64(
-                        provider
-                            .integer(pf::INVALID_API_KEY_COUNT)?
-                            .saturating_sub(1)
-                            .max(0),
-                    ),
-                );
-                transaction.put_provider(&provider_id, &provider)?;
-            }
-            Ok(())
-        })
-        .await
-        .map_err(|_| format!("could not save {label} account credentials"))
-}
-
-/// The endpoint a stored credential's provider is configured with, bounded
-/// to providers that still use one of `adapter_ids`.
-pub(crate) async fn oauth_provider_base_url(
-    state: &AdapterServices,
-    credential_id: &str,
-    adapter_ids: &[&'static str],
-    label: &'static str,
-) -> Result<String, String> {
-    let id = credential_id.to_owned();
-    let allowed: Vec<String> = adapter_ids.iter().map(|id| (*id).to_owned()).collect();
-    state
-        .db
-        .read(move |transaction| {
-            let key = transaction
-                .provider_api_key(&id)?
-                .ok_or(StorageError::NotFound)?;
-            let provider_id = key.text(pkf::PROVIDER_ID)?.to_owned();
-            let provider = transaction
-                .provider_record(&provider_id)?
-                .ok_or(StorageError::NotFound)?;
-            let allowed_adapter = provider.text(pf::ADAPTER_ID)?.to_owned();
-            if !allowed
-                .iter()
-                .any(|allowed_id| *allowed_id == allowed_adapter)
-            {
-                return Err(StorageError::Conflict);
-            }
-            Ok(provider.text(pf::BASE_URL)?.to_owned())
-        })
-        .await
-        .map_err(|_| format!("could not load the {label} provider endpoint"))
-}
-
-/// Decodes an exchanged account payload into its typed account, reporting
-/// the same diagnostic every store copy used.
-pub(crate) fn decode_oauth_payload<T>(
-    account: AdapterOAuthAccount,
-    label: &'static str,
-) -> Result<T, String>
-where
-    T: serde::de::DeserializeOwned,
-{
-    serde_json::from_value(account.payload)
-        .map_err(|_| format!("{label} returned invalid account credentials"))
 }
 
 /// Serialises a typed account for storage, reporting the same diagnostic

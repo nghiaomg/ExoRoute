@@ -1,9 +1,9 @@
 use super::*;
 use crate::config::MAX_ROUTE_TARGETS;
-use crate::infra::db::stores::{
-    ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore, RouteStoreMut,
-};
-use crate::infra::storage::{Field, Record, StorageError, Table};
+use crate::infra::db::stores::{ProviderReadStore, RouteStore, RouteStoreMut};
+#[cfg(test)]
+use crate::infra::storage::Table;
+use crate::infra::storage::{Field, Record, StorageError};
 
 mod references;
 mod storage;
@@ -11,7 +11,7 @@ mod validation;
 
 const COMBO_MODEL_TTL: std::time::Duration = std::time::Duration::from_secs(2);
 
-fn invalidate_combo_models(state: &crate::state::AdminRuntime, gates: &crate::state::GatewayGates) {
+fn invalidate_combo_models(gates: &crate::state::GatewayGates) {
     gates
         .combo_models
         .epoch
@@ -33,16 +33,16 @@ use references::{
     MAX_DELETE_BLOCKERS_NAMED, PendingCombo, ensure_reference_graph, referencing_combo_names,
     validate_combo_references,
 };
-pub(crate) use storage::route_name_index_exact_prefix;
+pub(super) use storage::route_name_index_key;
+#[cfg(test)]
+pub(super) use storage::route_target_combo_index_key;
 #[cfg(test)]
 pub(super) use storage::route_target_key;
-pub(super) use storage::{
-    route_name_index_key, route_target_combo_index_key, route_target_provider_index_key,
-    route_target_provider_index_prefix,
-};
+#[cfg(test)]
+pub(super) use storage::route_target_provider_index_key;
 
 pub(crate) use references::{ComboNode, ComboReferences, ComboStore, validate_stored_graph};
-use storage::{route_record, route_target_prefix, route_target_records, save_combo};
+use storage::{route_record, route_target_records, save_combo};
 use validation::{apply_path_id_for_update, validate_combo, validate_saved_combo_models};
 
 /// Page/scan bound for combo and route-target reads. This is a sanity limit on
@@ -158,7 +158,6 @@ pub(super) struct ComboListQuery {
 
 pub(super) async fn list_routes(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboListQuery>,
 ) -> ApiResult {
     list_items(&state, false, query).await
@@ -166,7 +165,6 @@ pub(super) async fn list_routes(
 
 pub(super) async fn list_combos(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboListQuery>,
 ) -> ApiResult {
     list_items(&state, true, query).await
@@ -174,7 +172,6 @@ pub(super) async fn list_combos(
 
 pub(super) async fn list_provider_options(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboProviderOptionsQuery>,
 ) -> ApiResult {
     if query
@@ -433,7 +430,7 @@ pub(super) async fn import_combos(
                 internal(error)
             }
         })?;
-    invalidate_combo_models(&state, &gates);
+    invalidate_combo_models(&gates);
     Ok(Json(
         json!({"ok":true,"created":created_ids.len(),"ids":created_ids}),
     ))
@@ -446,7 +443,7 @@ async fn create_item(
     max_targets: Option<usize>,
 ) -> ApiResult {
     validate_combo(&input, max_targets)?;
-    validate_saved_combo_models(&state, &input).await?;
+    validate_saved_combo_models(state, &input).await?;
     input.name = input.name.trim().to_owned();
     input.strategy = input.strategy.trim().to_owned();
     if input.id.trim().is_empty() {
@@ -456,7 +453,7 @@ async fn create_item(
     }
     let id = input.id.clone();
     let pending = PendingCombo::from_input(&input);
-    validate_combo_references(&state, id.clone(), pending.clone()).await?;
+    validate_combo_references(state, id.clone(), pending.clone()).await?;
     let route = route_record(&input).map_err(internal)?;
     let name_index = route_name_index_key(&input.name, &id).map_err(internal)?;
     let route_name = input.name.clone();
@@ -500,7 +497,7 @@ async fn create_item(
                 internal(error)
             }
         })?;
-    invalidate_combo_models(&state, &gates);
+    invalidate_combo_models(gates);
     let combo_id = input.id;
     Ok(Json(
         json!({"ok":true,"id":combo_id.clone(),"combo_id":combo_id}),
@@ -591,11 +588,11 @@ async fn update_item(
     apply_path_id_for_update(&id, &mut input)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     validate_combo(&input, max_targets)?;
-    validate_saved_combo_models(&state, &input).await?;
+    validate_saved_combo_models(state, &input).await?;
     input.name = input.name.trim().to_owned();
     input.strategy = input.strategy.trim().to_owned();
     let pending = PendingCombo::from_input(&input);
-    validate_combo_references(&state, id.clone(), pending.clone()).await?;
+    validate_combo_references(state, id.clone(), pending.clone()).await?;
     let route = route_record(&input).map_err(internal)?;
     let name_index = route_name_index_key(&input.name, &id).map_err(internal)?;
     let route_name = input.name.clone();
@@ -655,7 +652,7 @@ async fn update_item(
         return Err(fail(StatusCode::NOT_FOUND, "combo not found"));
     }
     gates.clear_route_runtime_state(&id).await;
-    invalidate_combo_models(&state, &gates);
+    invalidate_combo_models(gates);
     Ok(Json(json!({"ok":true})))
 }
 
@@ -741,10 +738,10 @@ async fn delete_item(
         .map_err(internal)?;
     match outcome {
         DeleteOutcome::Missing => Err(fail(StatusCode::NOT_FOUND, "combo not found")),
-        DeleteOutcome::Referenced => Err(delete_blocked_error(&state, &route_id).await),
+        DeleteOutcome::Referenced => Err(delete_blocked_error(state, &route_id).await),
         DeleteOutcome::Deleted => {
             gates.clear_route_runtime_state(&route_id).await;
-            invalidate_combo_models(&state, &gates);
+            invalidate_combo_models(gates);
             Ok(Json(json!({"ok":true})))
         }
     }

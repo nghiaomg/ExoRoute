@@ -3,7 +3,7 @@
 
 use super::lookup::{lookup_request_api_key_name, lookup_request_proxy_name};
 use super::*;
-use crate::infra::storage::{Database, Record, StorageError, Table};
+use crate::infra::storage::Database;
 use crate::state::{RequestLiveEvent, RequestLiveRow, RequestLiveSnapshot, RequestLogRecord};
 use axum::response::IntoResponse;
 use axum::response::sse::{Event, KeepAlive, Sse};

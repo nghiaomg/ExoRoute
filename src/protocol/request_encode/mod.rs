@@ -5,6 +5,10 @@
 //! module and one registry row — no other file learns a new match arm.
 //! The shared guards and option tables stay here because every encoder
 //! enforces them before delegating to its own body builder.
+#[cfg(test)]
+pub(crate) use chat::chat_content_part_is_empty;
+#[cfg(test)]
+pub(crate) use messages::anthropic_content_block_is_empty;
 
 use super::parse::CanonicalToolChoice;
 use super::*;
@@ -174,36 +178,6 @@ pub(crate) fn request_encoder(protocol: Protocol) -> Option<&'static dyn Request
         .map(|(_, encoder)| *encoder)
 }
 
-/// Native options that are meaningful in Responses or Messages requests but
-/// cannot be represented in every protocol. A Responses/Messages source with
-/// one of these keeps the option across a cross-protocol translation instead
-/// of turning a valid request into an error. Chat-sourced requests keep the
-/// stricter unknown-option check below.
-const CROSS_PROTOCOL_NATIVE_OPTIONS: &[&str] = &[
-    "previous_response_id",
-    "store",
-    "parallel_tool_calls",
-    "top_k",
-    "thinking",
-    "enable_thinking",
-    "reasoning",
-    "reasoning_effort",
-    "effort",
-    "verbosity",
-    "response_format",
-    "truncation",
-    "user",
-    "text",
-    "background",
-    "include",
-    "container",
-    "output_config",
-    "max_tool_calls",
-    "safety_identifier",
-    "prompt",
-    "service_tier",
-];
-
 /// Responses options that `apply_responses_metadata` normalizes rather than
 /// forwarding byte-for-byte. Every other Responses-native field is forwarded
 /// verbatim so same-protocol requests keep their own options.
@@ -253,49 +227,6 @@ pub(crate) fn validate_native_identifier(key: &str, value: &Value) -> Result<(),
     Ok(())
 }
 
-/// Shared guards and option tables for every encoder: rejects untranslatable
-/// protocol-specific options before delegating to the target encoder.
-fn reject_untranslatable_options(
-    protocol: Protocol,
-    request: &CanonicalRequest,
-) -> Result<(), String> {
-    if protocol != request.source_protocol
-        && protocol != Protocol::Responses
-        && request.metadata.keys().any(|key| {
-            let native_droppable = matches!(
-                request.source_protocol,
-                Protocol::Responses | Protocol::Messages
-            ) && CROSS_PROTOCOL_NATIVE_OPTIONS
-                .iter()
-                .any(|name| key.eq_ignore_ascii_case(name));
-            !native_droppable
-                && !super::request_metadata::CHAT_ONLY_DROPPED_OPTIONS
-                    .iter()
-                    .any(|name| key.eq_ignore_ascii_case(name))
-                && !super::request_metadata::SAFE_PASSTHROUGH_OPTIONS
-                    .iter()
-                    .any(|name| key.eq_ignore_ascii_case(name))
-        })
-    {
-        return Err(
-            "request contains protocol-specific options that cannot be translated".to_owned(),
-        );
-    }
-    Ok(())
-}
-
-/// One-line dispatcher: guard, then the registered encoder for `protocol`.
-pub(crate) fn encode_openai_family_request(
-    protocol: Protocol,
-    request: &CanonicalRequest,
-    model: &str,
-) -> Result<Value, String> {
-    reject_untranslatable_options(protocol, request)?;
-    request_encoder(protocol)
-        .ok_or("upstream protocol cannot encode this request")?
-        .encode_request(request, model)
-}
-
 pub(crate) fn contains_document(block: &ContentBlock) -> bool {
     match block {
         ContentBlock::Document { .. } => true,
@@ -332,5 +263,5 @@ pub(crate) fn copy_options(request: &CanonicalRequest, target: &mut Value, respo
     }
 }
 
-pub(crate) use chat::{chat_content_part_is_empty, content_to_chat, encode_chat_message};
-pub(crate) use messages::{anthropic_content_block_is_empty, content_to_anthropic};
+pub(crate) use chat::content_to_chat;
+pub(crate) use messages::content_to_anthropic;

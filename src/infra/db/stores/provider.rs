@@ -3,7 +3,6 @@
 //! and the model catalog live here; routes live in super::route and the
 //! gateway/admin access stores in super::access.
 
-use crate::infra::db::providers::ensure_provider_not_deleting;
 use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
 
 /// Provider and API-key reads: identity, key rows, and listings.
@@ -43,11 +42,6 @@ pub trait ProviderReadStore {
         limit: usize,
     ) -> Result<Vec<(String, String)>, StorageError>;
     fn provider_prefix_owner(&self, index_key: &str) -> Result<Option<String>, StorageError>;
-    fn provider_first_key_id(
-        &self,
-        provider_id: &str,
-        limit: usize,
-    ) -> Result<Option<String>, StorageError>;
     fn provider_key_ids_after(
         &self,
         provider_id: &str,
@@ -123,40 +117,10 @@ pub trait ProviderKeyStoreMut: ProviderStore {
         position: &str,
         key_id: &str,
     ) -> Result<(), StorageError>;
-    fn delete_provider_api_key_by_index_key(
-        &mut self,
-        table_kind: u8,
-        index_key: &str,
-    ) -> Result<bool, StorageError>;
     fn put_provider_api_key_identity_index(
         &mut self,
         provider_id: &str,
         identity: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
-    fn put_provider_api_key_if_absent(
-        &mut self,
-        key_id: &str,
-        record: &Record,
-    ) -> Result<(), StorageError>;
-    fn put_provider_api_key_index_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
-    fn put_provider_api_key_created_index_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
-    fn put_provider_api_key_availability_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
-    fn put_provider_api_key_identity_index_if_absent(
-        &mut self,
-        index_key: &str,
         key_id: &str,
     ) -> Result<(), StorageError>;
     fn delete_provider_api_key_row(&mut self, key_id: &str) -> Result<bool, StorageError>;
@@ -164,11 +128,6 @@ pub trait ProviderKeyStoreMut: ProviderStore {
     -> Result<bool, StorageError>;
     fn delete_provider_usage_meters(&mut self, key_id: &str) -> Result<(), StorageError>;
     fn put_provider_api_key_availability_by_key(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
-    fn put_provider_api_key_index_by_key(
         &mut self,
         index_key: &str,
         key_id: &str,
@@ -211,11 +170,6 @@ pub trait ProviderStoreMut: ProviderKeyStoreMut {
         provider_id: &str,
         model: &str,
     ) -> Result<(), StorageError>;
-    fn put_provider_name_index(
-        &mut self,
-        index_key: &str,
-        provider_id: &str,
-    ) -> Result<(), StorageError>;
     fn put_provider_name_index_if_absent_for_id(
         &mut self,
         index_key: &str,
@@ -233,11 +187,6 @@ pub trait ProviderStoreMut: ProviderKeyStoreMut {
         &mut self,
         index_key: &str,
         model: &str,
-    ) -> Result<(), StorageError>;
-    fn put_provider_record_by_key(
-        &mut self,
-        provider_id: &str,
-        record: &Record,
     ) -> Result<(), StorageError>;
 }
 
@@ -300,18 +249,6 @@ macro_rules! provider_read_extra {
         }
         fn provider_prefix_owner(&self, index_key: &str) -> Result<Option<String>, StorageError> {
             self.get::<String>(Table::Indexes, index_key)
-        }
-        fn provider_first_key_id(
-            &self,
-            provider_id: &str,
-            limit: usize,
-        ) -> Result<Option<String>, StorageError> {
-            let prefix = crate::infra::db::keys::provider_api_key_created_prefix(provider_id)?;
-            Ok(self
-                .scan_prefix::<String>(Table::ProviderApiKeyCreatedIndex, &prefix, limit)?
-                .into_iter()
-                .next()
-                .map(|(_, v)| v))
         }
         fn provider_key_ids_after(
             &self,
@@ -496,18 +433,6 @@ impl ProviderKeyStoreMut for WriteTxn<'_, '_> {
         let key = crate::infra::db::keys::provider_api_key_order_key(provider_id, position)?;
         self.put(Table::ProviderApiKeyCreatedIndex, &key, &key_id.to_owned())
     }
-    fn delete_provider_api_key_by_index_key(
-        &mut self,
-        table_kind: u8,
-        index_key: &str,
-    ) -> Result<bool, StorageError> {
-        let table = match table_kind {
-            0 => Table::ProviderApiKeyIndex,
-            1 => Table::ProviderApiKeyCreatedIndex,
-            _ => Table::ProviderApiKeyAvailabilityIndex,
-        };
-        self.delete(table, index_key)
-    }
     fn put_provider_api_key_identity_index(
         &mut self,
         provider_id: &str,
@@ -520,49 +445,6 @@ impl ProviderKeyStoreMut for WriteTxn<'_, '_> {
             key_id,
         )?;
         self.put(Table::ProviderApiKeyIndex, &key, &key_id.to_owned())
-    }
-    fn put_provider_api_key_if_absent(
-        &mut self,
-        key_id: &str,
-        record: &Record,
-    ) -> Result<(), StorageError> {
-        self.put_if_absent(Table::ProviderApiKeys, key_id, record)
-    }
-    fn put_provider_api_key_index_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put_if_absent(Table::ProviderApiKeyIndex, index_key, &key_id.to_owned())
-    }
-    fn put_provider_api_key_created_index_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put_if_absent(
-            Table::ProviderApiKeyCreatedIndex,
-            index_key,
-            &key_id.to_owned(),
-        )
-    }
-    fn put_provider_api_key_availability_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put_if_absent(
-            Table::ProviderApiKeyAvailabilityIndex,
-            index_key,
-            &key_id.to_owned(),
-        )
-    }
-    fn put_provider_api_key_identity_index_if_absent(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put_if_absent(Table::ProviderApiKeyIndex, index_key, &key_id.to_owned())
     }
     fn delete_provider_api_key_row(&mut self, key_id: &str) -> Result<bool, StorageError> {
         self.delete(Table::ProviderApiKeys, key_id)
@@ -587,13 +469,6 @@ impl ProviderKeyStoreMut for WriteTxn<'_, '_> {
             index_key,
             &key_id.to_owned(),
         )
-    }
-    fn put_provider_api_key_index_by_key(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put(Table::ProviderApiKeyIndex, index_key, &key_id.to_owned())
     }
 }
 impl ProviderStoreMut for WriteTxn<'_, '_> {
@@ -651,13 +526,6 @@ impl ProviderStoreMut for WriteTxn<'_, '_> {
         let key = crate::infra::db::keys::provider_model_index_key(provider_id, model)?;
         self.put(Table::ProviderModelIndex, &key, &model.to_owned())
     }
-    fn put_provider_name_index(
-        &mut self,
-        index_key: &str,
-        provider_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put(Table::ProviderNameIndex, index_key, &provider_id.to_owned())
-    }
     fn put_provider_name_index_if_absent_for_id(
         &mut self,
         index_key: &str,
@@ -688,23 +556,4 @@ impl ProviderStoreMut for WriteTxn<'_, '_> {
     ) -> Result<(), StorageError> {
         self.put(Table::ProviderModelIndex, index_key, &model.to_owned())
     }
-    fn put_provider_record_by_key(
-        &mut self,
-        provider_id: &str,
-        record: &Record,
-    ) -> Result<(), StorageError> {
-        self.put(Table::Providers, provider_id, record)
-    }
-}
-
-/// Shared guard used by adapters: provider must exist and not be deleting.
-pub fn ensure_provider_bindable(
-    store: &impl ProviderStore,
-    provider_id: &str,
-) -> Result<Record, StorageError> {
-    let provider = store
-        .provider_record(provider_id)?
-        .ok_or(StorageError::NotFound)?;
-    ensure_provider_not_deleting(&provider)?;
-    Ok(provider)
 }

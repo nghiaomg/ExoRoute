@@ -6,28 +6,16 @@ use super::auth::{
 };
 use crate::config::OperationalSettings;
 use crate::infra::storage::Database;
-use crate::security::rate_limit::{RateLimitPolicy, RateLimiter, RateLimiterConfig};
+use crate::security::rate_limit::RateLimiter;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicU16},
 };
-use std::time::Duration;
 use tokio::sync::{Mutex, RwLock, Semaphore};
 
 pub(crate) const MAX_ADMIN_UPSTREAM_EVENT_STREAMS: usize = 8;
-
-pub(crate) fn last_used_limiter() -> RateLimiter {
-    RateLimiter::new(RateLimiterConfig::new(
-        RateLimitPolicy::FixedWindow {
-            max_requests: 1,
-            window: Duration::from_secs(60),
-        },
-        100_000,
-    ))
-    .expect("static last-used limiter settings are valid")
-}
 
 #[derive(Clone)]
 pub(crate) struct AdminRuntime {

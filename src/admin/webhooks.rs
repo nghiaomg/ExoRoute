@@ -1,5 +1,4 @@
 //! Webhook HTTP handlers (thin layer over infra::db::webhooks).
-
 use crate::{
     admin::{ApiResult, fail, internal},
     infra::db::webhooks as wh,
@@ -11,12 +10,6 @@ use axum::{
     routing::{get, post},
 };
 use serde_json::json;
-
-pub use wh::{
-    EVENT_BUDGET_THRESHOLD, EVENT_CIRCUIT_BREAKER_OPEN, EVENT_PROVIDER_AUTH_ERROR, WebhookEvents,
-    WebhookSettings,
-};
-pub(crate) use wh::{check_budget_threshold, dispatch};
 
 pub(crate) fn routes(state: AppState) -> Router<AppState> {
     Router::new()
@@ -83,7 +76,7 @@ pub(crate) async fn test_webhook(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+
     use crate::infra::db::webhooks as wh;
     #[test]
     fn default_settings_are_disabled_and_opt_in_per_event() {

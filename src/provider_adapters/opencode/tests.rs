@@ -611,7 +611,7 @@ async fn compose_zen_wire_request(
     let preparation = OPENCODE_ZEN_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                services: &state,
+                services: state,
                 base_url: "https://opencode.ai/zen/v1",
                 adapter_base_url_override: None,
                 model,

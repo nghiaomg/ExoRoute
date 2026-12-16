@@ -15,7 +15,6 @@ use super::*;
 use crate::protocol::ContentBlock;
 use crate::state::clock::shared_now_instant;
 use serde_json::{Value, json};
-use std::time::Instant;
 
 mod input;
 mod proxy_selection;

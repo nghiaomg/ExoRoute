@@ -11,7 +11,6 @@ use super::*;
 use crate::state::clock::shared_now_instant;
 use crate::state::{ProxyCheckPermitOutcome, ProxyEndpointCheckOutcome};
 use futures_util::StreamExt;
-use std::time::Instant;
 
 /// The fixed target every check probes. Operators cannot choose it, so the
 /// check never turns an admin request into a request-forger against an

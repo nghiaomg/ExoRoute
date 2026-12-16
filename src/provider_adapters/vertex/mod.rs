@@ -18,17 +18,12 @@ use rsa::pkcs1v15::SigningKey;
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::signature::{RandomizedSigner, SignatureEncoding};
 use sha2::Sha256;
-use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub const VERTEX_ADAPTER_ID: &str = "vertex_ai";
-/// Refresh this long before the reported expiry so a request never starts with
-/// a token that expires while it is in flight.
-const TOKEN_REFRESH_MARGIN: Duration = Duration::from_secs(300);
 /// Service-account tokens last an hour; cap the cache lifetime in case an
 /// upstream replies with a longer window than expected.
 const MAX_TOKEN_LIFETIME: Duration = Duration::from_secs(3600);
-const MAX_CACHED_TOKENS: usize = 256;
 const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const VERTEX_SCOPE: &str = "https://www.googleapis.com/auth/cloud-platform";
 

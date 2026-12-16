@@ -7,7 +7,7 @@ use crate::{
     security::rate_limit::RateLimitPolicy,
     support::output_styles::{self, ApplyResult, OutputStyleSelection, OutputStylesSnapshot},
 };
-use std::{sync::atomic::Ordering, time::Instant};
+use std::sync::atomic::Ordering;
 
 impl RuntimeState {
     pub fn gateway_resource_limits(&self) -> GatewayResourceLimits {
@@ -54,15 +54,6 @@ impl SettingsService {
         .await
     }
 
-    pub(crate) fn apply_output_styles(&self, snapshot: OutputStylesSnapshot) {
-        debug_assert!(output_styles::validate_styles(&snapshot.styles).is_ok());
-        *self
-            .runtime
-            .output_styles
-            .write()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = snapshot;
-    }
-
     pub async fn save_operational_settings(
         &self,
         settings: OperationalSettings,
@@ -96,6 +87,43 @@ impl SettingsService {
         Ok(result)
     }
 
+    /// Periodically surfaces the size of the runtime registries that grow with
+    /// traffic so a leak pattern (entries that should have been reaped) is
+    /// visible in the logs instead of silently accumulating. Uses try-lock so
+    /// the synchronous settings path never blocks on a busy registry.
+    fn log_runtime_registry_sizes(&self) {
+        let provider_auth_flows = match self.admin.provider_auth_flows.try_lock() {
+            Ok(flows) => flows.len(),
+            Err(_) => return,
+        };
+        let stream_cancellations = self
+            .gates
+            .stream_cancellations
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .len();
+        let circuit_breakers = self
+            .gates
+            .circuit_breakers
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .len();
+        tracing::debug!(
+            provider_auth_flows,
+            stream_cancellations,
+            circuit_breakers,
+            "runtime registry sizes after operational settings update"
+        );
+    }
+
+    pub(crate) fn apply_output_styles(&self, snapshot: OutputStylesSnapshot) {
+        debug_assert!(output_styles::validate_styles(&snapshot.styles).is_ok());
+        *self
+            .runtime
+            .output_styles
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = snapshot;
+    }
     pub(crate) fn spawn_gateway_resource_limits_update(
         &self,
         limits: GatewayResourceLimits,
@@ -110,7 +138,6 @@ impl SettingsService {
             Ok(())
         })
     }
-
     pub(crate) fn apply_operational_settings(&self, record: OperationalSettingsRecord) {
         debug_assert!(record.settings.validate().is_ok());
         let mut active = self
@@ -173,36 +200,6 @@ impl SettingsService {
         self.log_runtime_registry_sizes();
         self.retention_notify.notify_one();
     }
-
-    /// Periodically surfaces the size of the runtime registries that grow with
-    /// traffic so a leak pattern (entries that should have been reaped) is
-    /// visible in the logs instead of silently accumulating. Uses try-lock so
-    /// the synchronous settings path never blocks on a busy registry.
-    fn log_runtime_registry_sizes(&self) {
-        let provider_auth_flows = match self.admin.provider_auth_flows.try_lock() {
-            Ok(flows) => flows.len(),
-            Err(_) => return,
-        };
-        let stream_cancellations = self
-            .gates
-            .stream_cancellations
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .len();
-        let circuit_breakers = self
-            .gates
-            .circuit_breakers
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .len();
-        tracing::debug!(
-            provider_auth_flows,
-            stream_cancellations,
-            circuit_breakers,
-            "runtime registry sizes after operational settings update"
-        );
-    }
-
     /// Applies validated limits atomically for new work. Existing permits are
     /// allowed to finish; reductions stop new admissions until slots are free.
     /// Callers validate first and serialize this with database updates.
@@ -240,9 +237,6 @@ impl AppState {
             .save_output_styles(styles, expected_revision, overridden)
             .await
     }
-    pub(crate) fn apply_output_styles(&self, snapshot: OutputStylesSnapshot) {
-        SettingsService::from_app_state(self).apply_output_styles(snapshot)
-    }
     pub async fn save_operational_settings(
         &self,
         settings: OperationalSettings,
@@ -253,6 +247,8 @@ impl AppState {
             .save_operational_settings(settings, expected_revision, overridden)
             .await
     }
+
+    #[cfg(test)]
     pub(crate) fn spawn_gateway_resource_limits_update(
         &self,
         limits: GatewayResourceLimits,
@@ -261,9 +257,11 @@ impl AppState {
         SettingsService::from_app_state(self)
             .spawn_gateway_resource_limits_update(limits, update_guard)
     }
+    #[cfg(test)]
     pub(crate) fn apply_operational_settings(&self, record: OperationalSettingsRecord) {
         SettingsService::from_app_state(self).apply_operational_settings(record)
     }
+    #[cfg(test)]
     pub(crate) fn apply_gateway_resource_limits(&self, limits: GatewayResourceLimits) {
         SettingsService::from_app_state(self).apply_gateway_resource_limits(limits)
     }

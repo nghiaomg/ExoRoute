@@ -1,8 +1,6 @@
 use super::*;
-use crate::infra::db::stores::{
-    ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore, RouteStoreMut,
-};
-use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
+use crate::infra::db::stores::{ProviderReadStore, RouteStore, RouteStoreMut};
+use crate::infra::storage::{Field, Record, StorageError, WriteTxn};
 pub(super) fn route_record(input: &ComboInput) -> Result<Record, StorageError> {
     let accepted = serde_json::to_string(&input.accepted_protocols)
         .map_err(|error| StorageError::Codec(error.to_string()))?;
@@ -107,12 +105,6 @@ pub(super) fn route_target_records(
     Ok(records)
 }
 
-pub(super) fn route_target_prefix(route_id: &str) -> Result<String, StorageError> {
-    let prefix = format!("r/{}/", hex_component(route_id));
-    crate::infra::storage::validate_key(&prefix)?;
-    Ok(prefix)
-}
-
 pub(crate) fn route_target_key(
     route_id: &str,
     priority: u32,
@@ -131,33 +123,11 @@ pub(crate) fn route_name_index_key(name: &str, id: &str) -> Result<String, Stora
     Ok(key)
 }
 
-/// The scan prefix matching every name-index entry for exactly `name` (the
-/// separator bounds the name), whatever combo id currently owns it.
-pub(crate) fn route_name_index_exact_prefix(name: &str) -> Result<String, StorageError> {
-    let key = format!("{ROUTE_NAME_INDEX_PREFIX}{name}\u{1}");
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
-pub(crate) fn route_target_provider_index_prefix(
-    provider_id: &str,
-) -> Result<String, StorageError> {
-    let key = format!("p/{}/", hex_component(provider_id));
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
 pub(crate) fn route_target_provider_index_key(
     provider_id: &str,
     target_key: &str,
 ) -> Result<String, StorageError> {
     let key = format!("p/{}/{target_key}", hex_component(provider_id));
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
-pub(crate) fn route_target_combo_index_prefix(combo_id: &str) -> Result<String, StorageError> {
-    let key = format!("c/{}/", hex_component(combo_id));
     crate::infra::storage::validate_key(&key)?;
     Ok(key)
 }

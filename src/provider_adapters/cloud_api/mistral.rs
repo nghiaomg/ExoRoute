@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static MISTRAL_ADAPTER: MistralAdapter = MistralAdapter;
 pub(crate) struct MistralAdapter;

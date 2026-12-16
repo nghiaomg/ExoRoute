@@ -1,13 +1,10 @@
 //! Bounded per-key usage export handlers.
 use super::super::internal;
-use super::super::key_portal::{api_key_is_expired, api_key_spent_cost, export_rows, usage_csv};
+use super::super::key_portal::{api_key_is_expired, export_rows, usage_csv};
 use super::api_key_json;
 use crate::infra::{
-    db::stores::ApiKeyStore,
-    storage::{Record, StorageError},
-    telemetry::api_key_statistics_snapshot,
+    db::stores::ApiKeyStore, storage::StorageError, telemetry::api_key_statistics_snapshot,
 };
-use crate::state::AppState;
 use axum::{
     Json,
     body::Body,
@@ -93,7 +90,7 @@ pub(crate) async fn build_usage_export(
     let spent = crate::infra::db::api_keys::api_key_spent_cost(&state.db, telemetry, key_id).await;
     let key = api_key_json(&record, request_count, spent).map_err(internal)?;
     let (range, minutes) = query.range.parts();
-    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, &telemetry)
+    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, telemetry)
         .await
         .map_err(internal)?;
     let requests = export_rows(state, key_id).await.map_err(internal)?;

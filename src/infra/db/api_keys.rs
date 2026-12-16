@@ -130,38 +130,3 @@ pub async fn api_key_spent_cost(
         Err(_) => 0,
     }
 }
-
-pub async fn api_key_spent_cost_micros(
-    db: &crate::infra::storage::Database,
-    telemetry: &crate::infra::telemetry::Telemetry,
-    key_id: &str,
-) -> u64 {
-    api_key_spent_cost(db, telemetry, key_id).await
-}
-
-pub async fn recent_requests_total(
-    db: &crate::infra::storage::Database,
-    key_id: &str,
-) -> Result<u64, crate::infra::storage::StorageError> {
-    use crate::infra::storage::{Record, Table};
-    let key_id = key_id.to_owned();
-    db.read(move |transaction| {
-        let prefix = crate::infra::db::keys::request_log_api_key_index_prefix(&key_id)?;
-        let page = transaction.scan_prefix_reverse_after::<String>(
-            Table::RequestLogIndex,
-            &prefix,
-            None,
-            512,
-        )?;
-        let mut total = 0u64;
-        for (_, id) in &page {
-            if let Some(record) = transaction.get::<Record>(Table::RequestLogs, id)? {
-                if record.optional_text("api_key_id")? == Some(key_id.as_str()) {
-                    total += 1;
-                }
-            }
-        }
-        Ok(total)
-    })
-    .await
-}

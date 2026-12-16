@@ -30,7 +30,6 @@ const MAX_PROVIDER_NAME_BYTES: usize = 256;
 const MAX_PROVIDER_ID_BYTES: usize = 256;
 const MAX_PROVIDER_URL_BYTES: usize = 2048;
 const MAX_PROVIDER_LOGO_URL_BYTES: usize = 2048;
-const MAX_PROVIDER_MODEL_PREFIX_BYTES: usize = 64;
 const DEFAULT_PROVIDER_KEY_PAGE_SIZE: usize = 50;
 const MAX_PROVIDER_KEY_PAGE_SIZE: usize = 50;
 const DEFAULT_PROVIDER_MODEL_PAGE_SIZE: usize = 50;
@@ -46,15 +45,19 @@ const MAX_PROVIDER_CUSTOM_HEADER_NAME_BYTES: usize = 128;
 const MAX_PROVIDER_CUSTOM_HEADER_VALUE_BYTES: usize = 4096;
 const MAX_PROVIDER_CUSTOM_HEADERS_BYTES: usize = 256 * 1024;
 
+#[cfg(test)]
+pub(crate) use crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN;
+#[cfg(test)]
+pub(crate) use crate::infra::db::providers::provider_deletion_index_key;
 pub(crate) use crate::infra::db::providers::stored_custom_headers;
 pub(crate) use crate::infra::db::providers::{
     ProviderApiKeyRecordData, provider_api_key_identity_index_key, provider_api_key_index_keys,
     provider_api_key_order_position, provider_api_key_record, store_provider_api_key,
 };
 pub(crate) use crate::infra::db::providers::{
-    ProviderDeletionPhase, ensure_provider_not_deleting, provider_deletion_index_key,
-    provider_is_deleting, provider_model_prefix_value, provider_name_index_key,
-    provider_prefix_index_key, validate_provider_deletion_state,
+    ProviderDeletionPhase, ensure_provider_not_deleting, provider_is_deleting,
+    provider_model_prefix_value, provider_name_index_key, provider_prefix_index_key,
+    validate_provider_deletion_state,
 };
 pub(crate) use budgets::update_provider_usage_budget;
 pub(crate) use crud_create::create_provider;
@@ -86,9 +89,7 @@ pub(crate) use provider_view::ProviderInput;
 pub(crate) use crate::infra::db::providers::normalized_provider_model_prefix;
 pub(crate) use crate::infra::db::providers::normalized_provider_model_prefix_for_adapter;
 pub(crate) use crate::infra::db::providers::stored_thinking_settings;
-pub(crate) use crate::infra::db::providers::{
-    DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, stored_key_strategy,
-};
+pub(crate) use crate::infra::db::providers::{DEFAULT_KEY_STRATEGY, stored_key_strategy};
 pub(crate) use usage::{
     provider_key_usage, provider_usage, refresh_provider_key_usage, refresh_provider_usage,
 };

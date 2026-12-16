@@ -1,11 +1,9 @@
-pub(super) use super::model_alias::{
-    ProviderModelAliasResolution, resolve_provider_model_alias, route_target_prefix,
-};
+pub(super) use super::model_alias::{ProviderModelAliasResolution, resolve_provider_model_alias};
 use crate::{
     config::{GatewayResourceLimits, MAX_COMBO_NESTING_DEPTH, MAX_ROUTE_TARGETS},
     infra::db::{
         fields::{provider_model_fields as pmf, route_fields as rf, route_target_fields as rtf},
-        stores::{ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore},
+        stores::{ProviderModelStore, RouteStore},
     },
     infra::storage::{ReadTxn, Record, StorageError},
     infra::telemetry::RequestAnalytics,
@@ -273,7 +271,7 @@ async fn resolve_gateway_targets(
     ),
     GatewayRequestPreparationError,
 > {
-    let route = load_route_for_alias(&state.db(), route_alias, client_protocol)
+    let route = load_route_for_alias(state.db(), route_alias, client_protocol)
         .await
         .map_err(GatewayRequestPreparationError::Database)?;
     let (strategy, mut targets, retry_until_success, weights, route_id) = if let Some(route) = route
@@ -329,7 +327,7 @@ async fn resolve_gateway_targets(
             route_id,
         )
     } else {
-        match resolve_provider_model_alias(&state.db(), route_alias)
+        match resolve_provider_model_alias(state.db(), route_alias)
             .await
             .map_err(GatewayRequestPreparationError::Database)?
         {

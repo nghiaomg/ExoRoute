@@ -1,6 +1,6 @@
 use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::infra::storage::{Record, StorageError};
+use crate::infra::db::stores::ProviderReadStore;
+use crate::infra::storage::StorageError;
 use crate::protocol::{Protocol, UpstreamProtocol};
 pub(super) fn apply_path_id_for_update(
     path_id: &str,

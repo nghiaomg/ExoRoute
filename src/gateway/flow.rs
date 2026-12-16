@@ -198,7 +198,7 @@ pub(in crate::gateway) async fn start_continuous_request(
     }
     let run_id = uuid::Uuid::new_v4().simple().to_string();
     if let Err(error) = continuity::create_run_with_settings(
-        &state.db(),
+        state.db(),
         &run_id,
         &api_key_id,
         execution_settings.operational_settings.upstream,
@@ -269,7 +269,7 @@ async fn combo_retry_until_success(
     let Some(route_id) = body.get("model").and_then(Value::as_str) else {
         return Ok(false);
     };
-    request_preparation::route_retries_until_success(&state.db(), route_id, client_protocol).await
+    request_preparation::route_retries_until_success(state.db(), route_id, client_protocol).await
 }
 
 #[cfg(test)]
