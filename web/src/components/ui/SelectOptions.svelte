@@ -39,11 +39,10 @@ const noOptionsText = $derived(display.noOptionsText ?? '');
 const ariaDescribedBy = $derived(display.ariaDescribedBy);
 const ariaInvalid = $derived(display.ariaInvalid);
 
-  // Native select replacement for the former Ark Select. The leading empty
-  // row mirrors the old toInnerValue empty-string semantics: an existing item
-  // with an empty value doubles as the placeholder/clear row, picking the
-  // empty row clears the selection, and it also keeps the select valid when
-  // the current value matches no item.
+  // Native select. The leading empty row carries the empty-string semantics:
+  // an existing item with an empty value doubles as the placeholder/clear row,
+  // picking the empty row clears the selection, and it also keeps the select
+  // valid when the current value matches no item.
   const emptyItem = $derived(items.find((item) => item.value === ''));
   /* Only show a leading empty option when it has a real purpose (an explicit
      empty item, a placeholder, or clearing). Without one, native selects must

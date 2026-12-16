@@ -23,7 +23,7 @@ pub(crate) trait RequestEncoder: Sync {
 
 /// Upstream-facing request encoding. This extends the client-protocol
 /// encoders with provider-only wire formats such as Google, and owns the
-/// thinking-block restrictions that formerly lived in the protocol root.
+/// thinking-block restrictions that apply to upstream requests.
 pub(crate) trait UpstreamRequestEncoder: Sync {
     fn encode_upstream_request(
         &self,
@@ -176,9 +176,9 @@ pub(crate) fn request_encoder(protocol: Protocol) -> Option<&'static dyn Request
 
 /// Native options that are meaningful in Responses or Messages requests but
 /// cannot be represented in every protocol. A Responses/Messages source with
-/// one of these historically had it dropped on a cross-protocol translation;
-/// keep that behavior instead of turning a formerly valid request into an
-/// error. Chat-sourced requests keep the stricter unknown-option check below.
+/// one of these keeps the option across a cross-protocol translation instead
+/// of turning a valid request into an error. Chat-sourced requests keep the
+/// stricter unknown-option check below.
 const CROSS_PROTOCOL_NATIVE_OPTIONS: &[&str] = &[
     "previous_response_id",
     "store",

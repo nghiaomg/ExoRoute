@@ -6,9 +6,9 @@ use super::*;
 
 #[tokio::test]
 async fn undecodable_provider_body_reaches_the_client_with_its_diagnostic() {
-    // A provider that answers with HTTP 200 and its own error payload used to
-    // surface to clients as "chat response has no choices" with no hint about
-    // what the provider reported.
+    // A provider that answers with HTTP 200 and its own error payload must
+    // surface that diagnostic to clients instead of "chat response has no
+    // choices".
     let address = spawn_upstream(Router::new().route(
         "/v1/chat/completions",
         post(|| async {

@@ -103,9 +103,9 @@ pub struct LocalTransportRequest<'a> {
 
 /// What the gateway should do after an upstream auth rejection (L-07).
 /// [`RetryAction::Failover`] is the default: rotate to the next credential.
-/// [`RetryAction::RetrySameCredential`] re-sends once with a fresh session —
-/// the OpenCode behaviour that used to be hard-coded in the gateway send
-/// path behind an `adapter_id ==` check.
+/// [`RetryAction::RetrySameCredential`] re-sends once with a fresh session.
+/// The adapter decides this; the gateway send path must not special-case an
+/// `adapter_id`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RetryAction {
     #[default]

@@ -54,8 +54,8 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let cfError = $state('');
   let testingKey = $state<number | null>(null);
 
-  // Keep legacy round-robin available so existing combos remain editable while
-  // the smart-routing strategies are offered alongside it.
+  // Round-robin stays accepted so existing combos remain editable while the
+  // smart-routing strategies are offered alongside it.
   const strategyItems = $derived([
     ...COMBO_STRATEGIES.map((strategy) => ({ label: translate(strategy.label), value: strategy.value as string })),
     { label: translate('Round robin'), value: 'round_robin' },

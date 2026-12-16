@@ -232,9 +232,8 @@ fn device_endpoint_uses_the_provider_host_and_the_fixed_path() {
     }
 }
 
-/// The device grant is exercised through the real HTTP path, because the
-/// adapter used to hard-code the public Kilo Code endpoint and no test could
-/// reach it. Both requests must go to the provider row's host.
+/// The device grant is exercised through the real HTTP path: both requests
+/// must go to the provider row's host, never a hard-coded public endpoint.
 #[tokio::test]
 async fn device_sign_in_starts_and_polls_against_the_provider_endpoint() {
     let (address, server) = spawn_mock_http_server(vec![

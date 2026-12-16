@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn legacy_ciphertext_decrypts_and_can_be_reencrypted() {
-        // Build a legacy frame exactly as the previous implementation did.
+        // Build a legacy v1 frame (empty AAD) to prove old ciphertexts decrypt.
         let cipher = ChaCha20Poly1305::new((&KEY).into());
         let mut nonce = [0u8; NONCE_LEN];
         OsRng.fill_bytes(&mut nonce);

@@ -2798,7 +2798,7 @@ export const vi: Record<TranslationKey, string> = {
   'Could not rotate API key. Try again.': 'Không thể luân chuyển API key. Vui lòng thử lại.',
   'Rotating…': 'Đang luân chuyển…',
 
-  // M69 — định tuyến thông minh cho combo và cảnh báo webhook
+  // Định tuyến thông minh cho combo và cảnh báo webhook.
   'Weighted routing picks targets in proportion to their weight.': 'Định tuyến theo trọng số chọn mục tiêu tỷ lệ với trọng số của từng mục tiêu.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Chi phí thấp nhất gửi mỗi yêu cầu đến mục tiêu khả dụng rẻ nhất.',
   'Lowest Latency sends each request to the fastest healthy target.': 'Độ trễ thấp nhất gửi mỗi yêu cầu đến mục tiêu khả dụng nhanh nhất.',

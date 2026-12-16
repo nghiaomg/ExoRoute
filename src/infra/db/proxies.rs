@@ -1,6 +1,7 @@
-//! Proxy endpoint expansion (gateway-facing) and proxy index keys.
+//! Proxy endpoint expansion and proxy index keys for the gateway.
 //!
-//! Moved from admin so the gateway no longer imports the admin HTTP layer.
+//! The gateway must not import the admin HTTP layer, so this lives in infra
+//! where both sides can use it.
 
 use std::collections::HashSet;
 
