@@ -45,8 +45,12 @@ const ariaInvalid = $derived(display.ariaInvalid);
   // empty row clears the selection, and it also keeps the select valid when
   // the current value matches no item.
   const emptyItem = $derived(items.find((item) => item.value === ''));
+  /* Only show a leading empty option when it has a real purpose (an explicit
+     empty item, a placeholder, or clearing). Without one, native selects must
+     start on the first real option instead of a blank row. */
+  const hasEmptyOption = $derived(Boolean(emptyItem || placeholder || clearable));
   const emptyOptionLabel = $derived(
-    emptyItem?.label ?? placeholder ?? (clearable ? (clearLabel ?? noOptionsText ?? '—') : '—'),
+    emptyItem ? emptyItem.label : (placeholder || (clearable ? (clearLabel || noOptionsText || '—') : '—')),
   );
 
   function handleChange(event: Event & { currentTarget: EventTarget & HTMLSelectElement }): void {
@@ -66,7 +70,7 @@ const ariaInvalid = $derived(display.ariaInvalid);
   {#if label}<span class="text-xs font-semibold text-ink">{label}</span>{/if}
   <div class="relative flex w-full items-center">
     <select
-      class={`min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-line bg-db-tint py-1.5 pl-3 pr-9 text-dash-body text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${className}`}
+      class={`min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-line bg-db-tint py-1.5 ps-3 pe-9 text-dash-body text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${className}`}
       {disabled}
       aria-label={ariaLabel || label || undefined}
       aria-describedby={ariaDescribedBy}
@@ -74,7 +78,7 @@ const ariaInvalid = $derived(display.ariaInvalid);
       value={value}
       onchange={handleChange}
     >
-      <option value="">{emptyOptionLabel}</option>
+      {#if hasEmptyOption}<option value="">{emptyOptionLabel}</option>{/if}
       {#if groupLabel}
         <optgroup label={groupLabel}>
           {#each items as item (item.value)}
@@ -87,7 +91,7 @@ const ariaInvalid = $derived(display.ariaInvalid);
         {/each}
       {/if}
     </select>
-    {#if !(clearable && value)}<ChevronDown size={14} class="pointer-events-none absolute right-2.5 text-muted" aria-hidden="true" />{/if}
+    {#if !(clearable && value)}<ChevronDown size={14} class="pointer-events-none absolute end-2.5 text-muted" aria-hidden="true" />{/if}
     {#if clearable && value}
       <button
         type="button"

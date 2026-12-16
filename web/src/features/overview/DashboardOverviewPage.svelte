@@ -62,7 +62,7 @@
     <article class="core-kpi" class:warning={store.latencyWarning}>
       <h2>{tr('Gateway latency')}</h2>
       <strong class="numeric tabular-nums">{formatCount(Math.round(store.stats.average_latency_ms), locale)} <small>ms</small></strong>
-      <span class="core-sub tabular-nums">{tr('{count} active store.providers', { count: store.overview.provider_count })} · {store.overview.combo_count} {tr('Combos')} · proxyCount={store.proxyCount} {tr('Proxies')}</span>
+      <span class="core-sub tabular-nums">{tr('{count} active providers', { count: store.overview.provider_count })} · {store.overview.combo_count} {tr('Combos')} · {store.proxyCount} {tr('Proxies')}</span>
     </article>
   </section>
   <OverviewHealth {tr} health={store.health} combos={store.combosRollup} models={store.modelsRollup} {onNavigate} />

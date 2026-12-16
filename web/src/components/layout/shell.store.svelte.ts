@@ -182,7 +182,7 @@ export function createShellStore(options: ShellStoreOptions) {
 
   const layoutClass = $derived('grid min-w-0 max-nav:h-auto max-nav:min-h-[100svh] max-nav:grid-cols-[minmax(0,1fr)] max-nav:gap-2.5 nav:block nav:h-[100svh] nav:min-h-[max(700px,100svh)] @max-[920px]:gap-3 [--shell-header-row:60px] ' + (collapsed ? 'nav:[--shell-header-row:72px]' : ''));
 
-  const sidebarClass = $derived('grid min-w-0 min-h-0 max-nav:fixed max-nav:top-3 max-nav:bottom-3 max-nav:left-3 max-nav:z-50 max-nav:w-[min(300px,84vw)] max-nav:h-auto max-nav:gap-[9px] max-nav:[grid-template-rows:54px_auto] max-nav:transition-transform max-nav:duration-200 ' + (mobileOpen ? 'max-nav:translate-x-0' : 'max-nav:-translate-x-[115%]') + ' nav:fixed nav:inset-y-0 nav:left-0 nav:z-40 nav:transition-[width] nav:duration-200 nav:gap-[clamp(10px,1.32vw,18px)] nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] ' + (collapsed ? 'nav:w-[78px]' : 'nav:w-[232px]'));
+  const sidebarClass = $derived('grid min-w-0 min-h-0 max-nav:fixed max-nav:top-3 max-nav:bottom-3 max-nav:start-3 max-nav:z-50 max-nav:w-[min(300px,84vw)] max-nav:h-auto max-nav:gap-[9px] max-nav:[grid-template-rows:54px_auto] max-nav:transition-transform max-nav:duration-200 ' + (mobileOpen ? 'max-nav:translate-x-0' : 'max-nav:-translate-x-[115%]') + ' nav:fixed nav:inset-y-0 nav:start-0 nav:z-40 nav:transition-[width] nav:duration-200 nav:gap-[clamp(10px,1.32vw,18px)] nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] ' + (collapsed ? 'nav:w-[78px]' : 'nav:w-[232px]'));
 
   const brandCardClass = $derived('flex min-w-0 items-center justify-between rounded-[var(--radius-modal)] bg-surface max-nav:px-3.5 nav:px-[8%] ' + (collapsed ? 'nav:flex-col nav:justify-start nav:gap-2 nav:px-1 nav:py-2' : ''));
 

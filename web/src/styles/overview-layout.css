@@ -45,64 +45,6 @@
 }
 
 /* ─── Overview Glassmorphism Layout & Cards ─── */
-.overview-view {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-.overview-view .section-card {
-  background: var(--surface);
-  border: var(--nb-border);
-  box-shadow: none;
-}
-.overview-view .setup-card {
-  background: var(--surface);
-  border: var(--nb-border);
-  box-shadow: none;
-  transition: background-color var(--motion-duration) ease;
-}
-.overview-view .setup-card:hover {
-  background: var(--surface-sunken);
-}
-.overview-view .setup-card:active {
-  transition-duration: var(--motion-duration);
-}
-.overview-view .combo-mini-item,
-.overview-view .provider-mini-row {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--motion-duration) ease;
-}
-.overview-view .combo-mini-item:hover,
-.overview-view .provider-mini-row:hover {
-  background: var(--surface-hover, var(--surface-raised));
-}
-.overview-view .combo-mini-item:active,
-.overview-view .provider-mini-row:active {
-  background: var(--surface-sunken);
-}
-.overview-view .mini-target-chip {
-  background: var(--surface-sunken);
-  border: none;
-  box-shadow: none;
-}
-.overview-view .empty-inline {
-  background: var(--surface-raised);
-  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
-}
-.overview-view .secondary-button {
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-popover);
-  background: color-mix(in srgb, var(--surface-raised) 75%, transparent);
-}
-.overview-view .secondary-button:hover {
-  background: var(--surface-sunken);
-  color: var(--ink);
-}
 .setup-icon {
   display: grid;
   place-items: center;

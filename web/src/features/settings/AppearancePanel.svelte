@@ -263,7 +263,7 @@
   }
 
   .appearance-theme-style-tag {
-    margin-left: auto;
+    margin-inline-start: auto;
     padding: 2px 6px;
     border-radius: var(--radius-xs);
     font-size: 10px;

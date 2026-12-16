@@ -35,7 +35,7 @@
     {#if store.rowError}<p class="model-routing-error" role="alert">{store.rowError}</p>{/if}
 
     {#if store.routingState === 'loading' && !store.models.length}
-      <div class="inline-store.loading"><LoaderCircle size={15} class="spin" /><span>{tr('Loading routes…')}</span></div>
+      <div class="inline-loading"><LoaderCircle size={15} class="spin" /><span>{tr('Loading routes…')}</span></div>
     {:else if store.routingState === 'ready' && !store.models.length}
       <div class="provider-model-empty">{tr('No saved models are available for protocol routing.')}</div>
     {:else if store.routingState === 'ready'}

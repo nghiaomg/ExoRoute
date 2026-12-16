@@ -1,7 +1,7 @@
 import { COMBO_STRATEGIES, normalizeWeight, WEIGHT_DEFAULT, comboApi, modelTestApi, statisticsApi } from '../../lib/api';
 import { comboUsage as comboUsageFor, filteredCombos as filteredCombosFor, routeStatsSnapshot, strategyLabel as strategyLabelFor, successPct as successPctFor, targetLabel as targetLabelFor, duplicatePayload, flippedCombos } from './combos.stats';
 import { buildComboTargets, nextTargetAfterSelection, reorderTargets, rowColumns as rowColumnsFor, targetsFromCombo } from './combos.targets';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { confirmAction, showDashboardToast } from '../../lib/dashboard-ui';
 import { copyText } from '../../lib/clipboard';
 import type { Translate } from '../../lib/format';
 import type { ComboProviderOption, GatewayCombo, RouteBreakdown } from '../../lib/types';
@@ -286,6 +286,12 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   }
 
   async function duplicateCombo(combo: GatewayCombo): Promise<void> {
+    const confirmed = await confirmAction(
+      translate('Duplicate combo {name}', { name: combo.name }),
+      translate('Duplicate combo'),
+      translate('Cancel'),
+    );
+    if (!confirmed) return;
     try {
       await comboApi.createCombo(duplicatePayload(combo));
       showDashboardToast(translate('Duplicated as "{name}"', { name: `${combo.name}-copy` }));
@@ -327,7 +333,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       if (result?.test_passed) {
         showDashboardToast(translate('Model test passed'));
       } else if (result?.message) {
-        showDashboardToast(result.message);
+        showDashboardToast(`${translate('Model test failed')}: ${result.message}`);
       } else {
         showDashboardToast(translate('Model test failed'));
       }

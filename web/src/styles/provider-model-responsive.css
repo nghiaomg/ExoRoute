@@ -420,14 +420,6 @@
   background: var(--critical-tint-hover);
   color: var(--chart-critical);
 }
-.api-keys-view .provider-key-pagination {
-  margin-top: var(--space-4);
-  padding: 12px 0;
-}
-.api-keys-view .provider-key-pagination > span {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
 
 .resource-limits-content {
   display: grid;

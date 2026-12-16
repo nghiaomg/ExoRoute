@@ -13,7 +13,9 @@
   import GatewayResourceLimitsPanel from './GatewayResourceLimitsPanel.svelte';
   import OperationalSettingsPanel from './OperationalSettingsPanel.svelte';
   import OutputStylesPanel from './OutputStylesPanel.svelte';
+  import WebhookAlertPanel from './WebhookAlertPanel.svelte';
   import { createSettingsStore, type SettingsTab } from './settings.store.svelte';
+  import { focusElementById } from '../../lib/browser';
 
   interface Props {
     tr: Translate;
@@ -27,7 +29,7 @@
   let { tr, theme, themePreference, onThemeChange, onThemePreferenceChange, onNavigate, onAuthenticationReset }: Props = $props();
   const tabs: Array<{ id: SettingsTab; label: string; icon: typeof Server }> = [
     { id: 'server', label: 'Server & Security', icon: Server },
-    { id: 'operational', label: 'Operational store.settings', icon: SlidersHorizontal },
+    { id: 'operational', label: 'Operational settings', icon: SlidersHorizontal },
     { id: 'resources', label: 'Gateway resource limits', icon: Cpu },
     { id: 'output-styles', label: 'Output styles', icon: Sparkles },
     { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -35,6 +37,19 @@
   ];
   const store = createSettingsStore(() => tr);
   onMount(() => { store.mount(); });
+
+  function moveTabFocus(event: KeyboardEvent, index: number): void {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const next = tabs[nextIndex];
+    store.selectTab(next.id);
+    focusElementById(`settings-tab-${next.id}`);
+  }
 </script>
 
 <style>
@@ -42,7 +57,7 @@
   .settings-summary strong { color:var(--ink); font-weight:600; }
 </style>
 
-<div class="store.settings-view">
+<div class="settings-view">
   <div class="page-heading">
     <div class="heading-copy">
       <h1>{tr('Settings')}</h1>
@@ -50,16 +65,19 @@
     </div>
   </div>
 
-  <div class="store.settings-nav-tabs" role="tablist" aria-label={tr('Settings')}>
-    {#each tabs as tab (tab.id)}
+  <div class="settings-nav-tabs" role="tablist" aria-label={tr('Settings')}>
+    {#each tabs as tab, index (tab.id)}
       <Button
-        class="store.settings-nav-tab" stateClasses={{ active: store.activeTab === tab.id }}
+        id={`settings-tab-${tab.id}`}
+        class="settings-nav-tab" stateClasses={{ active: store.activeTab === tab.id }}
 
         data-selected={store.activeTab === tab.id ? '' : undefined}
         type="button"
         role="tab"
         aria-selected={store.activeTab === tab.id}
+        tabindex={store.activeTab === tab.id ? 0 : -1}
         onclick={() => store.selectTab(tab.id)}
+        onkeydown={(event) => moveTabFocus(event, index)}
       >
         <tab.icon size={14} />
         <span>{tr(tab.label)}</span>
@@ -120,6 +138,7 @@
             </div>
           </div>
         </section>
+        <WebhookAlertPanel {tr} />
       </div>
     {:else if store.activeTab === 'operational'}
       <OperationalSettingsPanel tr={tr} refreshToken={store.panelRefreshToken} />

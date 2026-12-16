@@ -11,8 +11,9 @@
     toggleProviderScope,
   } from './scope';
 
-  interface Props { tr: Translate; providers?: Array<Pick<Provider, 'id' | 'name'>>; selectedProviderIds?: string[]; modelRules?: string; modelRulesId?: string; loadingProviders?: boolean; disabled?: boolean }
-  let { tr, providers = [], selectedProviderIds = $bindable([]), modelRules = $bindable(''), modelRulesId = 'api-key-model-rules', loadingProviders = false, disabled = false }: Props = $props();
+  interface Props { tr: Translate; providers?: Array<Pick<Provider, 'id' | 'name'>>; selectedProviderIds?: string[]; modelRules?: string; modelRulesId?: string; loadingProviders?: boolean; disabled?: boolean; budgetUsd?: string; expiresAt?: string }
+  let { tr, providers = [], selectedProviderIds = $bindable([]), modelRules = $bindable(''), modelRulesId = 'api-key-model-rules', loadingProviders = false, disabled = false, budgetUsd = $bindable(''), expiresAt = $bindable('') }: Props = $props();
+  const budgetPlaceholder = $derived(tr('No limit'));
 
   let query = $state('');
   let open = $state(false);
@@ -206,6 +207,23 @@
       {tr('One rule per line. A rule matches a model ID exactly; end it with * to match a prefix, for example gpt-4*.')}
     </p>
   </div>
+  <div class="scope-quota-grid">
+    <label class="scope-quota-field">
+      <span class="scope-label">{tr('Budget cap (USD)')}</span>
+      <Input
+        type="text"
+        inputmode="decimal"
+        class="tabular-nums"
+        placeholder={budgetPlaceholder}
+        bind:value={budgetUsd}
+        {disabled}
+      />
+    </label>
+    <label class="scope-quota-field">
+      <span class="scope-label">{tr('Expiration date')}</span>
+      <Input type="datetime-local" bind:value={expiresAt} {disabled} />
+    </label>
+  </div>
 </div>
 
 <style>
@@ -303,12 +321,12 @@
   }
   .scope-add :global(.scope-add-input) {
     height: 36px;
-    padding-right: 32px;
+    padding-inline-end: 32px;
     font-size: 12.5px;
   }
   .scope-add-trigger {
     position: absolute;
-    right: 8px;
+    inset-inline-end: 8px;
     display: grid;
     place-items: center;
     padding: 2px;
@@ -324,8 +342,7 @@
   .scope-add-panel {
     position: absolute;
     top: 100%;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     z-index: 99999;
     max-height: 240px;
     margin-top: 4px;
@@ -392,5 +409,21 @@
     padding: 8px 10px;
     font-family: var(--font-mono);
     resize: vertical;
+  }
+  .scope-quota-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+  }
+  .scope-quota-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .scope-quota-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

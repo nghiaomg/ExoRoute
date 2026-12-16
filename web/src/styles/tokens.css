@@ -71,6 +71,15 @@
      only thing distinguishing two marks. */
   --chart-series: var(--accent-strong);
   --chart-series-soft: var(--accent);
+  /* Categorical chart steps: a bounded, theme-independent set for donuts and
+     small category breakdowns. Semantic status colors (--chart-good,
+     --chart-warning, --chart-critical) are reserved for status series. */
+  --chart-cat-1: var(--accent);
+  --chart-cat-2: var(--info);
+  --chart-cat-3: var(--accent-glow);
+  --chart-cat-4: var(--mint);
+  --chart-cat-5: var(--accent-soft);
+  --chart-cat-6: var(--text-dim);
   --chart-good: #067d06;
   --good-text: #067d06;
   --chart-critical: #d03b3b;
@@ -179,8 +188,8 @@
   --control-height-compact: 30px;
   --control-height-touch: 44px;
 
-  /* The only backdrop blur in the app: sticky topbars. Everything else
-     is a flat surface color (detail cards, sheets, search boxes). */
+  /* Backdrop blur is reserved for sticky topbars only. Everything else is
+     a flat surface color (detail cards, sheets, search boxes). */
   --blur-surface: blur(10px);
 }
 
@@ -192,23 +201,20 @@
   --muted: #8e93aa;
   --text-dim: #9aa0b6;
   --info: #818cf8;
-  /* Flat minimal dark: one plane. Canvas, card surface and shell share
-     #181818; separation comes from spacing and typography, never from a
-     visible border or shadow. Line and border-subtle stay transparent so
-     legacy frames paint nothing. Hover and raised keep one whisper step
-     for pointer feedback; popover and modal sit one step up so floating
-     layers stay readable without elevation. */
-  --line: transparent;
-  --border-subtle: transparent;
+  /* Dark surfaces keep the calm flat character, but every layer has a
+     distinct tone and a visible hairline so cards, inputs and tables remain
+     readable without relying on shadows. */
+  --line: #34343a;
+  --border-subtle: #34343a;
   --canvas: #181818;
-  --surface: #181818;
-  --surface-hover: #202020;
-  --surface-raised: #212121;
-  --surface-sunken: #181818;
+  --surface: #1f1f22;
+  --surface-hover: #28282d;
+  --surface-raised: #242428;
+  --surface-sunken: #141416;
   --surface-glass-base: #181818;
-  --surface-shell: #181818;
-  --surface-popover: #222222;
-  --surface-modal: #1e1e1e;
+  --surface-shell: #1b1b1e;
+  --surface-popover: #242428;
+  --surface-modal: #202024;
   --surface-backdrop: rgba(0, 0, 0, 0.72);
   --focus-ring: var(--accent-soft);
   --shadow-raised: none;
@@ -218,8 +224,8 @@
   --nb-shadow-lg: none;
   --scrollbar-thumb: #3a3a3a;
   --scrollbar-thumb-hover: #545454;
-  --paper: #181818;
-  --chart-grid: rgba(255, 255, 255, 0.09);
+  --paper: #1f1f22;
+  --chart-grid: rgba(255, 255, 255, 0.12);
   --accent-text: #fb923c;
   --accent-text-strong: #fdba74;
   --good-text: #22c55e;

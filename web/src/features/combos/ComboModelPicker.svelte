@@ -50,14 +50,14 @@
    
     onSearch={store.handleSearch}
     onValueChange={store.handleValueChange}
-  display={{ placeholder: tr(target.providerId ? 'Search saved store.models' : 'Choose a provider first.'), label: tr('Upstream model'), disabled: !target.providerId, ariaLabel: tr('Search saved models'), clearable: false, noOptionsText: store.noOptionsText }} />
+  display={{ placeholder: tr(target.providerId ? 'Search saved models' : 'Choose a provider first.'), label: tr('Upstream model'), disabled: !target.providerId, ariaLabel: tr('Search saved models'), clearable: false, noOptionsText: store.noOptionsText }} />
 
   {#if target.providerId && (store.pickerState === 'loading' || store.pickerState === 'empty' || store.pickerState === 'error')}
     <div class="target-catalog-status" aria-live="polite">
       {#if store.pickerState === 'loading'}<LoaderCircle size={13} class="spin" /><span>{tr('Loading saved models…')}</span>
       {:else if store.pickerState === 'empty' && store.searchQuery}<span>{tr('No matching saved models.')}</span>
       {:else if store.pickerState === 'empty'}<span>{tr('No saved models for this provider. Import its model list first.')}</span><Button type="button" class="catalog-action" onclick={onOpenProviders}>{tr('Open providers')}</Button>
-      {:else if store.pickerState === 'error'}<span class="catalog-store.error-text">{store.error}</span><Button type="button" class="catalog-action" onclick={store.retry}>{tr('Retry loading models')}</Button>
+      {:else if store.pickerState === 'error'}<span class="catalog-error-text">{store.error}</span><Button type="button" class="catalog-action" onclick={store.retry}>{tr('Retry loading models')}</Button>
       {/if}
     </div>
   {/if}
@@ -72,7 +72,7 @@
     min-height: 35px;
     padding-top: 0;
     padding-bottom: 0;
-    padding-right: 32px;
+    padding-inline-end: 32px;
     border-radius: 7px;
     font-size: 12.5px;
   }

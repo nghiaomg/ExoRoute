@@ -52,7 +52,7 @@
       </label>
       <label class="field combo-config-col">
         {tr('Served model alias')}
-        <Input bind:value={store.cfAlias} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} disabled />
+        <Input value={store.editingCombo?.name ?? store.cfName} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} readonly />
         <small class="mt-1 block text-xs leading-normal text-muted">{tr('The combo name is the model alias clients request.')}</small>
       </label>
       <label class="combo-retry-setting">

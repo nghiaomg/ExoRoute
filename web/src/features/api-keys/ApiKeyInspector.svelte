@@ -66,7 +66,6 @@
         </div>
       </section>
       <div class="inspector-actions"><Button class="page-action" type="button" onclick={viewRequests}>{tr('View requests for this key')}</Button></div>
-      <p class="inspector-note">{tr('Rotation is not supported by this gateway version. Create a new key instead.')}</p>
     </div>
   {/if}
 </Dialog>
@@ -87,6 +86,5 @@
   .inspector-tabs button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); border-color:transparent; }
   .inspector-code { margin:8px 0; padding:11px; max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:9px; background:var(--surface-sunken); font-size:11px; line-height:1.5; white-space:pre-wrap; }
   .inspector-actions { display:flex; flex-wrap:wrap; gap:8px; }
-  .inspector-note { color:var(--muted); font-size:11px; }
   .inspector-endpoint { font-family:var(--font-mono); font-size:11px; color:var(--accent); }
 </style>

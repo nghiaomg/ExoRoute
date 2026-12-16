@@ -64,53 +64,53 @@
   });
 
   function handleCancel(event: Event): void {
-    // Escape key: the native path is blocked for preventClose dialogs; the
-    // shell's window-level Escape handler skips [data-prevent-close] dialogs.
-    // When not preventClose the parent's onClose arbitrates: returning
-    // false vetoes the close so Escape matches Cancel/backdrop exactly.
-    if (preventClose || !handleCloseRequest()) {
-      event.preventDefault();
-    }
+    // Escape: never let the native default close bypass onClose/veto rules.
+    event.preventDefault();
+    requestClose();
   }
 
-  // Every close path (Escape, backdrop, [data-close-modal] from the shell,
-  // the close button) funnels through `onClose` first. A dirty form can
-  // veto the close there (`return false`) so Cancel, X, Escape and backdrop
-  // all behave identically instead of the shell closing unconditionally.
-  function handleCloseRequest(): boolean {
+  // Every close path (Escape, backdrop, [data-close-modal], the close button)
+  // funnels through requestClose() so onClose is called exactly once and a
+  // dirty form can veto the close uniformly.
+  function closeDialogElement(): void {
+    const dialog = dialogEl;
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') {
+      dialog.close();
+      return;
+    }
+    // Test/jsdom fallback: keep the same close event contract without
+    // pretending the native dialog removed its own [open] attribute.
+    handleClose();
+  }
+
+  function requestClose(): boolean {
+    if (preventClose) return false;
     const verdict = onClose() as unknown;
-    return verdict !== false;
+    if (verdict === false) return false;
+    if (dialogEl?.open) closeDialogElement();
+    return true;
   }
 
   function handleClose(): void {
     noteDialogClosed();
-    // Fires for Escape (when allowed), the [data-close-modal] button handled
-    // by the shell's delegated click handler, and backdrop clicks below.
-    // Parent-driven closes unmount the dialog instead and skip this handler.
-    // The native dialog already closed here; `onClose` above is consulted
-    // synchronously by the click/cancel guards below so a vetoed close
-    // never reaches this point.
     open = false;
-    onClose();
   }
 
   function handleDialogClick(event: MouseEvent): void {
-    // Backdrop clicks target the <dialog> element itself. stopPropagation
-    // keeps the shell's delegated dialog click (which closes unconditionally)
-    // from bypassing preventClose.
-    if (event.target !== dialogEl) return;
-    event.stopPropagation();
-    if (!preventClose && handleCloseRequest()) {
-      dialogEl?.close();
-    }
-  }
-
-  function handleCloseButtonClick(event: MouseEvent): void {
-    // The shell closes [data-close-modal] clicks unconditionally; intercept
-    // here so a dirty veto applies to Cancel/X exactly as to Escape.
-    if (!handleCloseRequest()) {
+    if (event.target === dialogEl) {
+      // Backdrop clicks target the <dialog> element itself.
       event.stopPropagation();
-      event.preventDefault();
+      requestClose();
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const closer = target?.closest('[data-close-modal]');
+    if (closer && dialogEl?.contains(closer)) {
+      // Own the delegated close here so standalone dialogs and the shell both
+      // run the same veto path and never close the dialog twice.
+      event.stopPropagation();
+      requestClose();
     }
   }
 </script>
@@ -125,7 +125,6 @@
     data-prevent-close={preventClose || undefined}
     onclick={handleDialogClick}
     oncancel={handleCancel}
-    onkeydowncapture={(event) => { if (event.key === 'Escape' && !handleCloseRequest()) event.preventDefault(); }}
     onclose={handleClose}
   >
     <div class="modal-card {wide ? 'wide-modal' : ''} {drawer ? 'drawer-card' : ''} {className}">
@@ -137,7 +136,7 @@
           <h2 class="modal-title" id={ariaLabelledBy}>{title}</h2>
         </div>
         {#if !preventClose}
-          <Button class="modal-close" type="button" data-close-modal aria-label={closeLabel} onclick={handleCloseButtonClick}>×</Button>
+          <Button class="modal-close" type="button" data-close-modal aria-label={closeLabel}>×</Button>
         {/if}
       </div>
       {@render children?.()}

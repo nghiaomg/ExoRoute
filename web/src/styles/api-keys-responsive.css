@@ -46,34 +46,8 @@
 }
 
 @media (max-width: 540px) {
-  .api-keys-view .page-heading {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-  .api-keys-view .heading-actions {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .api-keys-view .heading-actions .search-box {
-    width: 100%;
-    height: var(--control-height-touch);
-  }
   /* The box is full width here, so the field fills it; the fixed base width
      would otherwise leave the typing area narrow inside a wide frame. */
-  .api-keys-view .heading-actions .search-box input {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
-  .api-keys-view .heading-actions .primary-button {
-    width: 100%;
-    height: var(--control-height-touch);
-    min-height: var(--control-height-touch);
-    justify-content: center;
-  }
   .api-key-summary {
     padding: 12px 14px;
     gap: 10px;
@@ -169,20 +143,6 @@
     justify-content: center;
     height: var(--control-height-touch);
   }
-  .api-keys-view .provider-key-pagination {
-    margin-top: 10px;
-    gap: 8px;
-  }
-  .api-keys-view .provider-key-pagination button {
-    flex: 1;
-    height: var(--control-height);
-    font-size: var(--text-xs);
-    justify-content: center;
-  }
-  .api-keys-view .provider-key-pagination > span {
-    font-size: var(--text-xs);
-    white-space: nowrap;
-  }
 }
 
 /* ─── 7. Mobile Large / Phablet (min-width: 401px) and (max-width: 650px) [414px iPhone Plus, 428px iPhone 14 Pro Max] ─── */
@@ -234,9 +194,6 @@
   }
   .target-model-chip {
     max-width: 180px;
-  }
-  .combos-view .combo-card {
-    padding: 14px 14px;
   }
 }
 
@@ -320,9 +277,6 @@
   }
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
-  }
-  .combos-view .combo-card {
-    padding: 12px 10px;
   }
   .combo-card-top {
     flex-wrap: wrap;
@@ -515,9 +469,6 @@
   }
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
-  }
-  .combos-view .combo-card {
-    padding: 10px 8px;
   }
   .combo-icon {
     width: 28px;

@@ -2,9 +2,9 @@ import { t, getStoredLocale } from '../i18n';
 import type { Collection } from '../types';
 import { ApiError, announceMustChangePassword, parseRetryAfterSeconds, readErrorPayload } from './errors';
 import { authorizedRequest, type TimedRequestInit } from './transport';
+import { getCachedGet, invalidateGetCache, rememberGet } from './cache';
 
-/** JSON request helper: 204 resolves to `undefined` typed as void via requestVoid; callers expecting a body must handle empty payloads explicitly. */
-export async function request<T>(path: string, init: TimedRequestInit = {}): Promise<T> {
+async function executeRequest<T>(path: string, init: TimedRequestInit): Promise<T> {
   const response = await authorizedRequest(path, init);
   if (!response.ok) {
     const { detail, code, mustChangePassword } = await readErrorPayload(response);
@@ -24,6 +24,27 @@ export async function request<T>(path: string, init: TimedRequestInit = {}): Pro
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** JSON request helper: 204 resolves to `undefined` typed as void via requestVoid; callers expecting a body must handle empty payloads explicitly. Short-lived GET caching shares in-flight requests and is invalidated on mutations. */
+export function request<T>(path: string, init: TimedRequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (method === 'GET' && !init.force) {
+    let headerKey = '';
+    if (init.headers) {
+      new Headers(init.headers).forEach((value, name) => {
+        headerKey += `${name}:${value}\n`;
+      });
+    }
+    const key = `${path} ${headerKey}`;
+    const cached = getCachedGet<T>(key);
+    if (cached) return cached;
+    const promise = executeRequest<T>(path, init);
+    rememberGet(key, promise);
+    return promise;
+  }
+  if (method !== 'GET') invalidateGetCache();
+  return executeRequest<T>(path, init);
 }
 
 /** Explicit empty-body helper for 204 endpoints (logout/delete). */

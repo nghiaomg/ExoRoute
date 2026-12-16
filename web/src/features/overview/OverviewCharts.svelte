@@ -26,18 +26,18 @@
     });
   }
   const tokenSlices = $derived<Slice[]>(stats ? [
-    { label: tr('Input tokens'), value: stats.input_tokens, color: 'var(--accent)', text: formatCompactTokenTotal(stats.input_tokens, locale) },
-    { label: tr('Output tokens'), value: stats.output_tokens, color: 'var(--info)', text: formatCompactTokenTotal(stats.output_tokens, locale) },
-    { label: tr('Cached tokens'), value: stats.cached_tokens, color: 'var(--chart-good)', text: formatCompactTokenTotal(stats.cached_tokens, locale) }
+    { label: tr('Input tokens'), value: stats.input_tokens, color: 'var(--chart-cat-1)', text: formatCompactTokenTotal(stats.input_tokens, locale) },
+    { label: tr('Output tokens'), value: stats.output_tokens, color: 'var(--chart-cat-2)', text: formatCompactTokenTotal(stats.output_tokens, locale) },
+    { label: tr('Cached tokens'), value: stats.cached_tokens, color: 'var(--chart-cat-3)', text: formatCompactTokenTotal(stats.cached_tokens, locale) }
   ] : []);
   const statusSlices = $derived<Slice[]>(stats ? [
     { label: '2xx', value: stats.statuses.rows.filter((r) => r.status >= 200 && r.status < 300).reduce((s, r) => s + r.requests, 0), color: 'var(--chart-good)', text: '' },
-    { label: '4xx', value: stats.statuses.rows.filter((r) => r.status >= 400 && r.status < 500).reduce((s, r) => s + r.requests, 0), color: 'var(--accent-strong)', text: '' },
+    { label: '4xx', value: stats.statuses.rows.filter((r) => r.status >= 400 && r.status < 500).reduce((s, r) => s + r.requests, 0), color: 'var(--chart-warning)', text: '' },
     { label: '5xx', value: stats.statuses.rows.filter((r) => r.status >= 500 && r.status < 600).reduce((s, r) => s + r.requests, 0), color: 'var(--chart-critical)', text: '' }
   ] : []);
   const providerSlices = $derived<Slice[]>(health ? [
     { label: tr('Active'), value: health.active, color: 'var(--chart-good)', text: '' },
-    { label: tr('Degraded'), value: health.degraded, color: 'var(--accent-strong)', text: '' },
+    { label: tr('Degraded'), value: health.degraded, color: 'var(--chart-warning)', text: '' },
     { label: tr('Disabled'), value: health.disabled, color: 'var(--muted)', text: '' }
   ] : []);
   const tokenArcs = $derived(arcsFor(tokenSlices));

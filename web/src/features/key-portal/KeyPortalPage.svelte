@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Button from '../../components/ui/Button.svelte';
-  import { type KeyPortalRange, type KeyPortalSession } from '../../lib/api/keyPortal';
+  import type { KeyPortalSession } from '../../lib/api/keyPortal';
+  import { formatUtcTimestamp } from '../api-keys/format-utc';
   import { formatCostMicroUsd, formatCount, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import { createKeyPortalStore, KEY_PORTAL_RANGES } from './key-portal.store.svelte';
@@ -26,6 +27,12 @@
     <div class="mt-2 flex flex-wrap items-center gap-2">
       <code class="rounded border border-line bg-surface-sunken px-2 py-0.5 font-mono text-xs text-muted">{session.key.prefix}</code>
       <span class="rounded-full border border-chart-good px-2 py-0.5 text-xs font-semibold text-chart-good">{session.key.enabled ? tr('Active') : tr('Paused')}</span>
+      {#if session.key.max_cost_micro_usd != null}
+        <span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs tabular-nums text-muted">{formatCostMicroUsd(session.key.spent_cost_micro_usd ?? 0, locale)} / {formatCostMicroUsd(session.key.max_cost_micro_usd, locale)}</span>
+      {/if}
+      {#if session.key.expires_at}
+        <span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{tr('Expires')} {formatUtcTimestamp(session.key.expires_at, locale) ?? session.key.expires_at}</span>
+      {/if}
       {#each session.key.allowed_providers ?? [] as provider (provider)}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{provider}</span>{/each}
       {#each session.key.allowed_models ?? [] as model (model)}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{model}</span>{/each}
     </div>
@@ -37,6 +44,7 @@
       {/each}
     </div>
     <Button class="action-button" type="button" onclick={store.load} disabled={store.loading}>{tr('Refresh')}</Button>
+    <Button class="action-button" type="button" onclick={() => void store.exportJson(session.key.id)}>{tr('Export JSON')}</Button>
     <Button class="action-button" type="button" onclick={onSignOut}>{tr('Sign out')}</Button>
   </div>
 </div>
@@ -56,8 +64,8 @@
     </section>
 
     <div class="grid grid-cols-2 gap-3 max-[900px]:grid-cols-1">
-      <section class="rounded-lg border border-line bg-surface" aria-labelledby="portal-store.models">
-        <h2 id="portal-store.models" class="m-0 border-b border-line px-3 py-2.5 text-sm font-semibold text-ink">{tr('Model breakdown')}</h2>
+      <section class="rounded-lg border border-line bg-surface" aria-labelledby="portal-models">
+        <h2 id="portal-models" class="m-0 border-b border-line px-3 py-2.5 text-sm font-semibold text-ink">{tr('Model breakdown')}</h2>
         {#if store.stats.models.length}
           <div class="grid">
             {#each store.stats.models as row (row.model)}

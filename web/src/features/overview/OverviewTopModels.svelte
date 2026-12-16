@@ -90,7 +90,7 @@
         <span class="metric metric-requests tabular-nums">{formatCount(row.requests, locale)}</span>
         <span class="share">
           <span class="share-track" aria-hidden="true"><i style={`width:${row.share}%`}></i></span>
-          <span class="share-value tabular-nums">{row.share.toFixed(1)}%</span>
+          <span class="share-value tabular-nums">{Math.round(row.share)}%</span>
         </span>
         <span class="metric metric-tokens tabular-nums">{formatCompactTokenTotal(row.tokens, locale)}</span>
         <span class="metric metric-latency tabular-nums">{row.latencyMs === null ? '—' : `${formatCount(row.latencyMs, locale)} ms`}</span>
@@ -130,8 +130,7 @@
     border-top: 1px solid var(--border-subtle, var(--line));
     font-size: var(--text-sm);
     background: transparent;
-    border-left: 0;
-    border-right: 0;
+    border-inline: 0;
     border-bottom: 0;
     width: 100%;
     text-align: left;

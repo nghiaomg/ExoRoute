@@ -13,6 +13,7 @@
   import ApiKeyBreakdown from './ApiKeyBreakdown.svelte';
   import ApiKeyDetailPage from './ApiKeyDetailPage.svelte';
   import { EMPTY_METRICS, KEY_RANGES, isStale } from './api-keys.data';
+  import { formatUtcTimestamp } from './format-utc';
   import { createApiKeysStore } from './api-keys.store.svelte';
   interface Props { tr: Translate; locale: Locale; page?: DashboardPageRoute; onNavigate: (page: DashboardPageRoute) => void }
   let { tr, locale, page = 'api-keys', onNavigate }: Props = $props();
@@ -66,9 +67,9 @@
               <StatsCard eyebrow={tr('Reliability')} badge={{ tone: store.failingCount > 0 ? 'chip' : 'success', text: store.failingCount > 0 ? `${store.failingCount} ${tr('failed')}` : undefined }} value={store.stats ? formatCount(store.stats.failures, locale) : '—'} title={tr('Failures Today')} trend={store.stats ? `${store.stats.success_rate.toFixed(1)}% ${tr('success')}` : tr('24h window')} />
       </button>
     </section>
-    <ApiKeyBreakdown tr={tr} {locale} keys={store.keys} range={store.range} onRangeChange={(r) => (store.range = r)} onInspect={(key) => onNavigate(`api-key-detail:${key.id}`)} />
+    <ApiKeyBreakdown tr={tr} {locale} keys={store.keys} range={store.range} onRangeChange={(r) => void store.changeRange(r)} onInspect={(key) => onNavigate(`api-key-detail:${key.id}`)} />
     <section class="course-card surface keys-board" aria-labelledby="keys-heading">
-      <div class="card-title-row"><h2 id="keys-heading">{tr('Keys')}</h2><div class="store.view-switch"><button type="button" aria-pressed={store.view === 'table'} class:active={store.view === 'table'} onclick={() => (store.view = 'table')}>{tr('Table view')}</button><button type="button" aria-pressed={store.view === 'card'} class:active={store.view === 'card'} onclick={() => (store.view = 'card')}>{tr('Card view')}</button></div></div>
+      <div class="card-title-row"><h2 id="keys-heading">{tr('Keys')}</h2><div class="view-switch"><button type="button" aria-pressed={store.view === 'table'} class:active={store.view === 'table'} onclick={() => (store.view = 'table')}>{tr('Table view')}</button><button type="button" aria-pressed={store.view === 'card'} class:active={store.view === 'card'} onclick={() => (store.view = 'card')}>{tr('Card view')}</button></div></div>
       <div class="page-toolbar items-center">
         <Input class="w-[min(280px,100%)] flex-[1_1_200px]" type="search" placeholder={tr('Search keys…')} aria-label={tr('Search API keys')} bind:value={store.searchQuery} />
         <SelectOptions class="prov-select" bind:value={store.statusFilter} items={[{ label: tr('All statuses'), value: 'all' }, { label: tr('Active'), value: 'active' }, { label: tr('Paused keys'), value: 'paused' }, { label: tr('Keys with errors'), value: 'erroring' }, { label: tr('Stale keys'), value: 'stale' }]} display={{ ariaLabel: tr('Filter keys') }} />
@@ -81,8 +82,15 @@
           <thead><tr><th>{tr('Key name & prefix')}</th><th>{tr('Operational status')}</th><th>{tr('Model scope')}</th><th>{tr('Traffic & tokens')}</th><th>{tr('Reliability')}</th><th>{tr('Last used')}</th><th>{tr('Actions')}</th></tr></thead>
           <tbody>
           {#each store.visibleKeys as key (key.id)}
-            <tr class="key-row" onclick={() => onNavigate(`api-key-detail:${key.id}`)} tabindex="0" onkeydown={(e) => e.key === 'Enter' && onNavigate(`api-key-detail:${key.id}`)}>
-              <td><button type="button" class="key-name" onclick={() => onNavigate(`api-key-detail:${key.id}`)}>{key.name}</button><div class="key-prefix"><code>{key.id.slice(0, 8)}…</code><button type="button" title={tr('Copy prefix')} onclick={() => store.copyValue(key.id, tr('Key prefix'))}><svg class="icon"><use href="#i-copy" /></svg></button></div></td>
+            <tr class="key-row" onclick={() => onNavigate(`api-key-detail:${key.id}`)} tabindex="0" onkeydown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate(`api-key-detail:${key.id}`); } }}>
+              <td><button type="button" class="key-name" onclick={() => onNavigate(`api-key-detail:${key.id}`)}>{key.name}</button><div class="key-prefix"><code>{key.id.slice(0, 8)}…</code><button type="button" title={tr('Copy prefix')} onclick={() => store.copyValue(key.id, tr('Key prefix'))}><svg class="icon"><use href="#i-copy" /></svg></button></div>
+                {#if key.max_cost_micro_usd != null || key.spent_cost_micro_usd != null}
+                  <div class="muted tabular-nums">{formatCostMicroUsd(key.spent_cost_micro_usd ?? 0, locale)} / {formatCostMicroUsd(key.max_cost_micro_usd, locale)}</div>
+                {/if}
+                {#if key.expires_at}
+                  <div class="muted">{tr('Expires')} {formatUtcTimestamp(key.expires_at, locale) ?? key.expires_at}</div>
+                {/if}
+              </td>
               <td><span class="key-status-cell"><span class="status-badge {key.enabled ? 'complete' : 'pending'}" title={tr('Operational status')}><i></i>{store.statusLabel(key)}</span>{#if isStale(key)}<span class="badge-warn">{tr('Stale')}</span>{/if}</span></td>
               <td>
                 {#if !key.scope_restricted}<span class="badge">{tr('Any model')}</span>
@@ -90,9 +98,15 @@
                   {#if store.scopeOpen === key.id}<div class="scope-popover">{#each key.allowed_models ?? [] as model}<code>{model}</code>{/each}</div>{/if}{/if}
               </td>
               <td class="numeric tabular-nums">{store.metrics[key.id]?.loaded ? `${formatCount(store.metrics[key.id].requests, locale)} ${tr('requests')}` : '—'}<div class="muted">{store.metrics[key.id]?.loaded ? `${formatCompactTokenTotal(store.metrics[key.id].tokens, locale)} ${tr('Tokens')}` : ''}</div></td>
-              <td class="numeric tabular-nums"><span class="reliability-pair"><span class="reliability-rate tabular-nums">{store.metrics[key.id]?.loaded ? (store.metrics[key.id].successRate?.toFixed(1) ?? '—') + '%' : '—'}</span>{#if (store.metrics[key.id]?.failures ?? 0) > 0}<button type="button" class="badge-warn store.error-badge tabular-nums {store.failureTone(store.metrics[key.id].failures, store.metrics[key.id].requests)}" title={tr('Failed requests using this key')} onclick={(e) => { e.stopPropagation(); onNavigate(`api-key-detail:${key.id}`); }}>{formatCount(store.metrics[key.id].failures, locale)} {tr('failed')}</button>{/if}</span></td>
+              <td class="numeric tabular-nums"><span class="reliability-pair"><span class="reliability-rate tabular-nums">{store.metrics[key.id]?.loaded ? (store.metrics[key.id].successRate?.toFixed(1) ?? '—') + '%' : '—'}</span>{#if (store.metrics[key.id]?.failures ?? 0) > 0}<button type="button" class="badge-warn error-badge tabular-nums {store.failureTone(store.metrics[key.id].failures, store.metrics[key.id].requests)}" title={tr('Failed requests using this key')} onclick={(e) => { e.stopPropagation(); onNavigate(`api-key-detail:${key.id}`); }}>{formatCount(store.metrics[key.id].failures, locale)} {tr('failed')}</button>{/if}</span></td>
               <td title={key.last_used_at ?? ''}>{store.idleText(key)}</td>
-              <td class="row-actions"><button type="button" class="action-detail" title={tr('Details')} aria-label={tr('Details')} onclick={(e) => { e.stopPropagation(); onNavigate(`api-key-detail:${key.id}`); }}>{tr('Details')}</button><button type="button" title={tr('Edit key')} aria-label={tr('Edit key')} onclick={(e) => { e.stopPropagation(); store.openEdit(key); }}><svg class="icon"><use href="#i-edit" /></svg></button><button type="button" title={key.enabled ? tr('Pause') : tr('Resume')} aria-label={key.enabled ? tr('Pause') : tr('Resume')} onclick={(e) => { e.stopPropagation(); key.enabled ? store.askConfirm(key, 'disable') : store.toggleEnabled(key); }}>{#if key.enabled}<span class="pause-mark">II</span>{:else}<svg class="icon"><use href="#i-play" /></svg>{/if}</button><button type="button" class="danger" title={tr('Delete permanently')} aria-label={tr('Delete permanently')} onclick={(e) => { e.stopPropagation(); store.askConfirm(key, 'delete'); }}><svg class="icon"><use href="#i-trash" /></svg></button></td>
+              <td class="row-actions">
+                <button type="button" class="key-action-pill btn-xs-outline" aria-label={tr('Export CSV for {name}', { name: key.name })} title={tr('Export CSV')} onclick={(e) => { e.stopPropagation(); void store.exportKey(key, 'csv'); }}>CSV</button>
+                <button type="button" class="key-action-pill btn-xs-outline" aria-label={tr('Export JSON for {name}', { name: key.name })} title={tr('Export JSON')} onclick={(e) => { e.stopPropagation(); void store.exportKey(key, 'json'); }}>JSON</button>
+                <button type="button" class="action-detail key-action-pill btn-xs-outline" title={tr('Details')} aria-label={tr('Details')} onclick={(e) => { e.stopPropagation(); onNavigate(`api-key-detail:${key.id}`); }}>{tr('Details')}</button>
+                <button type="button" class="key-action-pill btn-xs-outline" title={tr('Rotate secret')} aria-label={tr('Rotate API key')} onclick={(e) => { e.stopPropagation(); store.openRotate(key); }}><svg class="icon"><use href="#i-refresh" /></svg></button>
+                <button type="button" title={tr('Edit key')} aria-label={tr('Edit key')} onclick={(e) => { e.stopPropagation(); store.openEdit(key); }}><svg class="icon"><use href="#i-edit" /></svg></button><button type="button" title={key.enabled ? tr('Pause') : tr('Resume')} aria-label={key.enabled ? tr('Pause') : tr('Resume')} onclick={(e) => { e.stopPropagation(); key.enabled ? store.askConfirm(key, 'disable') : store.toggleEnabled(key); }}>{#if key.enabled}<span class="pause-mark">II</span>{:else}<svg class="icon"><use href="#i-play" /></svg>{/if}</button><button type="button" class="danger" title={tr('Delete permanently')} aria-label={tr('Delete permanently')} onclick={(e) => { e.stopPropagation(); store.askConfirm(key, 'delete'); }}><svg class="icon"><use href="#i-trash" /></svg></button>
+              </td>
             </tr>
           {/each}
           </tbody>
@@ -104,10 +118,14 @@
           <article class="key-card">
             <button type="button" class="key-name" onclick={() => onNavigate(`api-key-detail:${key.id}`)}>{key.name}</button>
             <div class="key-prefix"><code>{key.id.slice(0, 8)}…</code><button type="button" title={tr('Copy prefix')} onclick={() => store.copyValue(key.id, tr('Key prefix'))}><svg class="icon"><use href="#i-copy" /></svg></button></div>
+            {#if key.max_cost_micro_usd != null || key.spent_cost_micro_usd != null}
+              <p class="muted tabular-nums">{formatCostMicroUsd(key.spent_cost_micro_usd ?? 0, locale)} / {formatCostMicroUsd(key.max_cost_micro_usd, locale)}</p>
+            {/if}
+            {#if key.expires_at}<p class="muted">{tr('Expires')} {formatUtcTimestamp(key.expires_at, locale) ?? key.expires_at}</p>{/if}
             <p><span class="status {key.enabled ? 'complete' : 'pending'}">{store.statusLabel(key)}</span>{#if isStale(key)} <span class="badge-warn">{tr('Stale')}</span>{/if}</p>
             <p class="muted">{store.idleText(key)}</p>
-            <div class="card-store.metrics tabular-nums"><span>{store.metrics[key.id]?.loaded ? formatCount(store.metrics[key.id].requests, locale) : '—'} {tr('Requests')}</span><span>{store.metrics[key.id]?.loaded ? formatCompactTokenTotal(store.metrics[key.id].tokens, locale) : '—'} {tr('Tokens')}</span></div>
-            <div class="card-actions"><Button class="mini-add" type="button" onclick={() => store.openEdit(key)}>{tr('Edit key')}</Button><Button class="mini-add" type="button" onclick={() => store.askConfirm(key, 'delete')}>{tr('Revoke')}</Button></div>
+            <div class="card-metrics tabular-nums"><span>{store.metrics[key.id]?.loaded ? formatCount(store.metrics[key.id].requests, locale) : '—'} {tr('Requests')}</span><span>{store.metrics[key.id]?.loaded ? formatCompactTokenTotal(store.metrics[key.id].tokens, locale) : '—'} {tr('Tokens')}</span></div>
+            <div class="card-actions"><Button class="mini-add" type="button" onclick={() => store.openEdit(key)}>{tr('Edit key')}</Button><Button class="mini-add" type="button" aria-label={tr('Rotate API key')} title={tr('Rotate secret')} onclick={() => store.openRotate(key)}>{tr('Rotate')}</Button><Button class="mini-add" type="button" onclick={() => store.askConfirm(key, 'delete')}>{tr('Revoke')}</Button></div>
           </article>
         {/each}
       </div>
@@ -128,7 +146,7 @@
       <div class="key-created-card mt-4 flex flex-col gap-1.5 rounded-[14px] border border-line bg-surface-sunken px-[18px] py-4"><strong>{store.createdKey.name}</strong><div class="key-created-row mt-1 flex w-full min-w-0 items-center gap-2"><code class="key-created-value min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-text-dim bg-surface px-3.5 py-2.5 text-[13px] tracking-[0.02em] select-all">{store.createdKey.key}</code><Button class="key-created-copy page-action shrink-0 whitespace-nowrap" type="button" onclick={() => store.copyValue(store.createdKey!.key, tr('API key'))}><svg class="icon"><use href="#i-copy" /></svg> {tr('Copy')}</Button></div></div>
       <div class="modal-actions key-created-actions"><Button class="page-action primary" type="button" onclick={() => (store.keyDialogOpen = false)}>{tr('Done')}</Button></div>
     {:else}
-      <div class="modal-fields"><label class="field provd-wide">{tr('Key name')}<Input type="text" required placeholder={tr('e.g. staging-app')} bind:value={store.newName} /></label><div class="field provd-wide api-key-create-scope"><ApiKeyScopeFields modelRulesId="new-api-key-model-rules" {tr} providers={store.providerOptions} bind:selectedProviderIds={store.newProviders} bind:modelRules={store.newModels} /></div></div>
+      <div class="modal-fields"><label class="field provd-wide">{tr('Key name')}<Input type="text" required placeholder={tr('e.g. staging-app')} bind:value={store.newName} /></label><div class="field provd-wide api-key-create-scope"><ApiKeyScopeFields modelRulesId="new-api-key-model-rules" {tr} providers={store.providerOptions} bind:selectedProviderIds={store.newProviders} bind:modelRules={store.newModels} bind:budgetUsd={store.newBudget} bind:expiresAt={store.newExpiresAt} /></div></div>
       <div class="modal-actions"><Button class="page-action" type="button" data-close-modal>{tr('Cancel')}</Button><Button class="page-action primary" type="submit" disabled={store.busy || !store.newName.trim()}>{tr('Create key')}</Button></div>
     {/if}
   </form>
@@ -140,11 +158,20 @@
     <p class="modal-description">{store.editTarget ? tr('Adjust name, scope and state for "{name}".', { name: store.editTarget.name }) : ''}</p>
     <div class="edit-key-fields modal-fields grid-cols-[minmax(0,1fr)_minmax(0,1fr)]! gap-3.5! max-[640px]:grid-cols-1!">
       <label class="field col-span-full">{tr('Key name')}<Input type="text" required bind:value={store.editName} /></label>
-      <div class="edit-key-scope col-span-full rounded-xl border border-line bg-surface-sunken p-3.5"><ApiKeyScopeFields {tr} providers={store.providerOptions} modelRulesId="edit-api-key-model-rules" bind:selectedProviderIds={store.editProviders} bind:modelRules={store.editModels} /></div>
+      <div class="edit-key-scope col-span-full rounded-xl border border-line bg-surface-sunken p-3.5"><ApiKeyScopeFields {tr} providers={store.providerOptions} modelRulesId="edit-api-key-model-rules" bind:selectedProviderIds={store.editProviders} bind:modelRules={store.editModels} bind:budgetUsd={store.editBudget} bind:expiresAt={store.editExpiresAt} /></div>
       <label class="edit-key-enabled col-span-full cursor-pointer"><Input type="checkbox" bind:checked={store.editEnabled} /><span class="edit-key-enabled-text"><strong>{tr('Key enabled')}</strong></span></label>
     </div>
     <div class="modal-actions edit-key-footer pt-3 border-t border-line"><Button class="page-action" type="button" data-close-modal>{tr('Cancel')}</Button><Button class="page-action primary" type="submit" disabled={store.busy}>{tr('Save')}</Button></div>
   </form>
+</Dialog>
+
+<!-- Rotate key confirm -->
+<Dialog copy={{ title: tr('Rotate API key?'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.rotateDialogOpen}>
+  <p class="modal-description">{tr('Rotate this key from the keys table to replace its secret without changing its id or scope.')}</p>
+  <div class="modal-actions">
+    <Button class="page-action" type="button" data-close-modal>{tr('Cancel')}</Button>
+    <Button class="page-action primary" type="button" onclick={() => void store.runRotate()} disabled={store.busy}>{tr('Rotate key')}</Button>
+  </div>
 </Dialog>
 
 <!-- Disable / delete confirm -->
@@ -166,6 +193,13 @@
   .row-actions > button {
     flex-shrink: 0;
   }
+  .row-actions button.key-action-pill {
+    width: auto;
+    min-width: fit-content;
+    height: 28px;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
   .row-actions .action-detail {
     display: inline-flex;
     align-items: center;
@@ -177,7 +211,7 @@
     line-height: 1.25;
   }
 
-  /* Status badges use different box store.models and font sizes globally, so their
+  /* Status badges use different box models and font sizes globally, so their
      baselines drift. Normalize both onto one horizontal centerline. */
   .key-status-cell {
     display: inline-flex;

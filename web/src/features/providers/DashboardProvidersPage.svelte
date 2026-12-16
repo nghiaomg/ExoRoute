@@ -84,7 +84,7 @@
     >
       <StatsCard eyebrow={tr('Network')} value={store.providers.length} title={tr('Total Providers')} trend={tr('{enabled} enabled, {disabled} disabled', { enabled: store.enabledCount, disabled: store.providers.length - store.enabledCount })} />
       <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} trend={tr('Serving live traffic')} />
-      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} trend={tr('Across {count} store.providers', { count: store.providers.filter((p) => (p.api_key_count ?? 0) > 0).length })} />
+      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} trend={tr('Across {count} providers', { count: store.providers.filter((p) => (p.api_key_count ?? 0) > 0).length })} />
       <StatsCard eyebrow={tr('Routing')} value={store.totalModels} title={tr('Synced Models')} trend={store.keylessCount ? tr('{count} enabled without keys', { count: store.keylessCount }) : tr('All enabled providers have keys')} />
     </section>
 
@@ -140,7 +140,7 @@
                   {:else}
                     <!-- A catalog preset is a single click target, like an existing provider. -->
                     <article class="course-row min-h-[88px]! gap-3! rounded-[11px]! border! border-line! bg-surface! p-0! cursor-pointer!">
-                      <Button class="provider-row-trigger group flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent p-[13px] text-left text-inherit cursor-pointer focus-visible:outline-2 focus-visible:outline-[color-mix(in_srgb,var(--accent)_55%,var(--surface))] focus-visible:outline-offset-[-2px] [&_.course-copy]:grid [&_.course-copy]:gap-0.5 [&_.course-copy]:min-w-0 max-nav:flex-wrap max-nav:[&_.course-copy]:flex-[1_1_calc(100%-60px)] max-nav:[&_.status]:order-3 max-nav:[&>div]:order-4 max-nav:[&>div]:ms-auto" type="button" aria-label={tr('Open {name} details', { name: preset.name })} disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(preset.id)}>
+                      <Button class="provider-row-trigger group flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent p-[13px] text-left text-inherit cursor-pointer focus-visible:outline-2 focus-visible:outline-[color-mix(in_srgb,var(--accent)_55%,var(--surface))] focus-visible:outline-offset-[-2px] [&_.course-copy]:grid [&_.course-copy]:gap-0.5 [&_.course-copy]:min-w-0 max-nav:flex-wrap max-nav:[&_.course-copy]:flex-[1_1_calc(100%-60px)] max-nav:[&_.status]:order-3 max-nav:[&>div]:order-4 max-nav:[&>div]:ms-auto" type="button" aria-label={preset.default_base_url?.trim() ? tr('Create {name}', { name: preset.name }) : tr('Set up {name}', { name: preset.name })} disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(preset.id)}>
                         <span class="course-icon provider-logo">
                           {#if logo}<img src={logo} alt="" aria-hidden="true" />{:else}<svg class="icon"><use href="#i-zap" /></svg>{/if}
                         </span>

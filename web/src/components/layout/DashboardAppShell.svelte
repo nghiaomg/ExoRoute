@@ -65,7 +65,7 @@
 <div class="dashboard-app dashboard-page-{page}" class:sidebar-collapsed={store.collapsed}>
   <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:m-3 focus:rounded-[var(--radius-card)] focus:bg-surface focus:px-4 focus:py-2 focus:text-ink focus:shadow-lg">{tr('Skip to main content')}</a>
   <DashboardIconSprite />
-  <main class="poster relative min-h-[100svh] bg-db-tint-strong max-nav:block max-nav:h-[100svh] max-nav:overflow-y-auto max-nav:overflow-x-hidden max-nav:[-webkit-overflow-scrolling:touch]">
+  <div class="poster relative min-h-[100svh] bg-db-tint-strong max-nav:block max-nav:h-[100svh] max-nav:overflow-y-auto max-nav:overflow-x-hidden max-nav:[-webkit-overflow-scrolling:touch]">
     <section class="dashboard-card relative w-full min-h-[100svh] bg-db-tint-strong @container max-nav:p-3" aria-label={tr('ExoRoute dashboard')}>
       <div class={store.layoutClass}>
         <aside class="{store.sidebarClass} sidebar" class:collapsed={store.collapsed} class:open={store.mobileOpen} bind:this={store.sidebarEl} inert={store.isMobileViewport && !store.mobileOpen || undefined} aria-hidden={store.isMobileViewport && !store.mobileOpen || undefined} id="dashboard-sidebar">
@@ -100,7 +100,7 @@
               <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap {store.collapsed ? 'nav:hidden' : ''}">ExoRoute</span>
               <span class="shrink-0 self-center ms-0.5 rounded border px-[5px] py-[3px] text-[12px] font-bold leading-none tracking-[0.3px] whitespace-nowrap border-[color-mix(in_srgb,var(--accent)_15%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-accent-strong @max-[920px]:hidden {store.collapsed ? 'nav:hidden' : ''}">{DASHBOARD_VERSION}</span>
             </div>
-            <button type="button" aria-label={tr(store.collapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!store.collapsed} onclick={store.toggleCollapse} class="group/collapse inline-grid size-[25px] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-text-dim cursor-pointer transition-colors focusRing={store.focusRing} max-nav:hidden">
+            <button type="button" aria-label={tr(store.collapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!store.collapsed} onclick={store.toggleCollapse} class="group/collapse inline-grid size-[25px] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-text-dim cursor-pointer transition-colors {store.focusRing} max-nav:hidden">
               <svg class="icon size-[13px]! transition-colors duration-200 group-hover/collapse:text-accent-text {store.collapsed ? 'nav:rotate-180' : ''}"><use href="#i-chevron" /></svg>
             </button>
           </div>
@@ -154,10 +154,10 @@
         </aside>
         <button type="button" aria-label={tr('Close navigation')} class="max-nav:fixed max-nav:inset-0 max-nav:z-[45] max-nav:bg-surface-backdrop max-nav:backdrop-blur-[2px] max-nav:border-0 max-nav:p-0 max-nav:cursor-pointer" hidden={!store.mobileOpen} onclick={() => store.closeMobileDrawer()}></button>
 
-        <section class="grid min-w-0 min-h-0 max-nav:min-h-[100svh] max-nav:[grid-template-rows:56px_auto] max-nav:gap-2.5 nav:h-full nav:ml-[252px] nav:gap-3 nav:pe-4 nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] {store.collapsed ? 'nav:ml-[92px]' : ''}">
+        <section class="grid min-w-0 min-h-0 max-nav:min-h-[100svh] max-nav:[grid-template-rows:56px_auto] max-nav:gap-2.5 nav:h-full nav:ms-[252px] nav:gap-3 nav:pe-4 nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] {store.collapsed ? 'nav:ms-[92px]' : ''}">
           <header class="flex h-full min-w-0 items-center justify-between gap-[18px] rounded-[16px] bg-surface px-4 max-nav:gap-2 max-nav:rounded-[var(--radius-card)] max-nav:px-[9px]">
             <label class="group/search top-search relative hidden h-[var(--control-height)] w-[min(43%,370px)] max-nav:flex max-nav:w-auto max-nav:flex-1 min-w-[120px] items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 ps-9 text-text-dim transition-[border-color,outline-color] duration-150 focus-within:border-accent-text focus-within:outline-2 focus-within:outline-solid focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-2 nav:flex" style="border-radius:var(--radius-control);font-size:var(--text-sm);line-height:1.3;">
-              <svg class="top-search-icon pointer-events-none absolute left-[11px] top-1/2 size-[14px] -translate-y-1/2 transition-colors duration-200 group-focus-within/search:text-accent-text" aria-hidden="true"><use href="#i-search" /></svg>
+              <svg class="top-search-icon pointer-events-none absolute start-[11px] top-1/2 size-[14px] -translate-y-1/2 transition-colors duration-200 group-focus-within/search:text-accent-text" aria-hidden="true"><use href="#i-search" /></svg>
               <Input
                 type="search"
                 placeholder={tr('Search requests...')}
@@ -169,7 +169,7 @@ class="top-search-input m-0 h-full w-full appearance-none border-0 bg-transparen
               />
             </label>
             <div class="flex min-w-0 items-center gap-[clamp(8px,1.2vw,17px)] max-nav:gap-1.5">
-              <button type="button" aria-label={tr('Toggle navigation')} aria-expanded={store.mobileOpen} aria-controls="dashboard-sidebar" onclick={() => store.setMobileOpen(!store.mobileOpen)} class="group/menu inline-grid size-[var(--control-height)] max-nav:size-[var(--control-height-touch)] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-muted transition-colors cursor-pointer hover:bg-line hover:text-ink focusRing={store.focusRing} nav:hidden">
+              <button type="button" aria-label={tr('Toggle navigation')} aria-expanded={store.mobileOpen} aria-controls="dashboard-sidebar" onclick={() => store.setMobileOpen(!store.mobileOpen)} class="group/menu inline-grid size-[var(--control-height)] max-nav:size-[var(--control-height-touch)] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-muted transition-colors cursor-pointer hover:bg-line hover:text-ink {store.focusRing} nav:hidden">
                 <svg class="icon transition-colors duration-200 group-hover/menu:text-accent-text"><use href="#i-menu" /></svg>
               </button>
               {#if onRefresh}<button type="button" aria-label={tr('Refresh current page')} title={tr('Refresh current page')} onclick={onRefresh} class="group/refresh inline-grid size-[var(--control-height)] max-nav:size-[var(--control-height-touch)] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-muted transition-colors cursor-pointer hover:bg-line hover:text-ink {store.focusRing}"><svg class="icon size-4"><use href="#i-refresh" /></svg></button>{/if}
@@ -218,7 +218,7 @@ class="top-search-input m-0 h-full w-full appearance-none border-0 bg-transparen
         </section>
       </div>
     </section>
-  </main>
+  </div>
 
   <!-- Mobile app tab bar: fixed bottom, five primary destinations; "More"
        opens the full sidebar drawer. Hidden at >=681px where the rail owns
@@ -245,7 +245,7 @@ class="top-search-input m-0 h-full w-full appearance-none border-0 bg-transparen
 
   {#if $dashboardToast}
     <!-- Rendered into the top layer (outside this component's stacking context) so native <dialog> elements cannot cover it. -->
-    <div data-dashboard-toast={$dashboardToast.id} class="fixed right-5 bottom-5 z-[100] flex max-w-[min(380px,calc(100vw-40px))] items-start gap-2 rounded-[var(--radius-card)] border border-line bg-surface-popover px-4 py-3 text-ink text-dash-body leading-[1.4] shadow-lg {$dashboardToast.tone === 'error' ? 'border-chart-critical text-chart-critical' : 'border-good-text text-good-text'} max-nav:bottom-[calc(84px+env(safe-area-inset-bottom,0px))]" role={$dashboardToast.tone === 'error' ? 'alert' : 'status'} aria-live={$dashboardToast.tone === 'error' ? 'assertive' : 'polite'} onmouseenter={store.pauseDashboardToast} onmouseleave={store.resumeDashboardToast} onfocusin={store.pauseDashboardToast} onfocusout={store.resumeDashboardToast}>
+    <div data-dashboard-toast={$dashboardToast.id} class="fixed end-5 bottom-5 z-[100] flex max-w-[min(380px,calc(100vw-40px))] items-start gap-2 rounded-[var(--radius-card)] border border-line bg-surface-popover px-4 py-3 text-ink text-dash-body leading-[1.4] shadow-lg {$dashboardToast.tone === 'error' ? 'border-chart-critical text-chart-critical' : 'border-good-text text-good-text'} max-nav:bottom-[calc(84px+env(safe-area-inset-bottom,0px))]" role={$dashboardToast.tone === 'error' ? 'alert' : 'status'} aria-live={$dashboardToast.tone === 'error' ? 'assertive' : 'polite'} onmouseenter={store.pauseDashboardToast} onmouseleave={store.resumeDashboardToast} onfocusin={store.pauseDashboardToast} onfocusout={store.resumeDashboardToast}>
       <span class="min-w-0 flex-1">{$dashboardToast.message}</span>
       <button type="button" class="shrink-0 rounded-[var(--radius-control)] px-1.5 py-0.5 text-sm leading-none opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-white focus-visible:outline-offset-2" aria-label={tr('Dismiss')} onclick={store.dismissDashboardToast}>×</button>
     </div>

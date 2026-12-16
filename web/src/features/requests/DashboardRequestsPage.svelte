@@ -110,7 +110,7 @@
       </div>
       <p class="card-subtitle">{#key `${store.visibleRows.length}:${store.stats?.total_requests ?? ''}:${store.metrics.successRate}`}<span class="req-number">{tr('Showing {count} of {total} requests', { count: store.visibleRows.length, total: store.stats ? formatCount(store.stats.total_requests, locale) : '—' })}{store.metrics.successRate !== null ? ` · ${tr('page success {percent}%', { percent: Math.round(store.metrics.successRate) })}` : ''}</span>{/key}</p>
       <div class="page-toolbar mt-3 gap-2">
-        <Input class="w-[min(300px,100%)] flex-[1_1_220px]" type="store.search" placeholder={tr('Search model, key, provider…')} aria-label={tr('Search requests')} bind:value={store.search} />
+        <Input class="w-[min(300px,100%)] flex-[1_1_220px]" type="search" placeholder={tr('Search model, key, provider…')} aria-label={tr('Search requests')} bind:value={store.search} />
         <SelectOptions
           class="req-select"
          
@@ -121,7 +121,7 @@
           class="req-select"
          
           bind:value={store.providerFilter}
-          items={[{ label: tr('All providers'), value: 'all' }, ...store.providers.map((provider) => ({ label: provider.name, value: provider.id }))]}
+          items={[{ label: '', value: '' }, { label: tr('All providers'), value: 'all' }, ...store.providers.map((provider) => ({ label: provider.name, value: provider.id }))]}
           onValueChange={() => { store.cursorStack = []; void store.loadPage(null, false); }}
         display={{ ariaLabel: tr('Filter by provider') }} />
         <div class="inline-flex shrink-0 gap-0.5 rounded-[10px] border border-line bg-surface-sunken p-[3px]" role="group" aria-label={tr('Statistics time range')}>
@@ -156,7 +156,7 @@
             {#each store.visibleRows as row, index (isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`)}
               {@const modelLogo = modelLogoSrc(row.model)}
               {@const proxyLabel = row.proxy_name?.trim() || row.proxy_id?.trim() || ''}
-              <tr class:req-live={isLiveRequest(row)} onclick={() => store.openDetail(row)} style="--row-i:{index}" class="req-row group/row cursor-pointer transition-colors duration-150 hover:bg-db-tint-strong {isLiveRequest(row) ? 'bg-db-accent-tint hover:bg-db-accent-tint' : ''}">
+              <tr class:req-live={isLiveRequest(row)} onclick={() => store.openDetail(row)} onkeydown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); store.openDetail(row); } }} tabindex="0" style="--row-i:{index}" class="req-row group/row cursor-pointer transition-colors duration-150 hover:bg-db-tint-strong {isLiveRequest(row) ? 'bg-db-accent-tint hover:bg-db-accent-tint' : ''}">
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-muted text-dash-body whitespace-nowrap tabular-nums group-hover/row:text-ink group-last/row:border-b-0 {isLiveRequest(row) ? 'text-db-danger! font-semibold' : ''}">{#if isLiveRequest(row)}<span class="me-1.5 inline-block size-2 rounded-full bg-accent align-[1px] animate-req-pulse"></span>{/if}{timeLabel(row)}</td>
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-muted text-dash-body whitespace-nowrap group-last/row:border-b-0"><span class="status {statusClass(row)}">{statusText(row)}</span></td>
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-muted text-dash-body whitespace-nowrap group-last/row:border-b-0">

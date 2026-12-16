@@ -58,7 +58,7 @@
   {/if}
 
   {#if store.catalogState === 'loading'}
-    <div class="inline-store.loading"><LoaderCircle size={16} class="spin" /><span>{tr('Loading saved models…')}</span></div>
+    <div class="inline-loading"><LoaderCircle size={16} class="spin" /><span>{tr('Loading saved models…')}</span></div>
   {:else if store.catalogState === 'error'}
     <div class="provider-model-empty" role="alert"><p>{store.catalogError}</p><Button class="secondary-button compact" onclick={store.loadCatalog}><RefreshCw size={14} />{tr('Retry loading models')}</Button></div>
   {:else if store.catalogState === 'empty'}
@@ -69,7 +69,7 @@
 </section>
 
 <style>
-  .prefix-addon { display:inline-flex; align-items:center; padding:0 10px; border:1px solid var(--line); border-right:0; border-radius:8px 0 0 8px; background:var(--surface-sunken); color:var(--muted); font:12px var(--font-mono); white-space:nowrap; }
+  .prefix-addon { display:inline-flex; align-items:center; padding:0 10px; border:1px solid var(--line); border-inline-end:0; border-start-start-radius:8px; border-end-start-radius:8px; background:var(--surface-sunken); color:var(--muted); font:12px var(--font-mono); white-space:nowrap; }
   .provider-manual-model-row :global(input) { border-radius:0 8px 8px 0 !important; }
   .provider-manual-model-row { display:flex; align-items:stretch; }
 </style>

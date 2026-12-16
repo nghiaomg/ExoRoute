@@ -9,10 +9,10 @@
  *
  * Two ids share one rule block each: 'claude-light' sets data-theme=light and
  * 'claude-dark' sets data-theme=dark, so every scheme-scoped sheet keeps
- * applying. Imported after dark-mode.css in main.ts, so these blocks win the
- * cascade at equal specificity over palettes.css, theme-*.css and
- * dark-mode.css. The brand-gradient sheet still loads after this file by
- * design; only the nav-item rules below are shielded from it.
+ * applying. app-layers.css imports this file after dark-mode.css, so these
+ * blocks win over palettes.css, theme-*.css and dark-mode.css. The
+ * brand-gradient sheet still loads after this file by design; only the
+ * nav-item rules below are shielded from it.
  *
  * Accessibility notes (measured against each canvas):
  * - Light secondary text uses #63615b (5.88:1 on the canvas); the skin's

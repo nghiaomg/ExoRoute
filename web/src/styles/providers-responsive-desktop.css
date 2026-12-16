@@ -82,13 +82,6 @@
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
   }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-  .combos-view .combo-card {
-    padding: 22px 24px;
-  }
 }
 
 /* ─── 2. Desktop High-Res / Full HD (1441px – 1920px) [1920px Full HD] ─── */
@@ -114,13 +107,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
     margin-bottom: 20px;
-  }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .combos-view .combo-card {
-    padding: 20px 22px;
   }
 }
 
@@ -150,13 +136,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 20px;
-  }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .combos-view .combo-card {
-    padding: var(--space-5) 20px;
   }
 }
 
@@ -195,13 +174,6 @@
   .summary-metric-card {
     padding: 10px 12px;
     gap: 10px;
-  }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .combos-view .combo-card {
-    padding: 16px 18px;
   }
 }
 
@@ -245,13 +217,6 @@
   }
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
-  }
-  .combos-view .combo-list {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .combos-view .combo-card {
-    padding: 16px 18px;
   }
   .metric-chip {
     padding: 12px 14px;

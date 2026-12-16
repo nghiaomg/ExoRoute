@@ -327,20 +327,6 @@
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
   }
-  .combos-view .combo-list {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .combos-view .combo-card {
-    padding: 14px 14px;
-    border-radius: var(--radius-card);
-  }
-  .combos-view .combo-meta {
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    padding: 8px 0 6px;
-    font-size: var(--text-xs);
-  }
   .pipeline-target-item {
     padding: 8px 10px;
     border-radius: var(--radius-control);

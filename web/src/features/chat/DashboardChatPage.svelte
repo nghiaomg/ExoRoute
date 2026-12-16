@@ -24,7 +24,7 @@
     <p>{tr('Test models through the gateway before wiring them into production.')}</p>
   </div>
   <div class="heading-actions">
-    <Button class="action-button" type="button" onclick={() => (store.paramsOpen = true)}>
+    <Button class="action-button chat-parameters-button" type="button" onclick={() => (store.paramsOpen = true)}>
       <span class="button-icon"><svg class="icon"><use href="#i-sliders" /></svg></span>
       <span class="button-label">{tr('Parameters')}</span>
     </Button>
@@ -67,7 +67,7 @@
     <section class="chat-workspace">
       <div class="chat-toolbar">
         <span class="chat-toolbar-label">{tr('Model')}</span>
-        <div class="min-w-0 max-w-[520px] flex-1">
+        <div class="chat-model-selector min-w-0 max-w-[520px] flex-1">
           <SelectSearch
             items={store.modelItems}
             value={store.selectedModel}
@@ -127,12 +127,12 @@
             disabled={store.streaming}
           ></textarea>
           {#if store.streaming}
-            <Button class="chat-store.send store.stop" type="button" title={tr('Stop generating')} onclick={store.stop}>
-              <svg class="icon"><use href="#i-store.stop" /></svg>
+            <Button class="chat-send stop" type="button" title={tr('Stop generating')} onclick={store.stop}>
+              <svg class="icon"><use href="#i-stop" /></svg>
             </Button>
           {:else}
-            <Button class="chat-store.send" type="submit" title={tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}>
-              <svg class="icon"><use href="#i-store.send" /></svg>
+            <Button class="chat-send" type="submit" title={tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}>
+              <svg class="icon"><use href="#i-send" /></svg>
             </Button>
           {/if}
         </form>
@@ -148,7 +148,7 @@
     <div class="modal-fields grid-cols-2! max-nav:grid-cols-1!">
       <label class="field">
         {tr('Temperature')}
-        <Input class="w-full! accent-accent!" type="store.range" min="0" max="2" step="0.1" bind:value={store.temperature} />
+        <Input class="w-full! accent-accent!" type="range" min="0" max="2" step="0.1" bind:value={store.temperature} />
         <span class="text-muted text-meta tabular-nums">{store.temperature.toFixed(1)}</span>
       </label>
       <label class="field">
@@ -193,7 +193,7 @@
     min-width: 0;
     min-height: 0;
     padding: 14px 12px;
-    border-right: 1px solid var(--border-subtle, var(--line));
+    border-inline-end: 1px solid var(--border-subtle, var(--line));
     background: var(--surface-hover, var(--surface-raised));
   }
   :global(.chat-new-button) {
@@ -202,14 +202,14 @@
     justify-content: center;
     gap: 8px;
     box-sizing: border-box;
-    height: 40px;
-    flex: 0 0 40px;
+    height: 36px;
+    flex: 0 0 36px;
     border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    border-radius: 10px;
+    border-radius: var(--radius-md, 8px);
     background: color-mix(in srgb, var(--accent) 8%, var(--surface));
     color: var(--accent-strong);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--text-sm);
+    font-weight: 500;
     cursor: pointer;
     transition: background-color .15s ease, border-color .15s ease;
   }
@@ -254,22 +254,34 @@
   .chat-workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--canvas); }
   .chat-toolbar { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
   .chat-toolbar-label { flex: 0 0 auto; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+  :global(.chat-parameters-button) {
+    height: var(--control-height);
+    border-radius: 8px;
+    font-size: var(--text-sm);
+  }
+
+  .chat-model-selector {
+    min-width: 0;
+    flex: 1;
+    max-width: 520px;
+  }
   .chat-messages { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; overflow-y: auto; padding: 20px 18px; }
   .chat-message-row { display: flex; justify-content: flex-start; }
   .chat-message-row.user { justify-content: flex-end; }
-  .chat-bubble { max-width: min(78%, 680px); padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; border-bottom-left-radius: 4px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-  .chat-message-row.user .chat-bubble { border-color: transparent; border-radius: 12px; border-bottom-right-radius: 4px; background: var(--brand-gradient); color: var(--brand-on-gradient, #fff); }
+  .chat-bubble { max-width: min(78%, 680px); padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; border-end-start-radius: 4px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .chat-message-row.user .chat-bubble { border-color: transparent; border-radius: 12px; border-end-end-radius: 4px; background: var(--brand-gradient); color: var(--brand-on-gradient); }
   .chat-bubble.error { border-color: color-mix(in srgb, var(--chart-critical) 45%, var(--line)); }
-  .chat-caret { display: inline-block; width: 6px; height: 13px; margin-left: 3px; border-radius: 2px; background: var(--accent); vertical-align: -2px; animation: chat-blink 1s step-end infinite; }
+  .chat-caret { display: inline-block; width: 6px; height: 13px; margin-inline-start: 3px; border-radius: 2px; background: var(--accent); vertical-align: -2px; animation: chat-blink 1s step-end infinite; }
   @keyframes chat-blink { 50% { opacity: 0; } }
 
   .chat-empty { display: grid; justify-items: center; align-content: center; gap: 10px; flex: 1; padding: 24px 16px; text-align: center; }
   .chat-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; background: var(--surface-sunken); color: var(--accent); }
   .chat-empty-icon .icon { width: 24px; height: 24px; }
-  .chat-empty h2 { margin: 4px 0 0; color: var(--ink); font-size: 19px; font-weight: 650; }
+  .chat-empty h2 { margin: 4px 0 0; color: var(--ink); font-size: var(--text-lg); font-weight: 600; }
   .chat-empty p { margin: 0; color: var(--muted); font-size: 13px; }
   .chat-suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 640px); margin-top: 12px; }
-  .chat-suggestion { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; text-align: left; cursor: pointer; transition: border-color .15s ease, color .15s ease, background-color .15s ease; }
+  .chat-suggestion { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: var(--text-sm); text-align: left; cursor: pointer; transition: border-color .15s ease, color .15s ease, background-color .15s ease; }
   .chat-suggestion:hover { border-color: var(--accent); color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 
   .chat-composer-dock { flex: 0 0 auto; padding: 10px 16px 14px; border-top: 1px solid var(--line); background: var(--surface); }
@@ -280,20 +292,20 @@
   .chat-textarea { flex: 1; min-width: 0; min-height: 34px; max-height: 140px; padding: 7px 4px; border: 0; background: transparent; color: var(--ink); font-size: 13px; line-height: 1.5; resize: none; outline: none; }
   .chat-textarea::placeholder { color: var(--muted); }
   .chat-textarea:disabled { opacity: .6; }
-  :global(.chat-store.send) { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--brand-gradient); color: var(--brand-on-gradient, #fff); cursor: pointer; transition: background-color .15s ease, opacity .15s ease; }
-  :global(.chat-store.send:hover:not(:disabled)) { background: var(--brand-gradient); }
-  :global(.chat-store.send:disabled) { opacity: .45; cursor: not-allowed; }
-  :global(.chat-store.send.stop) { background: color-mix(in srgb, var(--chart-critical) 85%, var(--ink)); }
+  :global(.chat-send) { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--brand-gradient); color: var(--brand-on-gradient); cursor: pointer; transition: background-color .15s ease, opacity .15s ease; }
+  :global(.chat-send:hover:not(:disabled)) { background: var(--brand-gradient); }
+  :global(.chat-send:disabled) { opacity: .45; cursor: not-allowed; }
+  :global(.chat-send.stop) { background: color-mix(in srgb, var(--chart-critical) 85%, var(--ink)); }
 
   @media (max-width: 920px) {
     .chat-shell { grid-template-columns: 1fr; height: auto; min-height: 70svh; }
-    .chat-history { border-right: 0; border-bottom: 1px solid var(--line); max-height: 180px; }
+    .chat-history { border-inline-end: 0; border-bottom: 1px solid var(--line); max-height: 180px; }
     .chat-history-list { max-height: 90px; }
     .chat-suggestions { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
     .chat-shell { border-radius: 10px; }
-    .chat-toolbar, .chat-messages, .chat-composer-dock { padding-left: 12px; padding-right: 12px; }
+    .chat-toolbar, .chat-messages, .chat-composer-dock { padding-inline: 12px; }
     .chat-bubble { max-width: 90%; }
   }
 </style>

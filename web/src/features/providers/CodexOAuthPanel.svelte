@@ -46,8 +46,8 @@
   </div>
 
   {#if store.notice && store.noticeTone !== 'success'}
-    <div class="codex-oauth-store.notice" class:error={store.noticeTone === 'error'} role={store.noticeTone === 'error' ? 'alert' : 'status'}>
-      notice={store.notice}
+    <div class="codex-oauth-notice" class:error={store.noticeTone === 'error'} role={store.noticeTone === 'error' ? 'alert' : 'status'}>
+      {store.notice}
     </div>
   {/if}
 
@@ -121,7 +121,7 @@
             </Button>
           </div>
         {:else}
-          <div class="inline-store.loading">
+          <div class="inline-loading">
             <LoaderCircle size={14} class="spin" />
             <span>{tr('Waiting for authorization…')}</span>
           </div>

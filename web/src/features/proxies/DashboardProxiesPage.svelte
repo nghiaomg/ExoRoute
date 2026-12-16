@@ -73,7 +73,7 @@
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} endpoints', { count: proxy.endpoints.length })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} providers', { count: proxy.provider_count })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>
-          {#if proxy.last_check}<span class="status complete">{tr('Proxy live')}: {proxy.last_check.live_count}</span><span class="status error">{tr('Proxy die')}: {proxy.last_check.die_count}</span>{/if}
+          {#if proxy.last_check}<span class="status complete">{tr('Proxy live')}: {proxy.last_check.live_count}</span><span class="status error">{tr('Proxy unavailable')}: {proxy.last_check.die_count}</span>{/if}
         </div>
         <div class="grid content-start gap-1.5">
           {#each proxy.endpoints.slice(0, 4) as endpoint (endpoint.priority)}
@@ -108,7 +108,7 @@
           <h3 class="m-0 text-label text-ink">{tr('Endpoints and groups')}</h3>
           <Button class="secondary-button compact" type="button" onclick={store.addEndpoint} disabled={store.draft.endpoints.length >= 64}><Plus size={14}/>{tr('Add endpoint')}</Button>
         </div>
-        <div class="grid max-h-[min(56vh,620px)] content-start gap-2.5 overflow-y-auto pr-1">
+        <div class="grid max-h-[min(56vh,620px)] content-start gap-2.5 overflow-y-auto pe-1">
           {#each store.draft.endpoints as endpoint, index (index)}
             <ProxyEndpointEditor
               {endpoint}

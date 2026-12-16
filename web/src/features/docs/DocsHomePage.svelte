@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowRight, Boxes, CheckCircle2, LockKeyhole, Route, Server } from '@lucide/svelte';
-  import type { Locale } from '../../lib/i18n';
+  import { t, type Locale } from '../../lib/i18n';
   import type { DocsPage } from '../../lib/navigation';
   import { docsCopy } from './docsCopy';
 
@@ -42,7 +42,7 @@
       <div class="docs-visual-center"><span class="docs-visual-center-mark">ER</span><strong>ExoRoute</strong><small>{copy.shell.localFirst}</small></div>
       <div class="docs-visual-node docs-node-client"><span><Route size={16} /></span><small>{copy.home.flow[0].label}</small></div>
       <div class="docs-visual-node docs-node-provider"><span><Server size={16} /></span><small>{copy.home.flow[2].label}</small></div>
-      <div class="docs-visual-node docs-node-key"><span><LockKeyhole size={15} /></span><small>API key</small></div>
+      <div class="docs-visual-node docs-node-key"><span><LockKeyhole size={15} /></span><small>{t(locale, 'API key')}</small></div>
     </div>
   </section>
 

@@ -15,7 +15,7 @@
   let loading = $state(false);
   let partialError = $state(false);
   const SIZE = 180; const STROKE = 22; const R = (SIZE - STROKE) / 2; const CIRC = 2 * Math.PI * R;
-  const COLORS = ['var(--accent)','var(--chart-good)','var(--info)','var(--accent-strong)','var(--mint)','var(--chart-critical)','var(--accent-glow)','var(--muted)'];
+  const COLORS = ['var(--chart-cat-1)','var(--chart-cat-2)','var(--chart-cat-3)','var(--chart-cat-4)','var(--chart-cat-5)','var(--chart-cat-6)','var(--info-soft)','var(--accent-strong)'];
   const metricLabel = $derived(metric === 'requests' ? tr('Requests') : metric === 'tokens' ? tr('Tokens') : tr('Failed requests'));
   const metricUnit = $derived(metric === 'requests' ? tr('requests') : metric === 'tokens' ? tr('Tokens') : tr('failed'));
   const values = $derived(keys.map((key) => ({ id: key.id, name: key.name, value: metric === 'requests' ? (metrics[key.id]?.requests ?? 0) : metric === 'tokens' ? (metrics[key.id]?.tokens ?? 0) : (metrics[key.id]?.failures ?? 0) })).filter((row) => metrics[row.id]?.loaded));

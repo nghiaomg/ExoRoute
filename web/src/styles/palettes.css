@@ -8,25 +8,25 @@
  * recolor; everything else (glass panels, focus rings, selection, charts)
  * follows through the shared tokens in styles/tokens.css.
  *
- * main.ts imports this file after dark-mode.css so these token blocks win the
- * cascade at equal specificity.
+ * app-layers.css imports this file before dark-mode.css so the palette tokens
+ * apply first and dark-mode refinements layer on top.
  */
 
 /* ── Tokyo Night ───────────────────────────────────────────────────────── */
 :root[data-theme='dark'][data-palette='tokyo-night'] {
   /* Flat minimal plane: canvas, surface and shell share #181818 (see
      tokens.css Classic Dark). Only the accent steps stay palette-owned. */
-  --canvas: #181818;
-  --surface: #181818;
+  --canvas: #16161e;
+  --surface: #1a1b26;
   --surface-hover: #202020;
   --surface-raised: #212121;
   --surface-sunken: #181818;
-  --surface-glass-base: #181818;
+  --surface-glass-base: #16161e;
   --surface-shell: #181818;
   --surface-popover: #222222;
   --surface-modal: #1e1e1e;
   --surface-backdrop: rgba(0, 0, 0, 0.72);
-  --border-subtle: transparent;
+  --border-subtle: #2f3549;
   --focus-ring: #a9c1ff;
   --shadow-raised: none;
   --shadow-popover: none;
@@ -38,8 +38,8 @@
   --ink: #c0caf5;
   --muted: #9aa2c8;
   --text-dim: #9aa5ce;
-  --line: transparent;
-  --paper: #181818;
+  --line: #2f3549;
+  --paper: #1a1b26;
   --accent: #7aa2f7;
   --accent-contrast: #0b1220;
   --accent-strong: #5f80cf;
@@ -56,7 +56,7 @@
   --info-soft: #cdb9fb;
   --chart-series: #7aa2f7;
   --chart-series-soft: #7dcfff;
-  --chart-grid: rgba(255, 255, 255, 0.09);
+  --chart-grid: rgba(255, 255, 255, 0.09);  --hover: #24283b;  --raised: #1f2335;  --sunken: #14141b;  --shell: #16161e;  --popover: #24283b;  --modal: #1f2335;
 }
 :root[data-theme='dark'][data-palette='tokyo-night'] body {
   background-color: var(--canvas);
@@ -70,17 +70,17 @@
 
 /* ── Catppuccin Mocha ──────────────────────────────────────────────────── */
 :root[data-theme='dark'][data-palette='catppuccin'] {
-  --canvas: #181818;
-  --surface: #181818;
+  --canvas: #181825;
+  --surface: #1e1e2e;
   --surface-hover: #202020;
   --surface-raised: #212121;
   --surface-sunken: #181818;
-  --surface-glass-base: #181818;
+  --surface-glass-base: #181825;
   --surface-shell: #181818;
   --surface-popover: #222222;
   --surface-modal: #1e1e1e;
   --surface-backdrop: rgba(0, 0, 0, 0.72);
-  --border-subtle: transparent;
+  --border-subtle: #3b3b54;
   --focus-ring: #b4befe;
   --shadow-raised: none;
   --shadow-popover: none;
@@ -92,8 +92,8 @@
   --ink: #cdd6f4;
   --muted: #9fa6c2;
   --text-dim: #b0b6d0;
-  --line: transparent;
-  --paper: #181818;
+  --line: #3b3b54;
+  --paper: #1e1e2e;
   --accent: #89b4fa;
   --accent-contrast: #11111b;
   --accent-strong: #6d95e8;
@@ -110,7 +110,7 @@
   --info-soft: #d7b9fb;
   --chart-series: #89b4fa;
   --chart-series-soft: #74c7ec;
-  --chart-grid: rgba(255, 255, 255, 0.09);
+  --chart-grid: rgba(255, 255, 255, 0.09);  --hover: #313244;  --raised: #252538;  --sunken: #11111b;  --shell: #181825;  --popover: #313244;  --modal: #24243a;
 }
 :root[data-theme='dark'][data-palette='catppuccin'] body {
   background-color: var(--canvas);
@@ -121,17 +121,17 @@
 
 /* ── Linear ────────────────────────────────────────────────────────────── */
 :root[data-theme='dark'][data-palette='linear'] {
-  --canvas: #181818;
-  --surface: #181818;
+  --canvas: #121316;
+  --surface: #18191d;
   --surface-hover: #202020;
   --surface-raised: #212121;
   --surface-sunken: #181818;
-  --surface-glass-base: #181818;
+  --surface-glass-base: #121316;
   --surface-shell: #181818;
   --surface-popover: #222222;
   --surface-modal: #1e1e1e;
   --surface-backdrop: rgba(0, 0, 0, 0.72);
-  --border-subtle: transparent;
+  --border-subtle: #30323b;
   --focus-ring: #9ba3ff;
   --shadow-raised: none;
   --shadow-popover: none;
@@ -143,8 +143,8 @@
   --ink: #e5e5e5;
   --muted: #a1a1aa;
   --text-dim: #adadb7;
-  --line: transparent;
-  --paper: #181818;
+  --line: #30323b;
+  --paper: #18191d;
   --accent: #5e6ad2;
   --accent-contrast: #ffffff;
   --accent-strong: #4f58bd;
@@ -161,7 +161,7 @@
   --info-soft: #a5b4fc;
   --chart-series: #5e6ad2;
   --chart-series-soft: #8a92ef;
-  --chart-grid: rgba(255, 255, 255, 0.09);
+  --chart-grid: rgba(255, 255, 255, 0.09);  --hover: #22242a;  --raised: #202127;  --sunken: #0f1012;  --shell: #141519;  --popover: #24262d;  --modal: #1e2026;
 }
 :root[data-theme='dark'][data-palette='linear'] body {
   background-color: var(--canvas);
@@ -172,17 +172,17 @@
 
 /* ── Cyber Neon ────────────────────────────────────────────────────────── */
 :root[data-theme='dark'][data-palette='cyber-neon'] {
-  --canvas: #181818;
-  --surface: #181818;
+  --canvas: #0b1014;
+  --surface: #11181e;
   --surface-hover: #202020;
   --surface-raised: #212121;
   --surface-sunken: #181818;
-  --surface-glass-base: #181818;
+  --surface-glass-base: #0b1014;
   --surface-shell: #181818;
   --surface-popover: #222222;
   --surface-modal: #1e1e1e;
   --surface-backdrop: rgba(0, 0, 0, 0.72);
-  --border-subtle: transparent;
+  --border-subtle: #24414d;
   --focus-ring: #7dffec;
   --shadow-raised: none;
   --shadow-popover: none;
@@ -194,8 +194,8 @@
   --ink: #e0e0ff;
   --muted: #a0a0c2;
   --text-dim: #a4a4c2;
-  --line: transparent;
-  --paper: #181818;
+  --line: #24414d;
+  --paper: #11181e;
   --accent: #00f5d5;
   --accent-strong: #00cbb0;
   --accent-deep: #00967f;
@@ -212,7 +212,7 @@
   --info-soft: #d1b8ff;
   --chart-series: #00f5d5;
   --chart-series-soft: #b388ff;
-  --chart-grid: rgba(255, 255, 255, 0.09);
+  --chart-grid: rgba(255, 255, 255, 0.09);  --hover: #16232c;  --raised: #142029;  --sunken: #080c0f;  --shell: #0d1318;  --popover: #172631;  --modal: #101a21;
 }
 :root[data-theme='dark'][data-palette='cyber-neon'] body {
   background-color: var(--canvas);

@@ -35,3 +35,9 @@
   inset-inline-start: auto;
   inset-inline-end: 20px;
 }
+
+/* Mobile navigation drawer slides from the inline-start edge in both directions. */
+@media (max-width: 680px) {
+  :dir(rtl) .sidebar:not(.open) { transform: translateX(115%); }
+  :dir(rtl) .sidebar.open { transform: translateX(0); }
+}

@@ -112,7 +112,7 @@
     white-space: nowrap;
   }
   .usage-kpi > strong em {
-    margin-left: 3px;
+    margin-inline-start: 3px;
     color: var(--muted);
     font: 500 11px var(--font-sans);
   }
@@ -219,7 +219,7 @@
     font-size: 12px;
   }
   :global(.usage-retry) {
-    margin-left: auto;
+    margin-inline-start: auto;
     padding: 4px 10px;
     color: inherit;
     border: 1px solid currentColor;

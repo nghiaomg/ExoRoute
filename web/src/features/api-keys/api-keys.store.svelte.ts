@@ -1,14 +1,15 @@
 import { apiKeyApi, providerApi, statisticsApi } from '../../lib/api';
+import { isoToLocalInput, localInputToIso, microsToUsd, usdToMicros, type ApiKeyExportFormat, type ApiKeyExportRange } from '../../lib/api/api-keys';
 import { localizedError } from '../../lib/errors';
 import { formatCostMicroUsd, type Translate } from '../../lib/format';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { copyText } from '../../lib/clipboard';
-import { downloadTextFile } from '../../lib/download';
+import { downloadBlobFile, downloadTextFile } from '../../lib/download';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import type { GatewayApiKey, RequestStatistics } from '../../lib/types';
 import type { Locale } from '../../lib/i18n';
 import { modelRulesText, parseModelRules } from './scope';
-import { EMPTY_METRICS, filterAndSortKeys, formatIdleLabel, isStale, KEY_RANGES, metricsFromStatistics, type KeyMetrics, type KeyRange, type KeyScopeFilter, type KeySort, type KeyStatus } from './api-keys.data';
+import { EMPTY_METRICS, filterAndSortKeys, formatIdleLabel, isStale, KEY_RANGES, type KeyMetrics, type KeyRange, type KeyScopeFilter, type KeySort, type KeyStatus } from './api-keys.data';
 
 export function createApiKeysStore(getTr: () => Translate, getLocale: () => Locale, getPage: () => DashboardPageRoute, onNavigate: (page: DashboardPageRoute) => void) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
@@ -35,10 +36,13 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     let editDialogOpen = $state(false);
     let confirmDialogOpen = $state(false);
     let newName = $state(''); let newModels = $state(''); let newProviders = $state<string[]>([]);
+    let newBudget = $state(''); let newExpiresAt = $state('');
     let createdKey = $state<{ name: string; key: string } | null>(null);
     let editTarget = $state<GatewayApiKey | null>(null);
     let editName = $state(''); let editModels = $state(''); let editProviders = $state<string[]>([]); let editEnabled = $state(true);
+    let editBudget = $state(''); let editExpiresAt = $state('');
     let confirmTarget = $state<GatewayApiKey | null>(null); let confirmMode = $state<'disable' | 'delete'>('disable');
+    let rotateTarget = $state<GatewayApiKey | null>(null); let rotateDialogOpen = $state(false);
     let busy = $state(false);
     let inspectorKeyId = $state<string | null>(null);
     let controller: AbortController | null = null;
@@ -60,33 +64,70 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     }
     function idleText(key: GatewayApiKey): string { return formatIdleLabel(key, tr); }
     async function loadMetrics(signal?: AbortSignal): Promise<void> {
-      const next: Record<string, KeyMetrics> = {};
-      const queue = [...keys.slice(0, 30)];
-      const worker = async () => {
-        while (queue.length) {
-          const key = queue.shift()!;
-          try { next[key.id] = metricsFromStatistics(await apiKeyApi.apiKeyStatistics(key.id, range, signal) as unknown as RequestStatistics); }
-          catch { next[key.id] = { ...EMPTY_METRICS, error: true }; }
+      const ids = keys.map((key) => key.id);
+      if (!ids.length) { metrics = {}; return; }
+      try {
+        const summaries = await apiKeyApi.apiKeySummaries(ids, range as RequestStatistics['range'], signal);
+        if (signal?.aborted) return;
+        const next: Record<string, KeyMetrics> = {};
+        for (const key of keys) {
+          const summary = summaries.keys.find((row) => row.api_key_id === key.id);
+          if (!summary) { next[key.id] = { ...EMPTY_METRICS, error: true }; continue; }
+          next[key.id] = {
+            requests: summary.total_requests,
+            tokens: summary.input_tokens + summary.output_tokens + summary.cached_tokens,
+            failures: summary.failures,
+            successRate: summary.success_rate,
+            loaded: true,
+            error: false,
+          };
         }
-      };
-      await Promise.all([worker(), worker(), worker(), worker()]);
-      metrics = next;
+        metrics = next;
+      } catch {
+        if (signal?.aborted) return;
+        const next: Record<string, KeyMetrics> = {};
+        for (const key of keys) next[key.id] = { ...EMPTY_METRICS, error: true };
+        metrics = next;
+      }
     }
     async function load(signal?: AbortSignal) {
       loading = true; error = '';
       try {
-        const [page, s, provs] = await Promise.all([apiKeyApi.apiKeys({}, signal), statisticsApi.statistics(range, signal).catch(() => null), providerApi.providers().catch(() => null)]);
+        const [page, s, provs] = await Promise.all([
+          apiKeyApi.apiKeys({ range }, signal),
+          statisticsApi.statistics(range, signal).catch(() => null),
+          providerApi.providers().catch(() => null),
+        ]);
         keys = page.api_keys; nextCursor = page.next_cursor ?? null; stats = s;
         providerOptions = (provs ?? []).map((p) => ({ id: p.id, name: p.name }));
         await loadMetrics(signal);
-      } catch (cause) { error = localizedError(cause, 'Could not load API keys.', tr); }
+      } catch (cause) {
+        if (signal?.aborted) return;
+        error = localizedError(cause, 'Could not load API keys.', tr);
+      }
       finally { loading = false; }
     }
-    function openCreate() { newName = ''; newModels = ''; newProviders = []; createdKey = null; keyDialogOpen = true; }
+    async function changeRange(next: KeyRange): Promise<void> {
+      if (next === range) return;
+      range = next;
+      controller?.abort();
+      controller = new AbortController();
+      await load(controller.signal);
+    }
+    function openCreate() { newName = ''; newModels = ''; newProviders = []; newBudget = ''; newExpiresAt = ''; createdKey = null; keyDialogOpen = true; }
+    function createScopePayload() {
+      const scope: { allowed_models: string[]; allowed_provider_ids: string[]; max_cost_micro_usd?: number | null; expires_at?: string | null } = {
+        allowed_models: parseModelRules(newModels),
+        allowed_provider_ids: newProviders,
+      };
+      if (newBudget.trim()) scope.max_cost_micro_usd = usdToMicros(newBudget);
+      if (newExpiresAt.trim()) scope.expires_at = localInputToIso(newExpiresAt);
+      return scope;
+    }
     async function submitCreate(event: SubmitEvent) {
       event.preventDefault(); if (!newName.trim() || busy) return; busy = true;
       try {
-        const created = await apiKeyApi.createApiKey(newName.trim(), { allowed_models: parseModelRules(newModels), allowed_provider_ids: newProviders });
+        const created = await apiKeyApi.createApiKey(newName.trim(), createScopePayload());
         createdKey = { name: created.name, key: created.key };
         showDashboardToast(translate('API key created — copy it now, it is shown once')); await load();
       } catch (cause) { showDashboardToast(localizedError(cause, 'Could not create API key.', tr)); } finally { busy = false; }
@@ -97,12 +138,24 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     }
     function openEdit(key: GatewayApiKey) {
       editTarget = key; editName = key.name; editModels = modelRulesText(key.allowed_models);
-      editProviders = [...(key.allowed_provider_ids ?? [])]; editEnabled = key.enabled; editDialogOpen = true;
+      editProviders = [...(key.allowed_provider_ids ?? [])]; editEnabled = key.enabled;
+      editBudget = microsToUsd(key.max_cost_micro_usd);
+      editExpiresAt = isoToLocalInput(key.expires_at);
+      editDialogOpen = true;
     }
     async function submitEdit(event: SubmitEvent) {
       event.preventDefault(); if (!editTarget || busy) return; busy = true;
       try {
-        await apiKeyApi.updateApiKey(editTarget.id, { name: editName.trim() || undefined, enabled: editEnabled, allowed_models: parseModelRules(editModels), allowed_provider_ids: editProviders });
+        const budget = editBudget.trim() ? usdToMicros(editBudget) : null;
+        const expires = editExpiresAt.trim() ? localInputToIso(editExpiresAt) : null;
+        await apiKeyApi.updateApiKey(editTarget.id, {
+          name: editName.trim() || undefined,
+          enabled: editEnabled,
+          allowed_models: parseModelRules(editModels),
+          allowed_provider_ids: editProviders,
+          max_cost_micro_usd: budget,
+          expires_at: expires,
+        });
         editDialogOpen = false; showDashboardToast(translate('Key updated')); await load();
       } catch (cause) { showDashboardToast(localizedError(cause, 'Could not update API key.', tr)); } finally { busy = false; }
     }
@@ -120,6 +173,28 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
         confirmDialogOpen = false; await load();
       } catch (cause) { showDashboardToast(localizedError(cause, 'Action failed.', tr)); } finally { busy = false; }
     }
+    function openRotate(key: GatewayApiKey) { rotateTarget = key; rotateDialogOpen = true; }
+    async function runRotate() {
+      if (!rotateTarget || busy) return;
+      busy = true;
+      try {
+        const rotated = await apiKeyApi.rotateApiKey(rotateTarget.id);
+        createdKey = { name: rotated.name || rotateTarget.name, key: rotated.key };
+        rotateDialogOpen = false;
+        keyDialogOpen = true;
+      } catch (cause) {
+        showDashboardToast(localizedError(cause, 'Could not rotate the API key. The previous key may no longer work — check the key list.', tr));
+      } finally { busy = false; }
+    }
+    async function exportKey(key: GatewayApiKey, format: ApiKeyExportFormat): Promise<void> {
+      const exportRange: Record<KeyRange, ApiKeyExportRange> = { '1d': '24h', '7d': '7d', '30d': '30d' };
+      try {
+        const blob = await apiKeyApi.exportApiKey(key.id, format, exportRange[range]);
+        downloadBlobFile(`exoroute-${key.name}-${exportRange[range]}.${format}`, blob);
+      } catch (cause) {
+        showDashboardToast(localizedError(cause, 'Export failed.', tr));
+      }
+    }
     function exportKeys() {
       const rows = [['name', 'id', 'enabled', 'created_at', 'last_used_at', 'scope']];
       for (const k of keys) rows.push([k.name, k.id, String(k.enabled), k.created_at, k.last_used_at ?? '', (k.allowed_models ?? []).join('|')]);
@@ -128,7 +203,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     }
   function mount() { controller = new AbortController(); void load(controller.signal); return () => dispose(); }
   function dispose() { controller?.abort(); }
-  return { mount, dispose, load, loadMetrics, openCreate, submitCreate, copyValue, openEdit, submitEdit, toggleEnabled, askConfirm, runConfirm, exportKeys, statusLabel, failureTone, idleText, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get nextCursor() { return nextCursor; }, set nextCursor(value: typeof nextCursor) { nextCursor = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get metrics() { return metrics; }, set metrics(value: typeof metrics) { metrics = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get error() { return error; }, set error(value: typeof error) { error = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get scopeFilter() { return scopeFilter; }, set scopeFilter(value: typeof scopeFilter) { scopeFilter = value; }, get sortBy() { return sortBy; }, set sortBy(value: typeof sortBy) { sortBy = value; }, get view() { return view; }, set view(value: typeof view) { view = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get scopeOpen() { return scopeOpen; }, set scopeOpen(value: typeof scopeOpen) { scopeOpen = value; }, get guideOpen() { return guideOpen; }, set guideOpen(value: typeof guideOpen) { guideOpen = value; }, gatewayBaseUrl, get keyDialogOpen() { return keyDialogOpen; }, set keyDialogOpen(value: typeof keyDialogOpen) { keyDialogOpen = value; }, get editDialogOpen() { return editDialogOpen; }, set editDialogOpen(value: typeof editDialogOpen) { editDialogOpen = value; }, get confirmDialogOpen() { return confirmDialogOpen; }, set confirmDialogOpen(value: typeof confirmDialogOpen) { confirmDialogOpen = value; }, get newName() { return newName; }, set newName(value: typeof newName) { newName = value; }, get newModels() { return newModels; }, set newModels(value: typeof newModels) { newModels = value; }, get newProviders() { return newProviders; }, set newProviders(value: typeof newProviders) { newProviders = value; }, get createdKey() { return createdKey; }, set createdKey(value: typeof createdKey) { createdKey = value; }, get editTarget() { return editTarget; }, set editTarget(value: typeof editTarget) { editTarget = value; }, get editName() { return editName; }, set editName(value: typeof editName) { editName = value; }, get editModels() { return editModels; }, set editModels(value: typeof editModels) { editModels = value; }, get editProviders() { return editProviders; }, set editProviders(value: typeof editProviders) { editProviders = value; }, get editEnabled() { return editEnabled; }, set editEnabled(value: typeof editEnabled) { editEnabled = value; }, get confirmTarget() { return confirmTarget; }, set confirmTarget(value: typeof confirmTarget) { confirmTarget = value; }, get confirmMode() { return confirmMode; }, set confirmMode(value: typeof confirmMode) { confirmMode = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get inspectorKeyId() { return inspectorKeyId; }, set inspectorKeyId(value: typeof inspectorKeyId) { inspectorKeyId = value; }, get detailRouteId() { return detailRouteId; }, get detailKey() { return detailKey; }, get inspectorKey() { return inspectorKey; }, get visibleKeys() { return visibleKeys; }, get activeCount() { return activeCount; }, get pausedCount() { return pausedCount; }, get staleCount() { return staleCount; }, get failingCount() { return failingCount; }, get totalTokens() { return totalTokens; }, get costValue() { return costValue; }, KEY_RANGES, EMPTY_METRICS };
+  return { mount, dispose, load, loadMetrics, openCreate, submitCreate, copyValue, openEdit, submitEdit, toggleEnabled, askConfirm, runConfirm, exportKeys, changeRange, openRotate, runRotate, exportKey, statusLabel, failureTone, idleText, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get nextCursor() { return nextCursor; }, set nextCursor(value: typeof nextCursor) { nextCursor = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get metrics() { return metrics; }, set metrics(value: typeof metrics) { metrics = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get error() { return error; }, set error(value: typeof error) { error = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get scopeFilter() { return scopeFilter; }, set scopeFilter(value: typeof scopeFilter) { scopeFilter = value; }, get sortBy() { return sortBy; }, set sortBy(value: typeof sortBy) { sortBy = value; }, get view() { return view; }, set view(value: typeof view) { view = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get scopeOpen() { return scopeOpen; }, set scopeOpen(value: typeof scopeOpen) { scopeOpen = value; }, get guideOpen() { return guideOpen; }, set guideOpen(value: typeof guideOpen) { guideOpen = value; }, gatewayBaseUrl, get keyDialogOpen() { return keyDialogOpen; }, set keyDialogOpen(value: typeof keyDialogOpen) { keyDialogOpen = value; }, get editDialogOpen() { return editDialogOpen; }, set editDialogOpen(value: typeof editDialogOpen) { editDialogOpen = value; }, get confirmDialogOpen() { return confirmDialogOpen; }, set confirmDialogOpen(value: typeof confirmDialogOpen) { confirmDialogOpen = value; }, get newName() { return newName; }, set newName(value: typeof newName) { newName = value; }, get newModels() { return newModels; }, set newModels(value: typeof newModels) { newModels = value; }, get newProviders() { return newProviders; }, set newProviders(value: typeof newProviders) { newProviders = value; }, get newBudget() { return newBudget; }, set newBudget(value: typeof newBudget) { newBudget = value; }, get newExpiresAt() { return newExpiresAt; }, set newExpiresAt(value: typeof newExpiresAt) { newExpiresAt = value; }, get createdKey() { return createdKey; }, set createdKey(value: typeof createdKey) { createdKey = value; }, get editTarget() { return editTarget; }, set editTarget(value: typeof editTarget) { editTarget = value; }, get editName() { return editName; }, set editName(value: typeof editName) { editName = value; }, get editModels() { return editModels; }, set editModels(value: typeof editModels) { editModels = value; }, get editProviders() { return editProviders; }, set editProviders(value: typeof editProviders) { editProviders = value; }, get editEnabled() { return editEnabled; }, set editEnabled(value: typeof editEnabled) { editEnabled = value; }, get editBudget() { return editBudget; }, set editBudget(value: typeof editBudget) { editBudget = value; }, get editExpiresAt() { return editExpiresAt; }, set editExpiresAt(value: typeof editExpiresAt) { editExpiresAt = value; }, get rotateTarget() { return rotateTarget; }, set rotateTarget(value: typeof rotateTarget) { rotateTarget = value; }, get rotateDialogOpen() { return rotateDialogOpen; }, set rotateDialogOpen(value: typeof rotateDialogOpen) { rotateDialogOpen = value; }, get confirmTarget() { return confirmTarget; }, set confirmTarget(value: typeof confirmTarget) { confirmTarget = value; }, get confirmMode() { return confirmMode; }, set confirmMode(value: typeof confirmMode) { confirmMode = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get inspectorKeyId() { return inspectorKeyId; }, set inspectorKeyId(value: typeof inspectorKeyId) { inspectorKeyId = value; }, get detailRouteId() { return detailRouteId; }, get detailKey() { return detailKey; }, get inspectorKey() { return inspectorKey; }, get visibleKeys() { return visibleKeys; }, get activeCount() { return activeCount; }, get pausedCount() { return pausedCount; }, get staleCount() { return staleCount; }, get failingCount() { return failingCount; }, get totalTokens() { return totalTokens; }, get costValue() { return costValue; }, KEY_RANGES, EMPTY_METRICS };
 }
 
 export type ApiKeysStore = ReturnType<typeof createApiKeysStore>;

@@ -35,12 +35,34 @@ async function fetchApi(path: string, init: TimedRequestInit): Promise<Response>
   }
 }
 
+let rateLimitUntil = 0;
+
+function assertNotRateLimited(path: string): void {
+  if (path.startsWith('/auth/')) return;
+  const remainingMs = rateLimitUntil - Date.now();
+  if (remainingMs <= 0) return;
+  const seconds = Math.max(1, Math.ceil(remainingMs / 1000));
+  throw new ApiError(
+    t(getStoredLocale(), 'Too many requests. Try again in {seconds} seconds.', { seconds }),
+    429,
+    false,
+    false,
+    'rate_limited',
+    seconds,
+  );
+}
+
 export async function authorizedRequest(path: string, init: TimedRequestInit = {}): Promise<Response> {
+  assertNotRateLimited(path);
   if (!path.startsWith('/auth/') && getAdminAccessToken() && getAdminAccessExpiresAt() - Date.now() <= ACCESS_REFRESH_SKEW_MS) {
     const outcome = await refreshAdminAccessToken();
     if (outcome.kind === 'transient' && getAdminAccessExpiresAt() <= Date.now()) throw outcome.error;
   }
   let response = await fetchApi(path, init);
+  if (response.status === 429) {
+    const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get('Retry-After')) || 1;
+    rateLimitUntil = Date.now() + retryAfterSeconds * 1000;
+  }
   if (path !== '/auth/login' && path !== '/auth/refresh' && path !== '/auth/logout'
     && response.status === 401
     && (await readErrorPayload(response.clone())).code === 'admin_session_expired') {

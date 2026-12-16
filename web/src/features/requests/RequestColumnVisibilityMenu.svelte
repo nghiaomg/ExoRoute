@@ -146,7 +146,7 @@
   .req-vis-dropdown {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    inset-inline-start: 0;
     z-index: 40;
     min-width: 220px;
     padding: var(--space-3);
@@ -195,8 +195,8 @@
 
   @media (max-width: 650px) {
     .req-vis-dropdown {
-      left: auto;
-      right: 0;
+      inset-inline-start: auto;
+      inset-inline-end: 0;
       width: calc(100vw - 32px);
       max-width: 290px;
     }

@@ -91,12 +91,12 @@
     {/if}
     {#if store.notice}
       <div
-        class="codex-oauth-store.notice"
+        class="codex-oauth-notice"
         class:error={store.noticeTone === 'error'}
         class:success={store.noticeTone === 'success'}
         role={store.noticeTone === 'error' ? 'alert' : 'status'}
       >
-        notice={store.notice}
+        {store.notice}
       </div>
     {/if}
   </div>

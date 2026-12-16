@@ -23,14 +23,14 @@
 <svelte:window onclick={open ? onWindowClick : undefined} />
 <div class={`custom-select ${className}`} bind:this={root}>
   <span class="cs-label">{label}</span>
-  <button type="button" class="cs-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${selected?.label ?? ''}`} onclick={toggle} onkeydown={onKeydown}>
+  <button type="button" role="combobox" class="cs-trigger" aria-haspopup="listbox" aria-controls="range-options" aria-expanded={open} aria-label={`${label}: ${selected?.label ?? ''}`} aria-activedescendant={open ? `range-option-${focusIndex}` : undefined} onclick={toggle} onkeydown={onKeydown}>
     <span>{selected?.label ?? '—'}</span><ChevronDown size={13} class={open ? 'rotated' : ''} aria-hidden="true" />
   </button>
   {#if open}
-    <ul class="cs-menu" role="listbox" aria-label={label}>
+    <ul id="range-options" class="cs-menu" role="listbox" aria-label={label}>
       {#each options as option, index (option.value)}
-        <li role="option" aria-selected={option.value === value} aria-disabled={option.disabled} class:disabled={option.disabled} class:highlight={index === focusIndex}>
-          <button type="button" disabled={option.disabled} title={option.hint ?? option.label} onclick={() => choose(option)} onmouseenter={() => (focusIndex = index)}>
+        <li id={`range-option-${index}`} role="option" aria-selected={option.value === value} aria-disabled={option.disabled} class:disabled={option.disabled} class:highlight={index === focusIndex} tabindex="-1" onclick={() => choose(option)} onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(option); } }} onmouseenter={() => (focusIndex = index)}>
+          <button type="button" tabindex="-1" disabled={option.disabled} title={option.hint ?? option.label}>
             <span>{option.label}</span>
             {#if option.disabled}<span class="cs-hint">{tr('Unavailable')}</span>{:else if option.value === value}<Check size={13} aria-hidden="true" />{/if}
           </button>
@@ -47,7 +47,7 @@
   .cs-trigger:focus-visible, .cs-menu button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .cs-trigger :global(svg) { transition:transform .15s ease; }
   .cs-trigger :global(svg.rotated) { transform:rotate(180deg); }
-  .cs-menu { position:absolute; top:calc(100% + 4px); left:0; z-index:40; min-width:150px; margin:0; padding:4px; list-style:none; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+  .cs-menu { position:absolute; top:calc(100% + 4px); inset-inline-start:0; z-index:40; min-width:150px; margin:0; padding:4px; list-style:none; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
   .cs-menu button { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:6px 9px; border:0; border-radius:7px; background:transparent; color:var(--ink); font-size:11px; text-align:left; cursor:pointer; }
   .cs-menu li.highlight button { background:var(--surface-sunken); }
   .cs-menu li.disabled button { color:var(--muted); cursor:not-allowed; }
