@@ -230,8 +230,8 @@ impl ProviderDeletionPhase {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::ApiKeys => "api_keys",
-            Self::ApiKeyAvailability => "[REDACTED CREDENTIAL]",
-            Self::ApiKeyCreated => "[REDACTED CREDENTIAL]",
+            Self::ApiKeyAvailability => "api_key_availability",
+            Self::ApiKeyCreated => "api_key_created",
             Self::Models => "models",
             Self::ModelIndexes => "model_indexes",
             Self::RouteTargets => "route_targets",
@@ -241,8 +241,8 @@ impl ProviderDeletionPhase {
     pub fn parse(value: &str) -> Result<Self, StorageError> {
         match value {
             "api_keys" => Ok(Self::ApiKeys),
-            "[REDACTED CREDENTIAL]" => Ok(Self::ApiKeyAvailability),
-            "[REDACTED CREDENTIAL]" => Ok(Self::ApiKeyCreated),
+            "api_key_availability" => Ok(Self::ApiKeyAvailability),
+            "api_key_created" => Ok(Self::ApiKeyCreated),
             "models" => Ok(Self::Models),
             "model_indexes" => Ok(Self::ModelIndexes),
             "route_targets" => Ok(Self::RouteTargets),
