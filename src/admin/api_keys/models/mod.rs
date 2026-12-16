@@ -77,5 +77,5 @@ impl ApiKeyModelsRange {
 }
 
 #[cfg(test)]
-#[path = "models/tests.rs"]
+#[path = "tests.rs"]
 mod tests;

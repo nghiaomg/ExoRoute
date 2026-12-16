@@ -278,5 +278,5 @@ pub(crate) async fn api_key_history_metrics(
 }
 
 #[cfg(test)]
-#[path = "api_key_metrics/tests.rs"]
+#[path = "tests.rs"]
 mod tests;

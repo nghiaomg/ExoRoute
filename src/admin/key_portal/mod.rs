@@ -53,5 +53,5 @@ pub(crate) fn router() -> Router<AppState> {
 }
 
 #[cfg(test)]
-#[path = "key_portal/tests.rs"]
+#[path = "tests.rs"]
 mod tests;

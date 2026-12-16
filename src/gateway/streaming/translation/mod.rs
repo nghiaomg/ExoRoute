@@ -23,7 +23,7 @@ mod responses;
 mod shared;
 mod state;
 
-#[path = "translate_driver.rs"]
+#[path = "../translate_driver.rs"]
 mod driver;
 
 use super::*;
