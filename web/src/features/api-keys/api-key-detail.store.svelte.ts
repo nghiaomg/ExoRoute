@@ -6,7 +6,7 @@ import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } f
 import type { Locale } from '../../lib/i18n';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import type { GatewayApiKey, GatewayApiKeyStatistics } from '../../lib/types';
-import { formatUtcTimestamp } from './format-utc';
+import { formatUtcTimestamp } from '../../lib/format-utc';
 
 export type ApiKeyDetailRange = GatewayApiKeyStatistics['range'];
 export const DETAIL_RANGES: ApiKeyDetailRange[] = ['1d', '7d', '30d'];

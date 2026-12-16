@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import Button from '../../components/ui/Button.svelte';
   import type { KeyPortalSession } from '../../lib/api/keyPortal';
-  import { formatUtcTimestamp } from '../api-keys/format-utc';
+  import { formatUtcTimestamp } from '../../lib/format-utc';
   import { formatCostMicroUsd, formatCount, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import { createKeyPortalStore, KEY_PORTAL_RANGES } from './key-portal.store.svelte';

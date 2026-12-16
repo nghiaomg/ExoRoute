@@ -1,4 +1,4 @@
-import type { DashboardPage, DashboardPageRoute } from './navigation';
+import type { DashboardPage, DashboardPageRoute } from '../lib/navigation';
 
 import type { Component } from 'svelte';
 

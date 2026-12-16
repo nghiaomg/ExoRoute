@@ -7,7 +7,7 @@
   import Input from '../../components/ui/Input.svelte';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
-  import { providerLogo } from './provider-logo';
+  import { providerLogo } from '../../lib/provider-logo';
   import ProviderDetailsPage from './ProviderDetailsPage.svelte';
   import ProviderPresetSetupDialog from './ProviderPresetSetupDialog.svelte';
   import ProviderCreateDialog from './ProviderCreateDialog.svelte';

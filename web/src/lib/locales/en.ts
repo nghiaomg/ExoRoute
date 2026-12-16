@@ -2808,7 +2808,7 @@ export const en = {
   'Could not rotate API key. Try again.': 'Could not rotate API key. Try again.',
   'Rotating…': 'Rotating…',
 
-  // M69 — combo smart routing + webhook alerting
+  // Combo smart routing and webhook alerting.
   'Weighted routing picks targets in proportion to their weight.': 'Weighted routing picks targets in proportion to their weight.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Lowest Cost sends each request to the cheapest healthy target.',
   'Lowest Latency sends each request to the fastest healthy target.': 'Lowest Latency sends each request to the fastest healthy target.',
@@ -2869,7 +2869,7 @@ export const en = {
   '{count} valid endpoints will create individual proxy groups..one': '{count} valid endpoint will create an individual proxy group.',
   '{count} valid endpoints will create individual proxy groups..other': '{count} valid endpoints will create individual proxy groups.',
 
-  // Keys used by components but previously missing from the catalog.
+  // Documentation and shared-shell strings.
   'Search documentation…': 'Search documentation…',
   'No matching documentation sections': 'No matching documentation sections',
   'All themes': 'All themes',

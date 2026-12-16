@@ -12,8 +12,8 @@ import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 // chunk is a normal production failure. Mock the registry to drive it.
 const { loadFeature } = vi.hoisted(() => ({ loadFeature: vi.fn() }));
 
-vi.mock('../../src/lib/feature-registry', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/lib/feature-registry')>();
+vi.mock('../../src/app/feature-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/app/feature-registry')>();
   return {
     ...actual,
     featureComponentLoader: (page: string) => () => loadFeature(page),

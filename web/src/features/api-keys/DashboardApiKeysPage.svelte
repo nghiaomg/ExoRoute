@@ -13,7 +13,7 @@
   import ApiKeyBreakdown from './ApiKeyBreakdown.svelte';
   import ApiKeyDetailPage from './ApiKeyDetailPage.svelte';
   import { EMPTY_METRICS, KEY_RANGES, isStale } from './api-keys.data';
-  import { formatUtcTimestamp } from './format-utc';
+  import { formatUtcTimestamp } from '../../lib/format-utc';
   import { createApiKeysStore } from './api-keys.store.svelte';
   interface Props { tr: Translate; locale: Locale; page?: DashboardPageRoute; onNavigate: (page: DashboardPageRoute) => void }
   let { tr, locale, page = 'api-keys', onNavigate }: Props = $props();

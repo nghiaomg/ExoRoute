@@ -9,7 +9,7 @@
   import type { DashboardPage } from '../../lib/navigation';
   import { submitTopSearch } from '../../lib/dashboard-ui';
   import type { GatewayApiKey } from '../../lib/types';
-  import { formatUtcTimestamp } from './format-utc';
+  import { formatUtcTimestamp } from '../../lib/format-utc';
   import { connectSnippet, EMPTY_METRICS, formatIdleLabel, GATEWAY_BASE_URL, KEY_PLACEHOLDER, type KeyMetrics, type SnippetKind } from './api-keys.data';
   interface Props { tr: Translate; locale: Locale; apiKey: GatewayApiKey | null; metrics: KeyMetrics; onClose: () => void; onNavigate: (page: DashboardPage) => void }
   let { tr, locale, apiKey, metrics, onClose, onNavigate }: Props = $props();

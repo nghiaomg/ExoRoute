@@ -3,7 +3,7 @@ import { showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createQuotaPresenter } from './quota.presenter';
-import { providerLogo } from '../providers/provider-logo';
+import { providerLogo } from '../../lib/provider-logo';
 import type { Provider, ProviderUsageAccount, ProviderUsageQuota } from '../../lib/types';
 
 /** One credential's usage row: the account/key the quota belongs to. */

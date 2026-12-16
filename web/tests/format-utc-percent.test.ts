@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 import { formatCompactTokenTotal, formatPercent, parseUtcTimestamp, requestDuration } from '../src/lib/format';
-import { formatUtcTimestamp } from '../src/features/api-keys/format-utc';
+import { formatUtcTimestamp } from '../src/lib/format-utc';
 import { parseUtc } from '../src/features/api-keys/api-keys.data';
 import { isoToLocalInput } from '../src/lib/api/api-keys';
 

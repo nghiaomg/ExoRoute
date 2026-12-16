@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { providerLogo } from './provider-logo';
+  import { providerLogo } from '../../lib/provider-logo';
 
   interface Props {
     name: string;
