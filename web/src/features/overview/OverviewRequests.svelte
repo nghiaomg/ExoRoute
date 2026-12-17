@@ -73,12 +73,12 @@
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr) auto 116px 72px;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     text-align: start;
     border: 1px solid transparent;
     border-radius: var(--radius-md, 8px);
-    padding: 7px 8px;
+    padding: 6px 6px;
     background: transparent;
     color: var(--ink);
     cursor: pointer;
@@ -113,7 +113,7 @@
     justify-content: flex-end;
   }
   .cache-badge {
-    padding: 2px 5px;
+    padding: 2px 4px;
     border-radius: var(--radius-md, 8px);
     background: color-mix(in srgb, var(--mint) 14%, var(--surface));
     color: var(--chart-good);
@@ -140,15 +140,15 @@
   }
   .recent-filters {
     display: flex;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: wrap;
-    margin: 10px 0;
+    margin: 8px 0;
   }
   .recent-filters .filter-tab {
     border: 1px solid var(--line);
     background: var(--surface-sunken);
     color: var(--muted);
-    padding: 4px 9px;
+    padding: 4px 8px;
     font-size: var(--text-2xs);
     cursor: pointer;
   }
@@ -161,7 +161,7 @@
     flex: 1;
     min-width: 120px;
     border: 1px solid var(--line);
-    padding: 4px 10px;
+    padding: 4px 8px;
     background: var(--surface-sunken);
     color: var(--ink);
     font-size: var(--text-2xs);

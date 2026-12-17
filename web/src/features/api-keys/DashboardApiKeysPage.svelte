@@ -143,7 +143,7 @@
   <form class="modal-form key-created-form" onsubmit={store.submitCreate}>
     <p class="modal-description">{store.createdKey ? tr('Copy it now — it will not be shown again.') : tr('Create a client credential. The secret is shown once.')}</p>
     {#if store.createdKey}
-      <div class="key-created-card mt-4 flex flex-col gap-1.5 rounded-[14px] border border-line bg-surface-sunken px-[18px] py-4"><strong>{store.createdKey.name}</strong><div class="key-created-row mt-1 flex w-full min-w-0 items-center gap-2"><code class="key-created-value min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-text-dim bg-surface px-3.5 py-2.5 text-[13px] tracking-[0.02em] select-all">{store.createdKey.key}</code><Button class="key-created-copy page-action shrink-0 whitespace-nowrap" type="button" onclick={() => store.copyValue(store.createdKey!.key, tr('API key'))}><svg class="icon"><use href="#i-copy" /></svg> {tr('Copy')}</Button></div></div>
+      <div class="key-created-card mt-4 flex flex-col gap-1.5 rounded-[14px] border border-line bg-surface-sunken px-[12px] py-4"><strong>{store.createdKey.name}</strong><div class="key-created-row mt-1 flex w-full min-w-0 items-center gap-2"><code class="key-created-value min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-text-dim bg-surface px-3.5 py-2.5 text-[13px] tracking-[0.02em] select-all">{store.createdKey.key}</code><Button class="key-created-copy page-action shrink-0 whitespace-nowrap" type="button" onclick={() => store.copyValue(store.createdKey!.key, tr('API key'))}><svg class="icon"><use href="#i-copy" /></svg> {tr('Copy')}</Button></div></div>
       <div class="modal-actions key-created-actions"><Button class="page-action primary" type="button" onclick={() => (store.keyDialogOpen = false)}>{tr('Done')}</Button></div>
     {:else}
       <div class="modal-fields"><label class="field provd-wide">{tr('Key name')}<Input type="text" required placeholder={tr('e.g. staging-app')} bind:value={store.newName} /></label><div class="field provd-wide api-key-create-scope"><ApiKeyScopeFields modelRulesId="new-api-key-model-rules" {tr} providers={store.providerOptions} bind:selectedProviderIds={store.newProviders} bind:modelRules={store.newModels} bind:budgetUsd={store.newBudget} bind:expiresAt={store.newExpiresAt} /></div></div>
@@ -187,7 +187,7 @@
   .row-actions {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     white-space: nowrap;
   }
   .row-actions > button {
@@ -197,7 +197,7 @@
     width: auto;
     min-width: fit-content;
     height: 28px;
-    padding: 0 8px;
+    padding: 0 6px;
     white-space: nowrap;
   }
   .row-actions .action-detail {
@@ -216,7 +216,7 @@
   .key-status-cell {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: nowrap;
   }
   .key-status-cell .status-badge,
@@ -232,7 +232,7 @@
   .reliability-pair {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: nowrap;
   }
   .reliability-rate,
@@ -302,7 +302,7 @@
   .edit-key-enabled {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     cursor: pointer;
   }

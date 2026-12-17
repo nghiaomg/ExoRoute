@@ -64,7 +64,7 @@
   .provider-create-form .provider-key-input-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
   }
   .provider-create-form :global(.provider-key-input) {
@@ -81,7 +81,7 @@
   :global(.provider-create-secondary-action) {
     height: var(--control-height-compact);
     min-height: var(--control-height-compact);
-    padding: 0 12px;
+    padding: 0 8px;
     font-size: var(--text-sm);
   }
 

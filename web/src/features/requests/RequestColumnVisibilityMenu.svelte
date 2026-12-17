@@ -93,10 +93,10 @@
   :global(.req-vis-trigger) {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     height: 36px;
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 8px;
     border: 1px solid var(--line);
     border-radius: var(--nb-radius);
     background: var(--surface);
@@ -179,7 +179,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: 6px 8px;
+    padding: 4px 6px;
     border-radius: var(--nb-radius);
     cursor: pointer;
     font-size: 12px;

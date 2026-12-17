@@ -32,7 +32,7 @@ describe('custom provider modal scale', () => {
     expect(componentSource).toContain('provider-create-secondary-action');
     expect(componentSource).toContain('font-size: var(--text-sm)');
     expect(componentSource).toContain('height: var(--control-height-compact)');
-    expect(componentSource).toContain('padding: 0 12px');
+    expect(componentSource).toContain('padding: 0 8px');
     expect(componentSource).toContain('height: 36px');
 
     const modalCss = readFileSync(resolve(process.cwd(), 'src/styles/modals-and-quota.css'), 'utf8');

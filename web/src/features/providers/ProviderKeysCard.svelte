@@ -30,7 +30,7 @@
   </div>
 
   {#if store.isFreebuff}
-    <div class="provider-key-ban-notice" role="alert" style="margin-bottom: 12px;">
+    <div class="provider-key-ban-notice" role="alert" style="margin-bottom: 8px;">
       <AlertTriangle size={15} />
       <span>{tr('High ban risk: Codebuff accounts may be banned when used with Freebuff. Use a secondary account.')}</span>
     </div>

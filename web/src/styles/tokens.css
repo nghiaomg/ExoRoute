@@ -153,20 +153,20 @@
   --motion-duration: 150ms;
   --motion-easing: ease;
 
-  /* Spacing Scale */
+  /* Spacing Scale: one step per 13px type rhythm (4px micro grid). */
   --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 14px;
+  --space-6: 16px;
+  --space-8: 22px;
 
   /* Shell layout: the topbar and .content-wrap share one content column, so both
      keep identical left/right edges at every breakpoint. --content-max-width is
      the column's border box; --content-gutter is its horizontal padding. */
   --content-max-width: 1440px;
-  --content-gutter: 43px;
+  --content-gutter: 32px;
 
   /* Border Radii: one step per surface level — control 8px, card 10px,
      modal 16px, pill var(--radius-full). Legacy aliases resolve to the same steps. */
@@ -185,8 +185,8 @@
   --model-list-max-height: min(60vh, 560px);
 
   /* Control heights: 36px standard, 30px compact, 44px touch-only. */
-  --control-height: 36px;
-  --control-height-compact: 30px;
+  --control-height: 32px;
+  --control-height-compact: 28px;
   --control-height-touch: 44px;
 
   /* Backdrop blur is reserved for sticky topbars only. Everything else is

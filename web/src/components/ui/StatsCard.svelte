@@ -52,7 +52,7 @@
   const skeletonHeight = $derived(typeof skeleton === 'object' ? (skeleton.height ?? 152) : 152);
 
   const cardClass =
-    'min-w-0 min-h-[152px] rounded-[var(--radius-modal)] border border-line bg-surface p-[18px] ' +
+    'min-w-0 min-h-[112px] rounded-[var(--radius-modal)] border border-line bg-surface p-[12px] ' +
     'transition-[transform,border-color,background-color] duration-200 ' +
     'hover:border-transparent! hover:bg-[linear-gradient(var(--surface),var(--surface))_padding-box,linear-gradient(120deg,var(--accent)_0%,var(--accent-glow)_35%,var(--accent-soft)_70%,var(--accent)_100%)_border-box]';
   const kickerClass =

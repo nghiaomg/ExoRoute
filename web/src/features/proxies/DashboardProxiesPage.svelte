@@ -69,7 +69,7 @@
           <div class="grid min-w-0 flex-1 gap-[3px]"><strong class="truncate text-label text-ink">{proxy.name}</strong><code class="truncate text-caption text-muted">{proxy.id}</code></div>
           <span class="status" class:complete={proxy.enabled} class:pending={!proxy.enabled}>{tr(proxy.enabled ? 'Enabled' : 'Disabled')}</span>
         </div>
-        <div class="flex flex-wrap gap-[7px] text-caption text-muted">
+        <div class="flex flex-wrap gap-[6px] text-caption text-muted">
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} endpoints', { count: proxy.endpoints.length })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} providers', { count: proxy.provider_count })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>
@@ -77,7 +77,7 @@
         </div>
         <div class="grid content-start gap-1.5">
           {#each proxy.endpoints.slice(0, 4) as endpoint (endpoint.priority)}
-            <div class="flex items-center justify-between gap-2 rounded-[9px] border border-line bg-surface px-2 py-[7px] text-caption text-muted">
+            <div class="flex items-center justify-between gap-2 rounded-[9px] border border-line bg-surface px-2 py-[6px] text-caption text-muted">
               <code class="min-w-0 truncate text-ink">{endpoint.ref_proxy_id ? `↳ ${store.options.find((option) => option.id === endpoint.ref_proxy_id)?.name ?? endpoint.ref_proxy_id}` : endpoint.url}</code>
               <span class="flex-none">{tr(endpoint.has_secret ? 'Auth' : 'No auth')}</span>
             </div>

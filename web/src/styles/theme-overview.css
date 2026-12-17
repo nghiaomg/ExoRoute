@@ -376,7 +376,7 @@
   color: var(--text-dim);
   background: var(--surface-hover, var(--surface-raised));
   border: 1px solid var(--border-subtle, var(--line));
-  padding: 1px 6px;
+  padding: 1px 4px;
   border-radius: var(--radius-control);
 }
 

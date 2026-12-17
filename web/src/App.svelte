@@ -97,14 +97,14 @@
       <section class="course-card surface" role="alert">
         <div class="card-title-row"><h2>{store.tr('Could not load this page.')}</h2></div>
         <p class="card-subtitle">{store.tr('Check the server, then try again.')}</p>
-        <div class="modal-actions" style="padding-top:14px">
+        <div class="modal-actions" style="padding-top: 10px">
           <Button class="page-action primary" type="button" onclick={store.refreshCurrentPage}>{store.tr('Retry')}</Button>
           <Button class="page-action" type="button" onclick={store.reloadDashboard}>{store.tr('Reload page')}</Button>
         </div>
       </section>
     {:else}
       <section class="grid min-h-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-[2%] max-nav:grid-cols-2 max-nav:gap-2" role="status" aria-label={store.tr('Loading {page}…', { page: store.pageTitle })}>
-        {#each [0, 1, 2, 3] as i (i)}<div class="min-w-0 min-h-[152px] rounded-[17px] border border-line bg-surface p-[18px]" style="min-height:132px"></div>{/each}
+        {#each [0, 1, 2, 3] as i (i)}<div class="min-w-0 min-h-[112px] rounded-[17px] border border-line bg-surface p-[12px]" style="min-height:112px"></div>{/each}
       </section>
     {/if}
   </DashboardAppShell>

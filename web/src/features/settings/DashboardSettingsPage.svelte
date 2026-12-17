@@ -53,7 +53,7 @@
 </script>
 
 <style>
-  .settings-summary { display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 14px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); color:var(--muted); font-size: 12px; line-height:1.5; }
+  .settings-summary { display:flex; flex-wrap:wrap; gap: 4px 12px; padding: 6px 10px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); color:var(--muted); font-size: 12px; line-height:1.5; }
   .settings-summary strong { color:var(--ink); font-weight:600; }
 </style>
 
@@ -101,7 +101,7 @@
         <span>LMDB · <strong>{store.dbPath.split(/[/]/).pop()}</strong></span>
       </section>
 
-      <div class="grid grid-cols-2 gap-[18px] max-[1100px]:grid-cols-1">
+      <div class="grid grid-cols-2 gap-[12px] max-[1100px]:grid-cols-1">
         <section class="course-card surface flex flex-col" id="sec-server">
           <div class="card-title-row"><h2>{tr('Server')}</h2><span class="status complete">{tr('Running')}</span></div>
           <p class="card-subtitle">{tr('Bind address and request limits. Bind settings require a restart and are read-only here.')}</p>

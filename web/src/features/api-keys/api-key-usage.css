@@ -1,8 +1,8 @@
 .usage-panel {
     display: grid;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
-    padding-top: 14px;
+    padding-top: 10px;
     border-top: 1px solid var(--line);
   }
   .usage-heading {
@@ -10,7 +10,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
   }
   .usage-heading h3 {
     margin: 0;
@@ -20,7 +20,7 @@
   .usage-controls {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
   .range-switch {
     display: inline-flex;
@@ -31,7 +31,7 @@
     background: var(--surface-sunken);
   }
   .range-switch :global(.shared-button) {
-    padding: 5px 9px;
+    padding: 4px 8px;
     color: var(--muted);
     border: 0;
     border-radius: 6px;
@@ -72,22 +72,22 @@
   .numeric { font-variant-numeric: tabular-nums; }
   .usage-kpi strong.good { color: var(--chart-good); }
   .usage-kpi strong.bad { color: var(--accent-strong); }
-  .usage-models-card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+  .usage-models-card { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
   .model-share { color: var(--muted); font-weight: 500; }
   .usage-model-track { height: 8px; border-radius: 999px; background: var(--surface-sunken); }
   .usage-model-track > span { background: var(--accent); }
   .usage-kpis {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 6px;
   }
   @media (min-width: 640px) { .usage-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1024px) { .usage-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+  @media (min-width: 1024px) { .usage-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
   .usage-kpi {
     display: grid;
     gap: 3px;
     min-width: 0;
-    padding: 11px 13px;
+    padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: 11px;
     background: var(--surface);
@@ -96,7 +96,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     color: var(--muted);
     font-size: 11px;
   }
@@ -132,9 +132,9 @@
   @media (min-width: 640px) { .usage-tokens { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
   .usage-tokens > div {
     display: grid;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
-    padding: 10px 12px;
+    padding: 8px 8px;
     background: var(--surface);
   }
   .usage-tokens span {
@@ -150,7 +150,7 @@
   }
   .usage-models {
     display: grid;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
   .usage-models h4 {
@@ -160,7 +160,7 @@
   }
   .usage-models ul {
     display: grid;
-    gap: 7px;
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -174,7 +174,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
   .usage-model-name {
@@ -210,8 +210,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: 8px 8px;
     color: var(--db-danger, #b84935);
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -220,7 +220,7 @@
   }
   :global(.usage-retry) {
     margin-inline-start: auto;
-    padding: 4px 10px;
+    padding: 4px 8px;
     color: inherit;
     border: 1px solid currentColor;
     border-radius: 7px;
@@ -231,8 +231,8 @@
   .usage-warning {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    padding: 9px 11px;
+    gap: 6px;
+    padding: 8px 8px;
     color: var(--accent-deep);
     border: 1px solid var(--line);
     border-radius: 10px;

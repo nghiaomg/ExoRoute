@@ -4,20 +4,20 @@
   background: var(--surface);
 }
 .settings-view .resource-limits-content {
-  padding: 0 24px 24px;
+  padding: 0 16px 16px;
 }
 .settings-view .resource-limits-active {
-  padding: 14px 18px;
+  padding: 10px 12px;
   border-radius: var(--radius-card);
   background: var(--surface-sunken);
   color: var(--muted);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .settings-view .resource-limits-active strong {
   color: var(--ink);
 }
 .settings-view .resource-limit-field {
-  padding: 14px 16px;
+  padding: 10px 12px;
   border-radius: var(--radius-card);
   background: var(--surface-sunken);
 }
@@ -40,7 +40,7 @@
 .settings-view .output-styles-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 .settings-view .output-styles-content .resource-limits-description {
   margin: 0;
@@ -50,15 +50,15 @@
 }
 .output-styles-list {
   display: grid;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 .output-style-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(140px, 180px);
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 10px 12px;
   border-radius: var(--radius-card);
   background: var(--surface-sunken);
   cursor: pointer;
@@ -86,7 +86,7 @@
 .output-style-level {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -99,7 +99,7 @@
 @media (max-width: 640px) {
   .output-style-row {
     grid-template-columns: auto 1fr;
-    gap: 12px 10px;
+    gap: 8px 8px;
   }
   .output-style-level {
     grid-column: 1 / -1;
@@ -115,11 +115,11 @@
   background: var(--surface);
 }
 .settings-view .database-content {
-  padding: 0 24px 24px;
-  gap: 18px;
+  padding: 0 16px 16px;
+  gap: 12px;
 }
 .settings-view .database-log-option {
-  padding: 14px 18px;
+  padding: 10px 12px;
   border-radius: var(--radius-card);
   background: var(--surface-sunken);
   width: 100%;
@@ -142,7 +142,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
@@ -171,13 +171,13 @@
 .config-help-modal {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 10px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .config-help-desc-box {
-  padding: 10px 13px;
+  padding: 8px 10px;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ink) 3%, transparent);
   border: none;
@@ -195,8 +195,8 @@
 .config-help-violation-box {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 13px;
+  gap: 6px;
+  padding: 8px 10px;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--chart-critical) 7%, transparent);
   border: none;
@@ -206,14 +206,14 @@
 .config-help-violation-box .violation-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .config-help-violation-box .violation-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: var(--radius-control);
   background: var(--critical-tint-hover);
   color: var(--chart-critical);
@@ -226,7 +226,7 @@
 
 .config-help-violation-box .violation-code {
   display: inline-block;
-  padding: 2px 6px;
+  padding: 2px 4px;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--ink);
@@ -240,7 +240,7 @@
 .config-help-violation-box .violation-body {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 4px;
   font-size: var(--text-xs);
   line-height: 1.45;
 }
@@ -260,7 +260,7 @@
 .config-help-meta-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 8px;
   padding: 4px 2px;
 }
 

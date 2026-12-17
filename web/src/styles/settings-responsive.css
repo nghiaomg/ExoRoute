@@ -11,11 +11,11 @@
   }
   .settings-hero-banner {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
   }
   .public-config-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
 }
 
@@ -23,15 +23,15 @@
 @media (min-width: 1025px) and (max-width: 1440px) {
   .settings-hero-banner {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
   }
   .settings-hero-card {
-    padding: 14px 14px;
-    gap: 12px;
+    padding: 10px 10px;
+    gap: 8px;
   }
   .public-config-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 }
 
@@ -39,19 +39,19 @@
 @media (min-width: 769px) and (max-width: 1024px) {
   .settings-hero-banner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
   }
   .settings-grid-dual {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 10px;
   }
   .public-config-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
   .settings-nav-tabs {
-    gap: 6px;
-    padding: 5px;
+    gap: 4px;
+    padding: 4px;
   }
 }
 
@@ -64,16 +64,16 @@
 */
 @media (max-width: 768px) {
   .settings-view {
-    gap: 16px;
+    gap: 12px;
   }
 
   /* Segmented Nav Tabs - Native Carousel */
   .settings-nav-tabs {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: wrap;
-    padding: 5px;
+    padding: 4px;
     border-radius: var(--radius-card);
     background: var(--surface-sunken);
     overflow-x: auto;
@@ -91,9 +91,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     height: var(--control-height-compact);
-    padding: 0 12px;
+    padding: 0 8px;
     border-radius: var(--radius-control);
     font-size: var(--text-xs);
     font-weight: 500;
@@ -122,14 +122,14 @@
   /* Quick Status Hero Banner - 2x2 App Widget Grid */
   .settings-hero-banner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
   .settings-hero-card {
     display: flex;
     align-items: flex-start;
-    padding: var(--space-3) 12px;
+    padding: var(--space-3) 8px;
     border-radius: var(--radius-card);
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
     box-sizing: border-box;
     transition: transform var(--motion-duration) ease, background-color var(--motion-duration) ease;
@@ -183,7 +183,7 @@
   /* Dual Grid & Panels */
   .settings-grid-dual {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 10px;
   }
   .settings-view .settings-panel {
     border-radius: var(--radius-modal);
@@ -193,8 +193,8 @@
   .settings-view .panel-heading {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: var(--space-4) 16px;
+    gap: 8px;
+    padding: var(--space-4) 12px;
   }
   .settings-view .panel-heading h2 {
     font-size: var(--text-sm);
@@ -224,9 +224,9 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    padding: var(--space-3) 16px;
+    padding: var(--space-3) 12px;
     min-height: 50px;
-    gap: 10px 12px;
+    gap: 8px 8px;
     border-bottom: 1px solid var(--line);
     background: transparent;
   }
@@ -266,7 +266,7 @@
   .settings-view .settings-update-actions {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   .settings-view .settings-update-actions .primary-button,
   .settings-view .settings-update-actions .secondary-button {
@@ -280,7 +280,7 @@
   .settings-badge-code,
   .settings-badge-uptime {
     font-size: var(--text-xs);
-    padding: 4px 9px;
+    padding: 4px 8px;
     border-radius: var(--radius-control);
     flex-shrink: 0;
   }
@@ -296,15 +296,15 @@
   /* Public Configuration Tiles */
   .public-config-grid {
     grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 0 16px 16px;
+    gap: 6px;
+    padding: 0 12px 12px;
   }
   .config-tile {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 11px 14px;
+    gap: 8px;
+    padding: 8px 10px;
     min-height: 44px;
     border-radius: var(--radius-card);
     background: var(--surface-sunken);
@@ -318,19 +318,19 @@
   .config-status-chip,
   .config-tile-code {
     font-size: var(--text-xs);
-    padding: 3px 8px;
+    padding: 3px 6px;
     border-radius: var(--radius-control);
     flex-shrink: 0;
   }
 
   /* Operational & Resource Limits Forms */
   .settings-view .resource-limits-content {
-    padding: 0 16px 20px;
+    padding: 0 12px 14px;
   }
   .settings-view .resource-limits-active {
-    padding: var(--space-3) 14px;
+    padding: var(--space-3) 10px;
     border-radius: var(--radius-card);
-    margin-bottom: 14px;
+    margin-bottom: 10px;
     font-size: var(--text-xs);
     line-height: 1.45;
   }
@@ -340,13 +340,13 @@
   }
   .resource-limits-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 8px;
   }
   .settings-view .resource-limit-field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: var(--space-3) 14px;
+    gap: 6px;
+    padding: var(--space-3) 10px;
     border-radius: var(--radius-card);
     background: var(--surface-sunken);
   }
@@ -359,7 +359,7 @@
   .resource-limit-input {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
   }
   .settings-view .resource-limit-input input,
@@ -371,7 +371,7 @@
     min-height: 44px;
     font-size: var(--text-base);
     border-radius: var(--radius-control);
-    padding: 0 12px;
+    padding: 0 8px;
     box-sizing: border-box;
     border: 1px solid var(--line);
     background: var(--surface);
@@ -405,15 +405,15 @@
   .resource-continuity-control {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-height: var(--control-height);
   }
   .settings-view .resource-limits-actions {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     width: 100%;
-    margin-top: 14px;
+    margin-top: 10px;
   }
   .settings-view .resource-limits-actions .primary-button,
   .settings-view .resource-limits-actions .secondary-button {
@@ -435,14 +435,14 @@
   .output-styles-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 12px;
   }
   .output-style-row {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 12px 10px;
-    padding: var(--space-3) 14px;
+    gap: 8px 8px;
+    padding: var(--space-3) 10px;
     border-radius: var(--radius-card);
     background: var(--surface-sunken);
     border: 1px solid var(--line);
@@ -468,8 +468,8 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding-top: 9px;
+    gap: 8px;
+    padding-top: 8px;
     border-top: 1px solid var(--line);
   }
   .output-style-level span {
@@ -482,11 +482,11 @@
 
   /* Database Backup */
   .settings-view .database-content {
-    padding: 0 16px 20px;
-    gap: 14px;
+    padding: 0 12px 14px;
+    gap: 10px;
   }
   .settings-view .database-log-option {
-    padding: var(--space-3) 14px;
+    padding: var(--space-3) 10px;
     border-radius: var(--radius-card);
     background: var(--surface-sunken);
     width: 100%;
@@ -495,7 +495,7 @@
   .settings-view .database-actions {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     width: 100%;
   }
   .settings-view .database-actions .secondary-button,
@@ -512,12 +512,12 @@
   .database-feedback {
     text-align: center;
     font-size: var(--text-sm);
-    padding: 4px 8px;
+    padding: 4px 6px;
   }
 
   /* Note Banner */
   .settings-view .settings-note {
-    padding: var(--space-3) 15px;
+    padding: var(--space-3) 12px;
     border-radius: var(--radius-card);
     font-size: var(--text-xs);
     line-height: 1.45;
@@ -527,16 +527,16 @@
 /* ─── 5. Small Mobile / iPhone SE & mini (<= 400px: 375px) ─── */
 @media (max-width: 400px) {
   .settings-nav-tab {
-    padding: 7px 12px;
+    padding: 6px 8px;
     font-size: var(--text-xs);
-    gap: 6px;
+    gap: 4px;
   }
   .settings-hero-banner {
-    gap: 8px;
+    gap: 6px;
   }
   .settings-hero-card {
-    padding: 11px 10px;
-    gap: 8px;
+    padding: 8px 8px;
+    gap: 6px;
   }
   .hero-card-icon {
     width: 30px;
@@ -553,10 +553,10 @@
     font-size: var(--text-xs);
   }
   .settings-view .panel-heading {
-    padding: var(--space-3) 14px;
+    padding: var(--space-3) 10px;
   }
   .settings-view .settings-row {
-    padding: 11px 14px;
+    padding: 8px 10px;
   }
   .settings-view .resource-limits-content,
   .settings-view .database-content,
@@ -569,17 +569,17 @@
 /* ─── 6. Ultra-compact Devices (<= 360px: 320px–360px) ─── */
 @media (max-width: 360px) {
   .settings-nav-tab {
-    padding: 6px 10px;
+    padding: 4px 8px;
     font-size: var(--text-xs);
-    gap: 5px;
+    gap: 4px;
   }
   .settings-hero-banner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
   }
   .settings-hero-card {
-    padding: 9px 8px;
-    gap: 6px;
+    padding: 8px 6px;
+    gap: 4px;
   }
   .hero-card-icon {
     width: 26px;
@@ -600,7 +600,7 @@
     display: none;
   }
   .settings-view .settings-row {
-    padding: 10px 12px;
+    padding: 8px 8px;
   }
   .settings-view .settings-row strong {
     font-size: var(--text-xs);
@@ -611,10 +611,10 @@
   .settings-badge-code,
   .settings-badge-uptime {
     font-size: var(--text-xs);
-    padding: 2px 6px;
+    padding: 2px 4px;
   }
   .settings-view .panel-heading {
-    padding: 11px 12px;
+    padding: 8px 8px;
   }
   .settings-view .panel-heading h2 {
     font-size: var(--text-sm);
@@ -630,15 +630,15 @@
   }
 }
 
-.codex-auth-link { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-strong); font-size: var(--text-xs); font-weight: 700; text-decoration: none; }
+.codex-auth-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-strong); font-size: var(--text-xs); font-weight: 700; text-decoration: none; }
 .codex-auth-link:hover { text-decoration: underline; }
 .codex-accounts-section .provider-key-list { max-height: min(32vh, 280px); overflow-y: auto; }
-.provider-model-section { display: grid; gap: 10px; min-width: 0; }
-.provider-model-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.provider-model-section { display: grid; gap: 8px; min-width: 0; }
+.provider-model-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .provider-model-section-heading { flex-wrap: wrap; }
 .provider-model-section-heading h3 { margin: 0 0 3px; color: var(--ink); font-weight: var(--font-bold); font-size: var(--text-xs); font-family: var(--font-heading); }
 .provider-model-section-heading p { margin: 0; color: var(--text-dim); font-size: var(--text-xs); line-height: 1.5; }
-.provider-model-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.provider-model-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .provider-model-filter .search-box { min-width: 0; min-height: var(--control-height); flex: 1; background: var(--surface-sunken); }
 .provider-model-filter .provider-model-count { flex: 0 0 auto; line-height: 1.4; }
 /* The box stretches with the row, so the field has to fill what is left of it
@@ -651,8 +651,8 @@
 }
 .model-routing-table-scroll { max-height: min(65vh, 640px); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius-control); }
 .model-routing-table { width: 100%; min-width: 700px; border-collapse: separate; border-spacing: 0; font-size: var(--text-xs); text-align: start; }
-.model-routing-table th { position: sticky; top: 0; z-index: 1; padding: 8px 9px; color: var(--muted); background: var(--surface-sunken); border-bottom: 1px solid var(--line); font-size: var(--text-xs); font-weight: 700; }
-.model-routing-table td { padding: 8px 9px; color: var(--muted); vertical-align: middle; border-bottom: 1px solid var(--line); }
+.model-routing-table th { position: sticky; top: 0; z-index: 1; padding: 6px 8px; color: var(--muted); background: var(--surface-sunken); border-bottom: 1px solid var(--line); font-size: var(--text-xs); font-weight: 700; }
+.model-routing-table td { padding: 6px 8px; color: var(--muted); vertical-align: middle; border-bottom: 1px solid var(--line); }
 .model-routing-table tbody tr:last-child td { border-bottom: 0; }
 .model-routing-table td:first-child code { display: block; max-width: 300px; color: var(--accent-deep); overflow-wrap: anywhere; }
 .model-routing-table td strong,
@@ -660,8 +660,8 @@
 .model-routing-table td small { margin-top: 3px; color: var(--text-dim); font-size: var(--text-xs); line-height: 1.35; }
 .model-routing-unknown,
 .model-routing-warning { color: var(--accent-strong); }
-.model-routing-actions { display: flex; gap: 5px; white-space: nowrap; }
+.model-routing-actions { display: flex; gap: 4px; white-space: nowrap; }
 .model-routing-status { margin: 0; color: var(--good-text); font-size: var(--text-xs); }
 .model-routing-error { margin: 0; color: var(--chart-critical); font-size: var(--text-xs); }
-.model-routing-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 9px; color: var(--muted); font-size: var(--text-xs); }
+.model-routing-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--muted); font-size: var(--text-xs); }
 
