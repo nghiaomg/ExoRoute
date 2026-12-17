@@ -20,6 +20,7 @@
   onMount(() => store.mount());
 </script>
 
+<div class="key-portal">
 <div class="page-heading">
   <div class="heading-copy">
     <h1>{session.key.name}</h1>
@@ -99,3 +100,4 @@
     </div>
   </div>
 {/if}
+</div>
