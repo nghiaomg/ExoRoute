@@ -35,6 +35,7 @@
     { id: 'appearance', label: 'Appearance', icon: Palette },
     { id: 'backup', label: 'Database backup', icon: Database },
   ];
+  import './settings-v2.css';
   const store = createSettingsStore(() => tr);
   onMount(() => { store.mount(); });
 
