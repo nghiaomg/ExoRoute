@@ -4,7 +4,7 @@
   interface Props { tr: Translate; message?: string; onRefresh: () => void; onDismiss: () => void }
   let { tr, message = '', onRefresh, onDismiss }: Props = $props();
 </script>
-<div class="overview-notice" role="status">
+<div class="overview-notice overview-card" data-accent="amber" role="status">
   <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg>
   <div class="overview-notice-copy">
     <strong>{tr('Telemetry partially available')}</strong>

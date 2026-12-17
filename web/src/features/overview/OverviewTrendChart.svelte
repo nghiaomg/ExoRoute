@@ -63,7 +63,7 @@
     return `${bar.label}: ${seg.label} ${formatCount(seg.value, locale)} ${unit(metric)}`;
   }
 </script>
-<section class="chart-card" aria-label={tr('Traffic & token trend')}>
+<section class="chart-card overview-card" data-accent="blue" aria-label={tr('Traffic & token trend')}>
   <div class="chart-head"><h2>{tr('Traffic & token trend')}</h2><div class="metric-pills" role="group">
     {#each [{ k: 'requests', l: tr('Requests') }, { k: 'tokens', l: tr('Tokens') }, { k: 'latency', l: tr('Latency') }] as m (m.k)}
       <button type="button" aria-pressed={metric === m.k} class:active={metric === m.k} onclick={() => { metric = m.k as typeof metric; hover = null; }}>{m.l}</button>

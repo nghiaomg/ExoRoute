@@ -29,8 +29,16 @@
   .summary-metric-card:hover,
   .quota-card:hover {
     transform: translateY(var(--hover-lift));
-    border-color: var(--hover-border);
-    box-shadow: var(--hover-glow);
+    border-color: var(--card-accent, var(--hover-border));
+    box-shadow:
+      0 8px 28px rgba(0, 0, 0, 0.4),
+      0 0 18px color-mix(in srgb, var(--card-accent, var(--hover-border)) 16%, transparent);
+  }
+  .stat-kpi-pulse {
+    transition: color var(--hover-duration) var(--hover-easing);
+  }
+  .group\/stat:hover .stat-kpi-pulse {
+    color: var(--card-accent, var(--accent-text));
   }
 
   /* Provider cards: the border follows the row's status. */

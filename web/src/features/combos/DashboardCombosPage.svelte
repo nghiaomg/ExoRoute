@@ -68,10 +68,10 @@
 {:else}
   <div class="page-surface">
     <section class="stats-grid" aria-label={tr('Combo overview')}>
-      <StatsCard eyebrow={tr('Routing')} badge={{ tone: 'chip', text: String(store.enabledCombos) }} value={store.combos.length} title={tr('Combos')} trend={`${store.enabledCombos} ${tr('enabled')}, ${store.combos.length - store.enabledCombos} ${tr('disabled')}`} />
-      <StatsCard eyebrow={tr('Routing')} value={store.totalTargets} title={tr('Targets')} trend={tr('Across {count} providers', { count: store.providerOptions.length })} />
-      <StatsCard eyebrow={tr('Traffic')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.requests, 0), locale) : '—'} title={tr('Attempts routed')} trend={store.routeWindowTrend} />
-      <StatsCard eyebrow={tr('Reliability')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.failures, 0), locale) : '—'} title={tr('Failures')} trend={store.routeWindowTrend} />
+      <StatsCard eyebrow={tr('Routing')} badge={{ tone: 'chip', text: String(store.enabledCombos) }} value={store.combos.length} title={tr('Combos')} accent="blue" icon="i-layers" />
+      <StatsCard eyebrow={tr('Routing')} value={store.totalTargets} title={tr('Targets')} accent="violet" icon="i-grid" />
+      <StatsCard eyebrow={tr('Traffic')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.requests, 0), locale) : '—'} title={tr('Attempts routed')} accent="green" icon="i-trend-up" />
+      <StatsCard eyebrow={tr('Reliability')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.failures, 0), locale) : '—'} title={tr('Failures')} accent="red" icon="i-alert" />
     </section>
 
     <section class="course-card surface flex flex-col" aria-labelledby="combos-heading">

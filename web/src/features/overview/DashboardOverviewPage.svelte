@@ -44,22 +44,26 @@
     <OverviewQuickstart {tr} providers={store.overview.provider_count} combos={store.overview.combo_count} requests={store.stats.total_requests} endpoint={store.endpoint} {onNavigate} onDismiss={() => (store.quickstartDismissed = true)} />
   {/if}
   <section class="overview-kpis core-kpis" aria-label={tr('Gateway overview')}>
-    <article class="core-kpi">
+    <article class="core-kpi" data-accent="blue">
+      <span class="core-kpi-icon" aria-hidden="true"><svg class="icon"><use href="#i-clipboard" /></svg></span>
       <h2>{tr('Requests')}</h2>
       <strong class="numeric tabular-nums">{formatCount(store.stats.total_requests, locale)}</strong>
       <span class="core-sub tabular-nums">{store.rangeSubtitle}</span>
     </article>
-    <article class="core-kpi">
+    <article class="core-kpi" data-accent="green">
+      <span class="core-kpi-icon" aria-hidden="true"><svg class="icon"><use href="#i-check" /></svg></span>
       <h2>{tr('Success Rate')}</h2>
       <strong class="numeric tabular-nums" class:good={store.successRate != null && store.successRate >= 95} class:bad={store.successRate != null && store.successRate < 95}>{store.successRate === null ? '—' : store.successRate + '%'}</strong>
       <span class="core-sub tabular-nums">{formatCount(store.stats.failures, locale)} {tr('Failed requests')}</span>
     </article>
-    <article class="core-kpi">
+    <article class="core-kpi" data-accent="violet">
+      <span class="core-kpi-icon" aria-hidden="true"><svg class="icon"><use href="#i-layers" /></svg></span>
       <h2>{tr('Token Volume & Cache')}</h2>
       <strong class="numeric tabular-nums">{formatCompactTokenTotal(store.stats.input_tokens + store.stats.output_tokens + store.stats.cached_tokens, locale)}</strong>
       <span class="core-sub tabular-nums">{tr('Input / Output / Cached')} · {Math.round(store.stats.cache_ratio * 10) / 10}% {tr('Cache hit rate')}</span>
     </article>
-    <article class="core-kpi" class:warning={store.latencyWarning}>
+    <article class="core-kpi" class:warning={store.latencyWarning} data-accent="purple">
+      <span class="core-kpi-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock" /></svg></span>
       <h2>{tr('Gateway latency')}</h2>
       <strong class="numeric tabular-nums">{formatCount(Math.round(store.stats.average_latency_ms), locale)} <small>ms</small></strong>
       <span class="core-sub tabular-nums">{tr('{count} active providers', { count: store.overview.provider_count })} · {store.overview.combo_count} {tr('Combos')} · {store.proxyCount} {tr('Proxies')}</span>

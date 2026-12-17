@@ -38,10 +38,10 @@
 {:else}
   <div class="page-surface">
     <section class="stats-grid grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1" aria-label={tr('Proxy overview')}>
-      <StatsCard eyebrow={tr('Egress')} value={store.proxies.length} title={tr('Total proxies')} trend={tr('{count} endpoints configured', { count: store.endpointCount })} />
-      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} trend={tr('Serving live traffic')} />
-      <StatsCard eyebrow={tr('Routing')} value={store.endpointCount} title={tr('Endpoints')} trend={tr('Across {count} proxy groups', { count: store.proxies.length })} />
-      <StatsCard eyebrow={tr('Network')} value={store.providerCount} title={tr('Providers')} trend={tr('Assigned across proxy groups')} />
+      <StatsCard eyebrow={tr('Egress')} value={store.proxies.length} title={tr('Total proxies')} accent="blue" icon="i-wifi" />
+      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} accent="green" icon="i-check" />
+      <StatsCard eyebrow={tr('Routing')} value={store.endpointCount} title={tr('Endpoints')} accent="violet" icon="i-layers" />
+      <StatsCard eyebrow={tr('Network')} value={store.providerCount} title={tr('Providers')} accent="purple" icon="i-server" />
     </section>
 
     <section class="course-card surface" aria-labelledby="proxies-heading">

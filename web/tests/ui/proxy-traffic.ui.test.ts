@@ -44,7 +44,6 @@ describe('proxy overview cards', () => {
     expect(Array.from(document.querySelectorAll('.stat-title'), (n) => n.textContent?.trim())).toContain('Enabled');
     expect(statValue('Enabled')).toBe('1');
     expect(statValue('Endpoints')).toBe('1');
-    expect(screen.getByText('Across 2 proxy groups')).toBeTruthy();
     expect(screen.queryByText('Network usage')).toBeNull();
     expect(trafficStats).not.toHaveBeenCalled();
 
