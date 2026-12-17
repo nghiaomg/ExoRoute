@@ -286,3 +286,74 @@
 .dashboard-app .chat-bubble {
   border-radius: 14px;
 }
+
+/* Providers: flat rail-like rows under a small group label, matching the
+   editorial reference instead of per-row cards. */
+.dashboard-app .providers-view .provider-group > h3 {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dashboard-app .providers-view .course-list {
+  gap: 0;
+}
+
+.dashboard-app .providers-view article.course-row {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-app .providers-view article.course-row:last-child {
+  border-bottom: 0;
+}
+
+.dashboard-app .providers-view article.course-row > button {
+  padding: 10px 8px;
+  border-radius: 0;
+}
+
+.dashboard-app .providers-view article.course-row:hover {
+  background: var(--hover);
+  border-color: var(--rule);
+}
+
+.dashboard-app .providers-view .course-icon {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+  background: transparent;
+}
+
+.dashboard-app .providers-view .course-copy strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dashboard-app .providers-view .course-copy span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dashboard-app .providers-view .status {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.dashboard-app .providers-view .status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
