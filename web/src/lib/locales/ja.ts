@@ -2800,7 +2800,7 @@ export const ja: Catalog = {
   'Could not rotate API key. Try again.': 'API キーをローテーションできませんでした。もう一度やり直してください。',
   'Rotating…': '回転…',
 
-  // Parity fill for keys added after this catalog was last synced.
+  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': '重み付きルーティングは、重みに比例してターゲットを選択します。',
   'Lowest Cost sends each request to the cheapest healthy target.': '最低コストは、各リクエストを最も安価な健全なターゲットに送信します。',
   'Lowest Latency sends each request to the fastest healthy target.': '最小レイテンシでは、各リクエストが最も速い正常なターゲットに送信されます。',

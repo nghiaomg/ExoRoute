@@ -143,7 +143,7 @@ async fn connect_inner(path: &Path, _for_test: bool) -> Result<Database, Storage
     // The dictionary is an attribute of Database (storage::dictionary);
     // load it before any step touches the request-log table. Test
     // connections skip it to keep the process-global copy out of parallel
-    // test runs, exactly as before this refactor.
+    // test runs.
     #[cfg(not(test))]
     crate::infra::storage::load_request_log_dictionary(&database).await;
     bootstrap::initialize_storage(&database).await?;

@@ -50,8 +50,7 @@ pub(super) async fn test_qoder_oauth_model(
     // Custom OpenAI-compatible proxy (e.g. local proxy or mock server): the
     // shared pipeline, with this adapter's own bearer auth (`auth_type` is
     // ignored by the Qoder override, which always bearer-auths the OAuth
-    // account). A 404 falls through to the userinfo check below, exactly as
-    // the old inline branch did.
+    // account). A 404 falls through to the userinfo check below.
     if !is_direct_upstream {
         let auth = OAuthRequestAuth {
             access_token: auth.access_token.clone(),

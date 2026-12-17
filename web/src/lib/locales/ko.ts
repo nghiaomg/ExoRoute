@@ -2799,7 +2799,7 @@ export const ko: Catalog = {
   'Could not rotate API key. Try again.': 'API 키를 순환할 수 없습니다. 다시 시도해 보세요.',
   'Rotating…': '회전 중...',
 
-  // Parity fill for keys added after this catalog was last synced.
+  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': '가중치 기반 라우팅은 가중치에 비례하여 대상을 선택합니다.',
   'Lowest Cost sends each request to the cheapest healthy target.': '최저 비용은 각 요청을 가장 저렴한 정상 대상으로 보냅니다.',
   'Lowest Latency sends each request to the fastest healthy target.': '가장 낮은 대기 시간은 각 요청을 가장 빠르고 정상적인 대상으로 보냅니다.',

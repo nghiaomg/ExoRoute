@@ -15,7 +15,7 @@ dialog.modal:has(> .provider-create-dialog) {
 }
 .modal-card.provider-create-dialog {
   /* Single centered shell: inherit the dialog's 100% card width so no gray
-     dialog surface protrudes past the white card (legacy 650px override). */
+     dialog surface protrudes past the white card. */
   width: 100%;
   max-width: 720px;
   margin-inline: auto;

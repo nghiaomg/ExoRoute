@@ -2799,7 +2799,7 @@ export const hi: Catalog = {
   'Could not rotate API key. Try again.': 'एपीआई कुंजी को घुमाया नहीं जा सका। पुनः प्रयास करें।',
   'Rotating…': 'घूम रहा है...',
 
-  // Parity fill for keys added after this catalog was last synced.
+  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': 'भारित रूटिंग लक्ष्य को उनके वजन के अनुपात में चुनता है।',
   'Lowest Cost sends each request to the cheapest healthy target.': 'न्यूनतम लागत प्रत्येक अनुरोध को सबसे सस्ते स्वस्थ लक्ष्य तक भेजती है।',
   'Lowest Latency sends each request to the fastest healthy target.': 'न्यूनतम विलंबता प्रत्येक अनुरोध को सबसे तेज़ स्वस्थ लक्ष्य पर भेजती है।',

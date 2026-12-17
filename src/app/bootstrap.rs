@@ -87,24 +87,15 @@ fn ensure_admin_access(
     Ok(())
 }
 
-pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) async fn async_main(
+    command: crate::app::cli::Command,
+) -> Result<(), Box<dyn std::error::Error>> {
     let startup_started = shared_now_instant();
-    let command = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "serve".to_owned());
-    match command.as_str() {
-        "version" | "--version" | "-V" => {
-            println!("ExoRoute {}", env!("CARGO_PKG_VERSION"));
-            return Ok(());
-        }
-        "check" | "serve" => {}
-        other => {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                format!("unknown command '{other}'. Use 'serve', 'check', or 'version'."),
-            )
-            .into());
-        }
+    if matches!(
+        command,
+        crate::app::cli::Command::Help | crate::app::cli::Command::Version
+    ) {
+        return Ok(());
     }
 
     let app_dir = crate::config::app_dir()?;
@@ -142,7 +133,7 @@ pub(crate) async fn async_main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("EXOROUTE_MASTER_KEY is explicitly empty; remove the empty environment override to allow automatic key generation, or configure a stable 32-byte key.".into());
     }
     ensure_supported_bind(&config)?;
-    if command == "check" {
+    if command == crate::app::cli::Command::Check {
         return check_configuration(config).await;
     }
     crate::config::ensure_private_dir(&config.data_dir)?;

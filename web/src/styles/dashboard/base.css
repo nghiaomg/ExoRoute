@@ -853,8 +853,8 @@
 
       /* Table-cell variant: the surrounding row/card already provides the
          boundary, so the box chrome would read as a nested card. Also resets
-         the legacy global .empty-state surface/min-height so nothing paints
-         an inner rectangle inside the table wrapper. */
+         the global .empty-state surface/min-height so nothing paints an inner
+         rectangle inside the table wrapper. */
       .dashboard-app .empty-state.flush {
         min-height: 0;
         padding: 16px 4px;
@@ -1052,7 +1052,7 @@
         backdrop-filter: blur(3px);
       }
 
-      /* Scoped under .modal so this width:100% out-ranks the legacy global
+      /* Scoped under .modal so this width:100% out-ranks the global
          .modal-card.wide-modal { width: min(100%, 550px) } rule, which left
          wide cards narrower than their centered dialog with a right-side gap. */
       .dashboard-app .modal .modal-card {
