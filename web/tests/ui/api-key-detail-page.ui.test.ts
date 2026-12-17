@@ -11,10 +11,7 @@ const stats = statisticsFixture({
   total_requests: 2083, successes: 2068, failures: 15, success_rate: 99.28,
   input_tokens: 12000, output_tokens: 4000, cached_tokens: 3000,
   models: { top: [{ id: 'gpt-4o', label: 'gpt-4o', requests: 1800, percentage: 86.4 }], others: 283 },
-  providers: { rows: [
-    { provider: 'openai', requests: 1500, successes: 1490, success_rate: 99.3, average_latency_ms: 220, input_tokens: 9000, output_tokens: 3000, cost_micro_usd: 0, cost_reported_micro_usd: 0, cost_events: 0, missing_cost_events: 0 },
-    { provider: 'anthropic', requests: 583, successes: 578, success_rate: 99.1, average_latency_ms: 260, input_tokens: 3000, output_tokens: 1000, cost_micro_usd: 0, cost_reported_micro_usd: 0, cost_events: 0, missing_cost_events: 0 },
-  ], truncated: false },
+  providers: { rows: [], truncated: false },
   series: { points: [{ start: '2026-11-18 00:00:00', requests: 30, successes: 29, failures: 1, input_tokens: 10, output_tokens: 5, average_latency_ms: 100, cost_micro_usd: null, cost_reported_micro_usd: 0, cost_events: 0, missing_cost_events: 0 }], bucket_seconds: 3600, truncated: false },
 }) as never;
 
@@ -24,40 +21,43 @@ function renderPage() {
     actions: { onBack: vi.fn(), onEdit: vi.fn(), onToggle: vi.fn(), onNavigate: vi.fn(), onRetry: vi.fn() },
   } });
 }
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('API key detail page', () => {
-  test('loads per-key statistics and renders three donut charts', async () => {
-    vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
+  test('renders the usage metrics and the outcome/token panels', async () => {
+    const load = vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Request outcomes' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Token mix' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Model distribution' })).toBeTruthy();
-    expect(screen.getAllByRole('img').length).toBeGreaterThanOrEqual(3);
-    expect(apiKeyApi.apiKeyStatistics).toHaveBeenCalledWith('key-detail', '1d', expect.anything());
+
+    expect(await screen.findByText('API key usage')).toBeTruthy();
+    expect(screen.getAllByText('2,083').length).toBeGreaterThan(0);
+    expect(screen.getByText('Request outcomes')).toBeTruthy();
+    expect(screen.getByText('Token usage')).toBeTruthy();
+    expect(screen.getByText('Cached tokens')).toBeTruthy();
+    expect(load).toHaveBeenCalledWith('key-detail', '1d', expect.anything());
   });
+
   test('range buttons reload statistics', async () => {
-    const spy = vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
+    const load = vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     renderPage();
-    await screen.findByRole('heading', { name: 'Request outcomes' });
+    await screen.findByText('API key usage');
     await fireEvent.click(screen.getByRole('button', { name: '7 days' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith('key-detail', '7d', expect.anything()));
+    await waitFor(() => expect(load).toHaveBeenCalledWith('key-detail', '7d', expect.anything()));
   });
-  test('renders token stat cards, activity heatmap and usage ranking', async () => {
+
+  test('lists the per-model requests with a total row', async () => {
     vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Activity heatmap' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Usage ranking' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'By provider' })).toBeTruthy();
-    // Heatmap is a roving-tabindex list, not an image: one tab stop total.
-    expect(screen.getByRole('list', { name: 'Activity heatmap' })).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Activity heatmap' }).querySelectorAll('button[tabindex="0"]')).toHaveLength(1);
-    expect(screen.getAllByText('Token usage').length).toBeGreaterThan(0);
+    expect(await screen.findByText('gpt-4o')).toBeTruthy();
+    expect(screen.getByText('86.4%')).toBeTruthy();
+    expect(screen.getByText('Others')).toBeTruthy();
+    expect(screen.getByText('Total requests')).toBeTruthy();
   });
+
   test('renders a safe empty state when statistics fail', async () => {
     vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockRejectedValue(new Error('offline'));
     renderPage();
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Request outcomes' })).toBeNull();
+    expect(screen.queryByText('Request outcomes')).toBeNull();
   });
 });
