@@ -234,3 +234,55 @@
     transition: none;
   }
 }
+
+/* Standalone workspaces that render outside the dashboard shell keep the same
+   card geometry as the shell surfaces. */
+.login-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.docs-layout-workspace .docs-layout-pager-link {
+  border-radius: 16px;
+  transition:
+    border-color var(--v2-duration, 220ms) var(--v2-easing, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    background-color var(--v2-duration, 220ms) var(--v2-easing, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+
+.docs-layout-workspace .docs-layout-pager-link:hover {
+  border-color: var(--line-hover);
+  background: var(--surface-hover);
+}
+
+.docs-layout-workspace .docs-layout-nav a {
+  border-radius: 10px;
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1), color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.docs-layout-workspace .docs-layout-nav a:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.dashboard-app .chat-suggestion {
+  border-radius: 12px;
+  transition: border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-app .chat-suggestion:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--surface-hover);
+}
+
+.dashboard-app .chat-history-item {
+  border-radius: 10px;
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-app .chat-history-item:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.dashboard-app .chat-bubble {
+  border-radius: 14px;
+}
