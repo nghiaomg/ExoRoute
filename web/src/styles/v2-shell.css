@@ -1,0 +1,278 @@
+/* V2 shell chrome.
+   Restyles the existing header and sidebar markup to the editorial
+   monochrome language of sketch/v2: paper surfaces, hairline rules, a plain
+   text rail and a flat topbar. Behaviour (routing, collapse, mobile drawer,
+   search, notices, toasts) stays in the shell store and is untouched. */
+
+.dashboard-app {
+  --paper: #f6f6f4;
+  --canvas: #f6f6f4;
+  --surface: #ffffff;
+  --surface-hover: #ededeb;
+  --surface-sunken: #f0f0ed;
+  --surface-raised: #ffffff;
+  --surface-shell: #f6f6f4;
+  --surface-popover: #ffffff;
+  --surface-modal: #ffffff;
+  --hover: #ededeb;
+  --ink: #15171a;
+  --ink-2: #5b616b;
+  --muted: #5b616b;
+  --text-dim: #8a9099;
+  --rule: #e2e3df;
+  --line: #e2e3df;
+  --border-subtle: #e2e3df;
+  --solid: #15171a;
+  --solid-ink: #ffffff;
+  --ok: #1f6f4a;
+  --warn: #8a5a00;
+  --fail: #b42318;
+  --accent: #15171a;
+  --accent-contrast: #ffffff;
+  --accent-text: #15171a;
+  --accent-strong: #15171a;
+  --accent-deep: #15171a;
+  --accent-soft: #b9bdc4;
+  --accent-glow: #cdd0d6;
+  --chart-good: var(--ok);
+  --good-text: var(--ok);
+  --chart-warning: var(--warn);
+  --chart-critical: var(--fail);
+  --mint: var(--ok);
+}
+
+:root[data-theme='dark'] .dashboard-app {
+  --paper: #0f1115;
+  --canvas: #0f1115;
+  --surface: #161920;
+  --surface-hover: #1e222a;
+  --surface-sunken: #12151a;
+  --surface-raised: #161920;
+  --surface-shell: #0f1115;
+  --surface-popover: #161920;
+  --surface-modal: #161920;
+  --hover: #1e222a;
+  --ink: #eceef2;
+  --ink-2: #9aa2af;
+  --muted: #9aa2af;
+  --text-dim: #7f8794;
+  --rule: #2a2f39;
+  --line: #2a2f39;
+  --border-subtle: #2a2f39;
+  --solid: #eceef2;
+  --solid-ink: #0f1115;
+  --ok: #5fc08d;
+  --warn: #e8b04f;
+  --fail: #f2776c;
+  --accent: #eceef2;
+  --accent-contrast: #0f1115;
+  --accent-text: #eceef2;
+  --accent-strong: #eceef2;
+  --accent-deep: #eceef2;
+  --accent-soft: #363c47;
+  --accent-glow: #4a505c;
+  --chart-good: var(--ok);
+  --good-text: var(--ok);
+  --chart-warning: var(--warn);
+  --chart-critical: var(--fail);
+  --mint: var(--ok);
+}
+
+.dashboard-app .poster,
+.dashboard-app .dashboard-card {
+  background: var(--paper);
+}
+
+.dashboard-app .sidebar {
+  width: 220px;
+  padding: 22px 16px;
+  gap: 28px;
+  border-inline-end: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.dashboard-app.sidebar-collapsed .sidebar {
+  width: 78px;
+  padding: 18px 10px;
+}
+
+.dashboard-app .sidebar .brand-card {
+  min-height: 34px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-app .sidebar .brand {
+  gap: 4px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.dashboard-app .sidebar .brand > svg {
+  display: none;
+}
+
+.dashboard-app .sidebar .brand-version {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dashboard-app .sidebar .collapse {
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.dashboard-app .sidebar .collapse:hover {
+  color: var(--ink);
+}
+
+.dashboard-app .sidebar .side-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-app .sidebar .group-label {
+  margin: 0 0 6px;
+  padding: 0 10px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dashboard-app .sidebar nav button {
+  min-height: 28px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  gap: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.dashboard-app .sidebar nav button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.dashboard-app .sidebar nav button[aria-current='page'] {
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.dashboard-app .sidebar nav button[aria-current='page'] .nav-icon,
+.dashboard-app .sidebar nav button:hover .nav-icon {
+  background: transparent;
+  color: inherit;
+}
+
+.dashboard-app .sidebar .nav-icon,
+.dashboard-app .sidebar .nav-count {
+  display: none;
+}
+
+.dashboard-app .sidebar nav button > span:last-child {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-app .sidebar nav button.logout,
+.dashboard-app .sidebar nav button[aria-label='Log Out'] {
+  margin-top: auto;
+  color: var(--ink-2);
+}
+
+.dashboard-app section:has(> header) {
+  margin-inline-start: 220px;
+  padding-inline-end: 0;
+}
+
+.dashboard-app.sidebar-collapsed section:has(> header) {
+  margin-inline-start: 78px;
+}
+
+.dashboard-app header {
+  height: auto;
+  min-height: 62px;
+  padding: 14px 32px;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-app .top-search {
+  height: 34px;
+  padding-inline: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.dashboard-app .top-search:focus-within {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: none;
+}
+
+.dashboard-app .top-search-icon {
+  position: static;
+  transform: none;
+  width: 15px;
+  height: 15px;
+  margin-inline-end: 8px;
+}
+
+.dashboard-app .top-search-input {
+  height: auto;
+  font-size: 14px;
+}
+
+.dashboard-app header .icon-btn,
+.dashboard-app header button[aria-label] {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.dashboard-app header .icon-btn:hover,
+.dashboard-app header button[aria-label]:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.dashboard-app main {
+  padding: 32px;
+}
+
+@media (max-width: 680px) {
+  .dashboard-app section:has(> header) {
+    margin-inline-start: 0;
+  }
+  .dashboard-app header {
+    padding: 12px 16px;
+  }
+  .dashboard-app main {
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-app .sidebar nav button {
+    transition: none;
+  }
+}
