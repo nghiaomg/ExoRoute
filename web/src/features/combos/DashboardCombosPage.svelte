@@ -117,7 +117,7 @@
               {#each combo.targets.slice(0, 4) as target, i (i)}
                 <li class="flex min-w-0 items-center gap-1.5 text-xs">
                   {#if target.combo_id}
-                    <span class="shrink-0 rounded-[5px] bg-db-accent-tint px-1.5 py-px text-[10px] font-medium leading-[1.4] text-accent-strong">{tr('combo')}</span>
+                    <span class="shrink-0 rounded-[5px] bg-db-accent-tint px-1.5 py-px text-[11px] font-medium leading-[1.4] text-accent-strong">{tr('combo')}</span>
                     <span class="truncate font-medium text-ink">{target.combo_id}</span>
                   {:else}
                     <span class="truncate text-muted">{store.targetLabel(target)}</span>

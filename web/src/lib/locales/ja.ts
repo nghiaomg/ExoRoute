@@ -3126,4 +3126,5 @@ export const ja: Catalog = {
   "Last check": "最終確認",
   "Export CSV for {name}": "{name} の CSV をエクスポート",
   "Export JSON for {name}": "{name} の JSON をエクスポート",
+  "Near-black dark with electric blue primary and violet accents.": "ほぼ黒のダークテーマ。エレクトリックブルーを主要色に、バイオレットをアクセントに。",
 };

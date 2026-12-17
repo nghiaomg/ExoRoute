@@ -3126,4 +3126,5 @@ export const id: Catalog = {
   "Last check": "Pemeriksaan terakhir",
   "Export CSV for {name}": "Ekspor CSV untuk {name}",
   "Export JSON for {name}": "Ekspor JSON untuk {name}",
+  "Near-black dark with electric blue primary and violet accents.": "Gelap hampir hitam dengan biru elektrik sebagai warna utama dan aksen violet.",
 };

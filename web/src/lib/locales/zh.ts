@@ -3125,4 +3125,5 @@ export const zh: Catalog = {
   "Last check": "最后检查",
   "Export CSV for {name}": "导出 {name} 的 CSV",
   "Export JSON for {name}": "导出 {name} 的 JSON",
+  "Near-black dark with electric blue primary and violet accents.": "近乎纯黑的深色主题，电光蓝为主色，紫罗兰为点缀。",
 };

@@ -3121,4 +3121,5 @@ export const vi: Record<TranslationKey, string> = {
   "Last check": "Kiểm tra cuối",
   "Export CSV for {name}": "Xuất CSV cho {name}",
   "Export JSON for {name}": "Xuất JSON cho {name}",
+  "Near-black dark with electric blue primary and violet accents.": "Tối gần đen với xanh điện làm màu chính và điểm nhấn tím.",
 };

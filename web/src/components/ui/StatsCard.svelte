@@ -58,7 +58,7 @@
   const kickerClass =
     'mb-5 flex min-w-0 items-center justify-between gap-2 text-[13px] font-medium text-muted';
   const kpiClass =
-    'block overflow-hidden text-ellipsis text-[30px] font-bold leading-none tabular-nums text-ink transition-colors duration-200 group-hover/stat:text-accent-text!';
+    'block overflow-hidden text-ellipsis text-[13px] font-bold leading-none tabular-nums text-ink transition-colors duration-200 group-hover/stat:text-accent-text!';
 </script>
 
 {#if showSkeleton}

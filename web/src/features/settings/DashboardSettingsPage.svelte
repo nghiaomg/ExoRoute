@@ -53,7 +53,7 @@
 </script>
 
 <style>
-  .settings-summary { display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 14px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); color:var(--muted); font-size:12px; line-height:1.5; }
+  .settings-summary { display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 14px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); color:var(--muted); font-size: 12px; line-height:1.5; }
   .settings-summary strong { color:var(--ink); font-weight:600; }
 </style>
 
