@@ -386,7 +386,7 @@
     max-width: 45%;
     flex: 0 0 auto;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;

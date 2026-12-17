@@ -90,7 +90,7 @@
 <style>
   .donut-card { display:grid; gap:12px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
   .donut-card-head h3 { margin:0; color:var(--ink); font:650 13px var(--font-sans); }
-  .donut-card-head p { margin:4px 0 0; color:var(--muted); font-size:11px; line-height:1.4; }
+  .donut-card-head p { margin:4px 0 0; color:var(--muted); font-size: 11px; line-height:1.4; }
   .donut-layout { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:14px; }
   .donut { width:120px; height:120px; flex:0 0 120px; }
   .donut-track { stroke:var(--surface-sunken); }
@@ -98,12 +98,12 @@
   .donut-center-value { fill:var(--ink); font:700 20px var(--font-sans); }
   .donut-center-label { fill:var(--muted); font:600 9px var(--font-sans); text-transform:uppercase; letter-spacing:.08em; }
   .donut-legend { display:grid; gap:6px; min-width:0; margin:0; padding:0; list-style:none; }
-  .donut-legend li { display:grid; grid-template-columns:8px minmax(0,1fr) auto auto; align-items:center; gap:6px; color:var(--ink); font-size:11px; }
+  .donut-legend li { display:grid; grid-template-columns:8px minmax(0,1fr) auto auto; align-items:center; gap:6px; color:var(--ink); font-size: 11px; }
   .legend-dot { width:8px; height:8px; border-radius:50%; }
   .legend-label { overflow:hidden; color:var(--muted); text-overflow:ellipsis; white-space:nowrap; }
   .donut-legend strong { font-weight:650; }
   .legend-share { color:var(--muted); }
   .numeric { font-variant-numeric:tabular-nums; }
-  .donut-empty { margin:0; padding:22px 10px; color:var(--muted); font-size:12px; text-align:center; }
+  .donut-empty { margin:0; padding:22px 10px; color:var(--muted); font-size: 12px; text-align:center; }
   @media (max-width:520px){ .donut-layout { grid-template-columns:1fr; justify-items:center; } .donut-legend { width:100%; } }
 </style>

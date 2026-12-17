@@ -3,7 +3,7 @@
 .docs-kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-strong); font-size: var(--text-xs); font-weight: 800; letter-spacing: var(--tracking-eyebrow); }
 .docs-kicker-line { display: inline-block; width: 24px; height: 1px; background: var(--accent); }
 .docs-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr); align-items: center; gap: 58px; min-height: 460px; }
-.docs-hero-copy h1, .docs-article-heading h1 { max-width: 760px; margin: 16px 0 18px; color: var(--ink); font-weight: var(--font-bold); font-size: clamp(var(--text-4xl), 5vw, 64px); line-height: 1.08; font-family: var(--font-heading); letter-spacing: -.055em; }
+.docs-hero-copy h1, .docs-article-heading h1 { max-width: 760px; margin: 16px 0 18px; color: var(--ink); font-weight: var(--font-bold); font-size: 13px; line-height: 1.08; font-family: var(--font-heading); letter-spacing: -.055em; }
 .docs-hero-intro, .docs-article-heading > p { max-width: 680px; margin: 0; color: var(--muted); font-size: var(--text-lg); line-height: 1.8; }
 .docs-hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 29px; }
 .docs-primary-button, .docs-secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: var(--radius-control); font-size: var(--text-xs); font-weight: 800; transition: transform var(--motion-duration) ease, box-shadow var(--motion-duration) ease, background var(--motion-duration) ease; }
@@ -58,7 +58,7 @@
 .docs-security-callout p { margin: 5px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.65; }
 
 .docs-article-heading { max-width: 820px; margin-bottom: 42px; }
-.docs-article-heading h1 { font-size: clamp(36px, 5vw, 54px); }
+.docs-article-heading h1 { font-size: 13px; }
 .docs-step-card { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 22px; padding: 24px 27px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: var(--radius-modal); background: color-mix(in srgb, var(--surface-raised) 72%, transparent); }
 .docs-step-number { color: var(--accent-strong); font-weight: var(--font-bold); font-size: var(--text-base); font-family: var(--font-mono); letter-spacing: .08em; }
 .docs-step-content { min-width: 0; }
@@ -178,7 +178,7 @@
 
 @media (max-width: 1080px) {
   .docs-hero { gap: 30px; grid-template-columns: minmax(0, 1fr) minmax(310px, .86fr); }
-  .docs-hero-copy h1 { font-size: clamp(36px, 5vw, 52px); }
+  .docs-hero-copy h1 { font-size: 13px; }
   .docs-troubleshooting-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

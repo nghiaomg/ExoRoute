@@ -3126,4 +3126,5 @@ export const es: Catalog = {
   "Last check": "Última comprobación",
   "Export CSV for {name}": "Exportar CSV de {name}",
   "Export JSON for {name}": "Exportar JSON de {name}",
+  "Near-black dark with electric blue primary and violet accents.": "Oscuro casi negro con azul eléctrico como primario y acentos violeta.",
 };

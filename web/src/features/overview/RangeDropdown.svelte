@@ -41,16 +41,16 @@
 </div>
 <style>
   .custom-select { position:relative; display:inline-flex; align-items:center; gap:6px; min-width:0; }
-  .cs-label { color:var(--muted); font-size:11px; white-space:nowrap; }
-  .cs-trigger { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--line); border-radius:8px; background:var(--surface-sunken); color:var(--ink); font-size:11px; cursor:pointer; }
+  .cs-label { color:var(--muted); font-size: 11px; white-space:nowrap; }
+  .cs-trigger { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid var(--line); border-radius:8px; background:var(--surface-sunken); color:var(--ink); font-size: 11px; cursor:pointer; }
   .cs-trigger:hover { border-color:var(--accent); }
   .cs-trigger:focus-visible, .cs-menu button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .cs-trigger :global(svg) { transition:transform .15s ease; }
   .cs-trigger :global(svg.rotated) { transform:rotate(180deg); }
   .cs-menu { position:absolute; top:calc(100% + 4px); inset-inline-start:0; z-index:40; min-width:150px; margin:0; padding:4px; list-style:none; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
-  .cs-menu button { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:6px 9px; border:0; border-radius:7px; background:transparent; color:var(--ink); font-size:11px; text-align:left; cursor:pointer; }
+  .cs-menu button { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:6px 9px; border:0; border-radius:7px; background:transparent; color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
   .cs-menu li.highlight button { background:var(--surface-sunken); }
   .cs-menu li.disabled button { color:var(--muted); cursor:not-allowed; }
   .cs-menu button:disabled { cursor:not-allowed; }
-  .cs-hint { font-size:10px; color:var(--muted); }
+  .cs-hint { font-size: 11px; color:var(--muted); }
 </style>

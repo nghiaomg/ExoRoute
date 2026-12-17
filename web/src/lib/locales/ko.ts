@@ -3126,4 +3126,5 @@ export const ko: Catalog = {
   "Last check": "마지막 확인",
   "Export CSV for {name}": "{name}의 CSV 내보내기",
   "Export JSON for {name}": "{name}의 JSON 내보내기",
+  "Near-black dark with electric blue primary and violet accents.": "거의 검은색 다크 테마에 일렉트릭 블루 기본색과 바이올렛 포인트.",
 };
