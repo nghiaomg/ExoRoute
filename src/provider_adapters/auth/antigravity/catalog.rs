@@ -223,10 +223,9 @@ pub(crate) fn normalize_model_id(model: &str) -> String {
     }
 }
 
-/// Discovery keeps the upstream id verbatim (after prefix trimming). The old
-/// alias table renamed freshly published ids to retired names such as
-/// `gpt-oss-120b-medium` or `gemini-3.7-flash-tiered`, which made new models
-/// impossible to import and kept obsolete ones alive.
+/// Discovery keeps the upstream id verbatim (after prefix trimming): a freshly
+/// published id must stay importable, and an alias table must never rename it
+/// to a retired name such as `gpt-oss-120b-medium` or resurrect obsolete ones.
 fn normalize_discovered_model_id(model: &str) -> Option<String> {
     let model = model
         .strip_prefix("antigravity/")

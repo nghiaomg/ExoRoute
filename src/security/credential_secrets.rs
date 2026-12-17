@@ -167,9 +167,9 @@ pub fn decrypt_secret(
         return decode_plaintext(plaintext);
     }
 
-    // Legacy v1 frames were encrypted with empty AAD. The fallback also makes
-    // the format detection collision-safe for the impossible case of a legacy
-    // ciphertext that happens to begin with the v2 magic bytes.
+    // v1 frames carry no AAD. The fallback also keeps format detection
+    // collision-safe: a v1 ciphertext that happens to begin with the v2 magic
+    // bytes still decodes.
     if secret_needs_migration(Some(stored)) {
         tracing::debug!(
             "decrypting a legacy AAD-free credential; it will migrate on the next write"

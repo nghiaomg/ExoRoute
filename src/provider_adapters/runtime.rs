@@ -1,11 +1,8 @@
 //! Small registry-facing helpers that are not method passthroughs.
 //!
-//! The old free-function surface that merely looked up an adapter and
-//! called one method (`resolve_oauth_request_auth`, `test_oauth_model`,
-//! `wants_event_stream`, …) is gone (S-06): callers hold the
-//! `&'static dyn ProviderAdapter` from [`super::adapter`] and call the
-//! capability trait method directly. What remains here are the helpers
-//! whose logic is genuinely registry- or preset-level rather than
+//! Callers hold the `&'static dyn ProviderAdapter` from [`super::adapter`]
+//! and call the capability trait method directly. What lives here are the
+//! helpers whose logic is genuinely registry- or preset-level rather than
 //! per-adapter behaviour.
 
 use super::presets;

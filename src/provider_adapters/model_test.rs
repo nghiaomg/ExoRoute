@@ -688,7 +688,7 @@ pub(super) async fn test_oauth_model_pipeline<A: OAuthModelProbe + ?Sized>(
             // Codex answers with SSE framing but no Content-Type behind some
             // transports; the probe accepts that framing (the adapter opted
             // in via allows_missing_event_stream_content_type) and decodes
-            // the bounded body itself, exactly as the old Codex probe did.
+            // the bounded body itself.
             if !super::sse::accepts_event_stream_response(
                 &response,
                 adapter.allows_missing_event_stream_content_type(),

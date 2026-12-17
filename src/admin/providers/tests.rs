@@ -249,7 +249,8 @@ async fn obsolete_but_well_formed_imported_models_are_pruned_from_live_catalog()
     .expect("seed route target");
 
     // A fresh live catalog omits the obsolete bundled default. It is still a
-    // syntactically valid id, so the old structural-only prune left it behind.
+    // syntactically valid id, so the prune must consult the live catalog
+    // rather than the id shape.
     let pruned = prune_stale_models(state.db(), "provider", &model_names(&["gemini-4.0-flash"]))
         .await
         .expect("prune stale models");

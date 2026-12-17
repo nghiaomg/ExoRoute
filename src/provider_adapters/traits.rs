@@ -7,8 +7,8 @@
 //! the narrow capability traits below, each with a default "unsupported"
 //! implementation so an adapter opts in by overriding exactly the methods
 //! it supports — and the typed outcome (for example
-//! [`AdapterError::Unsupported`]) replaces the old practice of returning a
-//! failed probe outcome with an error-shaped message (L-01, L-03, L-10).
+//! [`AdapterError::Unsupported`]) lets callers match an unsupported
+//! capability instead of parsing an error-shaped message (L-01, L-03, L-10).
 //!
 //! A caller that needs only discovery, say, names
 //! `&dyn DiscoveryAdapter` instead of the whole facade.
@@ -27,8 +27,8 @@ pub(crate) type LocalTransportFn =
 
 /// Typed adapter failure. [`AdapterError::Unsupported`] is the typed form of
 /// "this adapter does not implement that capability" (L-10): callers can
-/// branch on it without string matching, while the payload keeps the same
-/// human-readable message the string form used to carry.
+/// branch on it without string matching, and the payload still carries a
+/// human-readable message they can surface as-is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AdapterError {
     Unsupported(&'static str),
