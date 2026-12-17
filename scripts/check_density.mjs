@@ -22,7 +22,10 @@ const maxSpacePx = 32;
 
 // Values inside calc()/env() are structural (safe-area clearance, viewport
 // math), not the text rhythm, so they are skipped instead of allowlisted.
-const allowlist = [];
+const allowlist = [
+  { file: 'web/src/components/layout/DashboardAppShell.svelte', kind: 'space', value: 252, reason: 'Fixed sidebar offset: content must start after the 232px rail plus its gap.' },
+  { file: 'web/src/components/layout/DashboardAppShell.svelte', kind: 'space', value: 92, reason: 'Fixed sidebar offset when collapsed: 78px rail plus its gap.' },
+];
 
 const declarations = [
   { kind: 'text', pattern: /\bfont-size:\s*([^;{}]+)/g, limit: maxTextPx },
@@ -54,6 +57,8 @@ for (const filePath of await collect(sourceRoot)) {
       const value = match[1];
       if (value.includes('var(') || value.includes('calc(') || value.includes('env(')) continue;
       const sizes = [...value.matchAll(/([0-9.]+)px/g)].map((number) => Number(number[1]));
+      // Utility-class patterns capture the bare number, not `Npx`.
+      if (sizes.length === 0 && /^[0-9.]+$/.test(value)) sizes.push(Number(value));
       const over = sizes.filter((size) => size > rule.limit);
       if (over.length === 0) continue;
       const line = text.slice(0, match.index).split('\n').length;
