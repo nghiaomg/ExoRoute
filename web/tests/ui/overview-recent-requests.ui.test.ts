@@ -11,7 +11,7 @@ describe('overview recent requests layout (M86)', () => {
   test('uses fixed CSS grid columns for row alignment', () => {
     expect(component).toContain('grid-template-columns: 48px minmax(0, 1fr) auto 116px 72px');
     expect(component).toContain('align-items: center');
-    expect(component).toContain('gap: 10px');
+    expect(component).toContain('gap: 8px');
   });
 
   test('centers status badge in 44x24 pill with tabular-nums', () => {

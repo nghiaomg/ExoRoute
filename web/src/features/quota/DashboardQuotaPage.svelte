@@ -71,10 +71,10 @@
         class:pending={view.usageIncomplete}
         id="quota-card-{view.provider.id}"
       >
-            <div class="flex items-center gap-[11px]">
+            <div class="flex items-center gap-[8px]">
               <span class="course-icon">
                 {#if store.providerCardLogo(view.provider)}
-                  <img src={store.providerCardLogo(view.provider)} alt="" aria-hidden="true" class="block size-full p-[5px] object-contain" />
+                  <img src={store.providerCardLogo(view.provider)} alt="" aria-hidden="true" class="block size-full p-[4px] object-contain" />
                 {:else}
                   <svg class="icon"><use href="#{store.providerIcon(view.provider)}" /></svg>
                 {/if}

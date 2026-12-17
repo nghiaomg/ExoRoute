@@ -19,7 +19,7 @@ describe('API key modal layout (M77)', () => {
   test('modal card uses dvh viewport margin and flex column', () => {
     expect(css).toContain('max-height: calc(100dvh - 48px)');
     expect(css).toMatch(/\.modal-card\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s);
-    expect(css).toContain('padding: 20px');
+    expect(css).toContain('padding: 14px');
   });
 
   test('modal header alignment and spacing', () => {
@@ -28,19 +28,19 @@ describe('API key modal layout (M77)', () => {
     expect(rule).toContain('display: flex');
     expect(rule).toContain('align-items: center');
     expect(rule).toContain('justify-content: space-between');
-    expect(rule).toContain('gap: 12px');
-    expect(rule).toContain('margin-bottom: 12px');
+    expect(rule).toContain('gap: 8px');
+    expect(rule).toContain('margin-bottom: 8px');
   });
 
   test('footer divider styling', () => {
     const rule = css.match(/\.modal-actions\s*\{[^}]*\}/)?.[0];
     expect(rule).toBeDefined();
-    expect(rule).toContain('margin-top: 16px');
-    expect(rule).toContain('padding-top: 14px');
+    expect(rule).toContain('margin-top: 12px');
+    expect(rule).toContain('padding-top: 10px');
     expect(rule).toContain('border-top: 1px solid var(--line)');
     expect(rule).toContain('display: flex');
     expect(rule).toContain('justify-content: flex-end');
-    expect(rule).toContain('gap: 8px');
+    expect(rule).toContain('gap: 6px');
   });
 
   test('budget cap placeholder and tabular nums', () => {
@@ -50,7 +50,7 @@ describe('API key modal layout (M77)', () => {
 
   test('budget and expiry use 2-column grid on desktop', () => {
     expect(scope).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
-    expect(scope).toContain('gap: 12px');
+    expect(scope).toContain('gap: 8px');
     expect(scope).toMatch(/@media\s*\(\s*min-width:\s*640px\s*\)/);
   });
 

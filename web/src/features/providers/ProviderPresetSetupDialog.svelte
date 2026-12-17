@@ -29,7 +29,7 @@
       <div class="modal-fields">
         <div class="field prov-field-wide">
           <span>{tr('Provider name')}</span>
-          <p class="form-help" style="margin:0">{preset.name}</p>
+          <p class="form-help" style="margin: 0">{preset.name}</p>
         </div>
         <FormField
           class="prov-field-wide"
@@ -45,7 +45,7 @@
         {/if}
         <div class="field prov-field-wide">
           <span>{tr('Model prefix (optional)')}</span>
-          <p class="form-help" style="margin:0"><code>{preset.default_model_prefix ?? preset.id}</code></p>
+          <p class="form-help" style="margin: 0"><code>{preset.default_model_prefix ?? preset.id}</code></p>
         </div>
       </div>
       {#if store.error}<p class="form-error" role="alert">{store.error}</p>{/if}

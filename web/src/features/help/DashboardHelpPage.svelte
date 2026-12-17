@@ -34,12 +34,12 @@
 {#if store.loadError}<p class="form-error" role="alert">{store.loadError}</p>{/if}
 
 <div class="page-surface max-nav:max-h-none! max-nav:overflow-visible! max-nav:content-start!">
-  <section class="surface flex gap-[18px] p-4 ps-[22px] pe-[22px] max-[760px]:flex-col max-[760px]:gap-3 max-[760px]:p-4" aria-label={tr('Gateway endpoint')}>
+  <section class="surface flex gap-[12px] p-4 ps-[14px] pe-[14px] max-[760px]:flex-col max-[760px]:gap-3 max-[760px]:p-4" aria-label={tr('Gateway endpoint')}>
     <div class="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-db-accent-tint text-accent [&_.icon]:size-5!"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></div>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5 [&>p]:m-0 [&>p]:text-muted [&>p]:text-[12.5px] [&>p]:leading-[1.5]">
       <div class="flex flex-wrap items-center gap-2.5">
         <strong class="text-[13px] text-ink">{tr('Gateway endpoint')}</strong>
-        <span class="inline-flex items-center gap-1.5 rounded-full ps-[7px] pe-[9px] py-0.5 text-caption font-semibold {store.gatewayStatus === 'unavailable' ? 'bg-db-danger-tint text-db-danger' : 'bg-db-success-tint text-db-success'}">
+        <span class="inline-flex items-center gap-1.5 rounded-full ps-[6px] pe-[8px] py-0.5 text-caption font-semibold {store.gatewayStatus === 'unavailable' ? 'bg-db-danger-tint text-db-danger' : 'bg-db-success-tint text-db-success'}">
           <span class="size-[7px] shrink-0 rounded-full bg-current {store.gatewayStatus === 'unavailable' ? '' : 'animate-[help-pulse_2.2s_ease-in-out_infinite]'}" aria-hidden="true"></span>
           {store.gatewayStatus === 'running'
             ? tr('Running')
@@ -50,7 +50,7 @@
       </div>
       <p>{tr('Point any OpenAI- or Anthropic-compatible client at this base URL, then send the matching protocol path.')}</p>
       <div class="mt-0.5 flex flex-wrap items-center gap-2.5">
-        <code class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-line bg-db-tint-strong px-[13px] py-[9px] font-mono text-ink text-[12.5px]">{store.endpointUrl}</code>
+        <code class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[10px] border border-line bg-db-tint-strong px-[10px] py-[8px] font-mono text-ink text-[12.5px]">{store.endpointUrl}</code>
         <Button class="mini-add h-[38px]! rounded-[10px]! px-3.5! {store.endpointCopied ? 'bg-db-success-tint! text-db-success!' : ''}" type="button" onclick={store.copyEndpoint}>
           <svg class="icon" aria-hidden="true"><use href={store.endpointCopied ? '#i-check' : '#i-copy'} /></svg>{store.endpointCopied ? tr('Copied') : tr('Copy')}
         </Button>
@@ -70,7 +70,7 @@
             onclick={() => (store.selectedProtocol = store.selectedProtocol === item.path ? null : item.path)}
           >
             <span class="flex min-w-0 items-center gap-2">
-              <span class="shrink-0 rounded-[5px] px-[6px] py-px font-mono text-[11px] font-bold {item.method === 'GET' ? 'bg-db-success-tint text-db-success' : 'bg-db-accent-tint text-accent-strong'}">{item.method}</span>
+              <span class="shrink-0 rounded-[5px] px-[4px] py-px font-mono text-[11px] font-bold {item.method === 'GET' ? 'bg-db-success-tint text-db-success' : 'bg-db-accent-tint text-accent-strong'}">{item.method}</span>
               <code class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-ink text-[11.5px]">{item.path}</code>
               <svg class="icon size-3.5! shrink-0 text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden="true"><use href="#i-copy" /></svg>
             </span>
@@ -126,7 +126,7 @@
     </div>
   </section>
 
-  <div class="grid grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] gap-[18px] items-start max-[1100px]:grid-cols-1">
+  <div class="grid grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] gap-[12px] items-start max-[1100px]:grid-cols-1">
     <section class="course-card surface flex flex-col max-[760px]:[&_.card-title-row]:flex-col! max-[760px]:[&_.card-title-row]:items-start!" aria-labelledby="help-reference-heading">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
@@ -144,7 +144,7 @@
               <button type="button" class="rounded-full px-2.5 py-1 text-caption font-medium text-muted transition-colors duration-150 hover:bg-surface hover:text-ink" onclick={() => store.scrollToSection('help-codes')}>{tr('Status codes')}</button>
             </div>
           {/if}
-          <label class="flex min-w-[min(280px,100%)] max-w-[440px] flex-1 items-center gap-[7px] rounded-full border border-line bg-surface px-[13px] py-[9px] text-muted transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-3 focus-within:ring-db-accent-ring [&_.icon]:size-3.5! [&_.icon]:shrink-0 max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:max-w-none">
+          <label class="flex min-w-[min(280px,100%)] max-w-[440px] flex-1 items-center gap-[6px] rounded-full border border-line bg-surface px-[10px] py-[8px] text-muted transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-3 focus-within:ring-db-accent-ring [&_.icon]:size-3.5! [&_.icon]:shrink-0 max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:max-w-none">
             <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
             <Input
               type="search"
@@ -164,7 +164,7 @@
       </div>
 
       {#if store.matchCount === 0}
-        <div class="flex flex-col items-center gap-2 px-4 pt-[30px] pb-[26px] text-center [&>.icon]:size-6! [&>.icon]:text-muted">
+        <div class="flex flex-col items-center gap-2 px-4 pt-[24px] pb-[20px] text-center [&>.icon]:size-6! [&>.icon]:text-muted">
           <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
           <strong class="text-ink text-[13px]">{tr('No topic matches that search.')}</strong>
           <span class="max-w-[340px] text-muted text-[12.5px] leading-[1.5]">{tr('Try a status code, a provider name, or a feature such as backup.')}</span>
@@ -195,9 +195,9 @@
           <h3 id="help-codes" class="mt-3.5 mb-0.5 scroll-mt-4 text-muted text-xs font-medium tracking-wider uppercase">{tr('Status codes')}</h3>
           <dl class="mt-1 mb-0 flex flex-col">
             {#each store.visibleCodes as code (code.status)}
-              <div class="flex items-baseline gap-3.5 border-b border-line py-[9px] px-1 last:border-b-0 max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-1">
+              <div class="flex items-baseline gap-3.5 border-b border-line py-[8px] px-1 last:border-b-0 max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-1">
                 <dt class="flex min-w-[132px] shrink-0 items-center gap-2 max-[760px]:min-w-0">
-                  <span class="inline-grid min-w-[38px] place-items-center rounded-[7px] px-[7px] py-0.5 font-mono text-[11.5px] font-medium {store.statusTone(code.status) === 'critical' ? 'bg-db-danger-tint text-db-danger' : store.statusTone(code.status) === 'warn' ? 'bg-db-accent-tint text-accent-strong' : 'bg-db-tint-strong text-muted'}">{code.status}</span>
+                  <span class="inline-grid min-w-[38px] place-items-center rounded-[7px] px-[6px] py-0.5 font-mono text-[11.5px] font-medium {store.statusTone(code.status) === 'critical' ? 'bg-db-danger-tint text-db-danger' : store.statusTone(code.status) === 'warn' ? 'bg-db-accent-tint text-accent-strong' : 'bg-db-tint-strong text-muted'}">{code.status}</span>
                   <span class="text-ink text-[12.5px] font-medium">{code.reason}</span>
                 </dt>
                 <dd class="m-0 text-muted text-[12.5px] leading-[1.55]">{code.detail}</dd>
@@ -208,7 +208,7 @@
       {/if}
     </section>
 
-    <div class="flex flex-col gap-[18px]">
+    <div class="flex flex-col gap-[12px]">
       <section class="course-card surface flex flex-col gap-0.5">
         <div class="card-title-row"><h2>{tr('Common tasks')}</h2></div>
         <div class="mt-1.5 mb-0 flex flex-col gap-1">
@@ -238,7 +238,7 @@
       <a class="surface help-docs-shortcut" href="/docs"><svg class="icon"><use href="#i-book" /></svg><span><strong>{tr('Documentation')}</strong><small>{tr('API reference and guides')}</small></span><svg class="icon help-arrow"><use href="#i-arrow-right" /></svg></a>
       <section class="course-card surface flex flex-col gap-0.5 [&_.page-action]:self-start">
         <div class="card-title-row"><h2>{tr('System info')}</h2></div>
-        <dl class="mt-1.5 mb-2.5 flex flex-col gap-[7px] [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:rounded-[10px] [&>div]:bg-db-tint-strong [&>div]:px-[11px] [&>div]:py-2 [&>div]:text-[12.5px] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:overflow-hidden [&_dd]:text-ink [&_dd]:font-mono [&_dd]:text-[11.5px] [&_dd]:font-semibold [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap">
+        <dl class="mt-1.5 mb-2.5 flex flex-col gap-[6px] [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:rounded-[10px] [&>div]:bg-db-tint-strong [&>div]:px-[8px] [&>div]:py-2 [&>div]:text-[12.5px] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:overflow-hidden [&_dd]:text-ink [&_dd]:font-mono [&_dd]:text-[11.5px] [&_dd]:font-semibold [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap">
           <div><dt>{tr('Version')}</dt><dd>{DASHBOARD_VERSION}</dd></div>
           <div><dt>{tr('Endpoint')}</dt><dd>{store.endpointBase}</dd></div>
           <div><dt>{tr('Protocols')}</dt><dd>OpenAI · Anthropic</dd></div>
@@ -255,24 +255,24 @@
 </div>
 <style>
 
-  .help-health { display:grid; gap:10px; padding:16px 18px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-  .help-health-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .help-health-head h2 { margin:0; font-size: 13px; color:var(--ink); }
-  .help-health-badge { padding:3px 9px; border:1px solid var(--accent-strong); border-radius:999px; color:var(--accent-strong); font-size: 11px; }
+  .help-health { display:grid; gap: 8px; padding: 12px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .help-health-head { display:flex; align-items:center; justify-content:space-between; gap: 6px; }
+  .help-health-head h2 { margin: 0; font-size: 13px; color:var(--ink); }
+  .help-health-badge { padding: 3px 8px; border:1px solid var(--accent-strong); border-radius:999px; color:var(--accent-strong); font-size: 11px; }
   .help-health-badge.ok { border-color:var(--chart-good); color:var(--chart-good); }
-  .help-health-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-  .help-health-items button { display:grid; gap:3px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
+  .help-health-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: 6px; }
+  .help-health-items button { display:grid; gap: 3px; padding: 8px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
   .help-health-items button span:first-child { color:var(--muted); }
   .help-health-items button strong { font-size: 13px; font-variant-numeric:tabular-nums; }
   .help-health-items button span:last-child { color:var(--accent); }
-  .help-protocol-detail { display:grid; gap:6px; margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); font-size: 12px; overflow-wrap:anywhere; }
-  .help-protocol-detail pre { margin:0; font:11px var(--font-mono); color:var(--muted); white-space:pre-wrap; }
-  .help-protocol-hint { margin:8px 0 0; color:var(--muted); font-size: 11px; }
+  .help-protocol-detail { display:grid; gap: 4px; margin-top: 8px; padding: 8px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); font-size: 12px; overflow-wrap:anywhere; }
+  .help-protocol-detail pre { margin: 0; font:11px var(--font-mono); color:var(--muted); white-space:pre-wrap; }
+  .help-protocol-hint { margin: 6px 0 0; color:var(--muted); font-size: 11px; }
   @media (max-width:900px){ .help-health-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width:560px){ .help-health-items { grid-template-columns:1fr; } }
 
 
-  .help-docs-shortcut { display:flex; align-items:center; gap:10px; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; }
-  .help-docs-shortcut span { display:grid; gap:2px; }
+  .help-docs-shortcut { display:flex; align-items:center; gap: 8px; padding: 8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; }
+  .help-docs-shortcut span { display:grid; gap: 2px; }
   .help-docs-shortcut small { color:var(--muted); font-size: 11px; }
 </style>

@@ -17,8 +17,8 @@
   .app-shell .page-heading {
     align-items: stretch;
     flex-direction: column;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 12px;
   }
   .app-shell .page-heading h1 {
     font-size: var(--text-2xl);
@@ -32,13 +32,13 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   .app-shell .heading-actions .search-box {
     width: 100%;
     height: var(--control-height);
     border-radius: var(--radius-card);
-    padding: 0 12px;
+    padding: 0 8px;
     box-sizing: border-box;
   }
   .app-shell .heading-actions .search-box input {
@@ -69,13 +69,13 @@
   /* Quick Metrics Banner - Mobile App 2x2 Grid */
   .providers-metrics-banner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 16px;
+    gap: 6px;
+    margin-bottom: 12px;
   }
   .metric-chip {
-    padding: 10px 10px;
+    padding: 8px 8px;
     border-radius: var(--radius-card);
-    gap: 8px;
+    gap: 6px;
   }
   .metric-chip-icon {
     width: 32px;
@@ -100,8 +100,8 @@
   .category-section-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
-    margin-bottom: 10px;
+    gap: 4px;
+    margin-bottom: 8px;
   }
   .category-title {
     font-size: var(--text-base);
@@ -112,18 +112,18 @@
   .category-count-badge {
     align-self: flex-start;
     font-size: var(--text-xs);
-    padding: 2px 7px;
+    padding: 2px 6px;
   }
 
   /* Presets & Provider Cards - App Style Card Feed */
   .preset-cards-grid {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
   }
   .preset-card {
     border-radius: var(--radius-card);
-    padding: 14px;
-    gap: 10px;
+    padding: 10px;
+    gap: 8px;
     transition: transform var(--motion-duration) ease, background var(--motion-duration) ease;
   }
   .preset-card:active {
@@ -153,7 +153,7 @@
   .preset-detail-btn {
     font-size: var(--text-xs);
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 8px;
     border-radius: var(--radius-control);
     display: inline-flex;
     align-items: center;
@@ -163,12 +163,12 @@
   /* Connected Provider Cards */
   .provider-grid {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
   }
   .provider-card {
     border-radius: var(--radius-card);
-    padding: 14px;
-    gap: 12px;
+    padding: 10px;
+    gap: 8px;
   }
   .provider-card-heading .provider-logo {
     width: 38px;
@@ -179,10 +179,10 @@
     font-size: var(--text-base);
   }
   .provider-card-stats {
-    gap: 6px;
+    gap: 4px;
   }
   .provider-card-stats > div {
-    padding: 8px 10px;
+    padding: 6px 8px;
     border-radius: var(--radius-control);
   }
   .provider-card-stats strong {
@@ -191,7 +191,7 @@
   .provider-card-actions {
     display: grid;
     grid-template-columns: 1fr auto auto;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
     align-items: center;
   }
@@ -209,7 +209,7 @@
 
   /* ─── PROVIDER DETAILS PAGE (MOBILE APP PROFILE STYLE) ─── */
   .provider-detail-page {
-    gap: 12px;
+    gap: 8px;
   }
   .detail-page-nav {
     margin-bottom: 2px;
@@ -217,11 +217,11 @@
   .back-link-btn {
     height: 36px;
     min-height: 36px;
-    padding: 0 14px;
+    padding: 0 10px;
     border-radius: var(--radius-full);
     font-size: var(--text-sm);
     font-weight: 600;
-    gap: 6px;
+    gap: 4px;
     background: var(--surface);
     color: var(--ink);
     border: var(--nb-border);
@@ -233,8 +233,8 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
-    padding: 16px 14px;
+    gap: 10px;
+    padding: 12px 10px;
     border-radius: var(--radius-card);
     width: 100%;
     box-sizing: border-box;
@@ -246,7 +246,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
     width: 100%;
   }
   .detail-avatar-wrap {
@@ -263,12 +263,12 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   .detail-title-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     width: 100%;
   }
@@ -280,13 +280,13 @@
   }
   .detail-id-chip {
     font-size: var(--text-xs);
-    padding: 2px 7px;
+    padding: 2px 6px;
     border-radius: var(--radius-control);
 
   }
   .detail-title-row .state-label {
     font-size: var(--text-xs);
-    padding: 2px 8px;
+    padding: 2px 6px;
     border-radius: var(--radius-full);
     margin-inline-start: auto;
   }
@@ -295,9 +295,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     background: var(--surface);
-    padding: 6px 8px 6px 10px;
+    padding: 4px 6px 4px 8px;
     border-radius: var(--radius-control);
     box-sizing: border-box;
 
@@ -314,7 +314,7 @@
   .detail-copy-btn {
     height: 24px;
     min-height: 24px;
-    padding: 0 8px;
+    padding: 0 6px;
     border-radius: var(--radius-control);
     font-size: var(--text-xs);
     flex-shrink: 0;
@@ -323,13 +323,13 @@
     font-weight: 600;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
   }
   .detail-tags-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
   }
   .detail-meta-pill,
@@ -337,7 +337,7 @@
   .detail-tags-row .provider-key-warning,
   .detail-tags-row .provider-ban-risk-badge {
     font-size: var(--text-xs);
-    padding: 3px 8px;
+    padding: 3px 6px;
     border-radius: var(--radius-control);
 
   }
@@ -347,9 +347,9 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     margin-top: 4px;
-    padding-top: 8px;
+    padding-top: 6px;
     border-top: 1px solid var(--line);
   }
   .detail-hero-actions .primary-button,
@@ -383,7 +383,7 @@
   .codex-oauth-remote-help,
   .provider-ban-warning-banner {
     border-radius: var(--radius-card);
-    padding: 12px 14px;
+    padding: 8px 10px;
     font-size: var(--text-xs);
 
   }
@@ -391,13 +391,13 @@
   /* Detail Page Content Cards */
   .detail-page-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 8px;
     width: 100%;
   }
   .detail-card {
     border-radius: var(--radius-card);
-    padding: 16px 14px;
-    gap: 14px;
+    padding: 12px 10px;
+    gap: 10px;
     box-sizing: border-box;
     border: var(--nb-border);
 
@@ -432,7 +432,7 @@
     flex-direction: column;
     align-items: stretch;
     width: 100%;
-    gap: 8px;
+    gap: 6px;
   }
   .codex-oauth-actions .primary-button,
   .codex-oauth-actions .secondary-button {

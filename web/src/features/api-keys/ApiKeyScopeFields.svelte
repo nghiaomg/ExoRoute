@@ -229,11 +229,11 @@
 <style>
   .scope-fields {
     display: grid;
-    gap: 14px;
+    gap: 10px;
   }
   .scope-field {
     display: grid;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
   }
   :global(.api-key-create-scope .scope-fields) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -252,7 +252,7 @@
   .scope-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -262,9 +262,9 @@
   .scope-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     max-width: 100%;
-    padding: 4px 5px 4px 9px;
+    padding: 4px 4px 4px 8px;
     border: var(--nb-border);
     border-radius: 999px;
     background: var(--paper);
@@ -359,8 +359,8 @@
     width: 100%;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 6px;
+    padding: 4px 8px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -392,13 +392,13 @@
     white-space: nowrap;
   }
   .scope-add-empty {
-    padding: 10px;
+    padding: 8px;
     color: var(--muted);
     font-size: 12.5px;
     text-align: center;
   }
   .scope-limit-hint {
-    margin: 2px 7px 4px;
+    margin: 2px 6px 4px;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.4;
@@ -406,19 +406,19 @@
   .scope-rules {
     height: auto;
     min-height: 84px;
-    padding: 8px 10px;
+    padding: 6px 8px;
     font-family: var(--font-mono);
     resize: vertical;
   }
   .scope-quota-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
   }
   .scope-quota-field {
     display: grid;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
   }
   @media (min-width: 640px) {

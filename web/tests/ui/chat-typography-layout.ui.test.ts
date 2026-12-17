@@ -60,7 +60,7 @@ describe('chat typography and controls', () => {
     expect(css).toContain('font-weight: 600;');
     // Starter prompt cards (13px step of the shared scale)
     expect(css).toContain('font-size: var(--text-sm);');
-    expect(css).toContain('padding: 12px 14px;');
+    expect(css).toContain('padding: 8px 10px;');
     expect(css).toContain('border-radius: 8px;');
     // Flat Parameters button
     expect(css).toContain('.chat-parameters-button');

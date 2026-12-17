@@ -1,20 +1,20 @@
 /* ─── Setup Hub ─── */
 .quick-heading {
-  margin-top: 32px;
+  margin-top: 24px;
 }
 .setup-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 .setup-card {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   min-height: 124px;
-  padding: var(--space-5) 22px;
+  padding: var(--space-5) 14px;
   text-align: start;
   border: none;
   border-radius: var(--radius-card);
@@ -82,8 +82,8 @@
 .quick-action-strip {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 18px;
+  gap: 10px;
+  padding: 8px 12px;
   border-radius: var(--radius-card);
   background: var(--surface);
   border: var(--nb-border);
@@ -94,7 +94,7 @@
 .quick-strip-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
@@ -113,15 +113,15 @@
 .quick-strip-items {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
 .quick-strip-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 16px;
+  gap: 8px;
+  padding: 6px 12px;
   min-height: var(--control-height);
   border-radius: var(--radius-control);
   background: var(--surface-sunken);
@@ -149,7 +149,7 @@
   font-size: var(--text-xs);
   font-weight: 800;
   color: var(--text-dim);
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
@@ -183,7 +183,7 @@
 .metric-card-inner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
 }
 .metric-info-col {
@@ -197,7 +197,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* ─── Overview page: compact card typography ─── */

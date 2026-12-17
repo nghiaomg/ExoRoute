@@ -142,14 +142,14 @@
         <table class="w-full border-collapse min-w-[940px]">
           <thead>
             <tr>
-              <th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Time')}</th>
-              <th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Status')}</th>
-              <th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Model')}</th>
-              {#if !store.hiddenColumns.provider}<th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Provider')}</th>{/if}
-              {#if !store.hiddenColumns.key}<th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Key')}</th>{/if}
-              <th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-right text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap tabular-nums">{tr('Latency')}</th>
-              <th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-right text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap tabular-nums">{tr('Tokens')}</th>
-              <th class="border-b border-line bg-db-tint px-3.5 py-[11px] text-right text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap tabular-nums">{tr('Cost')}</th>
+              <th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Time')}</th>
+              <th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Status')}</th>
+              <th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Model')}</th>
+              {#if !store.hiddenColumns.provider}<th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Provider')}</th>{/if}
+              {#if !store.hiddenColumns.key}<th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-left text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap">{tr('Key')}</th>{/if}
+              <th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-right text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap tabular-nums">{tr('Latency')}</th>
+              <th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-right text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap tabular-nums">{tr('Tokens')}</th>
+              <th class="border-b border-line bg-db-tint px-3.5 py-[8px] text-right text-muted text-caption font-semibold tracking-[0.04em] whitespace-nowrap tabular-nums">{tr('Cost')}</th>
             </tr>
           </thead>
           <tbody>
@@ -164,13 +164,13 @@
                     {#if modelLogo}<img class="block w-5 h-5 shrink-0 object-contain" src={modelLogo} alt="" aria-hidden="true" />{/if}
                   <span class="req-model-text text-ink font-medium transition-colors duration-150 group-hover/row:text-accent">{row.model || '—'}</span>
                   {#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}
-                    <span class="req-chip inline-flex items-center max-w-[150px] overflow-hidden px-[7px] py-0.5 rounded-full border border-db-accent-line bg-db-tint-strong text-ink text-caption font-semibold leading-[1.25] whitespace-nowrap" title={row.route_alias}>{row.route_alias}</span>
+                    <span class="req-chip inline-flex items-center max-w-[150px] overflow-hidden px-[6px] py-0.5 rounded-full border border-db-accent-line bg-db-tint-strong text-ink text-caption font-semibold leading-[1.25] whitespace-nowrap" title={row.route_alias}>{row.route_alias}</span>
                   {/if}
                   {#if row.reasoning_effort}
                     <span class="req-chip inline-flex items-center px-1.5 py-0.5 rounded-full border border-db-accent-line bg-db-accent-tint text-accent-strong text-caption font-semibold leading-[1.25] uppercase" title={row.reasoning_effort}>{row.reasoning_effort}</span>
                   {/if}
                   {#if proxyLabel}
-                    <span class="req-chip inline-flex items-center gap-1 max-w-[150px] overflow-hidden px-[7px] py-0.5 rounded-full border border-info/30 bg-info/10 text-info! text-caption font-semibold leading-[1.25] whitespace-nowrap [&_svg]:shrink-0" title={proxyLabel}><Network size={10} aria-hidden="true" />{proxyLabel}</span>
+                    <span class="req-chip inline-flex items-center gap-1 max-w-[150px] overflow-hidden px-[6px] py-0.5 rounded-full border border-info/30 bg-info/10 text-info! text-caption font-semibold leading-[1.25] whitespace-nowrap [&_svg]:shrink-0" title={proxyLabel}><Network size={10} aria-hidden="true" />{proxyLabel}</span>
                   {/if}
                   </span>
                 </td>
@@ -182,7 +182,7 @@
                   <span class="mx-1 text-text-dim">/</span>
                   {#key row.output_tokens ?? 0}<span class="req-number text-violet! font-semibold">{formatCount(row.output_tokens ?? 0, locale)}</span>{/key}
                   {#if cacheTokens(row) !== null}
-                    <span class="req-chip inline-flex ms-[7px] px-[7px] py-0.5 rounded-full bg-chart-good/12! text-chart-good! text-caption font-semibold">{tr('Cache: {count}', { count: formatCount(cacheTokens(row) ?? 0, locale) })}</span>
+                    <span class="req-chip inline-flex ms-[6px] px-[6px] py-0.5 rounded-full bg-chart-good/12! text-chart-good! text-caption font-semibold">{tr('Cache: {count}', { count: formatCount(cacheTokens(row) ?? 0, locale) })}</span>
                   {/if}
                 </td>
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-right text-muted text-dash-body whitespace-nowrap tabular-nums group-last/row:border-b-0">{formatCostMicroUsd(row.cost_micro_usd) || '—'}</td>
@@ -215,10 +215,10 @@
     {#if store.detailRow}
       {@const live = isLiveRequest(store.detailRow)}
       {@const status = live ? 'LIVE' : String(store.detailRow.status ?? '—')}
-      <div class="grid gap-[18px]">
+      <div class="grid gap-[12px]">
         <section class="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-line bg-db-tint px-3.5 py-3 max-nav:flex-wrap" aria-label={tr('Request summary')}>
           <span
-            class="shrink-0 rounded-lg px-[9px] py-[5px] text-meta font-bold {live || (!live && (store.detailRow.status ?? 0) >= 200 && (store.detailRow.status ?? 0) < 300) ? '' : (!live && (store.detailRow.status ?? 0) >= 400 ? 'bg-[color-mix(in_srgb,var(--db-danger)_10%,var(--surface))] text-db-danger' : 'bg-db-accent-tint text-accent-strong')} {!live && (store.detailRow.status ?? 0) >= 200 && (store.detailRow.status ?? 0) < 300 ? 'bg-[color-mix(in_srgb,var(--chart-good)_12%,var(--surface))] text-chart-good' : ''}"
+            class="shrink-0 rounded-lg px-[8px] py-[4px] text-meta font-bold {live || (!live && (store.detailRow.status ?? 0) >= 200 && (store.detailRow.status ?? 0) < 300) ? '' : (!live && (store.detailRow.status ?? 0) >= 400 ? 'bg-[color-mix(in_srgb,var(--db-danger)_10%,var(--surface))] text-db-danger' : 'bg-db-accent-tint text-accent-strong')} {!live && (store.detailRow.status ?? 0) >= 200 && (store.detailRow.status ?? 0) < 300 ? 'bg-[color-mix(in_srgb,var(--chart-good)_12%,var(--surface))] text-chart-good' : ''}"
             aria-label={tr('Status')}
           >{status}</span>
           <div class="grid min-w-0 gap-[3px]">
@@ -231,9 +231,9 @@
         <section class="grid gap-2" aria-labelledby="req-detail-usage">
           <h3 id="req-detail-usage" class="m-0 text-muted text-caption font-semibold tracking-[0.04em] uppercase">{tr('Token usage')}</h3>
           <div class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 max-nav:grid-cols-1">
-            <div class="grid gap-[7px] rounded-[11px] border border-line border-t-2 border-t-info bg-surface p-3"><span class="text-muted text-caption">{tr('Tokens in')}</span>{#key store.detailRow.input_tokens ?? 0}<strong class="req-number text-info! font-mono! text-[13px] tabular-nums">{formatCount(store.detailRow.input_tokens ?? 0, locale)}</strong>{/key}</div>
-            <div class="grid gap-[7px] rounded-[11px] border border-line border-t-2 border-t-violet bg-surface p-3"><span class="text-muted text-caption">{tr('Tokens out')}</span>{#key store.detailRow.output_tokens ?? 0}<strong class="req-number text-violet! font-mono! text-[13px] tabular-nums">{formatCount(store.detailRow.output_tokens ?? 0, locale)}</strong>{/key}</div>
-            <div class="grid gap-[7px] rounded-[11px] border border-line border-t-2 border-t-chart-good bg-surface p-3"><span class="text-muted text-caption">{tr('Cache read')}</span>{#key store.detailRow.cached_tokens ?? store.detailRow.cache_input_tokens ?? 0}<strong class="req-number text-chart-good! font-mono! text-[13px] tabular-nums">{formatCount(store.detailRow.cached_tokens ?? store.detailRow.cache_input_tokens ?? 0, locale)}</strong>{/key}</div>
+            <div class="grid gap-[6px] rounded-[11px] border border-line border-t-2 border-t-info bg-surface p-3"><span class="text-muted text-caption">{tr('Tokens in')}</span>{#key store.detailRow.input_tokens ?? 0}<strong class="req-number text-info! font-mono! text-[13px] tabular-nums">{formatCount(store.detailRow.input_tokens ?? 0, locale)}</strong>{/key}</div>
+            <div class="grid gap-[6px] rounded-[11px] border border-line border-t-2 border-t-violet bg-surface p-3"><span class="text-muted text-caption">{tr('Tokens out')}</span>{#key store.detailRow.output_tokens ?? 0}<strong class="req-number text-violet! font-mono! text-[13px] tabular-nums">{formatCount(store.detailRow.output_tokens ?? 0, locale)}</strong>{/key}</div>
+            <div class="grid gap-[6px] rounded-[11px] border border-line border-t-2 border-t-chart-good bg-surface p-3"><span class="text-muted text-caption">{tr('Cache read')}</span>{#key store.detailRow.cached_tokens ?? store.detailRow.cache_input_tokens ?? 0}<strong class="req-number text-chart-good! font-mono! text-[13px] tabular-nums">{formatCount(store.detailRow.cached_tokens ?? store.detailRow.cache_input_tokens ?? 0, locale)}</strong>{/key}</div>
           </div>
         </section>
 

@@ -20,7 +20,7 @@
   $effect(() => { store.syncProvider(); });
 </script>
 
-<div class="flex w-full flex-col gap-[20px]">
+<div class="flex w-full flex-col gap-[14px]">
   <!-- Top Navigation & Header -->
   <ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={store.providerStats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
   {#if store.isFreebuff}
@@ -38,12 +38,12 @@
   {/if}
 
   <!-- Main Body Grid -->
-  <div class="grid grid-cols-[1fr] items-start gap-[20px]">
+  <div class="grid grid-cols-[1fr] items-start gap-[14px]">
     <!-- Column: Saved Models, Credentials / Connected Accounts & Testing Bench -->
-    <div class="flex min-w-0 min-h-0 flex-col gap-[20px] [&_.provider-model-list]:max-h-[min(55vh,520px)] [&_.provider-model-list]:overflow-y-auto [&_.provider-model-list]:overscroll-contain">
+    <div class="flex min-w-0 min-h-0 flex-col gap-[14px] [&_.provider-model-list]:max-h-[min(55vh,520px)] [&_.provider-model-list]:overflow-y-auto [&_.provider-model-list]:overscroll-contain">
       {#if store.isOAuthProvider && store.authPanel?.oauth && store.authPanel.accounts}
-        <section class="flex min-h-0 flex-col gap-[16px] rounded-[14px] bg-surface px-[24px] py-[22px]">
-          <div class="grid gap-[12px]">
+        <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
+          <div class="grid gap-[8px]">
             <store.authPanel.oauth
               providerId={provider.id}
               providerAdapterId={provider.adapter_id}
@@ -65,17 +65,17 @@
       {/if}
 
       {#if provider.capabilities?.api_keys === true}
-        <section class="flex min-h-0 flex-col gap-[16px] rounded-[14px] bg-surface px-[24px] py-[22px]">
+        <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
           <ProviderKeysCard {provider} {tr} {locale} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} />
         </section>
       {/if}
 
-      <section class="flex min-h-0 flex-col gap-[16px] rounded-[14px] bg-surface px-[24px] py-[22px]">
+      <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
         <ProviderModelCatalog {provider} open={true} {tr} onProviderChanged={onProviderChanged} />
       </section>
 
       {#if store.showModelRouting}
-        <section class="flex min-h-0 flex-col gap-[16px] rounded-[14px] bg-surface px-[24px] py-[22px]">
+        <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
           <ProviderModelRouting {provider} {tr} />
         </section>
       {/if}

@@ -93,7 +93,7 @@
           {@const usage = store.comboUsage(combo)}
           {@const pct = store.successPct(combo)}
           <article class="flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-4 transition-colors duration-200 hover:border-text-dim/50 data-[status=disabled]:opacity-62" data-status={combo.enabled !== false ? 'enabled' : 'disabled'} data-strategy={combo.strategy}>
-            <div class="flex min-w-0 items-center gap-[11px]">
+            <div class="flex min-w-0 items-center gap-[8px]">
               <span class="course-icon shrink-0"><svg class="icon"><use href={combo.strategy === 'round_robin' ? '#i-layers' : '#i-code'} /></svg></span>
               <div class="min-w-0 flex-1">
                 <div class="flex min-w-0 items-center gap-2">
@@ -133,7 +133,7 @@
                 </li>
               {/if}
             </ul>
-            <div class="mt-auto flex items-center justify-between gap-2.5 border-t border-line pt-[11px]">
+            <div class="mt-auto flex items-center justify-between gap-2.5 border-t border-line pt-[8px]">
               <div class="course-actions">
                 <Button class="icon-action" type="button" title={tr('Edit combo')} aria-label={tr('Edit combo {name}', { name: combo.name })} onclick={() => store.openComboDialog(combo)}><svg class="icon"><use href="#i-edit" /></svg></Button>
                 <Button class="icon-action" type="button" title={tr('Copy combo ID')} aria-label={tr('Copy combo ID {name}', { name: combo.name })} onclick={() => store.copyComboId(combo)}><svg class="icon"><use href="#i-copy" /></svg></Button>

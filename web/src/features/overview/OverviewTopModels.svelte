@@ -105,11 +105,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) 72px minmax(100px, 1fr) 68px 78px;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     padding: 0 2px;
   }
   .model-head {
-    margin: 10px 0 2px;
+    margin: 8px 0 2px;
     color: var(--muted);
     font-size: var(--text-sm);
   }
@@ -126,7 +126,7 @@
     min-width: 0;
   }
   .model-row {
-    padding: 12px 8px;
+    padding: 8px 6px;
     border-top: 1px solid var(--border-subtle, var(--line));
     font-size: var(--text-sm);
     background: transparent;
@@ -149,7 +149,7 @@
   .model-name {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
   .rank-badge {
@@ -195,7 +195,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
   .share-track {
@@ -222,7 +222,7 @@
   :global(.top-models-action) {
     border-radius: var(--radius-md, 8px);
     min-height: 32px;
-    padding: 0 12px;
+    padding: 0 8px;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--accent-strong);

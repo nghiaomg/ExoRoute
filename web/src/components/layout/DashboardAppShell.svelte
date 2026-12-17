@@ -98,7 +98,7 @@
                 <circle cx="54" cy="18" r="1" style="fill: var(--accent-soft)"></circle>
               </svg>
               <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap {store.collapsed ? 'nav:hidden' : ''}">ExoRoute</span>
-              <span class="shrink-0 self-center ms-0.5 rounded border px-[5px] py-[3px] text-[12px] font-bold leading-none tracking-[0.3px] whitespace-nowrap border-[color-mix(in_srgb,var(--accent)_15%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-accent-strong @max-[920px]:hidden {store.collapsed ? 'nav:hidden' : ''}">{DASHBOARD_VERSION}</span>
+              <span class="shrink-0 self-center ms-0.5 rounded border px-[4px] py-[3px] text-[12px] font-bold leading-none tracking-[0.3px] whitespace-nowrap border-[color-mix(in_srgb,var(--accent)_15%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-accent-strong @max-[920px]:hidden {store.collapsed ? 'nav:hidden' : ''}">{DASHBOARD_VERSION}</span>
             </div>
             <button type="button" aria-label={tr(store.collapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!store.collapsed} onclick={store.toggleCollapse} class="group/collapse inline-grid size-[25px] shrink-0 place-items-center rounded-full border-0 bg-db-tint-strong p-0 text-text-dim cursor-pointer transition-colors {store.focusRing} max-nav:hidden">
               <svg class="icon size-[13px]! transition-colors duration-200 group-hover/collapse:text-accent-text {store.collapsed ? 'nav:rotate-180' : ''}"><use href="#i-chevron" /></svg>
@@ -107,7 +107,7 @@
 
           <nav class={store.sidePanelClass} aria-label={tr('Main navigation')}>
             <div>
-              <p class="m-0 mb-1.5 ms-[7px] text-[12px] font-medium tracking-[0.03em] text-muted uppercase {store.collapsed ? 'nav:hidden' : ''}">{tr('Menu')}</p>
+              <p class="m-0 mb-1.5 ms-[6px] text-[12px] font-medium tracking-[0.03em] text-muted uppercase {store.collapsed ? 'nav:hidden' : ''}">{tr('Menu')}</p>
               <div class="grid gap-0.5 {store.collapsed ? 'nav:justify-items-center' : ''}">
                 {#each store.menuItems as item (item.id)}
                   {@const active = store.navPage === item.id}
@@ -127,7 +127,7 @@
             </div>
 
             <div class="mt-4 max-nav:mt-2.5">
-              <p class="m-0 mb-1.5 ms-[7px] text-[12px] font-medium tracking-[0.03em] text-muted uppercase {store.collapsed ? 'nav:hidden' : ''}">{tr('General')}</p>
+              <p class="m-0 mb-1.5 ms-[6px] text-[12px] font-medium tracking-[0.03em] text-muted uppercase {store.collapsed ? 'nav:hidden' : ''}">{tr('General')}</p>
               <div class="grid gap-0.5 {store.collapsed ? 'nav:justify-items-center' : ''}">
                 {#each store.generalItems as item (item.id)}
                   {@const active = store.navPage === item.id}
@@ -154,8 +154,8 @@
         </aside>
         <button type="button" aria-label={tr('Close navigation')} class="max-nav:fixed max-nav:inset-0 max-nav:z-[45] max-nav:bg-surface-backdrop max-nav:backdrop-blur-[2px] max-nav:border-0 max-nav:p-0 max-nav:cursor-pointer" hidden={!store.mobileOpen} onclick={() => store.closeMobileDrawer()}></button>
 
-        <section class="grid min-w-0 min-h-0 max-nav:min-h-[100svh] max-nav:[grid-template-rows:56px_auto] max-nav:gap-2.5 nav:h-full nav:ms-[252px] nav:gap-3 nav:pe-4 nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] {store.collapsed ? 'nav:ms-[92px]' : ''}">
-          <header class="flex h-full min-w-0 items-center justify-between gap-[18px] rounded-[16px] bg-surface px-4 max-nav:gap-2 max-nav:rounded-[var(--radius-card)] max-nav:px-[9px]">
+        <section class="grid min-w-0 min-h-0 max-nav:min-h-[100svh] max-nav:[grid-template-rows:56px_auto] max-nav:gap-2.5 nav:h-full nav:ms-[32px] nav:gap-3 nav:pe-4 nav:[grid-template-rows:var(--shell-header-row)_minmax(0,1fr)] {store.collapsed ? 'nav:ms-[32px]' : ''}">
+          <header class="flex h-full min-w-0 items-center justify-between gap-[12px] rounded-[16px] bg-surface px-4 max-nav:gap-2 max-nav:rounded-[var(--radius-card)] max-nav:px-[8px]">
             <label class="group/search top-search relative hidden h-[var(--control-height)] w-[min(43%,370px)] max-nav:flex max-nav:w-auto max-nav:flex-1 min-w-[120px] items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 ps-9 text-text-dim transition-[border-color,outline-color] duration-150 focus-within:border-accent-text focus-within:outline-2 focus-within:outline-solid focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-2 nav:flex" style="border-radius:var(--radius-control);font-size:var(--text-sm);line-height:1.3;">
               <svg class="top-search-icon pointer-events-none absolute start-[11px] top-1/2 size-[14px] -translate-y-1/2 transition-colors duration-200 group-focus-within/search:text-accent-text" aria-hidden="true"><use href="#i-search" /></svg>
               <Input

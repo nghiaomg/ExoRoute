@@ -65,6 +65,6 @@
 {/if}
 
 <style>
-  .sparkline { width: 100%; height: 28px; margin-top: 6px; }
+  .sparkline { width: 100%; height: 28px; margin-top: 4px; }
   .sparkline svg { display: block; width: 100%; height: 100%; overflow: visible; }
 </style>
