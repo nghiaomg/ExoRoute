@@ -139,7 +139,7 @@
 <ApiKeyInspector tr={tr} {locale} apiKey={store.inspectorKey} metrics={store.inspectorKey ? store.metrics[store.inspectorKey.id] ?? EMPTY_METRICS : EMPTY_METRICS} onClose={() => (store.inspectorKeyId = null)} {onNavigate} />
 
 <!-- New API key (preserved reauth + one-time secret reveal) -->
-<Dialog copy={{ title: store.createdKey ? tr('Key created') : tr('New API key'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keyDialogOpen}>
+<Dialog copy={{ title: store.createdKey ? tr('Key created') : tr('New API key'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keyDialogOpen} variant='drawer'>
   <form class="modal-form key-created-form" onsubmit={store.submitCreate}>
     <p class="modal-description">{store.createdKey ? tr('Copy it now — it will not be shown again.') : tr('Create a client credential. The secret is shown once.')}</p>
     {#if store.createdKey}
@@ -153,7 +153,7 @@
 </Dialog>
 
 <!-- Edit key -->
-<Dialog copy={{ title: tr('Edit API key'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.editDialogOpen} variant='wide' class="edit-key-dialog">
+<Dialog copy={{ title: tr('Edit API key'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.editDialogOpen} variant='drawer' class="edit-key-dialog">
   <form class="edit-key-form modal-form" onsubmit={store.submitEdit}>
     <p class="modal-description">{store.editTarget ? tr('Adjust name, scope and state for "{name}".', { name: store.editTarget.name }) : ''}</p>
     <div class="edit-key-fields modal-fields grid-cols-[minmax(0,1fr)_minmax(0,1fr)]! gap-3.5! max-[640px]:grid-cols-1!">

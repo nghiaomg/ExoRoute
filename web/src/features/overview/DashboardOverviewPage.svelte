@@ -79,7 +79,7 @@
  
  
   actions={{ onClose: () => { store.keyName = ''; store.keyModels = 'all'; store.keySecret = ''; store.keyWarning = ''; } }}
->
+ variant='drawer'>
   <form onsubmit={(e) => { e.preventDefault(); if (store.keySecret) store.keyOpen = false; else void store.createKey(); }}>
     <p class="modal-description">{tr('Create a client key for the gateway. The secret is shown once.')}</p>
     {#if store.keySecret}

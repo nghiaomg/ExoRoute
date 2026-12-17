@@ -94,7 +94,7 @@
   </div>
 {/if}
 
-<Dialog copy={{ title: tr(store.editingId ? 'Edit proxy' : 'Add proxy'), kicker: tr('Egress proxy'), closeLabel: tr('Close dialog') }}  bind:open={store.editDialog} variant='wide' class="proxy-edit-dialog" preventClose={store.saving} actions={{ onClose: () => { store.editDialog = false; } }}>
+<Dialog copy={{ title: tr(store.editingId ? 'Edit proxy' : 'Add proxy'), kicker: tr('Egress proxy'), closeLabel: tr('Close dialog') }}  bind:open={store.editDialog} variant='drawer' class="proxy-edit-dialog" preventClose={store.saving} actions={{ onClose: () => { store.editDialog = false; } }}>
   <form class="modal-form" onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
     <div class="grid items-start gap-4 min-[760px]:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
       <section class="grid content-start gap-3.5">

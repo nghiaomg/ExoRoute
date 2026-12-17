@@ -95,7 +95,7 @@
  
   preventClose={store.callbackSubmitting}
   actions={{ onClose: store.closeCallbackDialog }}
->
+ variant='drawer'>
   <form class="modal-form" onsubmit={store.submitCallback}>
     <div class="oauth-manual-steps" aria-label={tr('OAuth steps')}>
       <div class="oauth-manual-step">

@@ -28,7 +28,7 @@
   bind:open={store.comboDialogOpen}
  
  
-  variant='wide'
+  variant='drawer'
  
   class="combo-dialog"
   actions={{ onClose: () => { store.cfError = ''; } }}

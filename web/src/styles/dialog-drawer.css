@@ -13,7 +13,7 @@
 }
 
 .dashboard-app dialog.modal.modal-drawer {
-  width: min(92vw, 480px);
+  width: min(92vw, 540px);
   max-width: none;
   height: 100dvh;
   max-height: 100dvh;

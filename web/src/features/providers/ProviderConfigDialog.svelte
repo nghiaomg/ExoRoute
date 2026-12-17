@@ -22,7 +22,7 @@
 
 <Dialog copy={{ title: tr('Provider settings'), kicker: provider?.name ?? tr('Provider details'), closeLabel: tr('Close dialog') }}
   bind:open
-  variant='wide'
+  variant='drawer'
  
  
  

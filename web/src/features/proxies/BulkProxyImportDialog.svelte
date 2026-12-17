@@ -13,7 +13,7 @@
 
   <Button class={buttonClass} type="button" onclick={() => store.openDialog()}><span class="button-icon"><svg class="icon"><use href="#i-import" /></svg></span><span class="button-label">{tr('Bulk add')}</span></Button>
 
-<Dialog copy={{ title: tr('Bulk add proxies'), kicker: tr('Import proxy endpoints'), closeLabel: tr('Close dialog') }}  bind:open={store.open} variant='wide' preventClose={store.busy} actions={{ onClose: store.close }}>
+<Dialog copy={{ title: tr('Bulk add proxies'), kicker: tr('Import proxy endpoints'), closeLabel: tr('Close dialog') }}  bind:open={store.open} variant='drawer' preventClose={store.busy} actions={{ onClose: store.close }}>
   <form class="modal-form gap-3.5" onsubmit={(event) => { event.preventDefault(); void store.importAll(); }}>
     <p class="modal-description">{tr('Paste one proxy address per line. Bare host:port uses HTTP; http:// and https:// are also accepted. Lines beginning with # are ignored.')}</p>
     <FormField label={tr('Proxy name prefix')} bind:value={store.namePrefix} input={{ placeholder: tr('Proxy pool'), disabled: store.busy, maxlength: 80 }} />

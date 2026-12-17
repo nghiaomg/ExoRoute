@@ -175,7 +175,7 @@
 {/if}
 
 <!-- Quota detail dialog -->
-<Dialog copy={{ title: tr('{name} quota', { name: store.detailView?.provider.name ?? tr('Provider') }), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.detailOpen} variant='wide'>
+<Dialog copy={{ title: tr('{name} quota', { name: store.detailView?.provider.name ?? tr('Provider') }), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.detailOpen} variant='drawer'>
   <p class="modal-description">{store.detailView?.plan ? tr('{plan} plan', { plan: store.detailView.plan }) : store.detailView?.provider.base_url}</p>
     {#if store.detailAccount}
       <div class="quota-detail-account">
