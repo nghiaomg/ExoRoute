@@ -13,7 +13,6 @@
   import OverviewNotice from './OverviewNotice.svelte';
   import OverviewHealth from './OverviewHealth.svelte';
   import OverviewTrendChart from './OverviewTrendChart.svelte';
-  import OverviewCharts from './OverviewCharts.svelte';
   import OverviewRequests from './OverviewRequests.svelte';
   import OverviewTopModels from './OverviewTopModels.svelte';
   import OverviewQuickstart from './OverviewQuickstart.svelte';
@@ -69,9 +68,12 @@
       <span class="core-sub tabular-nums">{tr('{count} active providers', { count: store.overview.provider_count })} · {store.overview.combo_count} {tr('Combos')} · {store.proxyCount} {tr('Proxies')}</span>
     </article>
   </section>
-  <OverviewHealth {tr} health={store.health} combos={store.combosRollup} models={store.modelsRollup} {onNavigate} />
-  <div class="overview-chart-stack"><OverviewTrendChart {tr} {locale} stats={store.stats} /><OverviewCharts {tr} {locale} stats={store.stats} health={store.health} /></div>
-  <div class="overview-panels"><OverviewRequests {tr} {locale} requests={store.recent} totalRequests={store.stats.total_requests} {onNavigate} /><OverviewTopModels {tr} {locale} stats={store.stats} recent={store.recent} {onNavigate} /></div>
+  <div class="overview-split">
+    <OverviewTrendChart {tr} {locale} stats={store.stats} />
+    <OverviewHealth {tr} health={store.health} combos={store.combosRollup} models={store.modelsRollup} {onNavigate} />
+  </div>
+  <OverviewTopModels {tr} {locale} stats={store.stats} recent={store.recent} {onNavigate} />
+  <OverviewRequests {tr} {locale} requests={store.recent} totalRequests={store.stats.total_requests} {onNavigate} />
 {/if}
 <Dialog copy={{ title: tr('New API key'), kicker: '', closeLabel: tr('Close dialog') }} 
   bind:open={store.keyOpen}
