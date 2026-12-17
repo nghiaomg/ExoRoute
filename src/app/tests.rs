@@ -294,3 +294,95 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
         .expect("read key usage");
     assert_eq!(request_count, 1);
 }
+
+mod cli {
+    use crate::app::cli::{Cli, Command, parse};
+
+    fn parse_args(args: &[&str]) -> Cli {
+        parse(args.iter().map(|arg| arg.to_string())).expect("arguments parse")
+    }
+
+    fn parse_error(args: &[&str]) -> String {
+        parse(args.iter().map(|arg| arg.to_string())).expect_err("arguments are rejected")
+    }
+
+    #[test]
+    fn defaults_to_serve() {
+        assert_eq!(parse_args(&[]).command, Command::Serve);
+    }
+
+    #[test]
+    fn accepts_commands_as_positional_or_flags() {
+        for args in [&["serve"][..], &["check"][..], &["--check"][..]] {
+            let expected = if args[0].contains("check") {
+                Command::Check
+            } else {
+                Command::Serve
+            };
+            assert_eq!(parse_args(args).command, expected);
+        }
+        for args in [&["version"][..], &["--version"][..], &["-V"][..]] {
+            assert_eq!(parse_args(args).command, Command::Version);
+        }
+        for args in [&["--help"][..], &["-h"][..]] {
+            assert_eq!(parse_args(args).command, Command::Help);
+        }
+    }
+
+    #[test]
+    fn rejects_conflicting_commands() {
+        assert!(parse_error(&["check", "version"]).contains("only one"));
+    }
+
+    #[test]
+    fn maps_flags_to_environment_overrides() {
+        let cli = parse_args(&[
+            "--host",
+            "127.0.0.2",
+            "--port=9000",
+            "--data-dir",
+            "/tmp/exoroute-data",
+            "--database",
+            "/tmp/exoroute.lmdb",
+            "--log-level",
+            "debug",
+            "--trust-proxy-headers",
+            "--allow-private-provider-urls",
+        ]);
+        assert_eq!(
+            cli.overrides,
+            vec![
+                ("EXOROUTE_HOST", "127.0.0.2".to_owned()),
+                ("EXOROUTE_PORT", "9000".to_owned()),
+                ("EXOROUTE_DATA_DIR", "/tmp/exoroute-data".to_owned()),
+                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.lmdb".to_owned()),
+                ("RUST_LOG", "debug".to_owned()),
+                ("EXOROUTE_TRUST_PROXY_HEADERS", "true".to_owned()),
+                ("EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS", "true".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_a_bad_port() {
+        assert!(parse_error(&["--port", "not-a-port"]).contains("--port"));
+        assert!(parse_error(&["--port"]).contains("requires a value"));
+    }
+
+    #[test]
+    fn detach_requires_serve_and_pid_file_requires_detach() {
+        let cli = parse_args(&["--detach", "--pid-file", "/tmp/exoroute.pid"]);
+        assert!(cli.detach);
+        assert_eq!(
+            cli.pid_file.as_deref(),
+            Some(std::path::Path::new("/tmp/exoroute.pid"))
+        );
+        assert!(parse_error(&["--detach", "check"]).contains("serve"));
+        assert!(parse_error(&["--pid-file", "/tmp/exoroute.pid"]).contains("--detach"));
+    }
+
+    #[test]
+    fn rejects_unknown_arguments() {
+        assert!(parse_error(&["--nope"]).contains("unknown argument"));
+    }
+}
