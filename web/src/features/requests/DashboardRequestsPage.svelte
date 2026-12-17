@@ -15,6 +15,7 @@
   import Input from '../../components/ui/Input.svelte';
   import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu.svelte';
   import { createRequestsStore, RANGE_LABEL, RANGE_OPTIONS, type ConnectionState } from './requests.store.svelte';
+  import './requests-v2.css';
 
   interface Props {
     tr: Translate;
@@ -92,7 +93,7 @@
     {#each [0, 1, 2, 3] as i (i)}<StatsCard skeleton />{/each}
   </section>
 {:else}
-  <div class="page-surface">
+  <div class="page-surface requests-page">
     <section class="stats-grid" aria-label={tr('Request overview')}>
       <StatsCard eyebrow={tr('Traffic')} badge={{ text: store.stats ? store.rangeFilter : undefined }} value={store.stats ? formatCount(store.stats.total_requests, locale) : '—'} title={tr('Requests')} accent="blue" icon="i-clipboard" sparkline={store.stats?.series.points.map((point) => point.requests)} sparklineLabel={tr('Requests')} />
       <StatsCard eyebrow={tr('Reliability')} badge={{ tone: 'success', text: store.stats ? `${Math.round(store.stats.success_rate * 10) / 10}%` : undefined }} value={store.stats ? `${Math.round(store.stats.success_rate * 10) / 10}%` : '—'} title={tr('Success Rate')} accent="green" icon="i-check" sparkline={store.stats?.series.points.map((point) => point.successes)} sparklineLabel={tr('Success Rate')} />

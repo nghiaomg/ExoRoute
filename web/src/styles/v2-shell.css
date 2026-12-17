@@ -1,8 +1,8 @@
 /* V2 shell chrome.
-   Restyles the existing header and sidebar markup to the editorial
-   monochrome language of sketch/v2: paper surfaces, hairline rules, a plain
-   text rail and a flat topbar. Behaviour (routing, collapse, mobile drawer,
-   search, notices, toasts) stays in the shell store and is untouched. */
+   Restyles the real dashboard shell to the editorial monochrome language of
+   sketch/v2: paper surfaces, hairline rules, a plain text rail and a flat
+   topbar. Behaviour (routing, collapse, mobile drawer, search, notices and
+   toasts) stays in the shell store. */
 
 .dashboard-app {
   --paper: #f6f6f4;
@@ -83,7 +83,10 @@
   background: var(--paper);
 }
 
+/* Rail: plain text navigation, no icon circles or count pills. */
 .dashboard-app .sidebar {
+  display: flex;
+  flex-direction: column;
   width: 220px;
   padding: 22px 16px;
   gap: 28px;
@@ -96,14 +99,14 @@
   padding: 18px 10px;
 }
 
-.dashboard-app .sidebar .brand-card {
+.dashboard-app .sidebar > div:first-child {
   min-height: 34px;
   padding: 0;
   border-radius: 0;
   background: transparent;
 }
 
-.dashboard-app .sidebar .brand {
+.dashboard-app .sidebar > div:first-child > div:first-child {
   gap: 4px;
   color: var(--ink);
   font-size: 16px;
@@ -111,35 +114,46 @@
   letter-spacing: -0.02em;
 }
 
-.dashboard-app .sidebar .brand > svg {
+.dashboard-app .sidebar > div:first-child > div:first-child > svg {
   display: none;
 }
 
-.dashboard-app .sidebar .brand-version {
+.dashboard-app .sidebar > div:first-child > div:first-child > span:last-child {
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink-2);
   font-size: 12px;
   font-weight: 500;
+  letter-spacing: 0;
 }
 
-.dashboard-app .sidebar .collapse {
+.dashboard-app .sidebar > div:first-child > button {
+  border-radius: 6px;
   background: transparent;
   color: var(--ink-2);
 }
 
-.dashboard-app .sidebar .collapse:hover {
+.dashboard-app .sidebar > div:first-child > button:hover {
+  background: var(--hover);
   color: var(--ink);
 }
 
-.dashboard-app .sidebar .side-panel {
+.dashboard-app .sidebar > nav {
   padding: 0;
   border-radius: 0;
   background: transparent;
 }
 
-.dashboard-app .sidebar .group-label {
+.dashboard-app .sidebar nav > div {
+  margin-top: 0;
+}
+
+.dashboard-app .sidebar nav > div + div {
+  margin-top: 18px;
+}
+
+.dashboard-app .sidebar nav p {
   margin: 0 0 6px;
   padding: 0 10px;
   color: var(--ink-2);
@@ -171,30 +185,23 @@
   box-shadow: inset 2px 0 0 var(--ink);
 }
 
-.dashboard-app .sidebar nav button[aria-current='page'] .nav-icon,
-.dashboard-app .sidebar nav button:hover .nav-icon {
-  background: transparent;
-  color: inherit;
-}
-
-.dashboard-app .sidebar .nav-icon,
-.dashboard-app .sidebar .nav-count {
+.dashboard-app .sidebar nav button > span:has(> svg),
+.dashboard-app .sidebar nav button > span:nth-child(3) {
   display: none;
 }
 
-.dashboard-app .sidebar nav button > span:last-child {
+.dashboard-app .sidebar nav button > span:nth-child(2) {
   overflow: hidden;
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dashboard-app .sidebar nav button.logout,
-.dashboard-app .sidebar nav button[aria-label='Log Out'] {
+.dashboard-app .sidebar nav button:last-child {
   margin-top: auto;
-  color: var(--ink-2);
 }
 
+/* Content column starts after the rail. */
 .dashboard-app section:has(> header) {
   margin-inline-start: 220px;
   padding-inline-end: 0;
@@ -204,6 +211,7 @@
   margin-inline-start: 78px;
 }
 
+/* Topbar: flat, hairline bottom edge. */
 .dashboard-app header {
   height: auto;
   min-height: 62px;
@@ -241,18 +249,22 @@
   font-size: 14px;
 }
 
-.dashboard-app header .icon-btn,
-.dashboard-app header button[aria-label] {
+.dashboard-app header select,
+.dashboard-app header button:not([aria-controls='dashboard-sidebar']) {
   border: 1px solid var(--rule);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink-2);
 }
 
-.dashboard-app header .icon-btn:hover,
-.dashboard-app header button[aria-label]:hover {
+.dashboard-app header select:hover,
+.dashboard-app header button:not([aria-controls='dashboard-sidebar']):hover {
   background: var(--hover);
   color: var(--ink);
+}
+
+.dashboard-app header svg[role='img'] {
+  border: 0;
 }
 
 .dashboard-app main {
@@ -268,11 +280,5 @@
   }
   .dashboard-app main {
     padding: 20px 16px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-app .sidebar nav button {
-    transition: none;
   }
 }

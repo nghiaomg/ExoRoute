@@ -1,0 +1,57 @@
+/* Requests: editorial V2 blocks for this page only. */
+
+.requests-page .req-board {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.requests-page .requests-heading h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.requests-page .req-live {
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.requests-page .req-select {
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.requests-page .req-row {
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.requests-page .req-row:hover {
+  background: var(--hover);
+}
+
+.requests-page .req-chip {
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.requests-page .req-number {
+  font-size: 12px;
+}
+
+.requests-page .req-model-text {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.requests-page .req-error-note {
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.requests-page .req-detail-usage,
+.requests-page .req-detail-info {
+  border-radius: 8px;
+}

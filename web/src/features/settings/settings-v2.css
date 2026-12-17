@@ -1,0 +1,68 @@
+/* Settings: editorial V2 blocks for this page only. */
+
+.settings-view .settings-nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.settings-view .settings-nav-tab {
+  min-height: 28px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-view .settings-nav-tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.settings-view .settings-nav-tab[aria-selected='true'] {
+  background: var(--solid);
+  color: var(--solid-ink);
+}
+
+.settings-view .settings-summary {
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.settings-view .settings-summary strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.settings-view .resource-limits-panel {
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.settings-view .panel-heading h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-view .resource-limits-grid {
+  gap: 12px;
+}
+
+.settings-view .resource-limit-field > span:first-child {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.settings-view .resource-limits-actions {
+  gap: 8px;
+}

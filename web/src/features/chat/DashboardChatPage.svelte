@@ -7,6 +7,7 @@
   import Input from '../../components/ui/Input.svelte';
   import type { Translate } from '../../lib/format';
   import { createChatStore, type ConnectionState } from './chat.store.svelte';
+  import './chat-v2.css';
 
   interface Props {
     tr: Translate;

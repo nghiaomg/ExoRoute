@@ -9,6 +9,7 @@
   import DiagnosticPreview from './DiagnosticPreview.svelte';
   import { createHelpStore } from './help.store.svelte';
   import { DASHBOARD_VERSION } from '../../lib/version';
+  import './help-v2.css';
 
   interface Props { tr: Translate; locale: Locale; onNavigate: (page: DashboardPage) => void }
   let { tr, locale, onNavigate }: Props = $props();

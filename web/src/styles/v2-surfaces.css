@@ -237,10 +237,59 @@
 
 /* Standalone workspaces that render outside the dashboard shell keep the same
    card geometry as the shell surfaces. */
-.login-card {
-  border: 1px solid var(--line);
+.login-screen,
+.key-portal,
+.docs-layout-workspace {
+  --rule: #e2e3df;
+  --ink-2: #5b616b;
+  --hover: #ededeb;
+  --track: #ebebe8;
+  --solid: #15171a;
+  --solid-ink: #ffffff;
+  --ok: #1f6f4a;
+  --warn: #8a5a00;
+  --fail: #b42318;
+}
+
+:root[data-theme='dark'] :where(.login-screen, .key-portal, .docs-layout-workspace) {
+  --rule: #2a2f39;
+  --ink-2: #9aa2af;
+  --hover: #1e222a;
+  --track: #242932;
+  --solid: #eceef2;
+  --solid-ink: #0f1115;
+  --ok: #5fc08d;
+  --warn: #e8b04f;
+  --fail: #f2776c;
+}
+
+.login-screen .login-card {
+  border: 1px solid var(--rule, var(--line));
   border-radius: 16px;
   background: var(--surface);
+}
+
+.key-portal {
+  display: grid;
+  gap: 10px;
+}
+
+.key-portal .page-heading h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.key-portal .page-surface {
+  gap: 10px;
+}
+
+.key-portal .rounded-lg {
+  border-radius: 10px;
+}
+
+.key-portal .rounded-full {
+  border-radius: 999px;
 }
 
 .docs-layout-workspace .docs-layout-pager-link {
@@ -285,4 +334,97 @@
 
 .dashboard-app .chat-bubble {
   border-radius: 14px;
+}
+
+/* Providers: flat rail-like rows under a small group label, matching the
+   editorial reference instead of per-row cards. */
+.dashboard-app .providers-view .provider-group > h3 {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dashboard-app .providers-view .course-list {
+  gap: 0;
+}
+
+.dashboard-app .providers-view article.course-row {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-app .providers-view article.course-row:last-child {
+  border-bottom: 0;
+}
+
+.dashboard-app .providers-view article.course-row > button {
+  padding: 10px 8px;
+  border-radius: 0;
+}
+
+.dashboard-app .providers-view article.course-row:hover {
+  background: var(--hover);
+  border-color: var(--rule);
+}
+
+.dashboard-app .providers-view .course-icon {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+  background: transparent;
+}
+
+.dashboard-app .providers-view .course-copy strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dashboard-app .providers-view .course-copy span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dashboard-app .providers-view .status {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.dashboard-app .providers-view .status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Combos: flat panels with a restrained violet hover. */
+.dashboard-app article[data-strategy] {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  transition:
+    border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-app article[data-strategy]:hover {
+  border-color: color-mix(in srgb, #8b5cf6 55%, transparent);
+  background: var(--surface-hover);
+  box-shadow: 0 0 18px color-mix(in srgb, #8b5cf6 12%, transparent);
+}
+
+.dashboard-app article[data-strategy] .course-icon {
+  background: color-mix(in srgb, #8b5cf6 12%, transparent);
+  color: #8b5cf6;
 }

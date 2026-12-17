@@ -1,0 +1,131 @@
+/* API keys list: editorial V2 blocks for this page only.
+   Imported by DashboardApiKeysPage.svelte and scoped under .api-keys-page. */
+
+.api-keys-page {
+  gap: 10px;
+}
+
+.api-keys-page .key-guide {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.api-keys-page .key-guide .guide-toggle {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.api-keys-page .key-guide .guide-body {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.api-keys-page .keys-board {
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.api-keys-page .key-table-wrap {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.api-keys-page .key-table {
+  font-size: 13px;
+}
+
+.api-keys-page .key-table thead th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.api-keys-page .key-row {
+  border-bottom: 1px solid var(--rule);
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.api-keys-page .key-row:last-child {
+  border-bottom: 0;
+}
+
+.api-keys-page .key-row:hover {
+  background: var(--hover);
+}
+
+.api-keys-page .key-row td {
+  padding: 9px 10px;
+  border: 0;
+}
+
+.api-keys-page .key-name {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.api-keys-page .key-prefix code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.api-keys-page .status-badge {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+}
+
+.api-keys-page .status-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.api-keys-page .badge-warn {
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.api-keys-page .key-action-pill {
+  height: 26px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.api-keys-page .view-switch {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.api-keys-page .view-switch button {
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.api-keys-page .view-switch button[aria-pressed='true'] {
+  background: var(--solid);
+  color: var(--solid-ink);
+}
+
+.api-keys-page .key-cards .key-card {
+  padding: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
