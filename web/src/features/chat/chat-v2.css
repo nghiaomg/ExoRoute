@@ -1,0 +1,58 @@
+/* Chat: editorial V2 blocks for this page only. */
+
+.chat-shell {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.chat-history {
+  border-inline-end: 1px solid var(--rule);
+  background: transparent;
+}
+
+.chat-history-search input {
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.chat-history-item {
+  border-radius: 6px;
+  font-size: 13px;
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.chat-history-item:hover {
+  background: var(--hover);
+}
+
+.chat-suggestion {
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.chat-bubble {
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.chat-composer {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.chat-composer:focus-within {
+  border-color: var(--ink);
+}
+
+.chat-send {
+  border-radius: 8px;
+}
+
+.chat-new-button,
+.chat-parameters-button,
+.chat-model-selector {
+  border-radius: 8px;
+}
