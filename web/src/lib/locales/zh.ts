@@ -2801,7 +2801,7 @@ export const zh: Catalog = {
   'Could not rotate API key. Try again.': '无法轮换 API 密钥。再试一次。',
   'Rotating…': '旋转…',
 
-  // Parity fill for keys added after this catalog was last synced.
+  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': '加权路由根据目标的权重来选择目标。',
   'Lowest Cost sends each request to the cheapest healthy target.': '最低成本将每个请求发送到最便宜的正常目标。',
   'Lowest Latency sends each request to the fastest healthy target.': '最低延迟将每个请求发送到最快的正常目标。',

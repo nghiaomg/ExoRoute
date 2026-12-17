@@ -2800,7 +2800,7 @@ export const es: Catalog = {
   'Could not rotate API key. Try again.': 'No se pudo rotar la clave API. Intentar otra vez.',
   'Rotating…': 'Rotación…',
 
-  // Parity fill for keys added after this catalog was last synced.
+  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': 'El enrutamiento ponderado selecciona objetivos en proporción a su peso.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Costo más bajo envía cada solicitud al objetivo saludable más barato.',
   'Lowest Latency sends each request to the fastest healthy target.': 'La latencia más baja envía cada solicitud al objetivo saludable más rápido.',

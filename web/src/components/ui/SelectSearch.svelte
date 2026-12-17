@@ -235,9 +235,9 @@ import { measurePanelPlacement } from './select-search.positioning';
   {/if}
 
   <div class="relative flex w-full items-center">
-    <!-- Always an input, like the old Ark Combobox trigger: when closed with a
-        selection it displays the selected label; opening (click or typing)
-        resets it to the live query. Tests target this placeholder/value. -->
+    <!-- Always an input: when closed with a selection it displays the selected
+        label; opening (click or typing) resets it to the live query. Tests
+        target this placeholder/value. -->
     <input
       bind:this={inputElement}
       value={open ? filterQuery : (selectedItem ? selectedItem.label : filterQuery)}

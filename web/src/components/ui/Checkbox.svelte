@@ -25,7 +25,7 @@
 
   /* The prop is the source of truth (callback-driven, not bindable): reflect
      it onto the native control, including the indeterminate state which has
-     no HTML attribute. `!` out-ranks the unlayered legacy `.modal-form input`
+     no HTML attribute. `!` out-ranks the unlayered global `.modal-form input`
      reset, which would otherwise stretch the box to a full-width 37px control. */
   $effect(() => {
     if (!inputEl) return;

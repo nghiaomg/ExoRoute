@@ -160,7 +160,7 @@
         <textarea rows="3" placeholder={tr('You are a helpful routing assistant…')} bind:value={store.systemPrompt}></textarea>
       </label>
       <label class="field flex! flex-row! items-center gap-2 text-muted text-dash-body!">
-        <!-- w/h overrides: the legacy `.modal-form input` rule would otherwise
+        <!-- w/h overrides: the global `.modal-form input` rule would otherwise
             stretch this checkbox to a 100%-wide 37px control. -->
         <Input class="w-4! h-4! shrink-0 accent-accent!" type="checkbox" bind:checked={store.streamEnabled} />
         <span class="flex-1">{tr('Stream response (SSE)')}</span>

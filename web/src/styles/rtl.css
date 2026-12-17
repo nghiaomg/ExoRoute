@@ -1,9 +1,8 @@
 /* RTL support (Arabic locale sets dir=rtl on <html>).
-   Physical properties across the legacy sheets were converted to logical
-   properties (margin-inline-*, inset-inline-*, border-start/end-*), so most
-   layout already flips automatically. The rules below cover the remaining
-   direction-sensitive patterns: directional icons, the sidebar affordance,
-   and centered labels that used a physical translate. */
+   Shared sheets use logical properties (margin-inline-*, inset-inline-*,
+   border-start/end-*), so most layout flips automatically. The rules below
+   cover the remaining direction-sensitive patterns: directional icons, the
+   sidebar affordance, and centered labels that need a physical translate. */
 
 :dir(rtl) .help-arrow,
 :dir(rtl) .icon-arrow-right {
@@ -29,8 +28,8 @@
 }
 
 /* Toast dock anchored with inset-inline-end so it stays at the inline-end
-   corner in both directions (the shell uses fixed right-5 via Tailwind
-   logical `end-5` after migration; keep a CSS fallback for legacy sheets). */
+   corner in both directions (the shell uses Tailwind logical `end-5`; this
+   CSS fallback covers the shared sheets). */
 :dir(rtl) .app-toast {
   inset-inline-start: auto;
   inset-inline-end: 20px;
