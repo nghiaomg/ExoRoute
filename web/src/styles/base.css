@@ -58,9 +58,19 @@ html {
 body {
   font-family: var(--font-sans);
   font-weight: var(--font-regular, 400);
+  /* Explicit inherited base: without it every unstyled text node falls back
+     to the browser's 16px default, above the 13px dashboard ceiling. */
+  font-size: var(--text-sm);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Native controls do not inherit typography by default and Tailwind's
+   preflight is deliberately not imported here; every control follows the
+   dashboard type scale instead of the UA default. */
+button, input, select, textarea, optgroup {
+  font: inherit;
 }
 
 /* Monospace: Dành cho code, pre, kbd, samp và class .font-mono */
