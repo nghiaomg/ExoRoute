@@ -15,6 +15,7 @@
   import { EMPTY_METRICS, KEY_RANGES, isStale } from './api-keys.data';
   import { formatUtcTimestamp } from '../../lib/format-utc';
   import { createApiKeysStore } from './api-keys.store.svelte';
+  import './api-keys-v2.css';
   interface Props { tr: Translate; locale: Locale; page?: DashboardPageRoute; onNavigate: (page: DashboardPageRoute) => void }
   let { tr, locale, page = 'api-keys', onNavigate }: Props = $props();
   const store = createApiKeysStore(() => tr, () => locale, () => page, (next) => onNavigate(next));
@@ -47,7 +48,7 @@
     <Button class="action-button primary" type="button" onclick={store.openCreate}><span class="button-icon"><svg class="icon"><use href="#i-plus" /></svg></span><span class="button-label">{tr('New API key')}</span></Button>
   </div>
 </div>
-<div class="page-surface">
+<div class="page-surface api-keys-page">
   {#if store.error}<div class="empty-state">{store.error} <Button class="mini-add" type="button" onclick={() => store.load()}>{tr('Retry')}</Button></div>
   {:else}
     <section class="key-guide" class:collapsed={!store.guideOpen} aria-label={tr('How to use API keys')}>
