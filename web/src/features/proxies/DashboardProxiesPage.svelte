@@ -12,6 +12,7 @@
   import ProxyEndpointEditor from './ProxyEndpointEditor.svelte';
   import BulkProxyImportDialog from './BulkProxyImportDialog.svelte';
   import { createProxiesStore } from './proxies.store.svelte';
+  import './proxies-v2.css';
 
   let { tr }: { tr: Translate } = $props();
   const store = createProxiesStore(() => tr);
@@ -36,7 +37,7 @@
     {#each [0, 1, 2, 3] as index (index)}<StatsCard skeleton={{ height: 120 }} />{/each}
   </section>
 {:else}
-  <div class="page-surface">
+  <div class="page-surface proxies-page">
     <section class="stats-grid grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1" aria-label={tr('Proxy overview')}>
       <StatsCard eyebrow={tr('Egress')} value={store.proxies.length} title={tr('Total proxies')} accent="blue" icon="i-wifi" />
       <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} accent="green" icon="i-check" />
@@ -63,7 +64,7 @@
       </div>
       <div class="mt-3 grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]">
     {#each store.filtered as proxy (proxy.id)}
-      <article class="grid content-start gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-sm">
+      <article class="proxy-card grid content-start gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-sm">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="grid h-10 w-10 flex-none place-items-center rounded-xl border border-db-accent-line bg-db-accent-tint text-accent"><GitBranch size={18} /></span>
           <div class="grid min-w-0 flex-1 gap-[3px]"><strong class="truncate text-label text-ink">{proxy.name}</strong><code class="truncate text-caption text-muted">{proxy.id}</code></div>
