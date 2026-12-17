@@ -198,9 +198,6 @@ export function createShellStore(options: ShellStoreOptions) {
     return 'grid size-[clamp(24px,2.3vw,30px)] shrink-0 place-items-center rounded-full @max-[920px]:size-[24px] max-nav:size-[29px] ' + (collapsed ? 'nav:size-[30px]' : '') + ' ' + (active ? 'bg-accent text-accent-contrast' : 'bg-line text-muted');
   }
 
-  function navCountClass(active: boolean): string {
-    return 'grid ms-auto h-5 min-w-5 shrink-0 place-items-center rounded-full px-2 text-[12px] leading-none whitespace-nowrap font-semibold tabular-nums @max-[920px]:h-4 @max-[920px]:min-w-4 @max-[920px]:px-1 @max-[920px]:text-[12px] max-nav:h-[18px] max-nav:min-w-[18px] max-nav:px-1.5 max-nav:text-[12px] ' + (collapsed ? 'nav:hidden' : '') + ' ' + (active ? 'bg-accent text-accent-contrast' : 'bg-ink text-canvas');
-  }
 
   let toastState: import('../../lib/dashboard-ui').DashboardToast | null = null;
   let dialogCount = 0;
@@ -240,7 +237,6 @@ export function createShellStore(options: ShellStoreOptions) {
     get layoutClass() { return layoutClass; },
     get menuItems() { return menuItems; },
     navButtonClass,
-    navCountClass,
     navIconClass,
     get navPage() { return navPage; },
     onShellClick,

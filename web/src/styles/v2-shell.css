@@ -282,3 +282,16 @@
     padding: 20px 16px;
   }
 }
+
+.dashboard-app .avatar-initial {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  background: var(--solid);
+  color: var(--solid-ink);
+  font-size: 13px;
+  font-weight: 600;
+}

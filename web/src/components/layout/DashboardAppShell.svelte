@@ -71,32 +71,7 @@
         <aside class="{store.sidebarClass} sidebar" class:collapsed={store.collapsed} class:open={store.mobileOpen} bind:this={store.sidebarEl} inert={store.isMobileViewport && !store.mobileOpen || undefined} aria-hidden={store.isMobileViewport && !store.mobileOpen || undefined} id="dashboard-sidebar">
           <div class={store.brandCardClass}>
             <div class={store.brandClass}>
-              <svg class="w-[clamp(25px,2.05vw,29px)] h-[clamp(25px,2.05vw,29px)] shrink-0 overflow-visible max-nav:size-[27px]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <defs>
-                  <linearGradient id="compBodyGrad" x1="12" y1="46" x2="56" y2="16" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--accent-deep)"></stop><stop offset="50%" style="stop-color: var(--accent)"></stop><stop offset="100%" style="stop-color: var(--accent-glow)"></stop></linearGradient>
-                  <linearGradient id="compBellyGrad" x1="16" y1="44" x2="52" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: color-mix(in srgb, var(--accent) 45%, black)"></stop><stop offset="60%" style="stop-color: var(--accent-deep)"></stop><stop offset="100%" style="stop-color: var(--accent-soft)"></stop></linearGradient>
-                  <linearGradient id="compWingGrad" x1="37" y1="23" x2="16" y2="6" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--accent)"></stop><stop offset="50%" style="stop-color: var(--accent-soft)"></stop><stop offset="100%" style="stop-color: color-mix(in srgb, var(--accent) 30%, var(--accent-contrast))"></stop></linearGradient>
-                  <linearGradient id="compBackWing" x1="32" y1="28" x2="14" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: color-mix(in srgb, var(--accent) 45%, black)" stop-opacity="0.9"></stop><stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0.95"></stop></linearGradient>
-                  <linearGradient id="compTailGrad" x1="20" y1="40" x2="6" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--accent-deep)"></stop><stop offset="100%" style="stop-color: var(--accent-glow)"></stop></linearGradient>
-                  <linearGradient id="compTrailGrad" x1="6" y1="56" x2="28" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--accent-glow)" stop-opacity="0"></stop><stop offset="100%" style="stop-color: var(--accent-soft)" stop-opacity="0.7"></stop></linearGradient>
-                </defs>
-                <path d="M6 56C12 55 18 51 22 47" stroke="url(#compTrailGrad)" stroke-width="2" stroke-linecap="round"></path>
-                <path d="M10 59C17 58 24 53 28 48" stroke="url(#compTrailGrad)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"></path>
-                <path d="M28 29L14 22C17 26 21 28 25 31L28 29Z" fill="url(#compBackWing)"></path>
-                <path d="M18 42L11 34C13.5 38 15.5 40 17 41.5L18 42Z" fill="url(#compTailGrad)" opacity="0.9"></path>
-                <path d="M18 42L7 53C12 51 15 47.5 17 43.5L18 42Z" fill="url(#compTailGrad)"></path>
-                <path d="M18 42L11 34C13 39 12 47 7 53C12 50 16 46 18 42Z" style="fill: var(--accent-soft)" opacity="0.25"></path>
-                <path d="M24 38L18 41C20.5 41 23 40 25 39L24 38Z" style="fill: var(--accent)" opacity="0.7"></path>
-                <path d="M54 18C46 26 34 38 18 42C26 36 38 27 54 18Z" fill="url(#compBellyGrad)"></path>
-                <path d="M54 18C44 19 32 26 18 42C30 30 42 21 54 18Z" fill="url(#compBodyGrad)"></path>
-                <path d="M37 23C32 17 25 10 16 6C18 12 21 16 25 19L33 24L37 23Z" fill="url(#compWingGrad)"></path>
-                <path d="M19 8.5C21.5 13 24 16 28 18.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.7"></path>
-                <path d="M23 12C25 15 27 17.5 30 19.5" style="stroke: color-mix(in srgb, var(--accent) 14%, var(--accent-contrast))" stroke-width="1" stroke-linecap="round" opacity="0.6"></path>
-                <path d="M27 15.5C28.5 17.5 30 19 32 20.5" style="stroke: color-mix(in srgb, var(--accent) 14%, var(--accent-contrast))" stroke-width="0.8" stroke-linecap="round" opacity="0.5"></path>
-                <circle cx="48" cy="20" r="2.2" fill="currentColor"></circle>
-                <circle cx="48.5" cy="19.8" r="1.1" style="fill: var(--accent-deep)"></circle>
-                <circle cx="54" cy="18" r="1" style="fill: var(--accent-soft)"></circle>
-              </svg>
+              
               <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap {store.collapsed ? 'nav:hidden' : ''}">ExoRoute</span>
               <span class="shrink-0 self-center ms-0.5 rounded border px-[4px] py-[3px] text-[12px] font-bold leading-none tracking-[0.3px] whitespace-nowrap border-[color-mix(in_srgb,var(--accent)_15%,transparent)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-accent-strong @max-[920px]:hidden {store.collapsed ? 'nav:hidden' : ''}">{DASHBOARD_VERSION}</span>
             </div>
@@ -118,9 +93,9 @@
                     onclick={() => store.handleNav(item.id)}
                     class={store.navButtonClass(active)}
                   >
-                    <span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
+                    {#if store.collapsed}<span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>{/if}
                     <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
-                    {#if item.count}<span class={store.navCountClass(active)}>{item.count}</span>{/if}
+                    {#if item.count}<span class="ms-auto text-[11px] font-medium tabular-nums text-muted {store.collapsed ? 'nav:hidden' : ''}">{item.count}</span>{/if}
                   </button>
                 {/each}
               </div>
@@ -137,7 +112,7 @@
                     onclick={() => store.handleNav(item.id)}
                     class={store.navButtonClass(active)}
                   >
-                    <span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
+                    {#if store.collapsed}<span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>{/if}
                     <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
                   </button>
                 {/each}
@@ -146,7 +121,7 @@
 
             {#if onSignOut}
               <button type="button" aria-label={tr('Log Out')} onclick={store.handleSignOut} class="mt-3 text-accent-text! {store.navButtonClass(false)}">
-                <span class={store.navIconClass(true)}><svg class="icon size-[53%]!"><use href="#i-logout" /></svg></span>
+                {#if store.collapsed}<span class={store.navIconClass(true)}><svg class="icon size-[53%]!"><use href="#i-logout" /></svg></span>{/if}
                 <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{tr('Log Out')}</span>
               </button>
             {/if}
@@ -176,20 +151,7 @@ class="top-search-input m-0 h-full w-full appearance-none border-0 bg-transparen
               <LanguageSelect {locale} {tr} onLocaleChange={onLocaleChange} />
               <span class="hidden w-px h-6 bg-line nav:block" aria-hidden="true"></span>
               <div class="group/profile flex min-w-0 items-center gap-2.5 max-nav:gap-1.5">
-                <svg class="size-[clamp(28px,2.4vw,34px)] shrink-0 overflow-hidden rounded-full border-2 border-line max-nav:size-[28px] transition-colors duration-200" viewBox="0 0 44 44" role="img" aria-label={tr('ExoRoute Admin')}>
-                  <defs>
-                    <linearGradient id="avatar-bg" x1="0" y1="0" x2="1" y2="1">
-                      <stop stop-color="var(--surface-raised)" />
-                      <stop offset="1" stop-color="var(--line)" />
-                    </linearGradient>
-                  </defs>
-                  <circle cx="22" cy="22" r="22" fill="url(#avatar-bg)" />
-                  <path d="M9 43c1.6-8 6.2-12 13-12s11.4 4 13 12" fill="var(--ink)" />
-                  <path d="M15 16c0-6 3.2-9 7.4-9 5.1 0 8.5 3.6 8.5 9v5.2c0 5.3-3.9 8.8-8.4 8.8S15 26.5 15 21.2z" fill="var(--accent-glow)" />
-                  <path d="M14.5 17c-.6-7.1 3.3-11 8.6-11 5.8 0 9.2 4.5 8.2 11-1.5-1.1-3.1-2.5-4.4-4.6-2.4 2.7-6.8 4-12.4 4.6Z" fill="var(--text-dim)" />
-                  <path d="M19 22h.2m7.4 0h.2" stroke="var(--text-dim)" stroke-width="1.4" stroke-linecap="round" />
-                  <path d="M20 26c1.5 1.1 3.4 1.1 4.9 0" fill="none" stroke="var(--accent-strong)" stroke-width="1.2" stroke-linecap="round" />
-                </svg>
+                <span class="avatar-initial" aria-hidden="true">A</span>
                 <div class="hidden grid gap-[2px] whitespace-nowrap leading-[1.15] nav:grid">
                   <strong class="overflow-hidden text-ellipsis text-[13px] font-medium transition-colors duration-150 group-hover/profile:text-accent-text max-nav:max-w-[78px]">{tr('ExoRoute Admin')}</strong>
                   <span class="text-muted text-[12px] font-normal">{gatewayAddress}</span>
