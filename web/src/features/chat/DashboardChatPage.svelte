@@ -142,7 +142,7 @@
 </div>
 
 <!-- Chat parameters dialog; the Parameters button opens it through page state. -->
-<Dialog copy={{ title: tr('Chat parameters'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.paramsOpen}>
+<Dialog copy={{ title: tr('Chat parameters'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.paramsOpen} variant='drawer'>
   <form onsubmit={(e) => { e.preventDefault(); store.saveChatParameters(); store.paramsOpen = false; showDashboardToast(tr('Parameters applied to the next request')); }}>
     <p class="modal-description">{tr('Applied to the next request through the gateway.')}</p>
     <div class="modal-fields grid-cols-2! max-nav:grid-cols-1!">

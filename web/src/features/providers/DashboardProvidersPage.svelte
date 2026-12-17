@@ -191,7 +191,7 @@
 
 
 <!-- Manage API keys -->
-<Dialog copy={{ title: tr('API keys'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keysOpen} variant='wide'>
+<Dialog copy={{ title: tr('API keys'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keysOpen} variant='drawer'>
   <p class="modal-description">{tr('Credentials for')} <strong>{store.keysProvider?.name ?? tr('provider')}</strong>.</p>
     <div class="grid max-h-60 gap-2 overflow-y-auto">
       {#if store.keysLoading}
@@ -231,7 +231,7 @@
   </Dialog>
 
 <!-- Test all results -->
-<Dialog copy={{ title: tr('Connection test'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.testOpen}>
+<Dialog copy={{ title: tr('Connection test'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.testOpen} variant='drawer'>
   <p class="modal-description">{tr('Test all')}</p>
     <div class="grid gap-[6px]">
       {#each store.testRows as row (row.id)}

@@ -11,7 +11,7 @@
     catch { showDashboardToast(tr('Copy failed')); }
   }
 </script>
-<Dialog copy={{ title: tr('Diagnostic bundle'), closeLabel: tr('Close dialog') }}  {open} actions={{ onClose: onClose }}>
+<Dialog copy={{ title: tr('Diagnostic bundle'), closeLabel: tr('Close dialog') }}  {open} actions={{ onClose: onClose }} variant='drawer'> variant='drawer'
   <div class="diag-preview">
     <p class="diag-note">🔒 {tr('No secrets are included in this report.')}</p>
     <pre><code>{report}</code></pre>

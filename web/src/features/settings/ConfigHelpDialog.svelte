@@ -16,7 +16,7 @@
 </script>
 
 <Dialog copy={{ title: help ? tr(help.titleKey) : '', kicker: tr('Operational configuration guide'), closeLabel: tr('Close dialog') }} 
-  open={help !== null}
+  open={help !== null} variant='drawer'
  
  
  

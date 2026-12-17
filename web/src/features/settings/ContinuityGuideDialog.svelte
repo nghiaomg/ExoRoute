@@ -18,7 +18,7 @@
 </script>
 
 <Dialog copy={{ title: tr('Stream Continuity Guide'), closeLabel: tr('Close dialog') }} 
-  {open}
+  {open} variant='drawer'
   class="continuity-guide-dialog"
  
  

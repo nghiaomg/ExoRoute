@@ -21,7 +21,7 @@
   $effect(() => { store.syncOpen(); });
 </script>
 
-<Dialog copy={{ title: tr(store.result ? 'Provider key tests' : 'Add a custom provider'), kicker: tr('EXOROUTE CONTROL PLANE'), closeLabel: tr('Close dialog') }}  bind:open actions={{ onClose }} variant='wide' class="provider-create-dialog">
+<Dialog copy={{ title: tr(store.result ? 'Provider key tests' : 'Add a custom provider'), kicker: tr('EXOROUTE CONTROL PLANE'), closeLabel: tr('Close dialog') }}  bind:open actions={{ onClose }} variant='drawer' class="provider-create-dialog">
   {#if store.result}
     <div class="modal-form">
       <p class="form-help" role="status">{tr('Provider saved. One or more API key tests failed; those keys are still saved and can be managed below.')}</p>

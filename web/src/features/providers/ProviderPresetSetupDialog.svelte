@@ -17,7 +17,7 @@
 
 <Dialog copy={{ title: preset?.name ?? tr('Provider setup'), kicker: tr('Connect an upstream AI provider.'), closeLabel: tr('Close dialog') }} 
   bind:open
-  variant='wide'
+  variant='drawer'
   preventClose={store.busy}
  
  
