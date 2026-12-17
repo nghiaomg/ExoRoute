@@ -43,10 +43,10 @@
 {:else}
   <div class="page-surface">
     <section class="stats-grid" aria-label={tr('Quota overview')}>
-      <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} trend={tr('{reporting} reporting, {missing} missing keys', {reporting: store.reporting.length, missing: store.missingKeys.length })} />
-      <StatsCard eyebrow={tr('Utilization')} badge={{ tone: 'success', text: store.avgUtil === null ? undefined : `${store.avgUtil}%` }} value={store.avgUtil === null ? '—' : `${store.avgUtil}%`} title={tr('Avg Utilization')} trend={tr('Across reporting providers')} />
-      <StatsCard eyebrow={tr('Limits')} value={store.attentionAccounts.length} title={tr('Needs Attention')} trend={store.nearLimitTrend} />
-      <StatsCard eyebrow={tr('Accounts')} value={store.totalAccounts} title={tr('{count} accounts', { count: store.totalAccounts })} trend={tr('{count} keys', { count: store.totalAccounts })} />
+      <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} accent="blue" icon="i-users" />
+      <StatsCard eyebrow={tr('Utilization')} badge={{ tone: 'success', text: store.avgUtil === null ? undefined : `${store.avgUtil}%` }} value={store.avgUtil === null ? '—' : `${store.avgUtil}%`} title={tr('Avg Utilization')} accent="green" icon="i-chart" />
+      <StatsCard eyebrow={tr('Limits')} value={store.attentionAccounts.length} title={tr('Needs Attention')} accent="amber" icon="i-alert" />
+      <StatsCard eyebrow={tr('Accounts')} value={store.totalAccounts} title={tr('{count} accounts', { count: store.totalAccounts })} accent="violet" icon="i-key" />
     </section>
 
     <section class="course-card surface flex flex-col" id="quota-board" aria-labelledby="quota-heading">

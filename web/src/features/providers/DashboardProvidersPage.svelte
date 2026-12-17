@@ -82,10 +82,10 @@
       class="grid min-h-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-[2%] max-[680px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[680px]:gap-[6px]"
       aria-label={tr('Provider overview')}
     >
-      <StatsCard eyebrow={tr('Network')} value={store.providers.length} title={tr('Total Providers')} trend={tr('{enabled} enabled, {disabled} disabled', { enabled: store.enabledCount, disabled: store.providers.length - store.enabledCount })} />
-      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} trend={tr('Serving live traffic')} />
-      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} trend={tr('Across {count} providers', { count: store.providers.filter((p) => (p.api_key_count ?? 0) > 0).length })} />
-      <StatsCard eyebrow={tr('Routing')} value={store.totalModels} title={tr('Synced Models')} trend={store.keylessCount ? tr('{count} enabled without keys', { count: store.keylessCount }) : tr('All enabled providers have keys')} />
+      <StatsCard eyebrow={tr('Network')} value={store.providers.length} title={tr('Total Providers')} accent="blue" icon="i-server" />
+      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} accent="green" icon="i-check" />
+      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} accent="violet" icon="i-key" />
+      <StatsCard eyebrow={tr('Routing')} value={store.totalModels} title={tr('Synced Models')} accent="purple" icon="i-layers" />
     </section>
 
     <section class="course-card surface" aria-labelledby="providers-heading">

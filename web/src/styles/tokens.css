@@ -80,6 +80,14 @@
   --chart-cat-4: var(--mint);
   --chart-cat-5: var(--accent-soft);
   --chart-cat-6: var(--text-dim);
+  /* Stats-card identity accents: fixed semantic hues, independent of the
+     active palette so a card keeps its meaning when the theme changes. */
+  --stat-accent-blue: #1677ff;
+  --stat-accent-green: #00c98d;
+  --stat-accent-violet: #8b5cf6;
+  --stat-accent-purple: #a855f7;
+  --stat-accent-amber: #f59e0b;
+  --stat-accent-red: #ef4444;
   --chart-good: #067d06;
   --good-text: #067d06;
   --chart-critical: #d03b3b;

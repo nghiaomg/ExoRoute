@@ -112,10 +112,10 @@
         </div>
 
         <section class="stats-grid" aria-label={tr('Token usage')}>
-          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.totalTokens, locale)} title={tr('Token usage')} trend={tr('Input, output and cached tokens')} />
-          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.statistics.input_tokens, locale)} title={tr('Input tokens')} trend={tr('Prompt tokens sent to models')} />
-          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.statistics.output_tokens, locale)} title={tr('Output tokens')} trend={tr('Generated tokens returned by models')} />
-          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.statistics.cached_tokens, locale)} title={tr('Cached tokens')} trend={`${formatPercent(store.statistics.cache_ratio, locale)} ${tr('Cache ratio')}`} />
+          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.totalTokens, locale)} title={tr('Token usage')} accent="violet" icon="i-cpu" sparkline={store.statistics?.series.points.map((point) => point.requests)} sparklineLabel={tr('Token usage')} />
+          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.statistics.input_tokens, locale)} title={tr('Input tokens')} accent="blue" icon="i-download" />
+          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.statistics.output_tokens, locale)} title={tr('Output tokens')} accent="green" icon="i-send" />
+          <StatsCard eyebrow={tr('Token usage')} value={formatCompactTokenTotal(store.statistics.cached_tokens, locale)} title={tr('Cached tokens')} accent="purple" icon="i-database" />
         </section>
 
         <div class="detail-panels">

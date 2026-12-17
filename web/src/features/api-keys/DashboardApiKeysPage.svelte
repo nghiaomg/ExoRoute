@@ -60,11 +60,11 @@
   </section>
 
   <section class="stats-grid" aria-label={tr('API key overview')}>
-      <StatsCard eyebrow={tr('Keys')} badge={{ tone: 'dot', text: String(store.activeCount) }} value={formatCount(store.keys.length, locale)} title={tr('Active Keys')} trend={`${store.activeCount} ${tr('Active')} · ${store.pausedCount} ${tr('Paused')} · ${store.failingCount} ${tr('keys with recent errors')}`} />
-      <StatsCard eyebrow={tr('Traffic')} badge={{ text: KEY_RANGES.find((r) => r.key === store.range)?.label }} value={store.stats ? formatCount(store.stats.total_requests, locale) : '—'} title={tr('Requests')} trend={tr('Request volume in the selected time window')} />
-      <StatsCard eyebrow={tr('Spend')} value={store.costValue} title={tr('Spend')} trend={store.stats ? `${tr('Input')} / ${tr('Output')} / ${tr('Cache')}: ${formatCompactTokenTotal(store.totalTokens, locale)}` : tr('Cost unavailable')} />
+      <StatsCard eyebrow={tr('Keys')} badge={{ tone: 'dot', text: String(store.activeCount) }} value={formatCount(store.keys.length, locale)} title={tr('Active Keys')} accent="blue" icon="i-key" />
+      <StatsCard eyebrow={tr('Traffic')} badge={{ text: KEY_RANGES.find((r) => r.key === store.range)?.label }} value={store.stats ? formatCount(store.stats.total_requests, locale) : '—'} title={tr('Requests')} accent="green" icon="i-chart" sparkline={store.stats?.series.points.map((point) => point.requests)} sparklineLabel={tr('Requests')} />
+      <StatsCard eyebrow={tr('Spend')} value={store.costValue} title={tr('Spend')} accent="violet" icon="i-dollar" />
 <button type="button" class="kpi-clickable" onclick={() => (store.statusFilter = store.statusFilter === 'erroring' ? 'all' : 'erroring')} title={tr('Keys with errors')}>
-              <StatsCard eyebrow={tr('Reliability')} badge={{ tone: store.failingCount > 0 ? 'chip' : 'success', text: store.failingCount > 0 ? `${store.failingCount} ${tr('failed')}` : undefined }} value={store.stats ? formatCount(store.stats.failures, locale) : '—'} title={tr('Failures Today')} trend={store.stats ? `${store.stats.success_rate.toFixed(1)}% ${tr('success')}` : tr('24h window')} />
+              <StatsCard eyebrow={tr('Reliability')} badge={{ tone: store.failingCount > 0 ? 'chip' : 'success', text: store.failingCount > 0 ? `${store.failingCount} ${tr('failed')}` : undefined }} value={store.stats ? formatCount(store.stats.failures, locale) : '—'} title={tr('Failures Today')} accent="red" icon="i-alert" />
       </button>
     </section>
     <ApiKeyBreakdown tr={tr} {locale} keys={store.keys} range={store.range} onRangeChange={(r) => void store.changeRange(r)} onInspect={(key) => onNavigate(`api-key-detail:${key.id}`)} />
