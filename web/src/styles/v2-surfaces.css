@@ -1,0 +1,236 @@
+/* Shared V2 surface language.
+   The dashboard pages are composed from a small set of legacy class names
+   (course-card, page-surface, card-title-row, ...). These rules give that set
+   the same near-black card language as the Overview OLED system instead of
+   restyling each page separately. Imported last so it owns the final values. */
+
+.dashboard-app {
+  --surface-elevated: #151515;
+  --line-hover: #303030;
+  --v2-duration: 220ms;
+  --v2-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-app .page-surface {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dashboard-app .course-card.surface,
+.dashboard-app .detail-card,
+.dashboard-app .section-card,
+.dashboard-app .settings-panel {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  transition:
+    transform var(--v2-duration) var(--v2-easing),
+    border-color var(--v2-duration) var(--v2-easing),
+    box-shadow var(--v2-duration) var(--v2-easing),
+    background-color var(--v2-duration) var(--v2-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-app .course-card.surface:hover,
+  .dashboard-app .detail-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-hover);
+    background: var(--surface-hover);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.dashboard-app .card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dashboard-app .card-title-row h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.dashboard-app .card-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.dashboard-app .page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dashboard-app .stats-grid {
+  gap: 8px;
+}
+
+.dashboard-app .course-list {
+  display: grid;
+  gap: 2px;
+}
+
+.dashboard-app .course-row {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  transition:
+    background-color var(--v2-duration) var(--v2-easing),
+    border-color var(--v2-duration) var(--v2-easing);
+}
+
+.dashboard-app .course-row:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: var(--line);
+}
+
+.dashboard-app .course-row .course-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--muted);
+  transition:
+    background-color var(--v2-duration) var(--v2-easing),
+    color var(--v2-duration) var(--v2-easing);
+}
+
+.dashboard-app .course-row:hover .course-icon {
+  background: color-mix(in srgb, var(--accent) 18%, var(--line));
+  color: var(--accent-strong);
+}
+
+.dashboard-app .course-row .course-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dashboard-app .course-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dashboard-app .course-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-app .course-copy span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-app .course-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dashboard-app .mini-add,
+.dashboard-app .page-action {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--v2-duration) var(--v2-easing),
+    background-color var(--v2-duration) var(--v2-easing),
+    filter var(--v2-duration) var(--v2-easing),
+    transform var(--v2-duration) var(--v2-easing);
+}
+
+.dashboard-app .mini-add:hover,
+.dashboard-app .page-action:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.dashboard-app .page-action.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.dashboard-app .page-action.primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 16px rgba(22, 119, 255, 0.25);
+}
+
+.dashboard-app .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.dashboard-app .status.complete {
+  border-color: color-mix(in srgb, var(--chart-good) 40%, var(--line));
+  background: color-mix(in srgb, var(--chart-good) 10%, var(--surface));
+  color: var(--chart-good);
+}
+
+.dashboard-app .status.progress {
+  border-color: color-mix(in srgb, var(--chart-warning) 40%, var(--line));
+  background: color-mix(in srgb, var(--chart-warning) 10%, var(--surface));
+  color: var(--chart-warning);
+}
+
+.dashboard-app .status.error {
+  border-color: color-mix(in srgb, var(--chart-critical) 40%, var(--line));
+  background: color-mix(in srgb, var(--chart-critical) 10%, var(--surface));
+  color: var(--chart-critical);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-app .course-card.surface:hover,
+  .dashboard-app .detail-card:hover {
+    transform: none;
+  }
+  .dashboard-app .course-card.surface,
+  .dashboard-app .course-row,
+  .dashboard-app .mini-add,
+  .dashboard-app .page-action {
+    transition: none;
+  }
+}
