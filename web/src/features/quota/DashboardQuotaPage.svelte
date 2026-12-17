@@ -8,6 +8,7 @@
   import type { Translate } from '../../lib/format';
   import { formatCount } from '../../lib/format';
   import { createQuotaStore, type ConnectionState, type ProviderQuotaView } from './quota.store.svelte';
+  import './quota-v2.css';
 
   interface Props {
     tr: Translate;
@@ -41,7 +42,7 @@
     {#each [0, 1, 2, 3] as i (i)}<StatsCard skeleton />{/each}
   </section>
 {:else}
-  <div class="page-surface">
+  <div class="page-surface quota-page">
     <section class="stats-grid" aria-label={tr('Quota overview')}>
       <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} accent="blue" icon="i-users" />
       <StatsCard eyebrow={tr('Utilization')} badge={{ tone: 'success', text: store.avgUtil === null ? undefined : `${store.avgUtil}%` }} value={store.avgUtil === null ? '—' : `${store.avgUtil}%`} title={tr('Avg Utilization')} accent="green" icon="i-chart" />
