@@ -26,7 +26,7 @@
     return formatCount(r.duration_ms, locale) + ' ms';
   };
 </script>
-<section class="recent-card" aria-label={tr('Recent Requests')}>
+<section class="recent-card overview-card" data-accent="blue" aria-label={tr('Recent Requests')}>
   <div class="card-title-row"><h2>{tr('Recent Requests')}</h2><Button class="mini-add view-all" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</Button></div>
   <div class="recent-filters" role="group" aria-label={tr('Filter by status')}>
     {#each [{ key: 'all', label: tr('All') }, { key: 'success', label: tr('Success') }, { key: 'errors', label: tr('Errors') }] as pill (pill.key)}

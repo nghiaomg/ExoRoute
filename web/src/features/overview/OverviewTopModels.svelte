@@ -64,7 +64,7 @@
   const viewRequests = () => onNavigate('requests');
 </script>
 
-<section class="recent-card" aria-label={tr('Top models')}>
+<section class="recent-card overview-card" data-accent="violet" aria-label={tr('Top models')}>
   <div class="card-title-row">
     <h2>{tr('Top models')}</h2>
     <Button class="mini-add top-models-action" type="button" onclick={viewRequests}>{tr('View requests')}</Button>

@@ -17,7 +17,7 @@
     catch { showDashboardToast(tr('Clipboard unavailable')); }
   }
 </script>
-<section class="overview-quickstart" aria-label={tr('Quickstart setup guide')}>
+<section class="overview-quickstart overview-card" data-accent="amber" aria-label={tr('Quickstart setup guide')}>
   <div class="qs-head">
     <div><h2>{tr('Quickstart setup guide')}</h2><p>{tr('Setup progress')}: {completed}/{steps.length} · {completed === steps.length ? tr('Setup complete') : tr('A clear view of your gateway, at a glance.')}</p></div>
     <Button class="icon-button" type="button" aria-label={tr('Dismiss')} title={tr('Dismiss')} onclick={onDismiss}>×</Button>
