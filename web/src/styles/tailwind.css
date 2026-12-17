@@ -64,6 +64,15 @@
   --font-heading: var(--font-heading);
   --font-mono: var(--font-mono);
 
+  /* Tailwind's own text-* utilities share the 13px ceiling and 11px floor. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 13px;
+  --text-lg: 13px;
+  --text-xl: 13px;
+  --text-2xl: 13px;
+  --text-3xl: 13px;
+  --text-4xl: 13px;
   /* Dashboard type scale: responsive --text-* steps from tokens.css. */
   --text-page-title: var(--text-page-title);
   --text-section-title: var(--text-section-title);

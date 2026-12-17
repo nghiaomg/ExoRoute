@@ -51,7 +51,7 @@
       <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke={arc.color} stroke-width={STROKE} stroke-dasharray={`${arc.dash} ${C}`} stroke-dashoffset={-arc.offset} transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}><title>{arc.titleText}</title></circle>
     {/each}
     <text x="50%" y="54%" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="700" style="font-variant-numeric:tabular-nums">{center}</text>
-    {#if sub}<text x="50%" y="68%" text-anchor="middle" fill="var(--muted)" font-size="8">{sub}</text>{/if}
+    {#if sub}<text x="50%" y="68%" text-anchor="middle" fill="var(--muted)" font-size="11">{sub}</text>{/if}
   </svg>
 {/snippet}
 <section class="chart-grid" aria-label={tr('Token & cache distribution')}>
@@ -71,11 +71,11 @@
 <style>
   .chart-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
   .mini-card { display:grid; gap:8px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
-  .mini-card h3 { margin:0; font-size:16px; color:var(--ink); }
+  .mini-card h3 { margin:0; font-size: 13px; color:var(--ink); }
   .mini-body { display:flex; align-items:center; gap:12px; min-width:0; }
   .donut { width:110px; height:110px; flex:0 0 110px; }
   .mini-legend { display:grid; gap:5px; margin:0; padding:0; list-style:none; min-width:0; flex:1; }
-  .mini-legend li { display:flex; align-items:center; gap:6px; min-width:0; color:var(--muted); font-size:13px; }
+  .mini-legend li { display:flex; align-items:center; gap:6px; min-width:0; color:var(--muted); font-size: 13px; }
   .mini-legend i { width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
   .mini-legend span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mini-legend strong { color:var(--ink); font-variant-numeric:tabular-nums; }

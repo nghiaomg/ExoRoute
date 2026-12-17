@@ -3127,4 +3127,5 @@ export const ar: Catalog = {
   "Last check": "الفحص الأخير",
   "Export CSV for {name}": "تصدير CSV لـ {name}",
   "Export JSON for {name}": "تصدير JSON لـ {name}",
+  "Near-black dark with electric blue primary and violet accents.": "سمة داكنة شبه سوداء مع أزرق كهربائي كلون أساسي ولمسات بنفسجية.",
 };

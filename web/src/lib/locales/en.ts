@@ -3118,4 +3118,5 @@ export const en = {
   "Last check": "Last check",
   "Export CSV for {name}": "Export CSV for {name}",
   "Export JSON for {name}": "Export JSON for {name}",
+  "Near-black dark with electric blue primary and violet accents.": "Near-black dark with electric blue primary and violet accents.",
 } as const;

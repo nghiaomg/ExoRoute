@@ -119,7 +119,7 @@
                     class={store.navButtonClass(active)}
                   >
                     <span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
-                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
+                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
                     {#if item.count}<span class={store.navCountClass(active)}>{item.count}</span>{/if}
                   </button>
                 {/each}
@@ -138,7 +138,7 @@
                     class={store.navButtonClass(active)}
                   >
                     <span class={store.navIconClass(active)}><svg class="icon size-[53%]!"><use href="#{item.icon}" /></svg></span>
-                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
+                    <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{item.label}</span>
                   </button>
                 {/each}
               </div>
@@ -147,7 +147,7 @@
             {#if onSignOut}
               <button type="button" aria-label={tr('Log Out')} onclick={store.handleSignOut} class="mt-3 text-accent-text! {store.navButtonClass(false)}">
                 <span class={store.navIconClass(true)}><svg class="icon size-[53%]!"><use href="#i-logout" /></svg></span>
-                <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[14px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{tr('Log Out')}</span>
+                <span class="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-normal {store.collapsed ? 'nav:hidden' : ''}">{tr('Log Out')}</span>
               </button>
             {/if}
           </nav>

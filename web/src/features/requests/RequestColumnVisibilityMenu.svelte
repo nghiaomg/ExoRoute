@@ -138,7 +138,7 @@
     border-radius: var(--radius-full);
     background: var(--info);
     color: var(--accent-contrast);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }

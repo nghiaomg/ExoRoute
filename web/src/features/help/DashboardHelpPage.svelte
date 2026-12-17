@@ -38,7 +38,7 @@
     <div class="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-db-accent-tint text-accent [&_.icon]:size-5!"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></div>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5 [&>p]:m-0 [&>p]:text-muted [&>p]:text-[12.5px] [&>p]:leading-[1.5]">
       <div class="flex flex-wrap items-center gap-2.5">
-        <strong class="text-[15px] text-ink">{tr('Gateway endpoint')}</strong>
+        <strong class="text-[13px] text-ink">{tr('Gateway endpoint')}</strong>
         <span class="inline-flex items-center gap-1.5 rounded-full ps-[7px] pe-[9px] py-0.5 text-caption font-semibold {store.gatewayStatus === 'unavailable' ? 'bg-db-danger-tint text-db-danger' : 'bg-db-success-tint text-db-success'}">
           <span class="size-[7px] shrink-0 rounded-full bg-current {store.gatewayStatus === 'unavailable' ? '' : 'animate-[help-pulse_2.2s_ease-in-out_infinite]'}" aria-hidden="true"></span>
           {store.gatewayStatus === 'running'
@@ -70,7 +70,7 @@
             onclick={() => (store.selectedProtocol = store.selectedProtocol === item.path ? null : item.path)}
           >
             <span class="flex min-w-0 items-center gap-2">
-              <span class="shrink-0 rounded-[5px] px-[6px] py-px font-mono text-[10px] font-bold {item.method === 'GET' ? 'bg-db-success-tint text-db-success' : 'bg-db-accent-tint text-accent-strong'}">{item.method}</span>
+              <span class="shrink-0 rounded-[5px] px-[6px] py-px font-mono text-[11px] font-bold {item.method === 'GET' ? 'bg-db-success-tint text-db-success' : 'bg-db-accent-tint text-accent-strong'}">{item.method}</span>
               <code class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-ink text-[11.5px]">{item.path}</code>
               <svg class="icon size-3.5! shrink-0 text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100" aria-hidden="true"><use href="#i-copy" /></svg>
             </span>
@@ -166,7 +166,7 @@
       {#if store.matchCount === 0}
         <div class="flex flex-col items-center gap-2 px-4 pt-[30px] pb-[26px] text-center [&>.icon]:size-6! [&>.icon]:text-muted">
           <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
-          <strong class="text-ink text-[13.5px]">{tr('No topic matches that search.')}</strong>
+          <strong class="text-ink text-[13px]">{tr('No topic matches that search.')}</strong>
           <span class="max-w-[340px] text-muted text-[12.5px] leading-[1.5]">{tr('Try a status code, a provider name, or a feature such as backup.')}</span>
           <Button class="page-action" type="button" onclick={() => (store.query = '')}>{tr('Clear search')}</Button>
         </div>
@@ -177,7 +177,7 @@
             {#each store.visibleTopics as topic (topic.id)}
               {@const target = topic.target}
               <details class="group/faq border-b border-line last:border-b-0">
-                <summary class="-mx-3 flex items-center justify-between gap-3 rounded-lg px-3 py-3 text-ink text-[13.5px] font-medium cursor-pointer list-none transition-colors duration-150 hover:bg-db-tint-strong hover:text-accent [&::-webkit-details-marker]:hidden">{topic.title}<span class="size-2 shrink-0 border-e-2 border-b-2 border-muted rotate-45 transition-transform duration-200 group-open/faq:-rotate-[135deg]"></span></summary>
+                <summary class="-mx-3 flex items-center justify-between gap-3 rounded-lg px-3 py-3 text-ink text-[13px] font-medium cursor-pointer list-none transition-colors duration-150 hover:bg-db-tint-strong hover:text-accent [&::-webkit-details-marker]:hidden">{topic.title}<span class="size-2 shrink-0 border-e-2 border-b-2 border-muted rotate-45 transition-transform duration-200 group-open/faq:-rotate-[135deg]"></span></summary>
                 <div class="flex flex-col items-start gap-1.5 px-1 pb-3.5 [&>p]:m-0 [&>p]:text-muted [&>p]:text-[12.5px] [&>p]:leading-[1.6] [&_.details-link]:mt-0">
                   <p>{topic.body}</p>
                   {#if target}
@@ -257,22 +257,22 @@
 
   .help-health { display:grid; gap:10px; padding:16px 18px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
   .help-health-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .help-health-head h2 { margin:0; font-size:14px; color:var(--ink); }
-  .help-health-badge { padding:3px 9px; border:1px solid var(--accent-strong); border-radius:999px; color:var(--accent-strong); font-size:11px; }
+  .help-health-head h2 { margin:0; font-size: 13px; color:var(--ink); }
+  .help-health-badge { padding:3px 9px; border:1px solid var(--accent-strong); border-radius:999px; color:var(--accent-strong); font-size: 11px; }
   .help-health-badge.ok { border-color:var(--chart-good); color:var(--chart-good); }
   .help-health-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-  .help-health-items button { display:grid; gap:3px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font-size:11px; text-align:left; cursor:pointer; }
+  .help-health-items button { display:grid; gap:3px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
   .help-health-items button span:first-child { color:var(--muted); }
-  .help-health-items button strong { font-size:15px; font-variant-numeric:tabular-nums; }
+  .help-health-items button strong { font-size: 13px; font-variant-numeric:tabular-nums; }
   .help-health-items button span:last-child { color:var(--accent); }
-  .help-protocol-detail { display:grid; gap:6px; margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); font-size:12px; overflow-wrap:anywhere; }
+  .help-protocol-detail { display:grid; gap:6px; margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); font-size: 12px; overflow-wrap:anywhere; }
   .help-protocol-detail pre { margin:0; font:11px var(--font-mono); color:var(--muted); white-space:pre-wrap; }
-  .help-protocol-hint { margin:8px 0 0; color:var(--muted); font-size:11px; }
+  .help-protocol-hint { margin:8px 0 0; color:var(--muted); font-size: 11px; }
   @media (max-width:900px){ .help-health-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width:560px){ .help-health-items { grid-template-columns:1fr; } }
 
 
   .help-docs-shortcut { display:flex; align-items:center; gap:10px; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; }
   .help-docs-shortcut span { display:grid; gap:2px; }
-  .help-docs-shortcut small { color:var(--muted); font-size:11px; }
+  .help-docs-shortcut small { color:var(--muted); font-size: 11px; }
 </style>

@@ -39,6 +39,6 @@
   </div>
 <style>
   .health-empty { display:grid; gap:6px; padding:8px 0; }
-  .health-empty p { margin:0; color:var(--muted); font-size:13px; letter-spacing:0; }
+  .health-empty p { margin:0; color:var(--muted); font-size: 13px; letter-spacing:0; }
 </style>
 </section>

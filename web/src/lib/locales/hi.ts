@@ -3127,4 +3127,5 @@ export const hi: Catalog = {
   "Last check": "अंतिम जाँच",
   "Export CSV for {name}": "{name} के लिए CSV निर्यात करें",
   "Export JSON for {name}": "{name} के लिए JSON निर्यात करें",
+  "Near-black dark with electric blue primary and violet accents.": "लगभग काले डार्क थीम में इलेक्ट्रिक ब्लू प्राथमिक और वायलेट एक्सेंट।",
 };
