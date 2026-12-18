@@ -2,7 +2,7 @@
 
 Release Date: 2026-11-04
 
-ExoRoute v0.1.2 is a major release introducing official Cloud API provider subscriptions, an overhaul of the dashboard theme design system, live streaming cache token tracking, and 100% translation key parity across all 11 supported locales.
+ExoRoute v0.1.2 is a major release introducing official Cloud API provider subscriptions, an overhaul of the dashboard theme design system, live streaming cache token tracking, and 100% translation key parity across all 12 supported locales.
 
 ---
 
@@ -100,7 +100,7 @@ ExoRoute v0.1.2 adds first-class support for **12 official AI provider platforms
 
 ### 4. Multilingual (i18n) Key Parity & Polish
 - Added full translations in Vietnamese (`vi.ts`), English (`en.ts`), and Chinese (`zh.ts`) for all newly integrated providers and theme settings.
-- Enforced 100% key parity and placeholder integrity across all 11 supported locales (`en`, `vi`, `zh`, `es`, `fr`, `de`, `ja`, `ko`, `pt`, `id`, `ar`, `hi`), verified by automated test suites.
+- Enforced 100% key parity and placeholder integrity across all 12 supported locales (`en`, `vi`, `zh`, `es`, `fr`, `de`, `ja`, `ko`, `pt`, `id`, `ar`, `hi`), verified by automated test suites.
 
 ---
 

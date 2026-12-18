@@ -2,8 +2,8 @@
 
 **Status:** normative for all code that touches the embedded database  
 **Scope:** `Cargo.toml`, `src/infra/storage/`, `src/infra/db/`, and every domain caller of the storage facade  
-**Audit snapshot:** branch `develop`, commit `25b0f16`  
-**Last verified:** 2026-11-10
+**Audit snapshot:** branch `feat/sync-local-worktree`, commit `74978eb`  
+**Last verified:** 2026-12-18
 
 This guide is the single source of truth for safe LMDB access in ExoRoute. It is grounded in the
 actual code at the snapshot above. Every file path, crate name, type, constant, and function name
@@ -80,7 +80,7 @@ From `src/infra/storage/environment.rs:32-140`:
 | `map_size` (initial) | `INITIAL_MAP_SIZE = 1024 * 1024 * 1024` (1 GiB) | Validated nonzero, page-aligned (4096), and `<= map_size_limit`. |
 | `map_size` (hard limit) | `MAX_MAP_SIZE = 1 << 40` (1 TiB) | Open is rejected if `env.info().map_size` falls outside `[requested, limit]`. |
 | `max_readers` | `MAX_READERS = 256` | Reader slots are also bounded in-process by the operation semaphore. |
-| `max_dbs` | `MAX_NAMED_DATABASES = 64` | 42 named tables are currently created; the reserve is for additive migrations. |
+| `max_dbs` | `MAX_NAMED_DATABASES = 64` | 43 named tables are currently created; the reserve is for additive migrations. |
 | Operation budget | `MAX_DATABASE_OPERATIONS = 64` | A `tokio::sync::Semaphore` shared by reads and writes; `try_acquire_owned` returns `StorageError::Busy` when exhausted. |
 | Single writer | `Arc<Mutex<()>>` | `write` takes `lock_owned().await` before opening `RwTxn`. |
 | Resize gate | `Arc<RwLock<()>>` | Every read and write holds a **read** guard until its transaction ends; `grow_map` takes the **write** guard for `Env::resize`. |
@@ -623,7 +623,7 @@ call `encrypt_secret` first (`admin/providers/keys.rs:359`, `admin/providers/cus
 
 ## 7. Audit Findings in Current Codebase (Anti-Patterns to Eliminate)
 
-Snapshot `25b0f16`. Severity: **P1** = fix before production exposure; **P2** = significant
+Snapshot `74978eb`. Severity: **P1** = fix before production exposure; **P2** = significant
 security/reliability debt; **P3** = bounded debt / needs measurement. No real secrets are included.
 
 ### 7.1 Confirmed findings
