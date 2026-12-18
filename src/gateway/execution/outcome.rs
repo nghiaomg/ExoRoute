@@ -259,9 +259,11 @@ pub(super) async fn unsuccessful_status(
             .scope
             .operational_settings
             .upstream_response_limit_bytes,
+        status,
     )
     .await;
-    let logged_error = provider_http_error_message(provider_id, status, &provider_error);
+    failures.client_error = Some(provider_error.client_message);
+    let logged_error = provider_http_error_message(provider_id, status, &provider_error.log_detail);
     log_request(
         &attempt.scope.state,
         Some(live),

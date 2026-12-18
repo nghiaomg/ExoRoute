@@ -36,12 +36,14 @@ pub(super) async fn classify_response(
                     .scope
                     .operational_settings
                     .upstream_response_limit_bytes,
+                status,
             )
             .await;
-            let logged_error = provider_http_error_message(provider_id, status, &provider_error);
+            let logged_error =
+                provider_http_error_message(provider_id, status, &provider_error.log_detail);
             let should_mark_invalid = attempt
                 .adapter
-                .should_mark_api_key_invalid(status, &provider_error);
+                .should_mark_api_key_invalid(status, &provider_error.log_detail);
             if should_mark_invalid
                 && let Some(key_id) = credential.id.as_deref()
                 // An adapter may be able to replace the rejected secret in
