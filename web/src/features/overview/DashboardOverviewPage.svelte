@@ -5,7 +5,7 @@
   import Input from '../../components/ui/Input.svelte';
   import SelectOptions from '../../components/ui/SelectOptions.svelte';
   import { onDestroy, onMount } from 'svelte';
-  import { formatCount, formatCompactTokenTotal } from '../../lib/format';
+  import { formatCount, formatCompactTokenTotal, formatCostMicroUsd } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPage } from '../../lib/navigation';
@@ -25,6 +25,7 @@
   let unmount = () => {};
   onMount(() => { unmount = store.mount(); });
   onDestroy(() => { unmount(); store.dispose(); });
+  const p95Label = $derived(store.stats?.latency.p95_ms == null ? '—' : `${formatCount(Math.round(store.stats.latency.p95_ms), locale)} ms`);
 </script>
 <div class="page-heading">
   <div class="heading-copy"><h1>{tr('Overview')}</h1><p>{tr('A clear view of your gateway, at a glance.')}</p></div>
@@ -40,8 +41,8 @@
   <section class="overview-kpis" aria-label={tr('Loading')}>{#each Array(8) as _, i (i)}<StatsCard skeleton />{/each}</section>
 {:else}
   {#if store.partial && !store.noticeDismissed}<OverviewNotice {tr} message={store.noticeMessage} onRefresh={() => void store.load(true)} onDismiss={() => (store.noticeDismissed = true)} />{/if}
-  {#if (store.providers.length === 0 || store.stats.total_requests === 0) && !store.quickstartDismissed}
-    <OverviewQuickstart {tr} providers={store.overview.provider_count} combos={store.overview.combo_count} requests={store.stats.total_requests} endpoint={store.endpoint} {onNavigate} onDismiss={() => (store.quickstartDismissed = true)} />
+  {#if (store.overview.provider_count === 0 || store.overview.combo_count === 0 || store.overview.request_count === 0) && !store.quickstartDismissed}
+    <OverviewQuickstart {tr} providers={store.overview.provider_count} combos={store.overview.combo_count} requests={store.overview.request_count} endpoint={store.endpoint} {onNavigate} onDismiss={() => (store.quickstartDismissed = true)} />
   {/if}
   <section class="overview-kpis core-kpis" aria-label={tr('Gateway overview')}>
     <article class="core-kpi">
@@ -56,18 +57,23 @@
     </article>
     <article class="core-kpi">
       <h2>{tr('Token Volume & Cache')}</h2>
-      <strong class="numeric tabular-nums">{formatCompactTokenTotal(store.stats.input_tokens + store.stats.output_tokens + store.stats.cached_tokens, locale)}</strong>
+      <strong class="numeric tabular-nums">{formatCompactTokenTotal(store.stats.input_tokens + store.stats.output_tokens, locale)}</strong>
       <span class="core-sub tabular-nums">{tr('Input / Output / Cached')} · {Math.round(store.stats.cache_ratio * 10) / 10}% {tr('Cache hit rate')}</span>
+    </article>
+    <article class="core-kpi">
+      <h2>{tr('Spend')}</h2>
+      <strong class="numeric tabular-nums">{store.stats.cost.cost_micro_usd == null ? tr('Cost not fully reported') : formatCostMicroUsd(store.stats.cost.cost_micro_usd, locale)}</strong>
+      <span class="core-sub tabular-nums">{#if store.stats.cost.cost_micro_usd == null}{tr('Reported so far')}: {formatCostMicroUsd(store.stats.cost.cost_reported_micro_usd, locale)}{:else}{tr('Total cost')}{/if}</span>
     </article>
     <article class="core-kpi" class:warning={store.latencyWarning}>
       <h2>{tr('Gateway latency')}</h2>
-      <strong class="numeric tabular-nums">{formatCount(Math.round(store.stats.average_latency_ms), locale)} <small>ms</small></strong>
-      <span class="core-sub tabular-nums">{tr('{count} active store.providers', { count: store.overview.provider_count })} · {store.overview.combo_count} {tr('Combos')} · proxyCount={store.proxyCount} {tr('Proxies')}</span>
+      <strong class="numeric tabular-nums">{store.stats.latency.p95_ms == null ? '—' : p95Label} <small>{tr('p95')}</small></strong>
+      <span class="core-sub tabular-nums">{tr('Average {value}', { value: formatCount(Math.round(store.stats.average_latency_ms), locale) })} ms · {tr('{count} active providers', { count: store.overview.provider_count })} · {store.overview.combo_count} {tr('Combos')} · {formatCount(store.proxyCount, locale)} {tr('Proxies')}</span>
     </article>
   </section>
   <OverviewHealth {tr} health={store.health} combos={store.combosRollup} models={store.modelsRollup} {onNavigate} />
   <div class="overview-chart-stack"><OverviewTrendChart {tr} {locale} stats={store.stats} /><OverviewCharts {tr} {locale} stats={store.stats} health={store.health} /></div>
-  <div class="overview-panels"><OverviewRequests {tr} {locale} requests={store.recent} totalRequests={store.stats.total_requests} {onNavigate} /><OverviewTopModels {tr} {locale} stats={store.stats} recent={store.recent} {onNavigate} /></div>
+  <div class="overview-panels"><OverviewRequests {tr} {locale} requests={store.recent} totalRequests={store.stats.total_requests} {onNavigate} /><OverviewTopModels {tr} {locale} stats={store.stats} {onNavigate} /></div>
 {/if}
 <Dialog copy={{ title: tr('New API key'), kicker: '', closeLabel: tr('Close dialog') }} 
   bind:open={store.keyOpen}

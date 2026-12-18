@@ -23,7 +23,3 @@ pub(crate) use usage::{
 };
 
 // Content parsing stays reachable for the sibling codecs that share it.
-pub(crate) use content::{
-    decode_base64, parse_anthropic_document, parse_content_part, parse_data_uri,
-    parse_responses_file, validate_image_url,
-};

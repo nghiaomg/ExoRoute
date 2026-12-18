@@ -5,6 +5,9 @@
 /** How long the picker waits for the model list before it reports a timeout. */
 export const MODEL_LIST_TIMEOUT_MS = 20_000;
 
+/** Upper bound owned by the page for a one-shot chat turn. */
+export const CHAT_REQUEST_TIMEOUT_MS = 300_000;
+
 /** Exactly one outcome applies to a deadline-bounded request. */
 export type DeadlineResult<T> =
   | { kind: 'ok'; value: T }

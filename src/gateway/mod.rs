@@ -2,13 +2,13 @@
 pub(super) use crate::provider_adapters;
 pub(super) use crate::{
     config::{GatewayResourceLimits, OperationalSettings},
-    infra::storage::{Field, Record, StorageError, Table},
+    infra::storage::StorageError,
     infra::telemetry::RequestAnalytics,
     protocol::{Protocol, UpstreamProtocol},
     security::api_key_scope::ApiKeyScope,
-    security::rate_limit::{RateLimitPolicy, RateLimiter, RateLimiterConfig},
+    security::rate_limit::RateLimitPolicy,
     security::{secure_eq, token_hash},
-    state::{AppState, RequestLiveGuard, RequestLogRecord},
+    state::{RequestLiveGuard, RequestLogRecord},
 };
 pub(super) use axum::{
     Json,
@@ -21,13 +21,10 @@ pub(super) use axum::{
 pub(super) use bytes::Bytes;
 pub(super) use futures_util::StreamExt;
 pub(super) use serde_json::{Value, json};
-pub(super) use std::{
-    sync::atomic::Ordering,
-    sync::{Arc, LazyLock},
-    time::Duration,
-};
+pub(super) use std::{sync::Arc, sync::atomic::Ordering, time::Duration};
 
 mod auth;
+mod budget_guard;
 pub(crate) mod continuity;
 mod error_sanitizer;
 mod errors;
@@ -41,6 +38,7 @@ mod routes;
 mod streaming;
 
 use auth::{AuthenticatedClient, authenticate_client};
+pub(crate) use budget_guard::ApiKeyBudgetGuard;
 pub(crate) use error_sanitizer::{
     provider_decode_failure_message, provider_failure_message, sanitize_provider_error_body,
 };
@@ -68,6 +66,11 @@ pub(crate) struct GatewayRequestContext {
     /// Authorization snapshot taken when the key was authenticated. It travels
     /// with the request so scoped keys stay scoped through continuity work.
     api_key_scope: Arc<ApiKeyScope>,
+    /// Budget admission lock for a capped key, held until the request (and
+    /// its cost commit) finishes. `None` for uncapped keys and internal
+    /// callers that never pass authentication.
+    #[allow(dead_code)]
+    api_key_budget_guard: Option<Arc<ApiKeyBudgetGuard>>,
     analytics: Option<RequestAnalytics>,
 }
 
@@ -77,6 +80,7 @@ struct GatewayExecutionSettings {
     operational_settings: OperationalSettings,
     api_key_id: Option<String>,
     api_key_scope: Option<Arc<ApiKeyScope>>,
+    api_key_budget_guard: Option<Arc<ApiKeyBudgetGuard>>,
     analytics: Option<RequestAnalytics>,
     stream_continuity_retry: bool,
 }

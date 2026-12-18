@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::admin::combos::{route_target_combo_index_key, route_target_provider_index_key};
 
 #[test]
 fn backup_route_target_ordinals_respect_the_configured_target_limit() {
@@ -668,11 +669,9 @@ async fn backup_round_trips_a_nested_combo_reference_and_rebuilds_its_index() {
         .push(backup_nested_target_entry("combo-parent", "combo-child", 0));
     assert!(validate_backup_payload(&payload, false, false).is_ok());
 
-    let index_key = crate::admin::combos::route_target_combo_index_key(
-        "combo-child",
-        &test_route_target_key("combo-parent", 0, 0),
-    )
-    .expect("combo index key");
+    let index_key =
+        route_target_combo_index_key("combo-child", &test_route_target_key("combo-parent", 0, 0))
+            .expect("combo index key");
     rebuild_backup_secondary_indexes(&mut payload.entries).expect("rebuild backup indexes");
     let index = payload
         .entries
@@ -711,9 +710,8 @@ async fn backup_without_combo_fields_keeps_the_provider_target_index() {
 
     rebuild_backup_secondary_indexes(&mut payload.entries).expect("rebuild backup indexes");
     let target_key = test_route_target_key("route-a", 1, 0);
-    let provider_index_key =
-        crate::admin::combos::route_target_provider_index_key("backup-provider", &target_key)
-            .expect("provider index key");
+    let provider_index_key = route_target_provider_index_key("backup-provider", &target_key)
+        .expect("provider index key");
     assert!(
         payload
             .entries
@@ -726,5 +724,135 @@ async fn backup_without_combo_fields_keeps_the_provider_target_index() {
             .entries
             .iter()
             .any(|entry| entry.table == Table::RouteTargetComboIndex)
+    );
+}
+
+#[tokio::test]
+async fn backup_with_local_webhook_url_is_rejected_on_strict_destination() {
+    let (database, mut payload) = route_backup_fixture().await;
+    let webhook = crate::infra::db::webhooks::WebhookSettings {
+        enabled: true,
+        provider: "generic".to_owned(),
+        url: "http://127.0.0.1:8686/hook".to_owned(),
+        telegram_chat_id: String::new(),
+        events: crate::infra::db::webhooks::WebhookEvents::default(),
+        revision: 1,
+        allow_local_snapshot: true,
+        url_secret_present: false,
+    };
+    let record = crate::infra::storage::Record::new().with(
+        "settings",
+        crate::infra::storage::Field::Text(
+            serde_json::to_string(&webhook).expect("encode webhook"),
+        ),
+    );
+    payload.entries.push(crate::infra::storage::SnapshotEntry {
+        table: Table::Integrations,
+        key: "webhooks".to_owned(),
+        value: bincode::serialize(&record).expect("encode record"),
+    });
+    let path = temporary_backup_path(&database, "local-webhook.exoroute");
+    std::fs::write(
+        &path,
+        encode_backup(payload.entries).expect("encode backup"),
+    )
+    .expect("write backup");
+    assert!(
+        restore_application_data(&database.db, &path).await.is_err(),
+        "local webhook must be rejected when destination disallows locals"
+    );
+}
+
+#[tokio::test]
+async fn backup_budget_alert_markers_are_dropped_on_restore() {
+    let (database, mut payload) = route_backup_fixture().await;
+    let marker =
+        crate::infra::storage::Record::new().with("sent", crate::infra::storage::Field::Bool(true));
+    payload.entries.push(crate::infra::storage::SnapshotEntry {
+        table: Table::Integrations,
+        key: "budget-alert/key-a/100".to_owned(),
+        value: bincode::serialize(&marker).expect("encode marker"),
+    });
+    let path = temporary_backup_path(&database, "budget-marker.exoroute");
+    std::fs::write(
+        &path,
+        encode_backup(payload.entries).expect("encode backup"),
+    )
+    .expect("write backup");
+    restore_application_data(&database.db, &path)
+        .await
+        .expect("restore succeeds with marker dropped");
+    let stored = database
+        .db
+        .read(|txn| {
+            txn.get::<crate::infra::storage::Record>(Table::Integrations, "budget-alert/key-a/100")
+        })
+        .await
+        .expect("read marker");
+    assert!(
+        stored.is_none(),
+        "pre-seeded budget marker must not survive restore"
+    );
+}
+
+#[test]
+fn export_normalization_encrypts_or_redacts_legacy_webhook_urls() {
+    let legacy_url = "https://discord.com/api/webhooks/123/EXPORT-LEGACY-TOKEN";
+    let webhook = crate::infra::db::webhooks::WebhookSettings {
+        enabled: true,
+        provider: "discord".to_owned(),
+        url: legacy_url.to_owned(),
+        telegram_chat_id: String::new(),
+        events: crate::infra::db::webhooks::WebhookEvents::default(),
+        revision: 2,
+        allow_local_snapshot: false,
+        url_secret_present: false,
+    };
+    let make_entry = || {
+        let record = crate::infra::storage::Record::new().with(
+            "settings",
+            crate::infra::storage::Field::Text(
+                serde_json::to_string(&webhook).expect("encode webhook"),
+            ),
+        );
+        vec![crate::infra::storage::SnapshotEntry {
+            table: Table::Integrations,
+            key: "webhooks".to_owned(),
+            value: bincode::serialize(&record).expect("encode record"),
+        }]
+    };
+
+    // With a master key the export gains ciphertext and loses plaintext.
+    let mut entries = make_entry();
+    super::super::normalize_webhook_secrets(&mut entries, Some(&[9u8; 32]))
+        .expect("encrypt legacy webhook for export");
+    let record: Record = bincode::deserialize(&entries[0].value).expect("decode exported record");
+    let raw = record.text("settings").expect("exported settings");
+    assert!(
+        !raw.contains("EXPORT-LEGACY-TOKEN"),
+        "export leaked legacy plaintext: {raw}"
+    );
+    assert!(
+        record
+            .optional_bytes("url_secret")
+            .expect("bytes")
+            .is_some()
+    );
+
+    // Without a key the export redacts instead of leaking.
+    let mut entries = make_entry();
+    super::super::normalize_webhook_secrets(&mut entries, None)
+        .expect("redact legacy webhook for export");
+    let record: Record = bincode::deserialize(&entries[0].value).expect("decode redacted record");
+    let raw = record.text("settings").expect("redacted settings");
+    assert!(
+        !raw.contains("EXPORT-LEGACY-TOKEN"),
+        "export leaked legacy plaintext without key: {raw}"
+    );
+    assert!(
+        record
+            .optional_bytes("url_secret")
+            .expect("bytes")
+            .is_none()
     );
 }

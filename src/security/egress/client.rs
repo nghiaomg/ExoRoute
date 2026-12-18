@@ -74,9 +74,6 @@ impl ProviderClientCache {
             inner: Mutex::new(HashMap::new()),
         }
     }
-    pub async fn reset(&self) {
-        self.inner.lock().await.clear();
-    }
     async fn lock(
         &self,
     ) -> tokio::sync::MutexGuard<'_, HashMap<ProviderClientKey, CachedProviderClient>> {

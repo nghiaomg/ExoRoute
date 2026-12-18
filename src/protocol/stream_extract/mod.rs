@@ -655,17 +655,6 @@ pub(crate) struct GatewayFrame {
     pub finish: Option<String>,
 }
 
-/// Normalised terminal classification shared by gateway preflight/driver.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum StreamFinishKind {
-    Completed,
-    Incomplete,
-    Failed,
-}
-
-/// Usage snapshot returned by the gateway projection helpers.
-pub(crate) type StreamUsageSnapshot = (Option<u64>, Option<u64>);
-
 fn responses_usage_value(value: &Value) -> Option<&Value> {
     value
         .get("response")

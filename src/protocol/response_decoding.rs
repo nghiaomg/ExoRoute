@@ -105,12 +105,6 @@ impl UpstreamResponseDecoder for GoogleResponseDecoder {
     }
 }
 
-static CLIENT_RESPONSE_DECODERS: &[(Protocol, &dyn ClientResponseDecoder)] = &[
-    (Protocol::ChatCompletions, &ChatResponseDecoder),
-    (Protocol::Responses, &ResponsesResponseDecoder),
-    (Protocol::Messages, &MessagesResponseDecoder),
-];
-
 static UPSTREAM_RESPONSE_DECODERS: &[(UpstreamProtocol, &dyn UpstreamResponseDecoder)] = &[
     (UpstreamProtocol::ChatCompletions, &ChatResponseDecoder),
     (UpstreamProtocol::Responses, &ResponsesResponseDecoder),
@@ -120,13 +114,6 @@ static UPSTREAM_RESPONSE_DECODERS: &[(UpstreamProtocol, &dyn UpstreamResponseDec
         &GoogleResponseDecoder,
     ),
 ];
-
-fn client_response_decoder(protocol: Protocol) -> Option<&'static dyn ClientResponseDecoder> {
-    CLIENT_RESPONSE_DECODERS
-        .iter()
-        .find(|(candidate, _)| *candidate == protocol)
-        .map(|(_, decoder)| *decoder)
-}
 
 fn upstream_response_decoder(
     protocol: UpstreamProtocol,

@@ -12,23 +12,8 @@ pub(crate) fn stored_local_rpm_target(
     crate::infra::db::providers::stored_local_rpm_target(record, adapter_id)
 }
 
-pub(crate) fn stored_thinking_settings(
-    record: &Record,
-) -> Result<(String, Option<String>), StorageError> {
-    crate::infra::db::providers::stored_thinking_settings(record)
-}
-
-/// The key strategy a provider record without the field uses: the documented
-/// fallback order, where the preferred enabled key serves every request.
-pub(crate) use crate::infra::db::providers::DEFAULT_KEY_STRATEGY;
-pub(crate) use crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN;
-
 /// The stored key strategy of a provider, defaulted for records written before
 /// the setting existed and rejected when a record holds an unknown value.
-pub(crate) fn stored_key_strategy(record: &Record) -> Result<String, StorageError> {
-    crate::infra::db::providers::stored_key_strategy(record)
-}
-
 pub(crate) fn create_local_rpm_target(input: &ProviderInput, adapter_id: &str) -> Option<u32> {
     adapter_has_local_quota_tracking(adapter_id)
         .then_some(input.local_rpm_target.unwrap_or(DEFAULT_LOCAL_RPM_TARGET))
@@ -256,7 +241,12 @@ pub(crate) fn validate_provider(
     if input.auth_type == "header" {
         let header_name =
             normalized_provider_auth_header(input.auth_header.as_deref(), &input.auth_type)
-                .expect("header auth always resolves a header name");
+                .ok_or_else(|| {
+                    fail(
+                        StatusCode::BAD_REQUEST,
+                        "auth_header is required for header authentication",
+                    )
+                })?;
         egress::provider_auth_header_name(&header_name)
             .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     }
@@ -292,18 +282,6 @@ pub(crate) fn normalized_provider_model_prefix(
     provider_id: &str,
 ) -> Result<String, &'static str> {
     crate::infra::db::providers::normalized_provider_model_prefix(value, provider_id)
-}
-
-pub(crate) fn normalized_provider_model_prefix_for_adapter(
-    value: Option<&str>,
-    provider_id: &str,
-    adapter_id: &str,
-) -> Result<String, &'static str> {
-    crate::infra::db::providers::normalized_provider_model_prefix_for_adapter(
-        value,
-        provider_id,
-        adapter_id,
-    )
 }
 
 /// Default auth type for an OAuth-only adapter. A registered OAuth adapter

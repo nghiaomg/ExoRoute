@@ -212,15 +212,21 @@ fn completion_to_sse(
     let id = completion["id"].as_str().unwrap_or_default().to_owned();
     let created = completion["created"].as_u64().unwrap_or_default();
     let model = completion["model"].as_str().unwrap_or_default().to_owned();
-    let choice = &completion["choices"][0];
-    let message = &choice["message"];
+    let empty_choice = Value::Object(Default::default());
+    let choice = completion
+        .get("choices")
+        .and_then(Value::as_array)
+        .and_then(|choices| choices.first())
+        .unwrap_or(&empty_choice);
+    let empty_message = Value::Object(Default::default());
+    let message = choice.get("message").unwrap_or(&empty_message);
     let finish_reason = choice["finish_reason"].as_str();
     let usage = completion.get("usage").cloned();
     let mut frames = Vec::new();
-    let delta = if message.get("tool_calls").is_some() {
-        json!({"role": "assistant", "tool_calls": message["tool_calls"].clone()})
+    let delta = if let Some(tool_calls) = message.get("tool_calls") {
+        json!({"role": "assistant", "tool_calls": tool_calls.clone()})
     } else {
-        json!({"role": "assistant", "content": message["content"].clone()})
+        json!({"role": "assistant", "content": message.get("content").cloned().unwrap_or(Value::Null)})
     };
     frames.push(acp::chat_chunk_frame(
         &id, &model, created, delta, None, None,

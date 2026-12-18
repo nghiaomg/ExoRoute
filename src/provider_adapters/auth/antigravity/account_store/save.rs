@@ -2,9 +2,7 @@
 
 use super::*;
 use crate::infra::db::ProviderDeletionApiKeyStore;
-use crate::infra::db::stores::{
-    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::Record;
 
 pub(in crate::provider_adapters) async fn save_account(

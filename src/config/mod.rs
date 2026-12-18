@@ -22,7 +22,8 @@ pub(crate) use env_secrets::cleanup_stale_env_temp_files;
 pub use env_secrets::{ensure_admin_key, ensure_master_key, remove_env_value};
 pub use limits::GatewayResourceLimits;
 pub(crate) use limits::{
-    MAX_COMBO_NESTING_DEPTH, MAX_PROXY_ENDPOINTS, MAX_PROXY_NESTING_DEPTH, MAX_ROUTE_TARGETS,
+    MAX_COMBO_NESTING_DEPTH, MAX_PROXY_ENDPOINTS, MAX_PROXY_NESTING_DEPTH,
+    MAX_RETRY_UNTIL_SUCCESS_RESTARTS, MAX_ROUTE_TARGETS,
 };
 pub use operational::{OperationalSettings, UpstreamSettings};
 pub use paths::{

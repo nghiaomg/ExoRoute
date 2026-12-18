@@ -1,7 +1,7 @@
 /* Shared interaction states for every editable control and interactive
    element. One focus mechanism everywhere: 2px solid var(--focus-ring)
-   with 2px offset. --focus-ring itself is theme-derived (tokens.css +
-   palettes.css), so light/dark/palette all resolve through the same token.
+   with 2px offset. --focus-ring itself is theme-derived (tokens.css),
+   so light and dark both resolve through the same token.
    Editable fields keep the accent border on focus; the outline is the
    keyboard signal. Invalid = chart-critical border + ring. */
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), textarea, select) {

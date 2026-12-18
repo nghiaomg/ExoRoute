@@ -160,6 +160,14 @@ pub(super) fn validate_provider_model(
                 |_| "A provider model record in the backup has an invalid upstream protocol.",
             )?;
     }
+    if let Some(text) = record
+        .optional_text("openrouter_provider_routing")
+        .map_err(|_| "A provider model record in the backup is invalid.")?
+    {
+        crate::provider_adapters::OpenRouterProviderRouting::parse_stored(text).map_err(
+            |_| "A provider model record in the backup has invalid OpenRouter provider routing.",
+        )?;
+    }
     // The source is parsed by the store that owns the field, so a
     // restored catalog can never carry an unknown source that the
     // import path would later refuse to read.

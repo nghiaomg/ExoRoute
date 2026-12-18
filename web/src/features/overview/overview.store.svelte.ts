@@ -1,11 +1,16 @@
 import { copyText } from '../../lib/clipboard';
-import { apiKeyApi, comboApi, overviewApi, providerApi, quotaApi, requestApi, settingsApi, statisticsApi } from '../../lib/api';
-import { proxyApi } from '../../lib/api/proxies';
+import { apiKeyApi, overviewApi } from '../../lib/api';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCount, formatGatewayEndpoint, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { GatewayCombo, Overview, Provider, ProviderQuotaResult, RequestLog, RequestStatistics } from '../../lib/types';
-import { comboTraffic, LATENCY_TARGET_MS, modelTraffic, providerHealth, RANGES, type RangeKey } from './overview.data';
+import type { Overview, RequestLog, RequestStatistics } from '../../lib/types';
+import {
+  comboTraffic,
+  modelTraffic,
+  providerHealthFromStats,
+  RANGES,
+  type RangeKey,
+} from './overview.data';
 
 export function createOverviewStore(getTr: () => Translate, getLocale: () => Locale, onConnectionChange: (value: 'idle' | 'loading' | 'loaded' | 'error') => void, onProviderCountChange: (count: number) => void, onGatewayAddressChange: (host: unknown, port: unknown) => void) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
@@ -14,9 +19,6 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
     let overview = $state<Overview | null>(null);
     let stats = $state<RequestStatistics | null>(null);
     let recent = $state<RequestLog[]>([]);
-    let providers = $state<Provider[]>([]);
-    let combos = $state<GatewayCombo[]>([]);
-    let quotas = $state<Map<string, ProviderQuotaResult>>(new Map());
     let proxyCount = $state(0);
     let proxiesEnabled = $state(0);
     let errorMessage = $state('');
@@ -38,18 +40,26 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
     let keyWarning = $state('');
     let keyBusy = $state(false);
     let keyModelOptions = $state<string[]>([]);
+    let comboNames = $state<Array<{ id: string; name: string }>>([]);
+    let providerRows = $state<Array<{ id: string; name: string | null; enabled: boolean; invalid_api_key_count: number }>>([]);
     const endpoint = $derived.by(() => {
       const raw = formatGatewayEndpoint(host, port);
       return /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
     });
     const apiRange = $derived(RANGES.find((r) => r.key === range)?.apiRange ?? '1d');
-    const rangeLabel = $derived(range === 'CUSTOM' ? translate('Custom') : range);
+    const rangeLabel = $derived(range);
     const rangeSubtitle = $derived(translate('Total requests · {range}', { range: rangeLabel }));
-    const successRate = $derived(stats ? Math.round(stats.success_rate * 10) / 10 : null);
-    const health = $derived(providers.length ? providerHealth(providers, quotas) : null);
-    const combosRollup = $derived(stats ? comboTraffic(stats, combos) : []);
+    // No requests yet means no rate at all: a 0 with a red tone would read as
+    // total failure on a fresh install. The backend reports 0.0 in that case,
+    // so the store maps it to null and the card renders '—'.
+    const successRate = $derived(stats && stats.total_requests > 0 ? Math.round(stats.success_rate * 10) / 10 : null);
+    const health = $derived(stats ? providerHealthFromStats(providerRows, stats) : null);
+    const combosRollup = $derived(stats ? comboTraffic(stats, comboNames) : []);
     const modelsRollup = $derived(stats ? modelTraffic(stats) : []);
-    const latencyWarning = $derived(Boolean(stats && stats.average_latency_ms > LATENCY_TARGET_MS));
+    // Latency follows the tail, not a fixed 15s guess: a p95 at or above the
+    // last histogram bound (15s) is a floor, so the card warns on the sample
+    // count that lacks a real percentile instead of an invented threshold.
+    const latencyWarning = $derived(Boolean(stats && (stats.latency.p95_is_floor || stats.latency.open_ended)));
     const partial = $derived(Boolean(stats && (!stats.complete || !stats.aggregation_current || stats.history_truncated || stats.status_history_incomplete || stats.logged_requests < stats.total_requests)));
     const noticeMessage = $derived.by(() => {
       if (!stats) return '';
@@ -66,34 +76,27 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
       if (isRefresh) refreshing = true; else loading = true;
       errorMessage = '';
       onConnectionChange('loading');
-      void Promise.allSettled([
-        proxyApi.proxies().then((rows) => { if (requestGeneration === generation) { proxyCount = rows.length; proxiesEnabled = rows.filter((p) => p.enabled).length; } }),
-        providerApi.providers().then(async (rows) => {
-          if (requestGeneration !== generation) return;
-          providers = rows;
-          const quotaTargets = rows.filter((p) => p.enabled && p.capabilities?.local_quota_tracking === true).slice(0, 12);
-          const results = await Promise.allSettled(quotaTargets.map((p) => quotaApi.providerQuota(p.id)));
-          if (requestGeneration === generation) {
-            // Key by the id we requested, not by position in the unfiltered list:
-            // disabled providers and the >12 cut-off must never inherit a quota.
-            const byId = new Map<string, ProviderQuotaResult>();
-            results.forEach((result, index) => {
-              if (result.status === 'fulfilled') byId.set(quotaTargets[index].id, result.value);
-            });
-            quotas = byId;
-          }
-        }),
-        comboApi.combos().then((rows) => { if (requestGeneration === generation) combos = rows; }),
-      ]);
       try {
-        const [summary, statistics, page, settings] = await Promise.all([overviewApi.overview(), statisticsApi.statistics(apiRange), requestApi.requests(), settingsApi.settings()]);
+        // One aggregate round trip: counters, statistics, the newest
+        // requests page, provider config rows, combo names and settings
+        // arrive together, so the page never paints a half-loaded empty
+        // state and a refresh costs one request instead of seven plus a
+        // quota fan-out.
+        const payload = await overviewApi.dashboard(apiRange);
         if (requestGeneration !== generation) return;
-        overview = summary; stats = statistics; recent = page.requests;
-        keyModelOptions = statistics.models.top.map((m) => m.label).slice(0, 12);
+        overview = payload.overview;
+        stats = payload.statistics;
+        recent = payload.recent_requests;
+        providerRows = payload.providers;
+        comboNames = payload.combo_names;
+        proxyCount = payload.overview.proxy_count ?? 0;
+        proxiesEnabled = payload.overview.enabled_proxy_count ?? 0;
+        keyModelOptions = payload.statistics.models.top.map((m) => m.label).slice(0, 12);
+        const settings = payload.settings;
         host = typeof settings.host === 'string' && settings.host.trim() ? settings.host : '127.0.0.1';
         port = typeof settings.port === 'number' ? settings.port : Number(settings.port) || 8686;
         onGatewayAddressChange(settings.host, settings.port);
-        onProviderCountChange(summary.provider_count);
+        onProviderCountChange(payload.overview.provider_count);
         onConnectionChange('loaded'); updatedAt = new Date(); noticeDismissed = false;
       } catch (error) {
         if (requestGeneration !== generation) return;
@@ -125,7 +128,7 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
     }
   function mount() { void load(); return () => dispose(); }
   function dispose() { generation += 1; if (liveTimer) clearInterval(liveTimer); }
-  return { mount, dispose, load, changeRange, setLive, createKey, copyKey, splitCompact, get overview() { return overview; }, set overview(value: typeof overview) { overview = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get recent() { return recent; }, set recent(value: typeof recent) { recent = value; }, get providers() { return providers; }, set providers(value: typeof providers) { providers = value; }, get combos() { return combos; }, set combos(value: typeof combos) { combos = value; }, get quotas() { return quotas; }, set quotas(value: typeof quotas) { quotas = value; }, get proxyCount() { return proxyCount; }, set proxyCount(value: typeof proxyCount) { proxyCount = value; }, get proxiesEnabled() { return proxiesEnabled; }, set proxiesEnabled(value: typeof proxiesEnabled) { proxiesEnabled = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get noticeDismissed() { return noticeDismissed; }, set noticeDismissed(value: typeof noticeDismissed) { noticeDismissed = value; }, get quickstartDismissed() { return quickstartDismissed; }, set quickstartDismissed(value: typeof quickstartDismissed) { quickstartDismissed = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get live() { return live; }, set live(value: typeof live) { live = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get updatedAt() { return updatedAt; }, set updatedAt(value: typeof updatedAt) { updatedAt = value; }, get host() { return host; }, set host(value: typeof host) { host = value; }, get port() { return port; }, set port(value: typeof port) { port = value; }, get keyOpen() { return keyOpen; }, set keyOpen(value: typeof keyOpen) { keyOpen = value; }, get keyName() { return keyName; }, set keyName(value: typeof keyName) { keyName = value; }, get keyModels() { return keyModels; }, set keyModels(value: typeof keyModels) { keyModels = value; }, get keySecret() { return keySecret; }, set keySecret(value: typeof keySecret) { keySecret = value; }, get keyWarning() { return keyWarning; }, set keyWarning(value: typeof keyWarning) { keyWarning = value; }, get keyBusy() { return keyBusy; }, set keyBusy(value: typeof keyBusy) { keyBusy = value; }, get keyModelOptions() { return keyModelOptions; }, set keyModelOptions(value: typeof keyModelOptions) { keyModelOptions = value; }, get endpoint() { return endpoint; }, get apiRange() { return apiRange; }, get rangeLabel() { return rangeLabel; }, get rangeSubtitle() { return rangeSubtitle; }, get successRate() { return successRate; }, get health() { return health; }, get combosRollup() { return combosRollup; }, get modelsRollup() { return modelsRollup; }, get latencyWarning() { return latencyWarning; }, get partial() { return partial; }, get noticeMessage() { return noticeMessage; }, RANGES };
+  return { mount, dispose, load, changeRange, setLive, createKey, copyKey, splitCompact, get overview() { return overview; }, set overview(value: typeof overview) { overview = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get recent() { return recent; }, set recent(value: typeof recent) { recent = value; }, get comboNames() { return comboNames; }, set comboNames(value: typeof comboNames) { comboNames = value; }, get providerRows() { return providerRows; }, set providerRows(value: typeof providerRows) { providerRows = value; }, get proxyCount() { return proxyCount; }, set proxyCount(value: typeof proxyCount) { proxyCount = value; }, get proxiesEnabled() { return proxiesEnabled; }, set proxiesEnabled(value: typeof proxiesEnabled) { proxiesEnabled = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get noticeDismissed() { return noticeDismissed; }, set noticeDismissed(value: typeof noticeDismissed) { noticeDismissed = value; }, get quickstartDismissed() { return quickstartDismissed; }, set quickstartDismissed(value: typeof quickstartDismissed) { quickstartDismissed = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get live() { return live; }, set live(value: typeof live) { live = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get updatedAt() { return updatedAt; }, set updatedAt(value: typeof updatedAt) { updatedAt = value; }, get host() { return host; }, set host(value: typeof host) { host = value; }, get port() { return port; }, set port(value: typeof port) { port = value; }, get keyOpen() { return keyOpen; }, set keyOpen(value: typeof keyOpen) { keyOpen = value; }, get keyName() { return keyName; }, set keyName(value: typeof keyName) { keyName = value; }, get keyModels() { return keyModels; }, set keyModels(value: typeof keyModels) { keyModels = value; }, get keySecret() { return keySecret; }, set keySecret(value: typeof keySecret) { keySecret = value; }, get keyWarning() { return keyWarning; }, set keyWarning(value: typeof keyWarning) { keyWarning = value; }, get keyBusy() { return keyBusy; }, set keyBusy(value: typeof keyBusy) { keyBusy = value; }, get keyModelOptions() { return keyModelOptions; }, set keyModelOptions(value: typeof keyModelOptions) { keyModelOptions = value; }, get endpoint() { return endpoint; }, get apiRange() { return apiRange; }, get rangeSubtitle() { return rangeSubtitle; }, get successRate() { return successRate; }, get health() { return health; }, get combosRollup() { return combosRollup; }, get modelsRollup() { return modelsRollup; }, get latencyWarning() { return latencyWarning; }, get partial() { return partial; }, get noticeMessage() { return noticeMessage; } };
 }
 
 export type OverviewStore = ReturnType<typeof createOverviewStore>;

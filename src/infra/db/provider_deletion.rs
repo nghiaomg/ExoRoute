@@ -4,7 +4,6 @@
 //! operations stay out of the everyday provider read/write trait.
 
 use crate::infra::db::providers::provider_deletion_index_key;
-use crate::infra::db::stores::ProviderKeyStoreMut;
 use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
 
 /// Provider identity tombstone: the deletion index and the provider counter.
@@ -85,24 +84,6 @@ pub trait ProviderDeletionRouteTargetStore {
         proxy_id: &str,
         provider_id: &str,
     ) -> Result<bool, StorageError>;
-}
-
-/// Full deletion-phase view for the recovery worker, which runs every
-/// phase. Narrower callers name the single slice they need instead.
-pub trait ProviderDeletionStore:
-    ProviderDeletionIdentityStore
-    + ProviderDeletionApiKeyStore
-    + ProviderDeletionModelStore
-    + ProviderDeletionRouteTargetStore
-{
-}
-
-impl<T> ProviderDeletionStore for T where
-    T: ProviderDeletionIdentityStore
-        + ProviderDeletionApiKeyStore
-        + ProviderDeletionModelStore
-        + ProviderDeletionRouteTargetStore
-{
 }
 
 /// Pending-deletion lookup read by the recovery worker (read-only view).

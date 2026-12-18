@@ -1,13 +1,10 @@
 //! Bounded per-key usage export handlers.
 use super::super::internal;
-use super::super::key_portal::{api_key_is_expired, api_key_spent_cost, export_rows, usage_csv};
+use super::super::key_portal::{api_key_is_expired, export_rows_after, usage_csv};
 use super::api_key_json;
 use crate::infra::{
-    db::stores::ApiKeyStore,
-    storage::{Record, StorageError},
-    telemetry::api_key_statistics_snapshot,
+    db::stores::ApiKeyStore, storage::StorageError, telemetry::api_key_statistics_snapshot,
 };
-use crate::state::AppState;
 use axum::{
     Json,
     body::Body,
@@ -61,6 +58,9 @@ pub(crate) struct ExportQuery {
     pub(super) format: ExportFormat,
     #[serde(default)]
     pub(super) range: ExportRange,
+    /// Opaque continuation from a truncated page's `next_cursor`.
+    #[serde(default)]
+    pub(super) cursor: Option<String>,
 }
 
 /// Shared export builder used by admin and key-portal handlers. Caller has
@@ -93,10 +93,14 @@ pub(crate) async fn build_usage_export(
     let spent = crate::infra::db::api_keys::api_key_spent_cost(&state.db, telemetry, key_id).await;
     let key = api_key_json(&record, request_count, spent).map_err(internal)?;
     let (range, minutes) = query.range.parts();
-    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, &telemetry)
+    let snapshot = api_key_statistics_snapshot(&state.db, key_id, range, minutes, telemetry)
         .await
         .map_err(internal)?;
-    let requests = export_rows(state, key_id).await.map_err(internal)?;
+    let requests = export_rows_after(state, key_id, query.cursor.as_deref())
+        .await
+        .map_err(internal)?;
+    let (requests, truncated, next_cursor) =
+        (requests.rows, requests.truncated, requests.next_cursor);
     let prefix = key_id.chars().take(8).collect::<String>();
     let filename = format!(
         "exoroute-usage-{prefix}-{}.{}",
@@ -118,11 +122,12 @@ pub(crate) async fn build_usage_export(
                     .headers_mut()
                     .insert(header::CONTENT_DISPOSITION, value);
             }
+            attach_export_status(&mut response, truncated, next_cursor.as_deref());
             Ok(response)
         }
         ExportFormat::Json => {
             let mut response = Response::new(Body::from(
-                json!({"key":key,"range":query.range.label(),"summary":snapshot,"requests":requests}).to_string(),
+                json!({"key":key,"range":query.range.label(),"summary":snapshot,"requests":requests,"truncated":truncated,"next_cursor":next_cursor}).to_string(),
             ));
             response.headers_mut().insert(
                 header::CONTENT_TYPE,
@@ -135,7 +140,24 @@ pub(crate) async fn build_usage_export(
                     .headers_mut()
                     .insert(header::CONTENT_DISPOSITION, value);
             }
+            attach_export_status(&mut response, truncated, next_cursor.as_deref());
             Ok(response)
+        }
+    }
+}
+
+fn attach_export_status(response: &mut Response, truncated: bool, next_cursor: Option<&str>) {
+    if truncated {
+        response.headers_mut().insert(
+            "x-exoroute-export-truncated",
+            HeaderValue::from_static("true"),
+        );
+        if let Some(cursor) = next_cursor
+            && let Ok(value) = HeaderValue::from_str(cursor)
+        {
+            response
+                .headers_mut()
+                .insert("x-exoroute-export-cursor", value);
         }
     }
 }

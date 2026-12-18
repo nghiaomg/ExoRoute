@@ -123,6 +123,7 @@ export async function streamWorkspaceChat(
   const armIdleTimer = (): void => {
     stopIdleTimer();
     idleTimer = setTimeout(() => {
+      failIdle();
       void reader.cancel().catch(() => undefined);
     }, IDLE_TIMEOUT_MS);
   };

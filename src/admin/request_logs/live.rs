@@ -3,7 +3,7 @@
 
 use super::lookup::{lookup_request_api_key_name, lookup_request_proxy_name};
 use super::*;
-use crate::infra::storage::{Database, Record, StorageError, Table};
+use crate::infra::storage::Database;
 use crate::state::{RequestLiveEvent, RequestLiveRow, RequestLiveSnapshot, RequestLogRecord};
 use axum::response::IntoResponse;
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -243,7 +243,6 @@ fn request_live_row_value(row: &RequestLiveRow, api_key_name: Option<&str>) -> V
         "request_id": row.request_id,
         "route_alias": row.route_alias,
         "provider_id": row.provider_id,
-        "provider_credential_id": row.provider_credential_id,
         "api_key_id": row.api_key_id,
         "api_key_name": api_key_name,
         "model": row.model,
@@ -277,7 +276,6 @@ fn request_log_value(
         "request_id": record.request_id,
         "route_alias": record.route_alias,
         "provider_id": record.provider_id,
-        "provider_credential_id": record.provider_credential_id,
         "api_key_id": record.api_key_id,
         "api_key_name": api_key_name,
         "model": record.model,

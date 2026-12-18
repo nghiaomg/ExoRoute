@@ -103,7 +103,7 @@ fn valid_bulk_api_key_id(id: &str) -> bool {
 
 pub(super) async fn get_api_key_summaries(
     State(state): State<crate::state::AdminRuntime>,
-    State(telemetry): State<crate::infra::telemetry::Telemetry>,
+    State(_telemetry): State<crate::infra::telemetry::Telemetry>,
     Query(query): Query<ApiKeySummariesQuery>,
 ) -> ApiResult {
     let Some((range, minutes)) = range_window(query.range.as_str()) else {

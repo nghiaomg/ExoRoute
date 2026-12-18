@@ -7,6 +7,7 @@
   import Input from '../../components/ui/Input.svelte';
   import SelectOptions from '../../components/ui/SelectOptions.svelte';
   import ContinuityGuideDialog from './ContinuityGuideDialog.svelte';
+  import DatabaseStepUpDialog from './DatabaseStepUpDialog.svelte';
   import { type Translate } from '../../lib/format';
   import { createResourceLimitsStore } from './resource-limits.store.svelte';
 
@@ -98,7 +99,7 @@
               <Checkbox
                 checked={store.draft.stream_continuity_enabled}
                 disabled={store.busy !== ''}
-                ariaLabel={tr('Stream continuity')}
+                ariaLabel={tr('Enable stream continuity')}
                 onCheckedChange={(checked) => (store.draft.stream_continuity_enabled = checked === true)}
               />
               <strong>{tr(store.draft.stream_continuity_enabled ? 'Enabled' : 'Disabled')}</strong>
@@ -125,7 +126,7 @@
   actions={{ onClose: store.cancelUnlimitedWarnings }}
 >
   <div class="modal-form">
-    <div class="resource-limits-notice" role="alert">{tr('Unlimited processing removes the separate body and SSE frame concurrency cap. Body and stream-size limits and the overall gateway/provider store.limits still apply, but high traffic can increase CPU and memory use enough to exhaust this device.')}</div>
+    <div class="resource-limits-notice" role="alert">{tr('Unlimited processing removes the separate body and SSE frame concurrency cap. Body and stream-size limits and the overall gateway/provider limits still apply, but high traffic can increase CPU and memory use enough to exhaust this device.')}</div>
     <p class="modal-description">{tr('Apply unlimited body and SSE processing now?')}</p>
     <div class="modal-actions">
       <Button type="button" class="secondary-button" onclick={store.cancelUnlimitedWarnings}>{tr('Cancel')}</Button>
@@ -142,7 +143,7 @@
   actions={{ onClose: store.cancelUnlimitedWarnings }}
 >
   <div class="modal-form">
-    <div class="resource-limits-notice" role="alert">{tr('Unlimited per-provider concurrency removes the per-provider request cap. A single provider can consume all available gateway capacity and exhaust RAM, CPU, or file descriptors. Overall gateway concurrency, API-key rate limits, body and SSE store.limits, timeouts, and circuit breakers still apply.')}</div>
+    <div class="resource-limits-notice" role="alert">{tr('Unlimited per-provider concurrency removes the per-provider request cap. A single provider can consume all available gateway capacity and exhaust RAM, CPU, or file descriptors. Overall gateway concurrency, API-key rate limits, body and SSE limits, timeouts, and circuit breakers still apply.')}</div>
     <p class="modal-description">{tr('Apply unlimited concurrency for each provider now?')}</p>
     <div class="modal-actions">
       <Button type="button" class="secondary-button" onclick={store.cancelUnlimitedWarnings}>{tr('Cancel')}</Button>
@@ -156,4 +157,12 @@
   open={store.continuityHelpOpen}
   onClose={() => { store.continuityHelpOpen = false; }}
   continuityCapacity={store.limits?.active.stream_continuity_max_concurrency ?? 16}
+/>
+
+<DatabaseStepUpDialog
+  open={store.stepUpOpen}
+  operation="resource-limits"
+  {tr}
+  onClose={store.cancelStepUp}
+  onAuthorized={store.runStepUpAuthorized}
 />

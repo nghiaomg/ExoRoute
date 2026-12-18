@@ -4,9 +4,9 @@
 //! or swap the two catalog snapshots owned by `AdminRuntime`.
 
 use super::{AppState, ProviderCatalogError, ReloadSummary};
-use crate::config::provider_catalog::{
-    ModelLimitsConfig, ModelPricingConfig, ProvidersYamlConfig, load_providers_yaml,
-};
+#[cfg(test)]
+use crate::config::provider_catalog::ModelLimitsConfig;
+use crate::config::provider_catalog::{ModelPricingConfig, ProvidersYamlConfig};
 use crate::provider_adapters::ProviderPresetCatalog;
 impl AppState {
     fn model_override(
@@ -60,30 +60,6 @@ impl AppState {
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone()
-    }
-
-    /// Returns true only the first time a (key, threshold) stage is observed.
-    pub(crate) fn budget_alert_once(&self, key_id: &str, percent: u64) -> bool {
-        let key = format!("{key_id}\u{0}{percent}");
-        let mut alerts = self
-            .admin
-            .budget_alerts
-            .write()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if alerts.len() >= 8_192 {
-            return false;
-        }
-        alerts.insert(key)
-    }
-
-    /// Bounded EWMA sample used by `lowest_latency` combo routing. Unknown
-    /// keys keep their configured priority order.
-    pub(crate) fn record_routing_latency(&self, key: &str, latency_ms: u64) {
-        self.gates.record_routing_latency(key, latency_ms);
-    }
-
-    pub(crate) fn routing_latency(&self, key: &str) -> Option<f64> {
-        self.gates.routing_latency(key)
     }
 
     /// Live snapshot of built-in presets with the validated YAML overlay applied.

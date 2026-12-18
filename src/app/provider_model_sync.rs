@@ -10,18 +10,11 @@
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
     infra::{
-        db::{
-            provider_api_key_created_prefix, provider_model_index_key, provider_model_index_prefix,
-            provider_model_key,
-            stores::{ProviderStore, ProviderStoreMut},
-        },
-        storage::{Field, Record, StorageError, Table},
+        db::{provider_model_index_key, provider_model_key, stores::ProviderStoreMut},
+        storage::{Field, Record, StorageError},
     },
     protocol::UpstreamProtocol,
-    provider_adapters::{
-        self, AdapterApiKeyRequest, ModelDiscoveryResult, OPENCODE_GO_ADAPTER_ID,
-        OPENCODE_ZEN_ADAPTER_ID,
-    },
+    provider_adapters::{self, AdapterApiKeyRequest, ModelDiscoveryResult},
     security::{SecretContext, decrypt_secret},
     state::AppState,
 };
@@ -196,8 +189,8 @@ async fn merge_discovered_models(
                 if existing.contains(model) {
                     continue;
                 }
-                let primary_key = provider_model_key(&provider_id, model)?;
-                let index_key = provider_model_index_key(&provider_id, model)?;
+                let _primary_key = provider_model_key(&provider_id, model)?;
+                let _index_key = provider_model_index_key(&provider_id, model)?;
                 let record = Record::new()
                     .with("provider_id", Field::Text(provider_id.clone()))
                     .with("model", Field::Text(model.clone()))
@@ -371,6 +364,7 @@ pub(crate) async fn provider_model_sync_loop(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::provider_adapters::OPENCODE_GO_ADAPTER_ID;
     use crate::support::{
         mock_upstream::spawn_upstream,
         test_support::{

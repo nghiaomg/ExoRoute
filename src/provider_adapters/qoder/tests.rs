@@ -2,6 +2,7 @@ use super::device::{
     QoderDeviceContext, decode_device_code, encode_device_code, start_authorization,
 };
 use super::*;
+use crate::state::AppState;
 
 #[test]
 fn endpoint_construction_resolves_chat_and_models_urls() {

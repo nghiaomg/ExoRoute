@@ -118,7 +118,7 @@ pub(crate) async fn log_failed_stream(
     log.circuit_probe.failed();
     if let Some(run_id) = log.run_id.as_deref()
         && let Err(journal_error) = crate::gateway::continuity::finish_run(
-            &log.state.db(),
+            log.state.db(),
             run_id,
             "failed",
             Some("upstream stream failed"),
@@ -172,7 +172,7 @@ pub(crate) async fn log_completed_stream(
     log.circuit_probe.succeeded();
     if let Some(run_id) = log.run_id.as_deref()
         && let Err(journal_error) =
-            crate::gateway::continuity::finish_run(&log.state.db(), run_id, "completed", None).await
+            crate::gateway::continuity::finish_run(log.state.db(), run_id, "completed", None).await
     {
         tracing::warn!(%journal_error, %run_id, "could not save completed stream status");
     }

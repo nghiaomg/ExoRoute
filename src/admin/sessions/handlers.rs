@@ -9,7 +9,6 @@ use super::records::digest_key;
 use super::*;
 use crate::{
     infra::db::stores::AdminAuthStore,
-    infra::storage::{Record, Table},
     state::{AdminRequestContext, AdminStepUpScope},
 };
 use axum::extract::Extension;
@@ -146,6 +145,9 @@ pub(crate) async fn reauthenticate(
         "database_export" => AdminStepUpScope::DatabaseExport,
         "database_import" => AdminStepUpScope::DatabaseImport,
         "request_log_deletion" => AdminStepUpScope::RequestLogDeletion,
+        "operational_settings" => AdminStepUpScope::OperationalSettings,
+        "resource_limits" => AdminStepUpScope::ResourceLimits,
+        "api_key_management" => AdminStepUpScope::ApiKeyManagement,
         _ => {
             return Err(fail(
                 StatusCode::BAD_REQUEST,
@@ -252,7 +254,7 @@ fn step_up_required() -> (StatusCode, Json<Value>) {
     (
         StatusCode::FORBIDDEN,
         Json(
-            json!({"error":{"code":"admin_reauth_required","message":"reauthenticate before using this database operation","type":"authorization_error"}}),
+            json!({"error":{"code":"admin_reauth_required","message":"reauthenticate before completing this operation","type":"authorization_error"}}),
         ),
     )
 }

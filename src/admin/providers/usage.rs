@@ -8,10 +8,8 @@ use super::usage_fetch::{
 };
 use super::{DEFAULT_PROVIDER_KEY_PAGE_SIZE, provider_api_key_order_position};
 use crate::admin::{ApiResult, fail, internal};
-use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStore};
-use crate::infra::storage::Record;
+use crate::infra::db::stores::ProviderReadStore;
 use crate::provider_adapters;
-use crate::state::AppState;
 use axum::{
     Json,
     extract::{Path, Query, State},

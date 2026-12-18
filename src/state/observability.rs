@@ -3,33 +3,12 @@ use super::{
     AppState, MAX_ADMIN_ACCESS_TOKENS, MAX_ADMIN_STEP_UP_PROOFS, RequestLogRecord,
     admin_token_digest, new_admin_token,
 };
-use crate::state::{RequestLiveEvent, RequestLiveGuard, RequestLiveSnapshot};
-use std::time::{Duration, Instant};
-use tokio::sync::{broadcast, watch};
+use std::time::Duration;
+use tokio::sync::watch;
 
 impl AppState {
     pub fn enqueue_request_log(&self, record: RequestLogRecord) {
         self.telemetry.enqueue_request_log(record);
-    }
-
-    pub(crate) fn begin_request_live(
-        &self,
-        request_id: &str,
-        route_alias: &str,
-        model: &str,
-        client_protocol: &str,
-        api_key_id: Option<&str>,
-    ) -> RequestLiveGuard {
-        self.request_live
-            .start(request_id, route_alias, model, client_protocol, api_key_id)
-    }
-
-    pub(crate) fn request_live_snapshot(&self) -> RequestLiveSnapshot {
-        self.request_live.snapshot()
-    }
-
-    pub(crate) fn subscribe_request_live(&self) -> broadcast::Receiver<RequestLiveEvent> {
-        self.request_live.subscribe()
     }
 
     pub fn record_api_key_request(&self, api_key_id: String) {

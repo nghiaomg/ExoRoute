@@ -23,7 +23,7 @@
     {:else}
       <p class="m-0 text-meta text-muted">{tr('{count} valid endpoints will create individual proxy groups.', { count: store.parsed.endpoints.length })}</p>
     {/if}
-    {#if store.error}<div class="form-store.error" role="alert">{store.error}</div>{/if}
+    {#if store.error}<div class="form-error" role="alert">{store.error}</div>{/if}
     {#if store.completed !== null}<div class="flex items-center gap-[7px] text-caption text-db-success" role="status"><Check size={14}/>{tr('Created {count} proxies.', { count: store.completed })}</div>{/if}
     <div class="modal-actions"><Button class="secondary-button" type="button" onclick={store.close}>{tr('Cancel')}</Button><Button class="primary-button" type="submit" disabled={store.busy || !store.parsed.endpoints.length || store.parsed.errors.length > 0}>{#if store.busy}<LoaderCircle size={14} class="spin"/>{tr('Importing…')}{:else}<Save size={14}/>{tr('Create {count} proxies', { count: store.parsed.endpoints.length })}{/if}</Button></div>
   </form>

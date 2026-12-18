@@ -2,7 +2,7 @@
    cascade over theme-*.css, base sheets and component skins.
  *
  * One plane: every dark surface already resolves to #181818 through the
- * tokens (tokens.css + palettes.css). This layer only strips what tokens
+ * tokens (tokens.css). This layer only strips what tokens
  * cannot reach: hard-coded border colors/heights and box-shadows painted
  * by legacy sheets. Border WIDTH is kept (border-color only becomes
  * transparent) so layout never shifts; radius and spacing carry the

@@ -33,59 +33,14 @@ fn hex_component(value: &str) -> String {
     encoded
 }
 
+/// Meta counter keys for the proxy totals the overview reads.
+pub const PROXY_COUNT: &str = "proxy_count";
+pub const ENABLED_PROXY_COUNT: &str = "enabled_proxy_count";
+
 pub fn proxy_endpoint_prefix(proxy_id: &str) -> Result<String, StorageError> {
     let prefix = format!("px/{}/", hex_component(proxy_id));
     crate::infra::storage::validate_key(&prefix)?;
     Ok(prefix)
-}
-pub fn proxy_endpoint_key(
-    proxy_id: &str,
-    priority: u32,
-    ordinal: usize,
-) -> Result<String, StorageError> {
-    let ordinal = u32::try_from(ordinal)
-        .map_err(|_| StorageError::Invalid("proxy endpoint ordinal is invalid".to_owned()))?;
-    let key = format!(
-        "{}{priority:010}/{ordinal:010}",
-        proxy_endpoint_prefix(proxy_id)?
-    );
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-pub fn proxy_endpoint_key_components(
-    key: &str,
-    proxy_id: &str,
-) -> Result<(u32, u32), &'static str> {
-    // Bound mirrors admin validation; keep the storage-level check here so
-    // backup validation and admin share one implementation.
-    if proxy_id.is_empty() || proxy_id.len() > 256 || proxy_id.bytes().any(|b| b.is_ascii_control())
-    {
-        return Err("The backup contains a proxy endpoint with an invalid proxy ID.");
-    }
-    let prefix = proxy_endpoint_prefix(proxy_id)
-        .map_err(|_| "The backup contains an invalid proxy endpoint key.")?;
-    let suffix = key
-        .strip_prefix(&prefix)
-        .ok_or("The backup proxy endpoint key does not match its proxy ID.")?;
-    let (priority, ordinal) = suffix
-        .split_once('/')
-        .ok_or("The backup contains an invalid proxy endpoint key.")?;
-    if ordinal.contains('/') {
-        return Err("The backup contains an invalid proxy endpoint key.");
-    }
-    let priority_value = priority
-        .parse::<u32>()
-        .map_err(|_| "The backup contains an invalid proxy endpoint key.")?;
-    let ordinal_value = ordinal
-        .parse::<u32>()
-        .map_err(|_| "The backup contains an invalid proxy endpoint key.")?;
-    if priority != format!("{priority_value:010}")
-        || ordinal != format!("{ordinal_value:010}")
-        || ordinal_value as usize >= MAX_PROXY_ENDPOINTS
-    {
-        return Err("The backup contains a non-canonical proxy endpoint key.");
-    }
-    Ok((priority_value, ordinal_value))
 }
 pub fn proxy_name_index_key(name: &str, id: &str) -> Result<String, StorageError> {
     let key = format!("name/{name}\u{1}{id}");
@@ -212,57 +167,6 @@ fn expand_proxy(
     result
 }
 
-/// Proxy-side helpers reused by provider save paths.
-pub fn ensure_proxy_bindable_read(
-    transaction: &ReadTxn<'_, '_>,
-    proxy_id: &str,
-) -> Result<(), StorageError> {
-    if transaction
-        .get::<Record>(Table::Proxies, proxy_id)?
-        .is_none()
-    {
-        return Err(StorageError::Invalid(
-            "the selected proxy does not exist".to_owned(),
-        ));
-    }
-    Ok(())
-}
-
-pub fn ensure_proxy_bindable_write(
-    transaction: &crate::infra::storage::WriteTxn<'_, '_>,
-    proxy_id: &str,
-) -> Result<(), StorageError> {
-    let Some(_proxy) = transaction.get::<Record>(Table::Proxies, proxy_id)? else {
-        return Err(StorageError::NotFound);
-    };
-    Ok(())
-}
-pub fn set_provider_proxy_binding(
-    transaction: &mut crate::infra::storage::WriteTxn<'_, '_>,
-    provider_id: &str,
-    previous_proxy_id: Option<&str>,
-    next_proxy_id: Option<&str>,
-) -> Result<(), StorageError> {
-    if let Some(previous) = previous_proxy_id
-        && Some(previous) != next_proxy_id
-    {
-        transaction.delete(
-            Table::ProxyProviderIndex,
-            &proxy_provider_index_key(previous, provider_id)?,
-        )?;
-    }
-    if let Some(next) = next_proxy_id
-        && Some(next) != previous_proxy_id
-    {
-        transaction.put(
-            Table::ProxyProviderIndex,
-            &proxy_provider_index_key(next, provider_id)?,
-            &provider_id.to_owned(),
-        )?;
-    }
-    Ok(())
-}
-
 /// Proxy row reads (dashboard display-name resolution and proxy listing).
 pub trait ProxyRecordStore {
     fn proxy_record(&self, proxy_id: &str) -> Result<Option<Record>, StorageError>;
@@ -295,11 +199,59 @@ pub trait MetaCounterStore {
         after: Option<&str>,
         limit: usize,
     ) -> Result<Vec<(String, String)>, StorageError>;
-    fn proxy_provider_bindings_scan(
+}
+
+/// Bounded scalar-counter maintenance shared by every entity family the
+/// dashboard totals over. Counters live beside the rows they count in the
+/// same write transaction, so overview reads never scan an index.
+impl MetaCounterStore for WriteTxn<'_, '_> {
+    fn meta_counter(&self, key: &str) -> Result<Option<i64>, StorageError> {
+        self.get::<i64>(Table::Meta, key)
+    }
+
+    fn put_meta_counter(&mut self, key: &str, value: i64) -> Result<(), StorageError> {
+        self.put(Table::Meta, key, &value)
+    }
+
+    fn proxy_endpoint_ref_rows_after(
         &self,
         prefix: &str,
+        after: Option<&str>,
         limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError>;
+    ) -> Result<Vec<(String, String)>, StorageError> {
+        self.scan_prefix_after::<String>(Table::ProxyEndpointRefIndex, prefix, after, limit)
+    }
+}
+
+/// Increment a meta counter by one. A missing counter means the database
+/// predates counter maintenance (legacy install, or rows written before the
+/// first overview read rebuilt the total): start from zero and write 1, so
+/// the first maintained create after an upgrade is exact instead of failing.
+/// Pre-existing rows are the overview read path's one-time rebuild job;
+/// this only guarantees the counter exists from the first maintained write.
+pub fn bump_meta_counter(
+    transaction: &mut WriteTxn<'_, '_>,
+    key: &str,
+) -> Result<(), StorageError> {
+    let current = transaction.meta_counter(key)?.unwrap_or(0);
+    transaction.put_meta_counter(
+        key,
+        current
+            .checked_add(1)
+            .ok_or_else(|| StorageError::Invalid(format!("meta counter '{key}' overflowed")))?,
+    )
+}
+
+/// Decrement a meta counter by one, floored at zero so a corrupt or legacy
+/// counter can never go negative and poison later reads.
+pub fn drop_meta_counter(
+    transaction: &mut WriteTxn<'_, '_>,
+    key: &str,
+) -> Result<(), StorageError> {
+    let Some(current) = transaction.meta_counter(key)? else {
+        return Ok(());
+    };
+    transaction.put_meta_counter(key, current.saturating_sub(1).max(0))
 }
 
 impl ProxyRecordStore for ReadTxn<'_, '_> {
@@ -386,11 +338,6 @@ pub trait ProxyStoreMut: ProxyRecordStore {
         proxy_id: &str,
     ) -> Result<(), StorageError>;
     fn delete_proxy_name_index(&mut self, index_key: &str) -> Result<bool, StorageError>;
-    fn put_proxy_endpoint(
-        &mut self,
-        endpoint_key: &str,
-        record: &Record,
-    ) -> Result<(), StorageError>;
     fn put_proxy_endpoint_if_absent(
         &mut self,
         endpoint_key: &str,
@@ -441,13 +388,6 @@ impl ProxyStoreMut for WriteTxn<'_, '_> {
     }
     fn delete_proxy_name_index(&mut self, index_key: &str) -> Result<bool, StorageError> {
         self.delete(Table::ProxyNameIndex, index_key)
-    }
-    fn put_proxy_endpoint(
-        &mut self,
-        endpoint_key: &str,
-        record: &Record,
-    ) -> Result<(), StorageError> {
-        self.put(Table::ProxyEndpoints, endpoint_key, record)
     }
     fn put_proxy_endpoint_if_absent(
         &mut self,
@@ -507,36 +447,5 @@ impl MetaCounterStore for ReadTxn<'_, '_> {
         limit: usize,
     ) -> Result<Vec<(String, String)>, StorageError> {
         self.scan_prefix_after::<String>(Table::ProxyEndpointRefIndex, prefix, after, limit)
-    }
-    fn proxy_provider_bindings_scan(
-        &self,
-        prefix: &str,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::ProxyProviderIndex, prefix, limit)
-    }
-}
-
-impl MetaCounterStore for WriteTxn<'_, '_> {
-    fn meta_counter(&self, key: &str) -> Result<Option<i64>, StorageError> {
-        self.get::<i64>(Table::Meta, key)
-    }
-    fn put_meta_counter(&mut self, key: &str, value: i64) -> Result<(), StorageError> {
-        self.put(Table::Meta, key, &value)
-    }
-    fn proxy_endpoint_ref_rows_after(
-        &self,
-        prefix: &str,
-        after: Option<&str>,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix_after::<String>(Table::ProxyEndpointRefIndex, prefix, after, limit)
-    }
-    fn proxy_provider_bindings_scan(
-        &self,
-        prefix: &str,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::ProxyProviderIndex, prefix, limit)
     }
 }

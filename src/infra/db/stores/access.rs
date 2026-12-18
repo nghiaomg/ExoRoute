@@ -4,6 +4,10 @@
 
 use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
 
+/// Meta counter keys for the gateway-key totals the overview reads.
+pub const API_KEY_COUNT: &str = "api_key_count";
+pub const ENABLED_API_KEY_COUNT: &str = "enabled_api_key_count";
+
 /// Gateway API-key reads/writes (auth lookup and last-used touch).
 pub trait ApiKeyStore {
     fn api_key_by_token_hash(
@@ -16,13 +20,11 @@ pub trait ApiKeyStore {
         key_id: &str,
         timestamp: &str,
     ) -> Result<(), StorageError>;
-    /// Bounded prefix scan over the API-key created index (dashboard counts).
-    fn api_key_created_index_page(
-        &self,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError>;
-    fn put_api_key(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
+    /// Counting uses meta counters; only cursor-based listing reads the created index.
     fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
+    fn put_api_key(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
+    // Used by API-key creation/rotation paths through the store trait.
+    #[allow(dead_code)]
     fn put_api_key_created_index(
         &mut self,
         index_key: &str,
@@ -98,7 +100,6 @@ pub trait AdminAuthStoreMut: AdminAuthStore {
         record: &Record,
     ) -> Result<(), StorageError>;
     fn delete_refresh_token(&mut self, token_key: &str) -> Result<bool, StorageError>;
-    fn put_session_index(&mut self, index_key: &str, value: &str) -> Result<(), StorageError>;
     fn put_session_index_if_absent(
         &mut self,
         index_key: &str,
@@ -107,46 +108,6 @@ pub trait AdminAuthStoreMut: AdminAuthStore {
     fn delete_session_index(&mut self, index_key: &str) -> Result<bool, StorageError>;
     fn put_admin_auth(&mut self, record: &Record) -> Result<(), StorageError>;
     fn put_admin_auth_if_absent(&mut self, record: &Record) -> Result<(), StorageError>;
-}
-
-/// Durable key-portal session revocations (logout tombstones).
-pub trait KeyPortalRevocationStore {
-    fn put_key_portal_revocation(
-        &mut self,
-        nonce: &str,
-        expires_at: i64,
-    ) -> Result<(), StorageError>;
-    fn key_portal_revocation(&self, nonce: &str) -> Result<Option<Record>, StorageError>;
-}
-
-impl KeyPortalRevocationStore for ReadTxn<'_, '_> {
-    fn put_key_portal_revocation(
-        &mut self,
-        _nonce: &str,
-        _expires_at: i64,
-    ) -> Result<(), StorageError> {
-        Err(StorageError::Invalid(
-            "read transaction cannot write".to_owned(),
-        ))
-    }
-    fn key_portal_revocation(&self, nonce: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::KeyPortalRevokedSessions, nonce)
-    }
-}
-
-impl KeyPortalRevocationStore for WriteTxn<'_, '_> {
-    fn put_key_portal_revocation(
-        &mut self,
-        nonce: &str,
-        expires_at: i64,
-    ) -> Result<(), StorageError> {
-        let record =
-            Record::new().with("expires_at", crate::infra::storage::Field::I64(expires_at));
-        self.put(Table::KeyPortalRevokedSessions, nonce, &record)
-    }
-    fn key_portal_revocation(&self, nonce: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::KeyPortalRevokedSessions, nonce)
-    }
 }
 
 pub fn api_key_token_index_key(token_hash: &[u8]) -> String {
@@ -208,12 +169,6 @@ impl ApiKeyStore for ReadTxn<'_, '_> {
         Err(StorageError::Invalid(
             "read transaction cannot write".to_owned(),
         ))
-    }
-    fn api_key_created_index_page(
-        &self,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::ApiKeyIndex, "created/", limit)
     }
     fn put_api_key(&mut self, _key_id: &str, _record: &Record) -> Result<(), StorageError> {
         Err(StorageError::Invalid(
@@ -359,17 +314,11 @@ impl ApiKeyStore for WriteTxn<'_, '_> {
         record.insert(f::LAST_USED_AT, Field::Text(timestamp.to_owned()));
         self.put(Table::ApiKeys, key_id, &record)
     }
-    fn api_key_created_index_page(
-        &self,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::ApiKeyIndex, "created/", limit)
+    fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
+        self.put_if_absent(Table::ApiKeys, key_id, record)
     }
     fn put_api_key(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
         self.put(Table::ApiKeys, key_id, record)
-    }
-    fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
-        self.put_if_absent(Table::ApiKeys, key_id, record)
     }
     fn put_api_key_created_index(
         &mut self,
@@ -481,9 +430,6 @@ impl AdminAuthStoreMut for WriteTxn<'_, '_> {
     }
     fn delete_refresh_token(&mut self, token_key: &str) -> Result<bool, StorageError> {
         self.delete(Table::AdminRefreshTokens, token_key)
-    }
-    fn put_session_index(&mut self, index_key: &str, value: &str) -> Result<(), StorageError> {
-        self.put(Table::SessionIndex, index_key, &value.to_owned())
     }
     fn put_session_index_if_absent(
         &mut self,

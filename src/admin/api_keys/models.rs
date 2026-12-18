@@ -19,9 +19,11 @@ pub(crate) async fn list_api_key_models(
         return Err(fail(StatusCode::NOT_FOUND, "API key not found"));
     }
     let (range, minutes) = query.range.parts();
-    let rows = crate::infra::telemetry::api_key_model_metrics(&state.db, &id, minutes)
+    let result = crate::infra::telemetry::api_key_model_metrics(&state.db, &id, minutes)
         .await
-        .map_err(internal)?
+        .map_err(internal)?;
+    let rows = result
+        .rows
         .into_iter()
         .map(|row| {
             let denominator = row.input_tokens.saturating_add(row.cache_read_tokens);
@@ -42,7 +44,9 @@ pub(crate) async fn list_api_key_models(
             })
         })
         .collect::<Vec<_>>();
-    Ok(Json(json!({"key_id": id, "range": range, "models": rows})))
+    Ok(Json(
+        json!({"key_id": id, "range": range, "models": rows, "truncated": result.truncated}),
+    ))
 }
 
 #[derive(Debug, Default, Deserialize)]

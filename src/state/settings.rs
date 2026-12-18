@@ -7,7 +7,7 @@ use crate::{
     security::rate_limit::RateLimitPolicy,
     support::output_styles::{self, ApplyResult, OutputStyleSelection, OutputStylesSnapshot},
 };
-use std::{sync::atomic::Ordering, time::Instant};
+use std::sync::atomic::Ordering;
 
 impl RuntimeState {
     pub fn gateway_resource_limits(&self) -> GatewayResourceLimits {
@@ -226,46 +226,6 @@ impl SettingsService {
             .gateway_provider_max_concurrency
             .store(limits.provider_max_concurrency, Ordering::Release);
         *active = limits;
-    }
-}
-
-impl AppState {
-    pub async fn save_output_styles(
-        &self,
-        styles: Vec<OutputStyleSelection>,
-        expected_revision: i64,
-        overridden: bool,
-    ) -> Result<Option<OutputStylesSnapshot>, StorageError> {
-        SettingsService::from_app_state(self)
-            .save_output_styles(styles, expected_revision, overridden)
-            .await
-    }
-    pub(crate) fn apply_output_styles(&self, snapshot: OutputStylesSnapshot) {
-        SettingsService::from_app_state(self).apply_output_styles(snapshot)
-    }
-    pub async fn save_operational_settings(
-        &self,
-        settings: OperationalSettings,
-        expected_revision: i64,
-        overridden: bool,
-    ) -> Result<Option<OperationalSettingsRecord>, StorageError> {
-        SettingsService::from_app_state(self)
-            .save_operational_settings(settings, expected_revision, overridden)
-            .await
-    }
-    pub(crate) fn spawn_gateway_resource_limits_update(
-        &self,
-        limits: GatewayResourceLimits,
-        update_guard: tokio::sync::OwnedMutexGuard<()>,
-    ) -> tokio::task::JoinHandle<Result<(), StorageError>> {
-        SettingsService::from_app_state(self)
-            .spawn_gateway_resource_limits_update(limits, update_guard)
-    }
-    pub(crate) fn apply_operational_settings(&self, record: OperationalSettingsRecord) {
-        SettingsService::from_app_state(self).apply_operational_settings(record)
-    }
-    pub(crate) fn apply_gateway_resource_limits(&self, limits: GatewayResourceLimits) {
-        SettingsService::from_app_state(self).apply_gateway_resource_limits(limits)
     }
 }
 

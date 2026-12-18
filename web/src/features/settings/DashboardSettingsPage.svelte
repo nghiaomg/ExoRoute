@@ -13,6 +13,7 @@
   import GatewayResourceLimitsPanel from './GatewayResourceLimitsPanel.svelte';
   import OperationalSettingsPanel from './OperationalSettingsPanel.svelte';
   import OutputStylesPanel from './OutputStylesPanel.svelte';
+  import WebhookSettingsPanel from './WebhookSettingsPanel.svelte';
   import { createSettingsStore, type SettingsTab } from './settings.store.svelte';
 
   interface Props {
@@ -27,7 +28,7 @@
   let { tr, theme, themePreference, onThemeChange, onThemePreferenceChange, onNavigate, onAuthenticationReset }: Props = $props();
   const tabs: Array<{ id: SettingsTab; label: string; icon: typeof Server }> = [
     { id: 'server', label: 'Server & Security', icon: Server },
-    { id: 'operational', label: 'Operational store.settings', icon: SlidersHorizontal },
+    { id: 'operational', label: 'Operational settings', icon: SlidersHorizontal },
     { id: 'resources', label: 'Gateway resource limits', icon: Cpu },
     { id: 'output-styles', label: 'Output styles', icon: Sparkles },
     { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -42,7 +43,7 @@
   .settings-summary strong { color:var(--ink); font-weight:600; }
 </style>
 
-<div class="store.settings-view">
+<div class="settings-view">
   <div class="page-heading">
     <div class="heading-copy">
       <h1>{tr('Settings')}</h1>
@@ -50,10 +51,10 @@
     </div>
   </div>
 
-  <div class="store.settings-nav-tabs" role="tablist" aria-label={tr('Settings')}>
+  <div class="settings-nav-tabs" role="tablist" aria-label={tr('Settings')}>
     {#each tabs as tab (tab.id)}
       <Button
-        class="store.settings-nav-tab" stateClasses={{ active: store.activeTab === tab.id }}
+        class="settings-nav-tab" stateClasses={{ active: store.activeTab === tab.id }}
 
         data-selected={store.activeTab === tab.id ? '' : undefined}
         type="button"
@@ -132,6 +133,7 @@
     {:else if store.activeTab === 'backup'}
       <DatabaseBackupPanel {tr} onAuthenticationReset={onAuthenticationReset} onImported={store.databaseImported} />
     {/if}
+    <WebhookSettingsPanel {tr} />
   {/if}
 </div>
 

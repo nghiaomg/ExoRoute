@@ -28,6 +28,13 @@ mod driver;
 
 use super::*;
 
+type FrameHandler = fn(
+    &StreamFrame,
+    &mut TranslationState,
+    &StreamTranslationConfig,
+    &mut Vec<bytes::Bytes>,
+) -> Result<(), StreamError>;
+
 /// Per-protocol frame-handler registry: the single dispatch table from
 /// upstream protocol to its translation handler. The driver resolves the
 /// handler here instead of matching on the protocol itself.
@@ -38,15 +45,7 @@ pub(in crate::gateway::streaming) fn handle_upstream_frame(
     config: &StreamTranslationConfig,
     output: &mut Vec<bytes::Bytes>,
 ) -> Result<(), StreamError> {
-    const HANDLERS: &[(
-        UpstreamProtocol,
-        fn(
-            &StreamFrame,
-            &mut TranslationState,
-            &StreamTranslationConfig,
-            &mut Vec<bytes::Bytes>,
-        ) -> Result<(), StreamError>,
-    )] = &[
+    const HANDLERS: &[(UpstreamProtocol, FrameHandler)] = &[
         (UpstreamProtocol::ChatCompletions, chat::handle_chat_frame),
         (
             UpstreamProtocol::Responses,
@@ -58,24 +57,24 @@ pub(in crate::gateway::streaming) fn handle_upstream_frame(
             google::handle_google_frame,
         ),
     ];
-    let handler = HANDLERS
+    let Some(handler) = HANDLERS
         .iter()
         .find(|(candidate, _)| *candidate == upstream_protocol)
         .map(|(_, handler)| *handler)
-        .expect("every upstream protocol registers a frame handler");
+    else {
+        return Err(StreamError::new(
+            "no frame handler registered for upstream protocol",
+        ));
+    };
     handler(frame, state, config, output)
 }
 
-pub(in crate::gateway::streaming) use chat::handle_chat_frame;
 #[cfg(test)]
 pub(in crate::gateway::streaming) use driver::stream_keepalive_frame;
 pub(in crate::gateway::streaming) use driver::translation_stream;
 pub(in crate::gateway::streaming) use finalize::{
     complete_events, fail_events, log_completed, log_failed,
 };
-pub(in crate::gateway::streaming) use google::handle_google_frame;
-pub(in crate::gateway::streaming) use messages::handle_messages_frame;
-pub(in crate::gateway::streaming) use responses::handle_responses_frame;
 pub(in crate::gateway::streaming) use state::{
     StreamError, StreamFrame, StreamTerminal, TranslationState,
 };

@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static DEEPSEEK_ADAPTER: DeepSeekAdapter = DeepSeekAdapter;
 pub(crate) struct DeepSeekAdapter;

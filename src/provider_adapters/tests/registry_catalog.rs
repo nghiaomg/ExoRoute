@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::provider_adapters::runtime::{auth_panel_is_known, known_auth_panels};
 
 #[test]
 fn registry_has_unique_ids_and_valid_metadata() {
@@ -197,10 +198,16 @@ fn registry_has_unique_ids_and_valid_metadata() {
         freebuff_capabilities.supported_upstream_protocols,
         ["chat_completions"]
     );
-    assert!(!retry_upstream_response_as_key_rejection(
-        FREEBUFF_ADAPTER_ID
-    ));
-    assert!(retry_upstream_response_as_key_rejection(GENERIC_ADAPTER_ID));
+    assert!(
+        !adapter(FREEBUFF_ADAPTER_ID)
+            .expect("Freebuff adapter")
+            .retry_upstream_response_as_key_rejection()
+    );
+    assert!(
+        adapter(GENERIC_ADAPTER_ID)
+            .expect("generic adapter")
+            .retry_upstream_response_as_key_rejection()
+    );
     assert_eq!(
         preset_for_adapter(FREEBUFF_ADAPTER_ID)
             .expect("Freebuff preset")

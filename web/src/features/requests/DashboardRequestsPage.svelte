@@ -110,12 +110,13 @@
       </div>
       <p class="card-subtitle">{#key `${store.visibleRows.length}:${store.stats?.total_requests ?? ''}:${store.metrics.successRate}`}<span class="req-number">{tr('Showing {count} of {total} requests', { count: store.visibleRows.length, total: store.stats ? formatCount(store.stats.total_requests, locale) : '—' })}{store.metrics.successRate !== null ? ` · ${tr('page success {percent}%', { percent: Math.round(store.metrics.successRate) })}` : ''}</span>{/key}</p>
       <div class="page-toolbar mt-3 gap-2">
-        <Input class="w-[min(300px,100%)] flex-[1_1_220px]" type="store.search" placeholder={tr('Search model, key, provider…')} aria-label={tr('Search requests')} bind:value={store.search} />
+        <Input class="w-[min(300px,100%)] flex-[1_1_220px]" type="search" placeholder={tr('Search model, key, provider…')} aria-label={tr('Search requests')} bind:value={store.search} oninput={() => store.onSearchInput()} />
         <SelectOptions
           class="req-select"
          
           bind:value={store.statusFilter}
           items={[{ label: tr('All statuses'), value: 'all' }, { label: tr('Success'), value: 'success' }, { label: tr('Failure'), value: 'failure' }, { label: '2xx', value: '2xx' }, { label: '4xx', value: '4xx' }, { label: '5xx', value: '5xx' }, { label: tr('Live only'), value: 'live' }]}
+          onValueChange={() => store.onStatusChange()} />
         display={{ ariaLabel: tr('Filter by status') }} />
         <SelectOptions
           class="req-select"
@@ -130,7 +131,7 @@
               type="button"
               stateClasses={{ active: store.rangeFilter === candidate }}
               aria-pressed={store.rangeFilter === candidate}
-              onclick={() => { if (store.rangeFilter !== candidate) { store.rangeFilter = candidate; void store.loadStatistics(candidate); } }}
+              onclick={() => store.onRangeChange(candidate)}
               class="h-7 rounded-[7px] border-0 px-2.5 text-[13px] font-medium text-dash-body cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-db-accent-ring {store.rangeFilter === candidate ? 'bg-surface text-ink font-semibold' : 'bg-transparent text-muted hover:bg-db-tint-strong'}"
             >{tr(RANGE_LABEL[candidate])}</Button>
           {/each}
@@ -138,7 +139,12 @@
         <RequestColumnVisibilityMenu tr={tr} hiddenColumns={store.hiddenColumns} onToggleColumn={store.toggleVisibleColumn} />
       </div>
 
-      <div class="mt-3.5 overflow-x-auto border-y border-line bg-db-tint">
+      {#if store.scanTruncated}
+        <p class="requests-scan-note" role="status">{tr('Search stopped after scanning the newest matching window; older matches may exist. Narrow the time range or add a filter.')}</p>
+      {/if}
+
+      <p class="requests-swipe-hint">{tr('Swipe horizontally to see more columns')}</p>
+      <div class="req-table-wrap mt-3.5 border-y border-line bg-db-tint" role="region" aria-label={tr('Requests table, scroll horizontally')} tabindex="0">
         <table class="w-full border-collapse min-w-[940px]">
           <thead>
             <tr>
@@ -153,10 +159,10 @@
             </tr>
           </thead>
           <tbody>
-            {#each store.visibleRows as row, index (isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`)}
+            {#each store.visibleRows as row, index (isLiveRequest(row) ? row.live_id : requestIdentity(row))}
               {@const modelLogo = modelLogoSrc(row.model)}
               {@const proxyLabel = row.proxy_name?.trim() || row.proxy_id?.trim() || ''}
-              <tr class:req-live={isLiveRequest(row)} onclick={() => store.openDetail(row)} style="--row-i:{index}" class="req-row group/row cursor-pointer transition-colors duration-150 hover:bg-db-tint-strong {isLiveRequest(row) ? 'bg-db-accent-tint hover:bg-db-accent-tint' : ''}">
+              <tr class:req-live={isLiveRequest(row)} onclick={() => store.openDetail(row)} onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); store.openDetail(row); } }} tabindex="0" role="button" aria-label={tr('Open request detail')} style="--row-i:{index}" class="req-row group/row cursor-pointer transition-colors duration-150 hover:bg-db-tint-strong focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-[-2px] {isLiveRequest(row) ? 'bg-db-accent-tint hover:bg-db-accent-tint' : ''}">
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-muted text-dash-body whitespace-nowrap tabular-nums group-hover/row:text-ink group-last/row:border-b-0 {isLiveRequest(row) ? 'text-db-danger! font-semibold' : ''}">{#if isLiveRequest(row)}<span class="me-1.5 inline-block size-2 rounded-full bg-accent align-[1px] animate-req-pulse"></span>{/if}{timeLabel(row)}</td>
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-muted text-dash-body whitespace-nowrap group-last/row:border-b-0"><span class="status {statusClass(row)}">{statusText(row)}</span></td>
                 <td class="border-b border-db-tint-strong px-3.5 py-2.5 text-muted text-dash-body whitespace-nowrap group-last/row:border-b-0">

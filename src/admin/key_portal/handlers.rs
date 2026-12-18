@@ -10,25 +10,14 @@ use super::api_keys::{ExportQuery, build_usage_export};
 use super::cookie_policy::cookie_is_secure;
 use super::errors::admin_rate_limited_response;
 use super::*;
-use crate::infra::db::stores::{ApiKeyStore, ProviderModelStore, ProviderReadStore};
-use crate::infra::storage::Record;
-use crate::infra::storage::StorageError;
-use crate::infra::telemetry::api_key_statistics_snapshot;
-use crate::security::api_key_scope::ApiKeyScope;
+use crate::infra::db::stores::ApiKeyStore;
 use axum::{
-    Router,
     body::Body,
     extract::{Query, Request, State},
-    http::{HeaderMap, StatusCode},
+    http::StatusCode,
     response::{IntoResponse, Response},
-    routing::{get, post},
 };
-use base64::Engine;
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
-use std::time::{SystemTime, UNIX_EPOCH};
-use subtle::ConstantTimeEq;
 
 use super::export::recent_requests;
 use super::session::*;
@@ -123,7 +112,7 @@ pub(crate) async fn login(
 
 pub(crate) async fn logout(
     State(state): State<crate::state::AdminRuntime>,
-    State(telemetry): State<crate::infra::telemetry::Telemetry>,
+    State(_telemetry): State<crate::infra::telemetry::Telemetry>,
     request: Request<Body>,
 ) -> Response {
     // Same same-origin bar as admin logout: a cross-site POST must not be

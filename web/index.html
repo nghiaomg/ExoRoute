@@ -6,25 +6,18 @@
     <meta name="theme-color" content="#f6f7fb" />
     <script>
       (() => {
-        const themeIds = ['light', 'dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'minimal-light', 'claude-light', 'claude-dark'];
-        const darkIds = new Set(['dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'claude-dark']);
-        const themeColors = {
-          light: '#f6f7fb', dark: '#181818', 'tokyo-night': '#181818',
-          catppuccin: '#181818', linear: '#181818', 'cyber-neon': '#181818',
-          'minimal-light': '#f8fafc', 'claude-light': '#faf9f5', 'claude-dark': '#181715',
-        };
+        const themeIds = ['light', 'dark'];
+        const themeColors = { light: '#f6f7fb', dark: '#181818' };
         let saved = null;
         try { saved = localStorage.getItem('exoroute.theme'); } catch {}
         const id = themeIds.includes(saved) ? saved : 'system';
         const scheme = id === 'system'
           ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : (darkIds.has(id) ? 'dark' : 'light');
-        const palette = id === 'system' ? scheme : id;
+          : id;
         const root = document.documentElement;
         root.dataset.theme = scheme;
-        root.dataset.palette = palette;
         root.style.colorScheme = scheme;
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[palette]);
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[scheme]);
         try {
           const savedLocale = localStorage.getItem('exoroute.locale');
           if (savedLocale) {

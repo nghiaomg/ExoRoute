@@ -61,7 +61,7 @@
           { method: 'POST', path: '/v1/chat/completions', label: tr('Chat Completions') },
           { method: 'POST', path: '/v1/responses', label: tr('Responses') },
           { method: 'POST', path: '/v1/messages', label: tr('Anthropic Messages') },
-          { method: 'GET', path: '/v1/store.models', label: tr('Models') },
+          { method: 'GET', path: '/v1/models', label: tr('Models') },
         ] as item (item.path)}
           <button
             type="button"
@@ -133,15 +133,15 @@
           <h2 id="help-reference-heading" class="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-ink text-section-title font-semibold tracking-normal">{tr('Troubleshooting')}</h2>
           <p class="card-subtitle whitespace-normal!">
             {store.query
-              ? tr('{count} of {total} store.topics match your search.', { count: store.matchCount, total: store.topics.length + store.codes.length })
+              ? tr('{count} of {total} topics match your search.', { count: store.matchCount, total: store.topics.length + store.codes.length })
               : tr('Common questions, then the status codes the gateway can return.')}
           </p>
         </div>
         <div class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-[760px]:w-full max-[760px]:flex-none max-[760px]:justify-start">
           {#if store.visibleTopics.length > 0 && store.visibleCodes.length > 0}
             <div class="flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-surface-sunken p-[3px]" role="group" aria-label={tr('Jump to section')}>
-              <button type="button" class="rounded-full px-2.5 py-1 text-caption font-medium text-muted transition-colors duration-150 hover:bg-surface hover:text-ink" onclick={() => store.scrollToSection('help-store.topics')}>{tr('Questions')}</button>
-              <button type="button" class="rounded-full px-2.5 py-1 text-caption font-medium text-muted transition-colors duration-150 hover:bg-surface hover:text-ink" onclick={() => store.scrollToSection('help-store.codes')}>{tr('Status codes')}</button>
+              <button type="button" class="rounded-full px-2.5 py-1 text-caption font-medium text-muted transition-colors duration-150 hover:bg-surface hover:text-ink" onclick={() => store.scrollToSection('help-topics')}>{tr('Questions')}</button>
+              <button type="button" class="rounded-full px-2.5 py-1 text-caption font-medium text-muted transition-colors duration-150 hover:bg-surface hover:text-ink" onclick={() => store.scrollToSection('help-codes')}>{tr('Status codes')}</button>
             </div>
           {/if}
           <label class="flex min-w-[min(280px,100%)] max-w-[440px] flex-1 items-center gap-[7px] rounded-full border border-line bg-surface px-[13px] py-[9px] text-muted transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-3 focus-within:ring-db-accent-ring [&_.icon]:size-3.5! [&_.icon]:shrink-0 max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:max-w-none">
@@ -151,7 +151,7 @@
               bare
               class="w-full appearance-none border-0 bg-transparent! p-0 text-sm text-ink outline-none placeholder:text-muted"
               bind:value={store.query}
-              placeholder={tr('Search topics and status store.codes…')}
+              placeholder={tr('Search topics and status codes…')}
               aria-label={tr('Search help topics')}
             />
             {#if store.query}
@@ -172,7 +172,7 @@
         </div>
       {:else}
         {#if store.visibleTopics.length > 0}
-          <h3 id="help-store.topics" class="mt-3.5 mb-0.5 scroll-mt-4 text-muted text-xs font-medium tracking-wider uppercase">{tr('Questions')}</h3>
+          <h3 id="help-topics" class="mt-3.5 mb-0.5 scroll-mt-4 text-muted text-xs font-medium tracking-wider uppercase">{tr('Questions')}</h3>
           <div class="faq-list">
             {#each store.visibleTopics as topic (topic.id)}
               {@const target = topic.target}
@@ -192,7 +192,7 @@
         {/if}
 
         {#if store.visibleCodes.length > 0}
-          <h3 id="help-store.codes" class="mt-3.5 mb-0.5 scroll-mt-4 text-muted text-xs font-medium tracking-wider uppercase">{tr('Status codes')}</h3>
+          <h3 id="help-codes" class="mt-3.5 mb-0.5 scroll-mt-4 text-muted text-xs font-medium tracking-wider uppercase">{tr('Status codes')}</h3>
           <dl class="mt-1 mb-0 flex flex-col">
             {#each store.visibleCodes as code (code.status)}
               <div class="flex items-baseline gap-3.5 border-b border-line py-[9px] px-1 last:border-b-0 max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-1">

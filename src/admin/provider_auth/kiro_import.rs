@@ -4,7 +4,6 @@
 //! instead of running the AWS Builder ID device flow. The token is validated
 //! once against the Kiro auth service before it is stored.
 use super::*;
-use crate::state::clock::shared_now_instant;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

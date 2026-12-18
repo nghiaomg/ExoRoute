@@ -7,6 +7,7 @@
 
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 async fn completed_stream_upstream() -> axum::response::Response {
     sse_response(COMPLETE_CHAT_STREAM)
@@ -48,7 +49,7 @@ async fn logging_state(upstream: Router<()>) -> (TestDatabase, AppState) {
 async fn request_stream(state: &AppState) -> Response {
     let analytics = state.telemetry().start_request("logging-key".to_owned());
     let response = handle_request_inner_with_adapter_base_url_override_and_limits(
-        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -62,6 +63,7 @@ async fn request_stream(state: &AppState) -> Response {
             operational_settings: OperationalSettings::default(),
             api_key_id: Some("logging-key".to_owned()),
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: Some(analytics.clone()),
             stream_continuity_retry: false,
         },

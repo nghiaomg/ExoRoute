@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 #[derive(Clone)]
 struct ClientErrorState {
@@ -127,6 +128,7 @@ async fn priority_combo_retries_from_the_next_target_after_backoff() {
             },
             api_key_id: None,
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },
@@ -343,4 +345,100 @@ async fn retry_until_success_combo_stops_cleanly_on_gateway_shutdown() {
         .expect("gateway request task joined");
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     assert!(calls.load(Ordering::Relaxed) >= 1);
+}
+
+/// The bounded restart budget is the regression guard for the previously
+/// unbounded loop: an upstream that always fails must stop after at most
+/// `MAX_RETRY_UNTIL_SUCCESS_RESTARTS` restarts (plus the initial pass) and
+/// return the last failure instead of re-dispatching forever.
+#[tokio::test]
+async fn retry_until_success_combo_stops_after_its_restart_budget() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = Arc::new(ClientErrorState {
+        calls: calls.clone(),
+        status: StatusCode::BAD_GATEWAY,
+    });
+    let address = spawn_upstream(
+        Router::new()
+            .route("/v1/chat/completions", post(client_error_upstream))
+            .with_state(state),
+    )
+    .await;
+
+    let database = TestDatabase::open().await;
+    let mut config = database.config();
+    config.allow_private_provider_urls = true;
+    config.request_timeout = Duration::from_secs(2);
+    let app_state = AppState::new(config, database.db.clone());
+    crate::support::test_support::seed_provider(
+        &database.db,
+        crate::support::test_support::ProviderSeed {
+            id: "provider-budget",
+            name: "Budget provider",
+            base_url: &format!("http://{address}/v1"),
+            adapter_id: "generic",
+            auth_type: "none",
+            model_prefix: "mock-budget",
+            preferred_protocol: "chat_completions",
+            supported_protocols: &["chat_completions"],
+        },
+    )
+    .await
+    .expect("seed provider");
+    crate::support::test_support::seed_route(
+        &database.db,
+        "coding-budget",
+        "Budget combo",
+        &["chat_completions"],
+        &[("provider-budget", "model-a", "chat_completions", 0)],
+    )
+    .await
+    .expect("seed combo");
+    enable_combo_retry_until_success(&database, "coding-budget").await;
+
+    // One target, always 502: each restart cycle is one upstream call. The
+    // restart ceiling (8) means the request stops after the initial pass plus
+    // at most 8 restarts -- 9 calls -- instead of looping forever. Keep the
+    // overall deadline comfortably longer than the restart budget so the
+    // ceiling (not the deadline) is what stops the loop, and keep the delays
+    // between restarts tiny so the test stays fast.
+    let mut settings = retry_execution_settings();
+    settings.operational_settings.request_timeout = Duration::from_secs(30);
+    settings
+        .operational_settings
+        .upstream
+        .server_retry_max_attempts = 1;
+    settings
+        .operational_settings
+        .upstream
+        .continuity_retry_base_delay = Duration::from_millis(1);
+    settings
+        .operational_settings
+        .upstream
+        .continuity_retry_max_delay = Duration::from_millis(5);
+    let response = tokio::time::timeout(
+        Duration::from_secs(10),
+        handle_request_with_limits_and_owner(
+            <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(
+                &app_state,
+            ),
+            HeaderMap::new(),
+            json!({
+                "model":"coding-budget",
+                "messages":[{"role":"user","content":"hello"}]
+            }),
+            Protocol::ChatCompletions,
+            settings,
+        ),
+    )
+    .await
+    .expect("bounded combo retry must terminate");
+
+    assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    let dispatched = calls.load(Ordering::Relaxed);
+    assert!(
+        dispatched >= 1 && dispatched <= 1 + crate::config::MAX_RETRY_UNTIL_SUCCESS_RESTARTS,
+        "expected at most {restarts} dispatched attempts, saw {dispatched}",
+        restarts = 1 + crate::config::MAX_RETRY_UNTIL_SUCCESS_RESTARTS
+    );
 }

@@ -57,6 +57,9 @@ impl AppStateBuilder {
         self
     }
     pub fn build(self) -> AppState {
+        // Invariant: `build()` is only callable after `config(..)` and
+        // `db(..)` setters ran (see `AppState::builder` defaults). Startup
+        // wiring always sets both; external input cannot reach this path.
         let config = self.config.expect("AppStateBuilder requires config");
         let db = self.db.expect("AppStateBuilder requires db");
         let operational = self
@@ -81,7 +84,7 @@ impl AppStateBuilder {
             });
         let operational_env = self
             .operational_env_settings
-            .unwrap_or_else(|| Ok(operational_record.settings));
+            .unwrap_or(Ok(operational_record.settings));
         let limits = self.gateway_resource_limits.unwrap_or_default();
         let styles = self.output_styles_record.unwrap_or_default();
         let providers_yaml_path = self

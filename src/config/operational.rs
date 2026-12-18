@@ -197,16 +197,39 @@ impl OperationalSettings {
     pub const MIN_UPSTREAM_RESPONSE_LIMIT_BYTES: usize = 1024 * 1024;
     pub const MAX_UPSTREAM_RESPONSE_LIMIT_BYTES: usize = 16 * 1024 * 1024;
     pub const MAX_REQUEST_LOG_ROWS: u32 = 100_000;
+    /// Self-lockout guardrails. A dashboard quota under this many requests per
+    /// window leaves too little room to read, save, and recover, so it cannot
+    /// be persisted at all (even with step-up reauthentication). Values at or
+    /// above the floor but below `STEP_UP_ADMIN_API_MIN_REQUESTS` require
+    /// step-up reauthentication (handled in the admin handler).
+    pub const MIN_ADMIN_API_MAX_REQUESTS: u32 = 20;
+    pub const STEP_UP_ADMIN_API_MIN_REQUESTS: u32 = 60;
+    /// Ceiling for the effective per-key burst. Above this the token bucket
+    /// never throttles a realistic client, so larger values are rejected.
+    pub const MAX_GATEWAY_KEY_CAPACITY: u32 = 1_000_000;
+    /// Ceiling for refill rate expressed as tokens per second: refill tokens
+    /// per interval must not exceed rate * interval_seconds.
+    pub const MAX_GATEWAY_KEY_REFILL_TOKENS_PER_SECOND: u64 = 100_000;
+
+    /// Current upper bounds for the two timeouts tightened after v0.1.3.
+    pub const MAX_REQUEST_TIMEOUT_MS: u128 = 14_400_000;
+    pub const MAX_STREAM_IDLE_TIMEOUT_MS: u128 = 600_000;
+    /// Upper bounds accepted by older builds. Persisted values up to these
+    /// ceilings are migrated on load instead of blocking startup; anything
+    /// larger is corrupt data and still fails validation.
+    pub const LEGACY_MAX_REQUEST_TIMEOUT_MS: u128 = 86_400_000;
+    pub const LEGACY_MAX_STREAM_IDLE_TIMEOUT_MS: u128 = 3_600_000;
 
     pub fn validate(self) -> Result<(), &'static str> {
         if !(100..=120_000).contains(&self.connect_timeout.as_millis()) {
             return Err("connect timeout must be between 100 and 120000 milliseconds");
         }
-        if !(100..=86_400_000).contains(&self.request_timeout.as_millis()) {
-            return Err("request timeout must be between 100 and 86400000 milliseconds");
+        if !(100..=Self::MAX_REQUEST_TIMEOUT_MS).contains(&self.request_timeout.as_millis()) {
+            return Err("request timeout must be between 100 and 14400000 milliseconds");
         }
-        if !(100..=3_600_000).contains(&self.stream_idle_timeout.as_millis()) {
-            return Err("stream idle timeout must be between 100 and 3600000 milliseconds");
+        if !(100..=Self::MAX_STREAM_IDLE_TIMEOUT_MS).contains(&self.stream_idle_timeout.as_millis())
+        {
+            return Err("stream idle timeout must be between 100 and 600000 milliseconds");
         }
         if !(1..=100).contains(&self.circuit_breaker_threshold) {
             return Err("circuit breaker threshold must be between 1 and 100");
@@ -227,18 +250,29 @@ impl OperationalSettings {
         {
             return Err("upstream response limit must be between 1 and 16 MiB");
         }
-        if self.admin_api_max_requests == 0
+        if self.admin_api_max_requests < Self::MIN_ADMIN_API_MAX_REQUESTS
             || self.admin_api_window.is_zero()
             || self.admin_api_window > Duration::from_secs(86_400)
         {
-            return Err("admin API rate limit must be positive with a window up to one day");
+            return Err(
+                "admin API rate limit must allow at least 20 requests with a window up to one day",
+            );
         }
         if self.gateway_key_capacity == 0
+            || self.gateway_key_capacity > Self::MAX_GATEWAY_KEY_CAPACITY
             || self.gateway_key_refill_tokens == 0
             || self.gateway_key_refill_interval.is_zero()
             || self.gateway_key_refill_interval > Duration::from_secs(86_400)
         {
             return Err("gateway API key rate limit values are invalid");
+        }
+        // Refill rate guardrail: tokens_refilled * 1000 must not exceed
+        // tokens_per_second_ceiling * interval_ms (u128 math avoids overflow).
+        let refill_rhs = u128::from(Self::MAX_GATEWAY_KEY_REFILL_TOKENS_PER_SECOND)
+            .saturating_mul(self.gateway_key_refill_interval.as_millis());
+        let refill_lhs = u128::from(self.gateway_key_refill_tokens).saturating_mul(1000);
+        if refill_lhs > refill_rhs {
+            return Err("gateway API key refill rate is too high");
         }
         if !(1..=365).contains(&self.request_log_retention_days) {
             return Err("request log retention must be between 1 and 365 days");
@@ -250,11 +284,57 @@ impl OperationalSettings {
         Ok(())
     }
 
+    /// Whether persisting these settings needs step-up reauthentication:
+    /// unlimited total gateway concurrency, a dashboard quota under the
+    /// step-up floor, or a gateway-key bucket/refill large enough to make
+    /// per-key throttling meaningless. Pure function so backup import and the
+    /// HTTP handler agree on the same predicate.
+    /// Per-dimension risk predicates. Step-up must be evaluated per dimension:
+    /// an already-risky value in one dimension must not grandfather a new
+    /// risky transition in another dimension.
+    fn gateway_unlimited(self) -> bool {
+        self.gateway_max_in_flight == 0
+    }
+
+    fn admin_quota_risky(self) -> bool {
+        self.admin_api_max_requests < Self::STEP_UP_ADMIN_API_MIN_REQUESTS
+    }
+
+    fn gateway_key_risky(self) -> bool {
+        self.gateway_key_capacity >= Self::MAX_GATEWAY_KEY_CAPACITY || {
+            let refill_rhs = u128::from(Self::MAX_GATEWAY_KEY_REFILL_TOKENS_PER_SECOND / 10)
+                .saturating_mul(self.gateway_key_refill_interval.as_millis());
+            let refill_lhs = u128::from(self.gateway_key_refill_tokens).saturating_mul(1000);
+            refill_lhs > refill_rhs
+        }
+    }
+
+    /// Whether changing from `self` (current) to `next` introduces a newly
+    /// risky dimension that needs step-up proof.
+    pub fn transition_needs_step_up(self, next: Self) -> bool {
+        (next.gateway_unlimited() && !self.gateway_unlimited())
+            || (next.admin_quota_risky() && !self.admin_quota_risky())
+            || (next.gateway_key_risky() && !self.gateway_key_risky())
+    }
+
+    pub fn needs_step_up(self) -> bool {
+        self.gateway_unlimited() || self.admin_quota_risky() || self.gateway_key_risky()
+    }
+
     pub fn from_env() -> Result<Self, String> {
         let connect_timeout = duration_ms_env("CONNECT_TIMEOUT_MS", 10_000, 100, 120_000)?;
-        let request_timeout = duration_ms_env("REQUEST_TIMEOUT_MS", 300_000, 100, 86_400_000)?;
-        let stream_idle_timeout =
-            duration_ms_env("STREAM_IDLE_TIMEOUT_MS", 120_000, 100, 3_600_000)?;
+        let request_timeout = duration_ms_env(
+            "REQUEST_TIMEOUT_MS",
+            300_000,
+            100,
+            Self::MAX_REQUEST_TIMEOUT_MS as u64,
+        )?;
+        let stream_idle_timeout = duration_ms_env(
+            "STREAM_IDLE_TIMEOUT_MS",
+            120_000,
+            100,
+            Self::MAX_STREAM_IDLE_TIMEOUT_MS as u64,
+        )?;
         let circuit_breaker_threshold = parse_env("CIRCUIT_BREAKER_FAILURE_THRESHOLD", 5u32)?;
         let circuit_breaker_cooldown_seconds =
             parse_env("CIRCUIT_BREAKER_COOLDOWN_SECONDS", 30u64)?;

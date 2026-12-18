@@ -1,4 +1,6 @@
 use super::*;
+use crate::admin::request_logs::lookup::lookup_request_api_key_name;
+use crate::admin::request_logs::query::RequestLogQuery;
 use crate::{
     infra::storage::{Field, Record, Table},
     state::AppState,
@@ -337,13 +339,14 @@ async fn finished_live_rows_carry_the_proxy_id_and_its_name() {
     .await
     .expect("request live SSE response")
     .into_response();
-    let live = state.begin_request_live(
-        "request-live-proxy",
-        "coding",
-        "qwen3-max",
-        "chat_completions",
-        None,
-    );
+    let live = <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state)
+        .begin_request_live(
+            "request-live-proxy",
+            "coding",
+            "qwen3-max",
+            "chat_completions",
+            None,
+        );
     let record = crate::state::RequestLogRecord {
         id: "log-live-proxy".to_owned(),
         request_id: "request-live-proxy".to_owned(),
@@ -414,13 +417,14 @@ async fn request_live_rows_carry_the_api_key_name_instead_of_the_key_id() {
         .write(move |transaction| transaction.put(Table::ApiKeys, KEY_ID, &api_key_record("qwen")))
         .await
         .expect("seed API key");
-    let live = state.begin_request_live(
-        "request-live-1",
-        "coding",
-        "qwen3-max",
-        "chat_completions",
-        Some(KEY_ID),
-    );
+    let live = <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state)
+        .begin_request_live(
+            "request-live-1",
+            "coding",
+            "qwen3-max",
+            "chat_completions",
+            Some(KEY_ID),
+        );
     let response = request_events(
         State(state.admin.clone()),
         State(
@@ -568,4 +572,320 @@ async fn deleting_request_logs_requires_a_step_up_proof() {
     .await;
     let Json(payload) = accepted.expect("delete with proof");
     assert!(payload.get("deleted_count").is_some(), "{payload}");
+    assert_eq!(
+        payload["scope"],
+        serde_json::json!([
+            "request_logs",
+            "usage",
+            "provider_usage_meters",
+            "statistics"
+        ]),
+        "the delete response must name the full clear scope: {payload}"
+    );
+}
+
+/// Seeds one request log with configurable fields plus every index the
+/// production writer maintains (time, descending time, per-API-key).
+async fn seed_indexed_request_log(
+    database: &TestDatabase,
+    id: &str,
+    created_at: &str,
+    api_key_id: Option<&str>,
+    model: &str,
+    status: i64,
+) {
+    let mut record = request_log_record(id, created_at, None);
+    record.insert(
+        "api_key_id",
+        api_key_id
+            .map(|value| Field::Text(value.to_owned()))
+            .unwrap_or(Field::Null),
+    );
+    record.insert("model", Field::Text(model.to_owned()));
+    record.insert("status", Field::I64(status));
+    let id_owned = id.to_owned();
+    let created_owned = created_at.to_owned();
+    let api_key_owned = api_key_id.map(str::to_owned);
+    database
+        .db
+        .write(move |transaction| {
+            transaction.put(Table::RequestLogs, &id_owned, &record)?;
+            let time_key = crate::infra::db::request_log_index_key(&created_owned, &id_owned)?;
+            transaction.put(Table::RequestLogIndex, &time_key, &id_owned)?;
+            let desc_key = crate::infra::db::request_log_desc_index_key(&created_owned, &id_owned)?;
+            transaction.put(Table::RequestLogIndex, &desc_key, &id_owned)?;
+            if let Some(api_key_id) = api_key_owned.as_deref() {
+                let per_key = crate::infra::db::request_log_api_key_index_key(
+                    api_key_id,
+                    &created_owned,
+                    &id_owned,
+                )?;
+                transaction.put(Table::RequestLogIndex, &per_key, &id_owned)?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed indexed request log");
+}
+
+#[tokio::test]
+async fn sparse_status_filter_finds_failures_beyond_the_newest_page() {
+    // 60 successes newer than one old failure: a client-side filter over
+    // the newest 50 rows would miss the failure entirely, while the
+    // server filter must surface it as the only row.
+    let database = TestDatabase::open().await;
+    seed_indexed_request_log(
+        &database,
+        "log-fail-old",
+        "2026-09-15 06:00:00",
+        None,
+        "mock-model",
+        502,
+    )
+    .await;
+    for i in 0..60 {
+        seed_indexed_request_log(
+            &database,
+            &format!("log-ok-{i:02}"),
+            &format!("2026-09-15 07:{:02}:00", 10 + i),
+            None,
+            "mock-model",
+            200,
+        )
+        .await;
+    }
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(page) = list_requests(
+        State(state.admin.clone()),
+        Query(RequestLogQuery {
+            limit: Some(50),
+            status: Some("failure".to_owned()),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("list failures");
+    let rows = page["requests"].as_array().expect("request array");
+    assert_eq!(rows.len(), 1, "only the old failure matches: {page}");
+    assert_eq!(rows[0]["id"], "log-fail-old");
+    assert!(page["next_cursor"].is_null(), "no further failures: {page}");
+}
+
+#[tokio::test]
+async fn api_key_filter_uses_the_per_key_index_and_paginates() {
+    let database = TestDatabase::open().await;
+    // Interleave the target key with noise from another key.
+    for i in 0..5 {
+        seed_indexed_request_log(
+            &database,
+            &format!("log-noise-{i}"),
+            &format!("2026-09-15 07:0{i}:30"),
+            Some("key-other"),
+            "mock-model",
+            200,
+        )
+        .await;
+        seed_indexed_request_log(
+            &database,
+            &format!("log-mine-{i}"),
+            &format!("2026-09-15 07:0{i}:15"),
+            Some("key-mine"),
+            "mock-model",
+            200,
+        )
+        .await;
+    }
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(first) = list_requests(
+        State(state.admin.clone()),
+        Query(RequestLogQuery {
+            limit: Some(2),
+            api_key_id: Some("key-mine".to_owned()),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("first per-key page");
+    let first_ids: Vec<&str> = first["requests"]
+        .as_array()
+        .expect("array")
+        .iter()
+        .map(|row| row["id"].as_str().expect("id"))
+        .collect();
+    assert_eq!(
+        first_ids,
+        ["log-mine-4", "log-mine-3"],
+        "newest first within the key slice: {first}"
+    );
+    let cursor = first["next_cursor"].as_str().expect("cursor").to_owned();
+    let Json(second) = list_requests(
+        State(state.admin.clone()),
+        Query(RequestLogQuery {
+            limit: Some(2),
+            api_key_id: Some("key-mine".to_owned()),
+            cursor: Some(cursor),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("second per-key page");
+    let second_ids: Vec<&str> = second["requests"]
+        .as_array()
+        .expect("array")
+        .iter()
+        .map(|row| row["id"].as_str().expect("id"))
+        .collect();
+    assert_eq!(
+        second_ids,
+        ["log-mine-2", "log-mine-1"],
+        "cursor continues inside the key slice: {second}"
+    );
+}
+
+#[tokio::test]
+async fn time_bounds_act_as_index_bounds() {
+    let database = TestDatabase::open().await;
+    seed_indexed_request_log(
+        &database,
+        "log-before",
+        "2026-09-15 06:59:59",
+        None,
+        "mock-model",
+        200,
+    )
+    .await;
+    seed_indexed_request_log(
+        &database,
+        "log-at-after",
+        "2026-09-15 07:00:00",
+        None,
+        "mock-model",
+        200,
+    )
+    .await;
+    seed_indexed_request_log(
+        &database,
+        "log-at-before",
+        "2026-09-15 08:00:00",
+        None,
+        "mock-model",
+        200,
+    )
+    .await;
+    seed_indexed_request_log(
+        &database,
+        "log-after",
+        "2026-09-15 08:00:01",
+        None,
+        "mock-model",
+        200,
+    )
+    .await;
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(page) = list_requests(
+        State(state.admin.clone()),
+        Query(RequestLogQuery {
+            limit: Some(10),
+            created_after: Some("2026-09-15T07:00:00Z".to_owned()),
+            created_before: Some("2026-09-15T08:00:00Z".to_owned()),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("list bounded window");
+    let ids: Vec<&str> = page["requests"]
+        .as_array()
+        .expect("array")
+        .iter()
+        .map(|row| row["id"].as_str().expect("id"))
+        .collect();
+    assert_eq!(
+        ids,
+        ["log-at-before", "log-at-after"],
+        "both bounds are inclusive: {page}"
+    );
+}
+
+#[tokio::test]
+async fn orphan_index_entry_does_not_poison_the_page() {
+    let database = TestDatabase::open().await;
+    seed_indexed_request_log(
+        &database,
+        "log-good",
+        "2026-09-15 07:00:00",
+        None,
+        "mock-model",
+        200,
+    )
+    .await;
+    // Orphan: index entry whose primary record was never written (or pruned).
+    let orphan_key = crate::infra::db::request_log_index_key("2026-09-15 07:05:00", "log-ghost")
+        .expect("orphan key");
+    database
+        .db
+        .write(move |transaction| {
+            transaction.put(Table::RequestLogIndex, &orphan_key, &"log-ghost".to_owned())
+        })
+        .await
+        .expect("seed orphan index entry");
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(page) = list_requests(
+        State(state.admin.clone()),
+        Query(RequestLogQuery {
+            limit: Some(10),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("page must survive an orphan index entry");
+    let ids: Vec<&str> = page["requests"]
+        .as_array()
+        .expect("array")
+        .iter()
+        .map(|row| row["id"].as_str().expect("id"))
+        .collect();
+    assert_eq!(
+        ids,
+        ["log-good"],
+        "orphan skipped, good row returned: {page}"
+    );
+}
+
+#[tokio::test]
+async fn request_rows_do_not_leak_provider_credential_id() {
+    let database = TestDatabase::open().await;
+    let mut record = request_log_record("log-cred", "2026-09-15 07:00:00", None);
+    record.insert(
+        "provider_credential_id",
+        Field::Text("cred-secret-1".to_owned()),
+    );
+    let index_key = crate::infra::db::request_log_index_key("2026-09-15 07:00:00", "log-cred")
+        .expect("index key");
+    database
+        .db
+        .write(move |transaction| {
+            transaction.put(Table::RequestLogs, "log-cred", &record)?;
+            transaction.put(Table::RequestLogIndex, &index_key, &"log-cred".to_owned())
+        })
+        .await
+        .expect("seed credential-bearing log");
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(page) = list_requests(
+        State(state.admin.clone()),
+        Query(RequestLogQuery {
+            limit: Some(10),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("list requests");
+    let rendered = page.to_string();
+    assert!(
+        !rendered.contains("cred-secret-1"),
+        "credential id must not reach the admin API: {page}"
+    );
+    assert!(
+        !rendered.contains("provider_credential_id"),
+        "field must be absent entirely: {page}"
+    );
 }

@@ -1,4 +1,5 @@
 use super::*;
+pub(super) use crate::state::AppState;
 
 pub(super) use crate::support::mock_upstream::{
     spawn_upstream, sse_response, unfinished_sse_response,
@@ -372,7 +373,7 @@ pub(super) async fn counted_stream_upstream(
 
 pub(super) async fn gateway_completion(state: &AppState) -> StatusCode {
     let response = handle_request_inner_with_adapter_base_url_override(
-        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,
@@ -392,6 +393,7 @@ pub(super) fn retry_execution_settings() -> GatewayExecutionSettings {
         },
         api_key_id: None,
         api_key_scope: None,
+        api_key_budget_guard: None,
         analytics: None,
         stream_continuity_retry: false,
     }

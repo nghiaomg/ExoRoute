@@ -324,7 +324,7 @@ pub(super) async fn decode_response(
 async fn read_upstream_value(
     result: ProviderUpstreamResult,
     adapter: &'static dyn provider_adapters::GatewayAttemptAdapter,
-    adapter_id: &str,
+    _adapter_id: &str,
     response_limit: usize,
 ) -> Result<(Value, u64), String> {
     match result {

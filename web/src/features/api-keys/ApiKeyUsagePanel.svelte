@@ -20,7 +20,7 @@
   <div class="usage-heading">
     <h3>{tr('API key usage')}</h3>
     <div class="usage-controls">
-      <div class="store.range-switch" role="group" aria-label={tr('Statistics time range')}>
+      <div class="range-switch" role="group" aria-label={tr('Statistics time range')}>
         {#each RANGES as candidate (candidate)}
           <Button
             type="button"

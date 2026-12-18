@@ -1,10 +1,7 @@
 use super::super::{ApiResult, fail, internal};
 use super::{MAX_PROVIDER_SCAN_ROWS, provider_is_deleting, provider_model_prefix_value};
 use crate::{
-    infra::db::stores::ProviderReadStore,
-    infra::storage::{Record, StorageError},
-    provider_adapters,
-    state::AppState,
+    infra::db::stores::ProviderReadStore, infra::storage::StorageError, provider_adapters,
 };
 use axum::{
     Json,
@@ -20,8 +17,8 @@ use std::{convert::Infallible, sync::atomic::Ordering};
 
 pub(crate) async fn list_providers(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
-    State(runtime): State<crate::state::RuntimeState>,
+    State(_gates): State<crate::state::GatewayGates>,
+    State(_runtime): State<crate::state::RuntimeState>,
 ) -> ApiResult {
     let master_key = state.config.master_key;
     let providers = state

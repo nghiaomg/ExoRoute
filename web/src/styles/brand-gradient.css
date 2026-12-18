@@ -1,12 +1,12 @@
 /* Brand gradient application layer - project-wide highlight treatment.
-   Imported LAST in main.ts (after palettes, theme-styles, palette-claude
+   Imported LAST in main.ts (after theme-styles
    and dark-mode) so it wins the cascade. Selectors are deliberately
    written WITHOUT :where(): :where() contributes zero specificity, so
-   theme-scoped rules such as :root[data-theme=dark] .primary-button or
-   :root[data-palette] .primary-button would beat it despite loading
+   theme-scoped rules such as :root[data-theme=dark] .primary-button
+   would beat it despite loading
    earlier. Every selector below carries real specificity and loads last.
    The gradient (--brand-gradient in tokens.css) is identical in every
-   theme and palette by design; themes keep recoloring surfaces and
+   theme by design; themes keep recoloring surfaces and
    ordinary accent text around it.
    Scope - highlights only, project-wide (165-gap closure):
      buttons:  primary actions at rest; secondary/action/mini/page-action

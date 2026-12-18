@@ -5,6 +5,9 @@
 use super::hex_component;
 use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
 
+/// Meta counter key for the combo total the overview reads.
+pub const COMBO_COUNT: &str = "combo_count";
+
 /// Route/combo reads for gateway flattening and validation.
 pub trait RouteStore {
     fn route_record(&self, route_id: &str) -> Result<Option<Record>, StorageError>;
@@ -14,8 +17,7 @@ pub trait RouteStore {
         limit: usize,
     ) -> Result<Vec<(String, Record)>, StorageError>;
     fn route_ids_by_name(&self, name: &str, limit: usize) -> Result<Vec<String>, StorageError>;
-    /// Bounded prefix scan over the route-name index (dashboard combo count).
-    fn route_name_index_page(&self, limit: usize) -> Result<Vec<(String, String)>, StorageError>;
+    /// Cursor scan only: counting never scans the index any more.
     /// Bounded cursor scan over the route-name index (paged combo list).
     fn route_name_index_after(
         &self,
@@ -47,7 +49,6 @@ pub trait RouteStoreMut: RouteStore {
     fn put_route_name_index(&mut self, index_key: &str, route_id: &str)
     -> Result<(), StorageError>;
     fn delete_route_name_index(&mut self, index_key: &str) -> Result<bool, StorageError>;
-    fn put_route_target(&mut self, target_key: &str, record: &Record) -> Result<(), StorageError>;
     fn put_route_target_if_absent(
         &mut self,
         target_key: &str,
@@ -84,17 +85,6 @@ pub fn route_target_prefix(route_id: &str) -> Result<String, StorageError> {
     let prefix = format!("r/{}/", hex_component(route_id));
     crate::infra::storage::validate_key(&prefix)?;
     Ok(prefix)
-}
-pub fn route_target_key(
-    route_id: &str,
-    priority: u32,
-    ordinal: usize,
-) -> Result<String, StorageError> {
-    let ordinal = u32::try_from(ordinal)
-        .map_err(|_| StorageError::Invalid("too many route targets".to_owned()))?;
-    let key = format!("r/{}/{priority:010}/{ordinal:010}", hex_component(route_id));
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
 }
 pub fn route_name_index_key(name: &str, id: &str) -> Result<String, StorageError> {
     let key = format!("name/{name}\u{1}{id}");
@@ -152,9 +142,6 @@ impl RouteStore for ReadTxn<'_, '_> {
             .map(|(_, id)| id)
             .collect())
     }
-    fn route_name_index_page(&self, limit: usize) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::RouteNameIndex, "name/", limit)
-    }
     fn route_name_index_after(
         &self,
         after: Option<&str>,
@@ -204,9 +191,6 @@ impl RouteStore for WriteTxn<'_, '_> {
             .map(|(_, id)| id)
             .collect())
     }
-    fn route_name_index_page(&self, limit: usize) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix::<String>(Table::RouteNameIndex, "name/", limit)
-    }
     fn route_name_index_after(
         &self,
         after: Option<&str>,
@@ -253,9 +237,6 @@ impl RouteStoreMut for WriteTxn<'_, '_> {
     }
     fn delete_route_name_index(&mut self, index_key: &str) -> Result<bool, StorageError> {
         self.delete(Table::RouteNameIndex, index_key)
-    }
-    fn put_route_target(&mut self, target_key: &str, record: &Record) -> Result<(), StorageError> {
-        self.put(Table::RouteTargets, target_key, record)
     }
     fn put_route_target_if_absent(
         &mut self,

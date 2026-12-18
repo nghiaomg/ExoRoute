@@ -5,10 +5,8 @@
 
 use super::*;
 use crate::infra::db::stores::RouteStore;
-use crate::infra::db::stores::{
-    ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-};
-use crate::infra::storage::{Field, Record, StorageError};
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore, ProviderStoreMut};
+use crate::infra::storage::{Field, StorageError};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -107,7 +105,7 @@ pub(crate) async fn delete_provider_model(
                 ));
             }
 
-            let target_prefix = crate::admin::combos::route_target_provider_index_prefix(
+            let _target_prefix = crate::admin::combos::route_target_provider_index_prefix(
                 &provider_id,
             )?;
             let target_rows = transaction.route_target_provider_index_page(&provider_id, MAX_PROVIDER_SCAN_ROWS.saturating_add(1))?;

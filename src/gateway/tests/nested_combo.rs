@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 use crate::support::test_support::{RouteTargetSeed, seed_route_with_targets};
 
 /// A mock upstream that records the requested model of every call.
@@ -47,6 +48,7 @@ fn execution_settings() -> GatewayExecutionSettings {
         },
         api_key_id: None,
         api_key_scope: None,
+        api_key_budget_guard: None,
         analytics: None,
         stream_continuity_retry: false,
     }

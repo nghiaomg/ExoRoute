@@ -1,6 +1,6 @@
 use super::super::fail;
 use super::{MAX_DATABASE_IMPORT_BYTES, TempDirectory, create_private_temp_dir};
-use crate::state::{AdminStepUpScope, AppState};
+use crate::state::AdminStepUpScope;
 use axum::{
     Json,
     body::Body,

@@ -11,19 +11,16 @@ use super::{
     },
 };
 use crate::infra::db::providers::{
-    DEFAULT_KEY_STRATEGY, KEY_STRATEGY_ROUND_ROBIN, ProviderApiKeyRecordData,
-    adapter_is_auth_none_only, normalized_provider_model_prefix_for_adapter,
-    provider_api_key_record, store_provider_api_key, stored_custom_headers, stored_key_strategy,
-    stored_thinking_settings,
+    DEFAULT_KEY_STRATEGY, ProviderApiKeyRecordData, adapter_is_auth_none_only,
+    normalized_provider_model_prefix_for_adapter, provider_api_key_record, store_provider_api_key,
 };
 use crate::infra::db::proxies::{MetaCounterStore, ProxyStoreMut};
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::infra::db::stores::ProviderReadStore;
 use crate::{
-    infra::db::stores::{ProviderStore, ProviderStoreMut},
-    infra::storage::{Record, StorageError},
+    infra::db::stores::ProviderStoreMut,
+    infra::storage::StorageError,
     provider_adapters,
     security::{SecretContext, encrypt_secret},
-    state::AppState,
 };
 use axum::{Json, extract::State, http::StatusCode};
 use serde_json::json;

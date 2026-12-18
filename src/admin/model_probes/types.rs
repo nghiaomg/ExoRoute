@@ -1,9 +1,5 @@
 use super::*;
-use crate::admin::workspace::{ProxyEgressError, resolve_provider_proxy_egress};
-#[cfg(test)]
-use crate::protocol::Protocol;
 use crate::protocol::UpstreamProtocol;
-use crate::provider_adapters::keys::ProviderApiKeyCursor;
 
 pub(crate) const MAX_MODEL_TEST_ITEMS: usize = 32;
 pub(super) const MAX_PARALLEL_MODEL_TESTS: usize = 8;

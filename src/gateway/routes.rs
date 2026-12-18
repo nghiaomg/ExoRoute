@@ -1,12 +1,9 @@
 use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::infra::db::{
-    fields::{
-        provider_fields as pf, provider_model_fields as pmf, route_fields as rf,
-        route_target_fields as rtf,
-    },
-    stores::ProviderStore,
+use crate::infra::db::fields::{
+    provider_fields as pf, provider_model_fields as pmf, route_fields as rf,
+    route_target_fields as rtf,
 };
+use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 
 const MODEL_SNAPSHOT_EPOCH: u64 = 1;
 fn model_scope_key(scope: Option<&ApiKeyScope>) -> String {
@@ -89,6 +86,7 @@ pub async fn require_api_key(
             let AuthenticatedClient {
                 key_id: api_key_id,
                 scope,
+                budget_guard,
             } = authenticated;
             let (operational_settings, permit, rate_limit_remaining, rate_limit_limit) = {
                 let runtime = runtime
@@ -168,6 +166,7 @@ pub async fn require_api_key(
                 operational_settings,
                 api_key_id: api_key_id.clone(),
                 api_key_scope: scope,
+                api_key_budget_guard: budget_guard,
                 analytics: analytics.clone(),
             });
             process
@@ -185,9 +184,16 @@ pub async fn require_api_key(
                 attach_rate_limit_headers(response, rate_limit_limit, rate_limit_remaining);
             let (mut parts, body) = response.into_parts();
             let live = parts.extensions.remove::<RequestLiveGuard>();
+            // The budget guard rides the response body stream: it is
+            // released only when the body is fully consumed or dropped,
+            // after streaming finalization has committed the cost.
+            let budget_guard = parts
+                .extensions
+                .remove::<Arc<crate::gateway::ApiKeyBudgetGuard>>();
             let body_stream = async_stream::stream! {
                 let _permit = permit;
                 let _live = live;
+                let _budget_guard = budget_guard;
                 let mut chunks = body.into_data_stream();
                 while let Some(chunk) = chunks.next().await {
                     yield chunk;

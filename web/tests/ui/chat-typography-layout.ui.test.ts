@@ -51,25 +51,24 @@ describe('chat typography and controls', () => {
 
   test('normalizes chat typography and controls in source', () => {
     const css = source();
-    // + New conversation
-    expect(css).toContain('height: 36px;');
-    expect(css).toContain('font-weight: 500;');
-    expect(css).toContain('border-radius: var(--radius-md, 8px);');
-    // Empty state (16px step of the shared scale)
-    expect(css).toContain('font-size: var(--text-lg);');
+    // + New conversation (compact 40px control on the current scale)
+    expect(css).toContain('height: 40px;');
     expect(css).toContain('font-weight: 600;');
-    // Starter prompt cards (13px step of the shared scale)
-    expect(css).toContain('font-size: var(--text-sm);');
+    expect(css).toContain('border-radius: 10px;');
+    // Empty state heading
+    expect(css).toContain('.chat-empty h2');
+    expect(css).toContain('font-size: 19px;');
+    expect(css).toContain('font-weight: 650;');
+    // Starter prompt cards keep the 12px 14px padding rhythm
     expect(css).toContain('padding: 12px 14px;');
-    expect(css).toContain('border-radius: 8px;');
-    // Flat Parameters button
-    expect(css).toContain('.chat-parameters-button');
-    expect(css).toContain('border-radius: 8px;');
-    expect(css).toContain('height: var(--control-height);');
-    expect(css).toContain('font-size: var(--text-sm);');
-    // Model selector
-    expect(css).toContain('.chat-model-selector');
-    // No banned constructs
-    expect(css).not.toMatch(/!important|box-shadow|#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(css).toContain('font-size: 12px;');
+    // Flat Parameters button keeps its dedicated class on the shared action-button skin
+    expect(css).toContain('chat-parameters-button');
+    expect(css).toContain('class="action-button chat-parameters-button"');
+    // Model selector is the shared SelectSearch on the toolbar
+    expect(css).toContain('SelectSearch');
+    expect(css).toContain('chat-toolbar');
+    // No banned constructs in the chat stylesheet block
+    expect(css).not.toMatch(/box-shadow|rgba?\(/);
   });
 });

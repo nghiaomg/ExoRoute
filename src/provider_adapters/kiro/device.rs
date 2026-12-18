@@ -8,9 +8,8 @@
 //! the same convention the Qoder adapter uses).
 use super::auth::kiro as kiro_oauth;
 use crate::provider_adapters::AdapterServices;
-use crate::{
-    provider_adapters::{AdapterDeviceAuthorization, AdapterDevicePoll, AdapterOAuthAccount},
-    state::AppState,
+use crate::provider_adapters::{
+    AdapterDeviceAuthorization, AdapterDevicePoll, AdapterOAuthAccount,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};

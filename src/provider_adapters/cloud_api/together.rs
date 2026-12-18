@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static TOGETHER_ADAPTER: TogetherAdapter = TogetherAdapter;
 pub(crate) struct TogetherAdapter;

@@ -16,6 +16,8 @@ export interface WebhookSettings {
   /** Only used by the Telegram provider. */
   telegram_chat_id: string;
   events: WebhookEventMap;
+  /** CAS revision from the last GET/PUT; always sent back on PUT. */
+  revision: number;
 }
 
 export interface WebhookTestResult {
@@ -36,6 +38,7 @@ export function defaultWebhookSettings(): WebhookSettings {
     url: '',
     telegram_chat_id: '',
     events: { circuit_breaker_open: true, budget_threshold: false, provider_auth_error: true },
+    revision: 0,
   };
 }
 
@@ -46,6 +49,7 @@ type WebhookWire = {
   telegram_chat_id?: unknown;
   chat_id?: unknown;
   events?: unknown;
+  revision?: unknown;
 };
 
 /** Accept both an event map and an array of enabled event names. */
@@ -73,6 +77,7 @@ function normalizeSettings(raw: WebhookWire): WebhookSettings {
       ? raw.telegram_chat_id
       : typeof raw.chat_id === 'string' ? raw.chat_id : '',
     events: normalizeEvents(raw.events),
+    revision: typeof raw.revision === 'number' && Number.isSafeInteger(raw.revision) && raw.revision >= 0 ? raw.revision : 0,
   };
 }
 
@@ -83,15 +88,19 @@ function payload(settings: WebhookSettings) {
     url: settings.url.trim(),
     telegram_chat_id: settings.telegram_chat_id.trim(),
     events: settings.events,
+    revision: settings.revision,
   };
 }
 
 export const webhookApi = {
   webhooks: async () => normalizeSettings(await request<WebhookWire>('/webhooks')),
-  /** PUT acknowledges with `{ ok: true }`; keep the submitted values as the UI state. */
+  /** PUT acknowledges with `{ ok, revision }`; adopt the new revision so the next save does not 409. */
   updateWebhooks: async (settings: WebhookSettings): Promise<WebhookSettings> => {
-    await request<{ ok: boolean }>('/webhooks', { method: 'PUT', body: JSON.stringify(payload(settings)) });
-    return settings;
+    const result = await request<{ ok: boolean; revision?: number }>('/webhooks', { method: 'PUT', body: JSON.stringify(payload(settings)) });
+    const revision = typeof result.revision === 'number' && Number.isSafeInteger(result.revision) && result.revision >= 0
+      ? result.revision
+      : settings.revision + 1;
+    return { ...settings, revision };
   },
   /** The server tests its saved configuration, so Save first when changing it. */
   testWebhook: () => request<WebhookTestResult>('/webhooks/test', { method: 'POST' }),

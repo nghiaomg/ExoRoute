@@ -3,6 +3,7 @@
 
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 #[tokio::test]
 async fn undecodable_provider_body_reaches_the_client_with_its_diagnostic() {

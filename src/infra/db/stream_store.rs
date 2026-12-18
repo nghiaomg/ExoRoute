@@ -40,21 +40,11 @@ pub trait StreamRunStoreMut: StreamRunStore {
     fn delete_stream_run(&mut self, run_id: &str) -> Result<bool, StorageError>;
     fn delete_stream_events_prefix(&mut self, run_id: &str) -> Result<usize, StorageError>;
     fn delete_stream_run_api_key_index(&mut self, key: &str) -> Result<bool, StorageError>;
-    fn seed_stream_retained_bytes(&mut self, value: i64) -> Result<(), StorageError>;
     fn put_if_absent_stream_run_index(
         &mut self,
         key: &str,
         run_id: &str,
     ) -> Result<(), StorageError>;
-}
-
-pub fn stream_run_api_key_index_key(
-    api_key_id: &str,
-    run_id: &str,
-) -> Result<String, StorageError> {
-    let key = format!("{api_key_id}/{run_id}");
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
 }
 
 pub fn stream_event_key(run_id: &str, sequence: i64) -> Result<String, StorageError> {
@@ -162,13 +152,6 @@ impl StreamRunStoreMut for WriteTxn<'_, '_> {
     }
     fn delete_stream_run_api_key_index(&mut self, key: &str) -> Result<bool, StorageError> {
         self.delete(Table::StreamRunApiKeyIndex, key)
-    }
-    fn seed_stream_retained_bytes(&mut self, value: i64) -> Result<(), StorageError> {
-        self.put(
-            Table::Meta,
-            crate::infra::db::STREAM_RETAINED_BYTES_KEY,
-            &value,
-        )
     }
     fn put_if_absent_stream_run_index(
         &mut self,

@@ -45,15 +45,17 @@ pub(crate) use parse::{
     uncached_input_tokens,
 };
 #[cfg(test)]
-pub(crate) use request_encode::{anthropic_content_block_is_empty, chat_content_part_is_empty};
-pub(crate) use request_encode::{encode_openai_family_request, upstream_request_encoder};
+pub(crate) use request_encode::chat::chat_content_part_is_empty;
+#[cfg(test)]
+pub(crate) use request_encode::messages::anthropic_content_block_is_empty;
+pub(crate) use request_encode::upstream_request_encoder;
 pub use response_encode::encode_response;
 pub(crate) use stream_extract::{
-    GatewayFrame, StreamFrameExtractor, UpstreamDelta, extract_upstream_delta,
-    extract_upstream_delta_with_event, stream_frame_extractor,
+    UpstreamDelta, extract_upstream_delta, extract_upstream_delta_with_event,
+    stream_frame_extractor,
 };
 #[cfg(test)]
-pub(crate) use thinking::INTERNAL_THINKING_BLOCK_TYPE;
+pub(crate) use thinking::parse::INTERNAL_THINKING_BLOCK_TYPE;
 pub(crate) use thinking::{
     contains_thinking_block, finalize_thinking_payload, internal_thinking_block,
     parse_reasoning_content, parse_responses_reasoning_item,

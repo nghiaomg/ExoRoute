@@ -8,6 +8,12 @@ use std::sync::atomic::Ordering;
 use tokio::sync::Mutex as AsyncMutex;
 
 pub(crate) async fn clear_history_in_database(db: &Database) -> Result<i64, String> {
+    // Scope note: this clears more than the request-log tables. Usage
+    // minutes/windows, provider usage meters, and the statistics index
+    // are reset together (and the statistics generation advances so
+    // per-key lifetime counters restart), because they are all derived
+    // from the same request history. UI copy for the delete action must
+    // describe this full scope, not only "request logs".
     db.write(|transaction| {
         let request_count = transaction
             .get::<i64>(Table::Meta, "request_log_count")?

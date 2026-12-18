@@ -57,18 +57,16 @@ pub(super) fn validate_api_key(
     Ok(())
 }
 pub(super) fn validate_request_log(
-    state: &mut ValidationState,
+    _state: &mut ValidationState,
     entry: &SnapshotEntry,
     request_log_dictionary: Option<&[u8]>,
 ) -> Result<(), &'static str> {
     // Request logs may be stored compressed or raw depending on
     // the build that produced the backup; both are valid, and
     // frames are decoded with the backup's own dictionary.
-    let record: Record = crate::infra::storage::decode_request_log_bytes(
-        &entry.value,
-        request_log_dictionary.as_deref(),
-    )
-    .map_err(|_| "A request log record in the backup is invalid.")?;
+    let record: Record =
+        crate::infra::storage::decode_request_log_bytes(&entry.value, request_log_dictionary)
+            .map_err(|_| "A request log record in the backup is invalid.")?;
     if record
         .text("id")
         .map_err(|_| "A request log record in the backup is invalid.")?
@@ -147,4 +145,91 @@ pub(super) fn validate_output_styles(
         .map_err(|_| "The backup output styles record is invalid.")?;
     state.output_styles = Some(snapshot);
     Ok(())
+}
+
+/// Integrations hold webhook settings (key `webhooks`) and budget-alert
+/// sent markers (`budget-alert/{key_id}/{stage}`). A crafted backup must not
+/// be able to (a) smuggle a local webhook URL past the destination machine's
+/// egress policy via a forged `allow_local_snapshot`, or (b) pre-seed budget
+/// markers to silently suppress budget alerts. Webhook validation therefore
+/// runs with the destination policy, and budget markers are never restored:
+/// the restore path drops them so alerts re-arm from real spend.
+pub(super) fn validate_integration(
+    state: &mut ValidationState,
+    entry: &SnapshotEntry,
+    allow_private_provider_urls: bool,
+) -> Result<(), &'static str> {
+    let record: Record = bincode::deserialize(&entry.value)
+        .map_err(|_| "An integration record in the backup is invalid.")?;
+    if entry.key == crate::infra::db::webhooks::SETTINGS_KEY {
+        if state.webhook_seen {
+            return Err("The backup contains a duplicate webhook settings record.");
+        }
+        state.webhook_seen = true;
+        let raw = record
+            .optional_text("settings")
+            .map_err(|_| "The backup webhook settings record is invalid.")?
+            .ok_or("The backup webhook settings record is invalid.")?;
+        // Bound the JSON before parsing: stored settings are small by design.
+        if raw.len() > 64 * 1024 {
+            return Err("The backup webhook settings record is invalid.");
+        }
+        let mut settings: crate::infra::db::webhooks::WebhookSettings =
+            serde_json::from_str(raw)
+                .map_err(|_| "The backup webhook settings record is invalid.")?;
+        // Encrypted backups carry the URL in a separate ciphertext field that
+        // the destination master key owns; validate the shaped JSON and, when
+        // a legacy plaintext URL is present, enforce destination policy on it.
+        // The snapshot flag is never trusted.
+        let encrypted = record
+            .optional_bytes("url_secret")
+            .map_err(|_| "The backup webhook settings record is invalid.")?
+            .is_some();
+        if encrypted {
+            if settings.url.is_empty() {
+                // Encrypted form stores only the marker; URL policy was
+                // enforced at save time on the source machine with the same
+                // master key, and delivery re-validates under destination
+                // policy. Require the marker shape.
+                settings.url = crate::infra::db::webhooks::MASKED_URL.to_owned();
+            }
+            settings.url_secret_present = true;
+        } else if let Some(rest) = settings.url.strip_prefix("legacy-plaintext:") {
+            settings.url = rest.to_owned();
+        }
+        settings.allow_local_snapshot = allow_private_provider_urls;
+        if settings.url == crate::infra::db::webhooks::MASKED_URL && encrypted {
+            // Valid shape; destination delivery re-validates the decrypted URL.
+        } else {
+            settings
+                .validate(allow_private_provider_urls)
+                .map_err(|_| "The backup webhook URL is not allowed on this machine.")?;
+        }
+        return Ok(());
+    }
+    if let Some(rest) = entry.key.strip_prefix("budget-alert/") {
+        // Validate shape but mark for removal on restore: pre-seeded markers
+        // must not suppress alerts. Record must be a bare sent=true marker.
+        let (key_id, stage) = rest
+            .rsplit_once('/')
+            .ok_or("A budget alert marker in the backup is invalid.")?;
+        if key_id.is_empty()
+            || key_id.len() > 128
+            || key_id.bytes().any(|b| b == b'/' || b.is_ascii_control())
+            || !matches!(stage, "80" | "100")
+        {
+            return Err("A budget alert marker in the backup is invalid.");
+        }
+        let sent = record
+            .boolean("sent")
+            .map_err(|_| "A budget alert marker in the backup is invalid.")?;
+        if !sent {
+            return Err("A budget alert marker in the backup is invalid.");
+        }
+        state.budget_alert_keys.insert(entry.key.clone());
+        return Ok(());
+    }
+    // Unknown integration keys are rejected: the table has exactly two
+    // legitimate key families, and anything else is crafted state.
+    Err("The backup contains an unsupported integration record.")
 }

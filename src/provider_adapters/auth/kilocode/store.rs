@@ -2,11 +2,10 @@ use super::account::KilocodeAccount;
 use super::{MAX_ACCOUNT_BYTES, MAX_TOKEN_BYTES};
 use crate::provider_adapters::AdapterServices;
 use crate::{
-    infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore},
-    infra::storage::{Field, Record, StorageError},
+    infra::db::stores::ProviderReadStore,
+    infra::storage::StorageError,
     provider_adapters::{AdapterOAuthAccount, KILOCODE_ADAPTER_ID},
     security,
-    state::AppState,
 };
 use serde_json::Value;
 

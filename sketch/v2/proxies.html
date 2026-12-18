@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Proxy · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .proxy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  @media (max-width: 520px) { .proxy-grid { grid-template-columns: 1fr; } }
+  .endpoint-list { display: grid; gap: 6px; }
+  .endpoint-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); }
+  .endpoint-item.is-off { opacity: 0.55; }
+  .endpoint-item .endpoint-main { display: grid; gap: 2px; min-width: 0; flex: 1; }
+  .endpoint-item .endpoint-url { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .endpoint-item .endpoint-meta { display: flex; flex-wrap: wrap; gap: 4px 7px; align-items: center; color: var(--ink-2); font-size: 11px; }
+  .endpoint-index { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink-2); font: 600 10px var(--mono); }
+  .endpoint-actions { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; }
+  .proxy-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .proxy-check { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 11.5px; }
+  .ep-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); }
+  .ep-index { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 19px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink-2); font: 600 10px var(--mono); }
+  .ep-fields { display: grid; gap: 8px; min-width: 0; }
+  .ep-fields .field-row { margin: 0; }
+  .ep-buttons { display: flex; gap: 3px; margin-top: 19px; }
+  .ep-buttons .btn { padding: 5px 7px; }
+  .import-area { display: grid; gap: 10px; }
+  .import-errors { margin: 0; padding: 9px 12px 9px 26px; border: 1px solid color-mix(in srgb, var(--fail) 35%, var(--rule)); border-radius: 8px; background: var(--fail-bg); color: var(--fail); font-size: 12px; line-height: 1.55; max-height: 150px; overflow: auto; }
+  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-toggle label { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); cursor: pointer; font-size: 12.5px; }
+  .mode-toggle label:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+  .mode-toggle input { accent-color: var(--accent); }
+  .stat-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ref-note { color: var(--ink-2); font-size: 11.5px; }
+  .mono-chip { cursor: default; }
+</style>
+</head>
+<body data-page="proxies">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng"></aside>
+  <button class="side-overlay" id="sideOverlay" type="button" aria-label="Đóng điều hướng"></button>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Proxy</h1>
+          <p class="lede">Nhóm proxy dùng cho lưu lượng ra ngoài. Mỗi nhóm có danh sách endpoint và chiến lược chọn endpoint.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="bulkImportBtn">Nhập hàng loạt</button>
+          <button class="btn btn--solid" type="button" id="addProxyBtn">+ Thêm nhóm proxy</button>
+        </div>
+      </div>
+
+      <dl class="metrics" id="proxyMetrics" aria-label="Tổng quan proxy"></dl>
+
+      <section class="panel" aria-labelledby="proxy-list-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="proxy-list-title">Nhóm proxy</h2>
+            <p id="proxyCount">Đang tải…</p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="field field--inline" style="flex:1 1 240px">
+            <span class="sr-only">Tìm nhóm proxy</span>
+            <input class="input" type="search" id="proxySearch" placeholder="Tìm theo tên, endpoint hoặc URL…" />
+          </label>
+          <label class="field field--inline" style="flex:0 1 180px">
+            <span class="sr-only">Trạng thái</span>
+            <select class="select" id="proxyStatusFilter">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="on">Đang bật</option>
+              <option value="off">Đang tắt</option>
+              <option value="used">Đang được gán</option>
+            </select>
+          </label>
+          <label class="field field--inline" style="flex:0 1 190px">
+            <span class="sr-only">Sắp xếp</span>
+            <select class="select" id="proxySort">
+              <option value="name">Tên A → Z</option>
+              <option value="endpoints">Nhiều endpoint</option>
+              <option value="checked">Kiểm tra gần nhất</option>
+            </select>
+          </label>
+          <button class="btn" type="button" id="checkAllBtn" style="align-self:flex-end">Kiểm tra tất cả</button>
+        </div>
+        <div id="proxyList" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Add / edit proxy dialog -->
+<dialog class="modal modal--wide" id="proxyDialog" aria-labelledby="proxy-dialog-title">
+  <form id="proxyForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <h2 id="proxy-dialog-title">Thêm nhóm proxy</h2>
+        <p>Endpoint được thử theo thứ tự hoặc xoay vòng tuỳ chiến lược.</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <label class="field">
+          <span>Tên nhóm *</span>
+          <input type="text" name="name" maxlength="60" placeholder="VD: Proxy dân cư" required />
+        </label>
+        <label class="field">
+          <span>Chiến lược</span>
+          <select name="strategy">
+            <option value="priority">Ưu tiên (Priority)</option>
+            <option value="round_robin">Luân phiên (Round robin)</option>
+          </select>
+        </label>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="enabled" checked />
+        <span>Bật nhóm proxy này</span>
+      </label>
+      <div class="field">
+        <div class="row row--between">
+          <span class="field-label">Danh sách endpoint *</span>
+          <div class="row gap-4">
+            <button class="btn btn--sm" type="button" id="addUrlEndpointBtn">+ Endpoint URL</button>
+            <button class="btn btn--sm" type="button" id="addRefEndpointBtn">+ Nhóm nhúng</button>
+          </div>
+        </div>
+        <div class="col gap-8" id="endpointEditor"></div>
+        <small>Tối đa 20 endpoint. Endpoint URL hỗ trợ http, https, socks5. Không nhúng chính nhóm đang sửa.</small>
+      </div>
+      <p class="form-error" id="proxyError" role="alert" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" data-close-modal>Huỷ</button>
+      <button class="btn btn--solid" type="submit" id="proxySubmit">Lưu nhóm proxy</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Bulk import dialog -->
+<dialog class="modal modal--wide" id="bulkDialog" aria-labelledby="bulk-dialog-title">
+  <form id="bulkForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <h2 id="bulk-dialog-title">Nhập proxy hàng loạt</h2>
+        <p>Dán danh sách proxy, mỗi dòng một endpoint. Dòng bắt đầu bằng <span class="code-inline">#</span> được bỏ qua.</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <label class="field">
+          <span>Tên nhóm mới *</span>
+          <input type="text" name="name" maxlength="60" placeholder="VD: Proxy nhập từ file" required />
+        </label>
+        <label class="field">
+          <span>Chiến lược</span>
+          <select name="strategy">
+            <option value="priority">Ưu tiên</option>
+            <option value="round_robin">Luân phiên</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span>Danh sách proxy *</span>
+        <textarea class="textarea mono" name="lines" id="bulkLines" rows="9" spellcheck="false" placeholder="# Mỗi dòng: host:port hoặc http://user:pass@host:port&#10;203.0.113.10:8080&#10;socks5://user:pass@198.51.100.7:1080&#10;https://proxy.example:8443"></textarea>
+        <small>Hỗ trợ <span class="code-inline">host:port</span> (mặc định http://), URL <span class="code-inline">http/https/socks5</span>; định dạng <span class="code-inline">user:pass@host:port</span> cũng được chấp nhận.</small>
+      </label>
+      <div class="import-area">
+        <div class="row row--between">
+          <button class="btn btn--sm" type="button" id="fillExampleBtn">Điền ví dụ</button>
+          <span class="small muted" id="bulkPreview">Chưa có dòng hợp lệ.</span>
+        </div>
+        <div id="bulkErrors" hidden></div>
+      </div>
+      <p class="form-error" id="bulkFormError" role="alert" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" data-close-modal>Huỷ</button>
+      <button class="btn btn--solid" type="submit" id="bulkSubmit">Nhập proxy</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var state = ERData.state;
+  var $ = ER.$;
+  var esc = ER.esc;
+  var ui = { query: '', status: 'all', sort: 'name' };
+  var draft = null;
+  var checking = {};
+
+  var els = {
+    metrics: document.getElementById('proxyMetrics'),
+    list: document.getElementById('proxyList'),
+    count: document.getElementById('proxyCount'),
+    search: document.getElementById('proxySearch'),
+    status: document.getElementById('proxyStatusFilter'),
+    sort: document.getElementById('proxySort'),
+    checkAll: document.getElementById('checkAllBtn'),
+    dialog: document.getElementById('proxyDialog'),
+    form: document.getElementById('proxyForm'),
+    title: document.getElementById('proxy-dialog-title'),
+    submit: document.getElementById('proxySubmit'),
+    error: document.getElementById('proxyError'),
+    editor: document.getElementById('endpointEditor'),
+    bulkDialog: document.getElementById('bulkDialog'),
+    bulkForm: document.getElementById('bulkForm'),
+    bulkLines: document.getElementById('bulkLines'),
+    bulkPreview: document.getElementById('bulkPreview'),
+    bulkErrors: document.getElementById('bulkErrors'),
+    bulkFormError: document.getElementById('bulkFormError')
+  };
+
+  function fakeDelay(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function proxyById(id) { return state.proxies.find(function (p) { return p.id === id; }) || null; }
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function strategyLabel(s) { return s === 'round_robin' ? 'Luân phiên' : 'Ưu tiên'; }
+
+  function usage(proxyId) {
+    var providerIds = state.providers.filter(function (p) { return p.proxyGroupId === proxyId; }).map(function (p) { return p.id; });
+    var groupIds = state.proxies.filter(function (g) {
+      return g.id !== proxyId && g.endpoints.some(function (ep) { return ep.type === 'ref' && ep.refProxyId === proxyId; });
+    }).map(function (g) { return g.id; });
+    return { providers: providerIds, groups: groupIds, total: providerIds.length + groupIds.length };
+  }
+  function endpointUrl(ep) {
+    if (ep.type === 'ref') return '→ ' + ((proxyById(ep.refProxyId) || {}).name || 'Nhóm không tồn tại');
+    if (ep.username) {
+      try {
+        var u = new URL(ep.url);
+        return u.protocol + '//' + ep.username + (ep.hasSecret ? ':••••' : '') + '@' + u.host + (u.pathname === '/' ? '' : u.pathname);
+      } catch (e) {}
+    }
+    return ep.url;
+  }
+  function endpointName(ep) {
+    if (ep.label) return ep.label;
+    if (ep.type === 'ref') return 'Nhóm nhúng';
+    try { return new URL(ep.url).hostname; } catch (e) { return 'Endpoint'; }
+  }
+  function endpointSummary(ep) {
+    if (ep.type === 'ref') {
+      var target = proxyById(ep.refProxyId);
+      return { kind: 'Nhóm nhúng', detail: target ? target.name + ' · ' + target.endpoints.length + ' endpoint' : 'Nhóm không tồn tại', tone: 'chip--accent' };
+    }
+    try {
+      var u = new URL(ep.url);
+      return { kind: u.protocol.replace(':', '').toUpperCase(), detail: u.hostname + (u.port ? ':' + u.port : ''), tone: '' };
+    } catch (e) { return { kind: 'URL', detail: ep.url, tone: '' }; }
+  }
+  function lastCheckMeta(p) {
+    if (!p.lastCheck) return { label: 'Chưa kiểm tra', cls: '', live: 0, die: 0 };
+    var lc = p.lastCheck;
+    var bad = lc.die > 0;
+    return {
+      label: lc.live + ' sống · ' + lc.die + ' chết · ' + ER.fmt.rel(lc.at),
+      cls: bad ? 'badge--warn' : 'badge--ok', live: lc.live, die: lc.die
+    };
+  }
+  function endpointCount(p) { return p.endpoints.length; }
+
+  function filteredProxies() {
+    var q = ER.fold(ui.query).trim();
+    var rows = state.proxies.filter(function (p) {
+      if (ui.status === 'on' && !p.enabled) return false;
+      if (ui.status === 'off' && p.enabled) return false;
+      if (ui.status === 'used' && usage(p.id).total === 0) return false;
+      if (!q) return true;
+      var text = [p.name, p.id, p.strategy].concat(p.endpoints.map(function (ep) {
+        return [ep.label, ep.url, ep.type === 'ref' ? ep.refProxyId : ''].join(' ');
+      })).join(' ');
+      return ER.fold(text).includes(q);
+    });
+    rows.sort(function (a, b) {
+      if (ui.sort === 'endpoints') return b.endpoints.length - a.endpoints.length || a.name.localeCompare(b.name, 'vi');
+      if (ui.sort === 'checked') {
+        var ta = a.lastCheck ? a.lastCheck.at : 0, tb = b.lastCheck ? b.lastCheck.at : 0;
+        return tb - ta || a.name.localeCompare(b.name, 'vi');
+      }
+      return a.name.localeCompare(b.name, 'vi');
+    });
+    return rows;
+  }
+
+  function renderMetrics() {
+    var total = state.proxies.length;
+    var on = state.proxies.filter(function (p) { return p.enabled; }).length;
+    var endpoints = state.proxies.reduce(function (sum, p) { return sum + p.endpoints.length; }, 0);
+    var assigned = state.providers.filter(function (pr) { return pr.proxyGroupId; }).length;
+    var live = 0, die = 0, worst = null;
+    state.proxies.forEach(function (p) {
+      if (p.lastCheck) {
+        live += p.lastCheck.live; die += p.lastCheck.die;
+        if (p.lastCheck.die > 0 && (!worst || p.lastCheck.die > worst.lastCheck.die)) worst = p;
+      }
+    });
+    els.metrics.innerHTML =
+      '<div class="metric"><dt>Nhóm proxy</dt><dd>' + total + '</dd><p class="sub">' + on + ' đang bật · ' + (total - on) + ' đang tắt</p></div>' +
+      '<div class="metric"><dt>Endpoint</dt><dd>' + endpoints + '</dd><p class="sub">URL và nhóm nhúng</p></div>' +
+      '<div class="metric"><dt>Đang được gán</dt><dd>' + assigned + '<small>/ ' + state.providers.length + ' NCC</small></dd><p class="sub">' + state.providers.filter(function (pr) { return pr.proxyGroupId; }).map(function (pr) { return pr.name; }).slice(0, 2).join(', ') + (assigned > 2 ? '…' : '') + '</p></div>' +
+      '<div class="metric"><dt>Kiểm tra gần nhất</dt><dd>' + (live + die) + '<small> live</small></dd><p class="sub">' + live + ' sống · ' + die + ' chết' + (worst ? ' · ' + esc(worst.name) + ' có endpoint chết' : '') + '</p></div>';
+  }
+
+  function endpointMarkup(ep, index) {
+    var sum = endpointSummary(ep);
+    return '<div class="endpoint-item' + (ep.enabled === false ? ' is-off' : '') + '">' +
+      '<span class="endpoint-index">' + (index + 1) + '</span>' +
+      '<div class="endpoint-main">' +
+        '<span class="endpoint-url" title="' + esc(endpointUrl(ep)) + '">' + esc(endpointUrl(ep)) + '</span>' +
+        '<span class="endpoint-meta"><span class="chip ' + sum.tone + '">' + esc(sum.kind) + '</span>' +
+          (ep.label ? '<span>' + esc(ep.label) + '</span>' : '') +
+          '<span>' + esc(sum.detail) + '</span>' +
+          (ep.type === 'url' && ep.username ? '<span>user: ' + esc(ep.username) + ' · mật khẩu đã lưu</span>' : '') +
+        '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function proxyCard(p) {
+    var lc = lastCheckMeta(p);
+    var use = usage(p.id);
+    var isChecking = !!checking[p.id];
+    return '<article class="card" data-proxy-card="' + esc(p.id) + '">' +
+      '<div class="card-head">' +
+        '<div style="min-width:0"><h3 class="card-title"><span class="truncate">' + esc(p.name) + '</span></h3>' +
+          '<div class="card-sub"><span class="mono">' + esc(p.id) + '</span> · ' + p.endpoints.length + ' endpoint</div></div>' +
+        '<div class="row gap-4"><span class="chip">' + esc(strategyLabel(p.strategy)) + '</span>' +
+          '<span class="badge ' + (p.enabled ? 'badge--ok' : '') + '">' + (p.enabled ? 'Đang bật' : 'Đang tắt') + '</span></div>' +
+      '</div>' +
+      '<div class="endpoint-list">' + p.endpoints.map(endpointMarkup).join('') + '</div>' +
+      (use.total ? '<div class="row row--wrap gap-6"><span class="small muted">Đang dùng bởi:</span>' +
+        use.providers.map(function (id) { var pr = ERData.provider(id); return '<a class="chip chip--accent" href="provider-detail.html?id=' + encodeURIComponent(id) + '" style="text-decoration:none">' + esc(pr ? pr.name : id) + '</a>'; }).join('') +
+        use.groups.map(function (id) { var g = proxyById(id); return '<span class="chip">Nhóm ' + esc(g ? g.name : id) + '</span>'; }).join('') +
+      '</div>' : '') +
+      '<div class="proxy-foot">' +
+        '<span class="proxy-check"><span class="badge ' + lc.cls + '">' + (lc.die ? 'Có lỗi' : lc.live ? 'Hoạt động' : 'Chưa rõ') + '</span>' +
+          (p.lastCheck ? lc.label : 'Chưa kiểm tra') + '</span>' +
+        '<div class="row gap-4">' +
+          '<button class="btn btn--sm" type="button" data-proxy-action="check" data-id="' + esc(p.id) + '"' + (isChecking ? ' disabled' : '') + '>' + (isChecking ? 'Đang kiểm tra…' : 'Kiểm tra') + '</button>' +
+          '<button class="btn btn--sm" type="button" data-proxy-action="toggle" data-id="' + esc(p.id) + '">' + (p.enabled ? 'Tắt' : 'Bật') + '</button>' +
+          '<button class="btn btn--sm" type="button" data-proxy-action="edit" data-id="' + esc(p.id) + '">Sửa</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-proxy-action="delete" data-id="' + esc(p.id) + '">Xoá</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderList() {
+    var rows = filteredProxies();
+    els.count.textContent = rows.length === state.proxies.length
+      ? state.proxies.length + ' nhóm · cập nhật ' + ER.fmt.time(Date.now())
+      : 'Hiển thị ' + rows.length + ' / ' + state.proxies.length + ' nhóm';
+    if (!rows.length) {
+      els.list.innerHTML = '<div class="empty-state"><strong>' + (state.proxies.length ? 'Không có nhóm proxy khớp bộ lọc' : 'Chưa có nhóm proxy nào') + '</strong>' +
+        '<p>' + (state.proxies.length ? 'Thử xoá ô tìm kiếm hoặc đổi bộ lọc trạng thái.' : 'Thêm nhóm proxy đầu tiên hoặc nhập hàng loạt từ danh sách có sẵn.') + '</p>' +
+        '<button class="btn btn--sm btn--solid" type="button" data-proxy-action="create">+ Thêm nhóm proxy</button></div>';
+      return;
+    }
+    els.list.innerHTML = '<div class="proxy-grid">' + rows.map(proxyCard).join('') + '</div>';
+  }
+
+  function render() { renderMetrics(); renderList(); }
+
+  /* Filters */
+  els.search.addEventListener('input', ER.debounce(function () { ui.query = els.search.value; renderList(); }, 120));
+  els.status.addEventListener('change', function () { ui.status = els.status.value; renderList(); });
+  els.sort.addEventListener('change', function () { ui.sort = els.sort.value; renderList(); });
+
+  /* Proxy list actions */
+  function checkProxy(proxy) {
+    if (checking[proxy.id]) return;
+    checking[proxy.id] = true;
+    renderList();
+    fakeDelay(520 + Math.random() * 420).then(function () {
+      var live = 0, die = 0;
+      proxy.endpoints.forEach(function (ep) {
+        if (ep.enabled === false) return;
+        if (ep.type === 'ref') {
+          var target = proxyById(ep.refProxyId);
+          if (target && target.lastCheck) { live += target.lastCheck.live; die += target.lastCheck.die; }
+          else if (target) { live++; }
+          else die++;
+          return;
+        }
+        var fail = ep.url.indexOf('198.51.100.25') >= 0 || Math.random() < 0.18;
+        if (fail) die++; else live++;
+      });
+      proxy.lastCheck = { live: live, die: die, at: Date.now() };
+      checking[proxy.id] = false;
+      ERData.save();
+      render();
+      ER.toast(proxy.name + ': ' + live + ' endpoint sống' + (die ? ', ' + die + ' chết' : '') + '.', die ? 'warn' : 'ok', 'Kiểm tra hoàn tất');
+    });
+  }
+
+  els.list.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-proxy-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-proxy-action');
+    if (action === 'create') { openEditor(null); return; }
+    var proxy = proxyById(btn.getAttribute('data-id'));
+    if (!proxy) return;
+    if (action === 'edit') openEditor(proxy);
+    else if (action === 'check') checkProxy(proxy);
+    else if (action === 'toggle') {
+      proxy.enabled = !proxy.enabled;
+      ERData.save();
+      render();
+      ER.toast((proxy.enabled ? 'Đã bật ' : 'Đã tắt ') + 'nhóm proxy ' + proxy.name + '.', 'info');
+    } else if (action === 'delete') {
+      var use = usage(proxy.id);
+      if (use.total) {
+        var names = use.providers.map(function (id) { var p = ERData.provider(id); return p ? p.name : id; })
+          .concat(use.groups.map(function (id) { var g = proxyById(id); return 'nhóm ' + (g ? g.name : id); }));
+        ER.toast('Không thể xoá ' + proxy.name + ': đang được dùng bởi ' + names.join(', ') + '. Gỡ gán trước khi xoá.', 'fail', 'Proxy còn được tham chiếu');
+        return;
+      }
+      ER.confirm({
+        title: 'Xoá nhóm proxy ' + proxy.name + '?',
+        description: 'Toàn bộ ' + proxy.endpoints.length + ' endpoint và thông tin xác thực đã lưu sẽ bị xoá khỏi LMDB.',
+        confirmLabel: 'Xoá nhóm proxy', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        state.proxies = state.proxies.filter(function (x) { return x.id !== proxy.id; });
+        ERData.state.proxies = state.proxies;
+        ERData.save();
+        render();
+        ER.toast('Đã xoá nhóm proxy ' + proxy.name + '.', 'ok');
+      });
+    }
+  });
+
+  els.checkAll.addEventListener('click', function () {
+    if (!state.proxies.length) { ER.toast('Chưa có nhóm proxy để kiểm tra.', 'info'); return; }
+    var btn = els.checkAll;
+    btn.disabled = true;
+    var total = state.proxies.length, cursor = 0, ok = 0, warn = 0;
+    function step() {
+      if (cursor >= total) {
+        btn.disabled = false; btn.textContent = 'Kiểm tra tất cả';
+        ER.toast('Đã kiểm tra ' + total + ' nhóm proxy: ' + ok + ' sạch lỗi' + (warn ? ', ' + warn + ' có endpoint chết' : '') + '.', warn ? 'warn' : 'ok', 'Kiểm tra hoàn tất');
+        return;
+      }
+      var proxy = state.proxies[cursor];
+      btn.textContent = 'Đang kiểm tra ' + (cursor + 1) + '/' + total + '…';
+      var live = 0, die = 0;
+      proxy.endpoints.forEach(function (ep) {
+        if (ep.enabled === false) return;
+        if (ep.type === 'ref') {
+          var target = proxyById(ep.refProxyId);
+          if (target && target.lastCheck) { live += target.lastCheck.live; die += target.lastCheck.die; }
+          else if (target) live++; else die++;
+        } else if (ep.url.indexOf('198.51.100.25') >= 0 || Math.random() < 0.18) die++; else live++;
+      });
+      proxy.lastCheck = { live: live, die: die, at: Date.now() };
+      if (die) warn++; else ok++;
+      cursor++;
+      render();
+      setTimeout(step, 260);
+    }
+    step();
+  });
+
+  /* ── Editor ────────────────────────────────────────────────────────────── */
+  function blankUrlEndpoint() {
+    return { id: '', type: 'url', url: '', label: '', username: '', hasSecret: false, secret: '', enabled: true };
+  }
+  function blankRefEndpoint(excludeId) {
+    var target = state.proxies.find(function (p) { return p.id !== excludeId; });
+    return { id: '', type: 'ref', refProxyId: target ? target.id : '', label: '', enabled: true };
+  }
+  function refOptions(selected, excludeId) {
+    var options = state.proxies.filter(function (p) { return p.id !== excludeId; });
+    if (!options.length) return '<option value="">— Không còn nhóm nào —</option>';
+    return options.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === selected ? ' selected' : '') + '>' + esc(p.name) + ' (' + p.endpoints.length + ')</option>';
+    }).join('');
+  }
+  function renderEndpointEditor() {
+    if (!draft.endpoints.length) {
+      els.editor.innerHTML = '<div class="modal-note">Chưa có endpoint. Thêm ít nhất một endpoint URL hoặc nhóm nhúng.</div>';
+      return;
+    }
+    els.editor.innerHTML = draft.endpoints.map(function (ep, i) {
+      var body;
+      if (ep.type === 'ref') {
+        body = '<div class="field-row">' +
+          '<label class="field"><span>Nhóm proxy *</span><select data-ep-field="refProxyId">' + refOptions(ep.refProxyId, draft.editingId) + '</select></label>' +
+          '<label class="field"><span>Nhãn</span><input type="text" data-ep-field="label" maxlength="40" value="' + esc(ep.label || '') + '" placeholder="VD: Nhóm dự phòng" /></label>' +
+        '</div>' +
+        '<span class="ref-note">Endpoint của nhóm được chọn sẽ được dùng lần lượt theo chiến lược của nhóm này.</span>';
+      } else {
+        body = '<label class="field"><span>URL proxy *</span>' +
+          '<input type="text" data-ep-field="url" value="' + esc(ep.url || '') + '" placeholder="http://host:port hoặc socks5://user:pass@host:port" autocomplete="off" spellcheck="false" /></label>' +
+          '<div class="field-row field-row--3">' +
+            '<label class="field"><span>Nhãn</span><input type="text" data-ep-field="label" maxlength="40" value="' + esc(ep.label || '') + '" placeholder="VD: Chính" /></label>' +
+            '<label class="field"><span>Tên đăng nhập</span><input type="text" data-ep-field="username" value="' + esc(ep.username || '') + '" autocomplete="off" placeholder="Tuỳ chọn" /></label>' +
+            '<label class="field"><span>Mật khẩu ' + (ep.hasSecret ? '(đã lưu)' : '') + '</span><input type="password" data-ep-field="secret" value="" autocomplete="new-password" placeholder="' + (ep.hasSecret ? 'Để trống để giữ nguyên' : 'Tuỳ chọn') + '" /></label>' +
+          '</div>';
+      }
+      return '<div class="ep-row" data-ep-index="' + i + '">' +
+        '<span class="ep-index">' + (i + 1) + '</span>' +
+        '<div class="ep-fields">' + body +
+          '<div class="row row--wrap gap-12"><label class="check"><input type="checkbox" data-ep-field="enabled"' + (ep.enabled === false ? '' : ' checked') + ' /><span>Bật endpoint</span></label>' +
+          '<span class="small muted">' + (ep.type === 'ref' ? 'Nhóm nhúng' : 'Endpoint URL') + '</span></div>' +
+        '</div>' +
+        '<div class="ep-buttons">' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-ep-move="-1" data-ep-index="' + i + '" aria-label="Đưa lên"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-ep-move="1" data-ep-index="' + i + '" aria-label="Đưa xuống"' + (i === draft.endpoints.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button class="btn btn--sm btn--ghost" type="button" data-ep-remove="' + i + '" aria-label="Xoá endpoint">Xoá</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function readEndpoints() {
+    ER.$$('.ep-row', els.editor).forEach(function (row, i) {
+      var ep = draft.endpoints[i];
+      if (!ep) return;
+      ER.$$('[data-ep-field]', row).forEach(function (field) {
+        var key = field.getAttribute('data-ep-field');
+        if (field.type === 'checkbox') ep[key] = field.checked;
+        else if (key === 'secret') {
+          var val = field.value;
+          if (val) { ep.secret = val; ep.hasSecret = true; }
+        } else ep[key] = field.value;
+      });
+      if (ep.type === 'url' && ep.username && !ep.hasSecret) { ep.secret = ''; }
+    });
+  }
+  function openEditor(proxy) {
+    draft = proxy
+      ? { editingId: proxy.id, name: proxy.name, strategy: proxy.strategy, enabled: proxy.enabled, endpoints: clone(proxy.endpoints) }
+      : { editingId: null, name: '', strategy: 'priority', enabled: true, endpoints: [blankUrlEndpoint()] };
+    els.title.textContent = proxy ? 'Chỉnh sửa nhóm proxy' : 'Thêm nhóm proxy';
+    els.submit.textContent = proxy ? 'Lưu thay đổi' : 'Thêm nhóm proxy';
+    els.error.hidden = true;
+    var f = els.form.elements;
+    f.name.value = draft.name;
+    f.strategy.value = draft.strategy;
+    f.enabled.checked = draft.enabled;
+    renderEndpointEditor();
+    ER.openModal(els.dialog);
+    f.name.focus();
+  }
+  document.getElementById('addProxyBtn').addEventListener('click', function () { openEditor(null); });
+  document.getElementById('addUrlEndpointBtn').addEventListener('click', function () {
+    if (!draft) return;
+    readEndpoints();
+    if (draft.endpoints.length >= 20) { ER.toast('Mỗi nhóm tối đa 20 endpoint.', 'warn'); return; }
+    draft.endpoints.push(blankUrlEndpoint());
+    renderEndpointEditor();
+    var rows = ER.$$('.ep-row', els.editor);
+    var last = rows[rows.length - 1];
+    var input = last && last.querySelector('[data-ep-field="url"]');
+    if (input) input.focus();
+  });
+  document.getElementById('addRefEndpointBtn').addEventListener('click', function () {
+    if (!draft) return;
+    readEndpoints();
+    if (draft.endpoints.length >= 20) { ER.toast('Mỗi nhóm tối đa 20 endpoint.', 'warn'); return; }
+    if (state.proxies.filter(function (p) { return p.id !== draft.editingId; }).length === 0) {
+      ER.toast('Cần có ít nhất một nhóm proxy khác để nhúng.', 'warn');
+      return;
+    }
+    draft.endpoints.push(blankRefEndpoint(draft.editingId));
+    renderEndpointEditor();
+  });
+  els.editor.addEventListener('click', function (ev) {
+    if (!draft) return;
+    var removeBtn = ev.target.closest('[data-ep-remove]');
+    if (removeBtn) {
+      readEndpoints();
+      draft.endpoints.splice(Number(removeBtn.getAttribute('data-ep-remove')), 1);
+      renderEndpointEditor();
+      return;
+    }
+    var moveBtn = ev.target.closest('[data-ep-move]');
+    if (moveBtn && !moveBtn.disabled) {
+      readEndpoints();
+      var i = Number(moveBtn.getAttribute('data-ep-index'));
+      var j = i + Number(moveBtn.getAttribute('data-ep-move'));
+      if (j < 0 || j >= draft.endpoints.length) return;
+      var tmp = draft.endpoints[i]; draft.endpoints[i] = draft.endpoints[j]; draft.endpoints[j] = tmp;
+      renderEndpointEditor();
+    }
+  });
+
+  function parseProxyUrl(raw) {
+    var value = raw.trim();
+    if (!value) return { error: 'Dòng trống' };
+    var withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : 'http://' + value;
+    var u;
+    try { u = new URL(withScheme); } catch (e) { return { error: 'URL không hợp lệ' }; }
+    if (['http:', 'https:', 'socks5:', 'socks5h:', 'socks4:'].indexOf(u.protocol) < 0) return { error: 'Giao thức không hỗ trợ (' + u.protocol.replace(':', '') + ')' };
+    if (!u.hostname) return { error: 'Thiếu hostname' };
+    if (u.hostname.indexOf(' ') >= 0) return { error: 'Hostname chứa khoảng trắng' };
+    var port = u.port;
+    if (!port) return { error: 'Thiếu cổng (port)' };
+    var portNum = Number(port);
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) return { error: 'Cổng phải từ 1 đến 65535' };
+    if (u.pathname && u.pathname !== '/' && u.pathname !== '') return { error: 'Đường dẫn không được hỗ trợ cho proxy' };
+    return { url: u.protocol + '//' + u.host, username: decodeURIComponent(u.username || ''), secret: decodeURIComponent(u.password || ''), hasSecret: !!u.password };
+  }
+  function parseBulk(text, excludeId) {
+    var lines = String(text || '').split(/\r?\n/);
+    var valid = [], errors = [], skipped = 0;
+    lines.forEach(function (raw, idx) {
+      var line = raw.trim();
+      var lineNo = idx + 1;
+      if (!line || line.charAt(0) === '#') { if (line) skipped++; return; }
+      var parsed = parseProxyUrl(line);
+      if (parsed.error) { errors.push('Dòng ' + lineNo + ': ' + parsed.error + ' — "' + line.slice(0, 60) + '"'); return; }
+      valid.push({
+        id: '', type: 'url', url: parsed.url, label: 'Dòng ' + lineNo,
+        username: parsed.username, hasSecret: parsed.hasSecret, secret: parsed.secret, enabled: true
+      });
+    });
+    return { valid: valid, errors: errors, skipped: skipped, total: lines.filter(function (l) { return l.trim() && l.trim().charAt(0) !== '#'; }).length };
+  }
+  function refreshBulkPreview() {
+    var parsed = parseBulk(els.bulkLines.value);
+    els.bulkPreview.textContent = parsed.valid.length + ' endpoint hợp lệ' + (parsed.errors.length ? ' · ' + parsed.errors.length + ' dòng lỗi' : '') + (parsed.skipped ? ' · bỏ qua ' + parsed.skipped + ' chú thích' : '');
+    if (parsed.errors.length) {
+      els.bulkErrors.hidden = false;
+      els.bulkErrors.innerHTML = '<ul class="import-errors">' + parsed.errors.map(function (msg) { return '<li>' + esc(msg) + '</li>'; }).join('') + '</ul>';
+    } else {
+      els.bulkErrors.hidden = true; els.bulkErrors.innerHTML = '';
+    }
+    return parsed;
+  }
+  function openBulk() {
+    els.bulkForm.reset();
+    els.bulkFormError.hidden = true;
+    els.bulkErrors.hidden = true;
+    els.bulkPreview.textContent = 'Chưa có dòng hợp lệ.';
+    ER.openModal(els.bulkDialog);
+    els.bulkForm.elements.name.focus();
+  }
+  document.getElementById('bulkImportBtn').addEventListener('click', openBulk);
+  els.bulkLines.addEventListener('input', ER.debounce(refreshBulkPreview, 150));
+  document.getElementById('fillExampleBtn').addEventListener('click', function () {
+    els.bulkLines.value = [
+      '# Proxy dân cư — mỗi dòng một endpoint',
+      '203.0.113.10:8080',
+      'https://proxy.example:8443',
+      'socks5://demo:secret@198.51.100.7:1080',
+      'http://user:pass@192.0.2.44:3128'
+    ].join('\n');
+    refreshBulkPreview();
+  });
+  els.bulkForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = els.bulkForm.elements;
+    var name = f.name.value.trim();
+    var parsed = refreshBulkPreview();
+    function fail(msg, field) { els.bulkFormError.textContent = msg; els.bulkFormError.hidden = false; if (field) field.focus(); }
+    if (name.length < 2) return fail('Tên nhóm cần ít nhất 2 ký tự.', f.name);
+    if (state.proxies.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) return fail('Đã có nhóm proxy tên "' + name + '". Chọn tên khác.', f.name);
+    if (!parsed.valid.length && !parsed.errors.length) return fail('Dán ít nhất một dòng proxy.', els.bulkLines);
+    if (parsed.errors.length) return fail('Còn ' + parsed.errors.length + ' dòng lỗi. Sửa hoặc xoá các dòng đó trước khi nhập.', els.bulkLines);
+    if (parsed.valid.length > 20) return fail('Mỗi nhóm tối đa 20 endpoint (đang có ' + parsed.valid.length + ').', els.bulkLines);
+    var id = ERData.nextId('px');
+    parsed.valid.forEach(function (ep, i) { ep.id = id + '_ep_' + (i + 1); });
+    state.proxies.push({ id: id, name: name, enabled: true, strategy: f.strategy.value, endpoints: parsed.valid, lastCheck: null });
+    ERData.save();
+    ER.closeModal(els.bulkDialog);
+    render();
+    ER.toast('Đã tạo nhóm "' + name + '" với ' + parsed.valid.length + ' endpoint.', 'ok', 'Nhập proxy thành công');
+  });
+
+  /* Validate + save proxy editor */
+  function normalizeProxyUrlInput(raw) {
+    var value = String(raw || '').trim();
+    if (!value) return { error: 'Nhập URL proxy.' };
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return { error: 'URL phải có giao thức http://, https:// hoặc socks5://.' };
+    var parsed = parseProxyUrl(value);
+    if (parsed.error) return { error: parsed.error + '.' };
+    return parsed;
+  }
+  els.form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!draft) return;
+    readEndpoints();
+    var f = els.form.elements;
+    var name = f.name.value.trim();
+    function fail(msg, rowIndex, fieldName) {
+      els.error.textContent = msg; els.error.hidden = false;
+      if (rowIndex != null) {
+        var row = els.editor.querySelector('[data-ep-index="' + rowIndex + '"]');
+        var field = row && row.querySelector('[data-ep-field="' + fieldName + '"]');
+        if (field) field.focus();
+      } else f.name.focus();
+    }
+    if (name.length < 2) return fail('Tên nhóm cần ít nhất 2 ký tự.');
+    if (name.length > 60) return fail('Tên nhóm tối đa 60 ký tự.');
+    if (state.proxies.some(function (p) { return p.id !== draft.editingId && p.name.toLowerCase() === name.toLowerCase(); })) {
+      return fail('Đã có nhóm proxy tên "' + name + '".');
+    }
+    if (!draft.endpoints.length) return fail('Thêm ít nhất một endpoint.');
+    if (draft.endpoints.length > 20) return fail('Mỗi nhóm tối đa 20 endpoint.');
+    var clean = [];
+    var seenUrl = {};
+    for (var i = 0; i < draft.endpoints.length; i++) {
+      var ep = draft.endpoints[i];
+      if (ep.type === 'ref') {
+        if (!ep.refProxyId) return fail('Endpoint ' + (i + 1) + ': chọn nhóm proxy để nhúng.', i, 'refProxyId');
+        if (ep.refProxyId === draft.editingId) return fail('Endpoint ' + (i + 1) + ': không thể nhúng chính nhóm đang sửa.', i, 'refProxyId');
+        if (!proxyById(ep.refProxyId)) return fail('Endpoint ' + (i + 1) + ': nhóm proxy được nhúng không tồn tại.', i, 'refProxyId');
+        var refKey = 'ref:' + ep.refProxyId;
+        if (seenUrl[refKey]) return fail('Endpoint ' + (i + 1) + ': nhóm "' + proxyById(ep.refProxyId).name + '" đã được nhúng ở vị trí khác.', i, 'refProxyId');
+        seenUrl[refKey] = true;
+        clean.push({ id: ep.id || ERData.nextId('pe'), type: 'ref', refProxyId: ep.refProxyId, label: String(ep.label || '').trim(), enabled: ep.enabled !== false });
+      } else {
+        var parsed = normalizeProxyUrlInput(ep.url);
+        if (parsed.error) return fail('Endpoint ' + (i + 1) + ': ' + parsed.error, i, 'url');
+        if (parsed.username && !ep.secret && !ep.hasSecret) return fail('Endpoint ' + (i + 1) + ': nhập mật khẩu cho tên đăng nhập "' + parsed.username + '".', i, 'secret');
+        if (!parsed.username && ep.secret) return fail('Endpoint ' + (i + 1) + ': có mật khẩu nhưng thiếu tên đăng nhập.', i, 'username');
+        if (seenUrl[parsed.url] && !parsed.username) return fail('Endpoint ' + (i + 1) + ': URL bị trùng trong nhóm.', i, 'url');
+        seenUrl[parsed.url] = true;
+        clean.push({
+          id: ep.id || ERData.nextId('pe'), type: 'url', url: parsed.url, label: String(ep.label || '').trim(),
+          username: parsed.username, hasSecret: !!ep.secret || (ep.hasSecret && !!parsed.username), secret: ep.secret || '',
+          enabled: ep.enabled !== false
+        });
+      }
+    }
+    var now = Date.now();
+    if (draft.editingId) {
+      var existing = proxyById(draft.editingId);
+      if (!existing) { ER.closeModal(els.dialog); ER.toast('Nhóm proxy không còn tồn tại.', 'fail'); return; }
+      var changedEndpoints = JSON.stringify(existing.endpoints.map(function (e) { return e.type + ':' + (e.url || e.refProxyId); })) !==
+        JSON.stringify(clean.map(function (e) { return e.type + ':' + (e.url || e.refProxyId); }));
+      existing.name = name; existing.strategy = draft.strategy; existing.enabled = draft.enabled;
+      existing.endpoints = clean;
+      if (changedEndpoints) existing.lastCheck = null; else existing.lastCheck = existing.lastCheck;
+      ERData.save();
+      ER.closeModal(els.dialog);
+      render();
+      ER.toast('Đã lưu nhóm proxy "' + name + '".', 'ok', 'Cập nhật thành công');
+    } else {
+      var id = ERData.nextId('px');
+      clean.forEach(function (ep, i) { if (!ep.id || ep.id.indexOf('pe_') !== 0) ep.id = id + '_ep_' + (i + 1); });
+      state.proxies.push({ id: id, name: name, enabled: draft.enabled, strategy: draft.strategy, endpoints: clean, lastCheck: null });
+      ERData.save();
+      ER.closeModal(els.dialog);
+      render();
+      ER.toast('Đã thêm nhóm proxy "' + name + '" với ' + clean.length + ' endpoint.', 'ok', 'Đã lưu nhóm proxy');
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

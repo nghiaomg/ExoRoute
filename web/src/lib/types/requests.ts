@@ -3,7 +3,6 @@ export interface RequestLog {
   request_id?: string;
   route_alias?: string;
   provider_id?: string;
-  provider_credential_id?: string | null;
   api_key_id?: string | null;
   api_key_name?: string | null;
   model: string;
@@ -80,6 +79,8 @@ export interface RequestLogPage {
   requests: RequestLog[];
   next_cursor?: string | null;
   page_size: number;
+  /** True when the server stopped scanning before exhausting matches. */
+  scan_truncated?: boolean;
 }
 
 export interface RequestLogFilters {

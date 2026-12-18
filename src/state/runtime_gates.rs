@@ -10,8 +10,8 @@ use crate::{
     },
 };
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::{sync::Arc, time::Instant};
 
 /// Monotonic generation bump compatible with the crate's MSRV (1.88).
 /// `try_update` is newer and `fetch_update` is deprecated on current toolchains.
@@ -460,15 +460,6 @@ impl super::AppState {
     ) -> bool {
         self.gates
             .try_record_proxy_traffic(proxy_id, received_bytes, sent_bytes, elapsed_millis)
-    }
-    pub async fn proxy_traffic_snapshot(
-        &self,
-        proxy_ids: &[String],
-    ) -> (
-        std::collections::HashMap<String, super::ProxyTrafficTotals>,
-        bool,
-    ) {
-        self.gates.proxy_traffic_snapshot(proxy_ids).await
     }
     pub async fn clear_proxy_runtime_state(&self, proxy_id: &str) {
         self.gates.clear_proxy_runtime_state(proxy_id).await

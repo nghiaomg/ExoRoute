@@ -1,19 +1,19 @@
 <script lang="ts">
   import Button from '../../components/ui/Button.svelte';
+  import { pendingRequestFilter } from '../../lib/dashboard-ui';
   import { formatCompactTokenTotal, formatCount } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPage } from '../../lib/navigation';
-  import type { RequestLog, RequestStatistics } from '../../lib/types';
+  import type { RequestStatistics } from '../../lib/types';
 
   interface Props {
     tr: Translate;
     locale: Locale;
     stats: RequestStatistics;
-    recent: RequestLog[];
     onNavigate: (page: DashboardPage) => void;
   }
-  let { tr, locale, stats, recent, onNavigate }: Props = $props();
+  let { tr, locale, stats, onNavigate }: Props = $props();
 
   type TopModelRow = {
     key: string;
@@ -26,18 +26,9 @@
     latencyMs: number | null;
   };
 
-  const latencySamples = $derived.by(() => {
-    const samples = new Map<string, { total: number; count: number }>();
-    for (const request of recent) {
-      if (!request.model || request.duration_ms == null || !Number.isFinite(request.duration_ms)) continue;
-      const key = `${request.model}u0000${request.provider_id ?? ''}`;
-      const sample = samples.get(key) ?? { total: 0, count: 0 };
-      sample.total += request.duration_ms;
-      sample.count += 1;
-      samples.set(key, sample);
-    }
-    return samples;
-  });
+  // Latency comes from the statistics model breakdown (the whole selected
+  // window), not from averaging the newest 50 rows, which would attribute
+  // whatever traffic happened to be recent to every model on the page.
 
   const rows = $derived.by<TopModelRow[]>(() => {
     const total = stats.model_breakdown.reduce((sum, row) => sum + row.requests, 0);
@@ -45,29 +36,34 @@
       .sort((a, b) => b.requests - a.requests)
       .slice(0, 8)
       .map((row, index) => {
-        const key = `${row.model}u0000${row.provider ?? ''}`;
-        const sample = latencySamples.get(key);
+        const key = `${row.model}u0000${row.provider ?? ''}u0000${index}`;
         const share = total > 0 ? (row.requests / total) * 100 : 0;
         return {
-          key: `${key}u0000${index}`,
+          key,
           model: row.model,
           provider: row.provider ?? '',
           rank: index + 1,
           requests: row.requests,
-          share: Math.round(Math.min(100, Math.max(0, share)) * 10) / 10,
+          share: Math.round(Math.min(100, Math.max(0, share))), 
           tokens: row.input_tokens + row.output_tokens,
-          latencyMs: sample && sample.count > 0 ? Math.round(sample.total / sample.count) : null,
+          latencyMs: Number.isFinite(row.average_latency_ms) ? Math.round(row.average_latency_ms) : null,
         };
       });
   });
 
-  const viewRequests = () => onNavigate('requests');
+  const viewRequests = (model?: string, providerId?: string) => {
+    pendingRequestFilter.set({
+      ...(model ? { model } : {}),
+      ...(providerId ? { providerId } : {}),
+    });
+    onNavigate('requests');
+  };
 </script>
 
 <section class="recent-card" aria-label={tr('Top models')}>
   <div class="card-title-row">
     <h2>{tr('Top models')}</h2>
-    <Button class="mini-add top-models-action" type="button" onclick={viewRequests}>{tr('View requests')}</Button>
+    <Button class="mini-add top-models-action" type="button" onclick={() => viewRequests()}>{tr('View requests')}</Button>
   </div>
   <div class="model-head" aria-hidden="true">
     <span class="model-col">{tr('Model')}</span>
@@ -79,7 +75,7 @@
   <div class="model-list">
     {#if !rows.length}<p class="card-subtitle">{tr('No requests recorded yet')}</p>{/if}
     {#each rows as row (row.key)}
-      <button type="button" class="model-row" onclick={viewRequests} aria-label={tr('Open requests for {model}', { model: row.model })}>
+      <button type="button" class="model-row" onclick={() => viewRequests(row.model, row.provider || undefined)} aria-label={tr('Open requests for {model}', { model: row.model })}>
         <span class="model-name">
           <span class="rank-badge" aria-hidden="true">{row.rank}</span>
           <span class="model-text">
@@ -90,7 +86,7 @@
         <span class="metric metric-requests tabular-nums">{formatCount(row.requests, locale)}</span>
         <span class="share">
           <span class="share-track" aria-hidden="true"><i style={`width:${row.share}%`}></i></span>
-          <span class="share-value tabular-nums">{row.share.toFixed(1)}%</span>
+          <span class="share-value tabular-nums">{row.share}%</span>
         </span>
         <span class="metric metric-tokens tabular-nums">{formatCompactTokenTotal(row.tokens, locale)}</span>
         <span class="metric metric-latency tabular-nums">{row.latencyMs === null ? '—' : `${formatCount(row.latencyMs, locale)} ms`}</span>

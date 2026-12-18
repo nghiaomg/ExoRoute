@@ -491,7 +491,9 @@ pub async fn seed_api_key_with_scope(
         .with("created_at", Field::Text(created_at))
         .with("last_used_at", Field::Null)
         .with("request_count", Field::I64(0))
-        .with("request_count_generation", Field::I64(0));
+        .with("request_count_generation", Field::I64(0))
+        .with("spent_cost_lifetime_micro_usd", Field::I64(0))
+        .with("spent_cost_reconciled", Field::Bool(true));
     scope.write_to_record(&mut record)?;
     db.write(move |transaction| {
         transaction.put_if_absent(Table::ApiKeys, &id, &record)?;

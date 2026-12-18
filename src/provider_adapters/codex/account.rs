@@ -1,9 +1,7 @@
 use super::auth::codex::CodexAccount;
 use super::*;
-use crate::infra::db::stores::{
-    ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
-};
-use crate::infra::storage::{Field, Record, StorageError};
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
+use crate::infra::storage::{Field, StorageError};
 pub(crate) async fn save_codex_account(
     state: &AdapterServices,
     provider_id: &str,

@@ -43,7 +43,7 @@
 {:else}
   <div class="page-surface">
     <section class="stats-grid" aria-label={tr('Quota overview')}>
-      <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} trend={tr('{reporting} store.reporting, {missing} missing keys', {reporting: store.reporting.length, missing: store.missingKeys.length })} />
+      <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} trend={tr('{reporting} reporting, {missing} missing keys', { reporting: store.reporting.length, missing: store.missingKeys.length })} />
       <StatsCard eyebrow={tr('Utilization')} badge={{ tone: 'success', text: store.avgUtil === null ? undefined : `${store.avgUtil}%` }} value={store.avgUtil === null ? '—' : `${store.avgUtil}%`} title={tr('Avg Utilization')} trend={tr('Across reporting providers')} />
       <StatsCard eyebrow={tr('Limits')} value={store.attentionAccounts.length} title={tr('Needs Attention')} trend={store.nearLimitTrend} />
       <StatsCard eyebrow={tr('Accounts')} value={store.totalAccounts} title={tr('{count} accounts', { count: store.totalAccounts })} trend={tr('{count} keys', { count: store.totalAccounts })} />
@@ -58,7 +58,7 @@
             <input type="search" value={store.searchQuery} placeholder={tr('Search accounts or keys')} aria-label={tr('Search accounts or keys')} oninput={(event) => (store.searchQuery = (event.currentTarget as HTMLInputElement).value)} />
           </label>
           <Button class="mini-add disabled:opacity-55 disabled:cursor-default" type="button" onclick={store.refresh} disabled={store.refreshing}>
-            <svg class="icon"><use href="#i-store.refresh" /></svg>
+            <svg class="icon"><use href="#i-refresh" /></svg>
             {store.refreshing ? tr('Refreshing…') : tr('Refresh')}
           </Button>
         </div>
@@ -118,11 +118,11 @@
                         {/if}
                         <button
                           type="button"
-                          class="quota-account-store.refresh"
+                          class="quota-account-refresh"
                           aria-label={tr('Refresh')}
                           title={tr('Refresh')}
                           onclick={() => void store.refreshAccount(view, accountView)}
-                        ><svg class="icon"><use href="#i-store.refresh" /></svg></button>
+                        ><svg class="icon"><use href="#i-refresh" /></svg></button>
                         <Button class="details-link" type="button" onclick={() => store.openDetail(view, accountView)}>{tr('View details')} <svg class="icon"><use href="#i-arrow-right" /></svg></Button>
                       </span>
                     </div>
@@ -302,7 +302,7 @@
     color: var(--muted);
     font-size: var(--text-xs);
   }
-  .quota-account-store.refresh {
+  .quota-account-refresh {
     display: inline-grid;
     place-items: center;
     width: 1.75rem;
@@ -314,7 +314,7 @@
     color: var(--muted);
     cursor: pointer;
   }
-  .quota-account-store.refresh:hover { background: var(--surface-hover); color: var(--ink); }
+  .quota-account-refresh:hover { background: var(--surface-hover); color: var(--ink); }
   .quota-local-meter {
     display: flex;
     flex-wrap: wrap;

@@ -4,10 +4,9 @@ use super::{MAX_ACCOUNT_BYTES, REFRESH_LEAD_SECONDS};
 use crate::provider_adapters::AdapterServices;
 use crate::{
     infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore},
-    infra::storage::{Field, Record, StorageError},
+    infra::storage::{Field, StorageError},
     provider_adapters::{AdapterOAuthAccount, KIRO_ADAPTER_ID},
     security,
-    state::AppState,
 };
 use serde_json::Value;
 

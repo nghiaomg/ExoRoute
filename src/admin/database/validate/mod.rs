@@ -8,8 +8,8 @@ mod validate_state;
 
 use providers::{validate_provider, validate_provider_api_key, validate_provider_model};
 use records::{
-    validate_admin_auth, validate_api_key, validate_output_styles, validate_provider_usage_meter,
-    validate_request_log,
+    validate_admin_auth, validate_api_key, validate_integration, validate_output_styles,
+    validate_provider_usage_meter, validate_request_log,
 };
 use routes::{validate_route, validate_route_target};
 use validate_state::ValidationState;
@@ -38,6 +38,9 @@ pub(crate) fn validate_backup_payload(
             }
             Table::ProviderUsageMeters => validate_provider_usage_meter(&mut state, entry)?,
             Table::OutputStyles => validate_output_styles(&mut state, entry)?,
+            Table::Integrations => {
+                validate_integration(&mut state, entry, allow_private_provider_urls)?
+            }
             _ => {}
         }
     }
@@ -105,6 +108,19 @@ pub(crate) fn validate_backup_payload(
                             "A provider model uses an upstream protocol unsupported by its adapter.",
                         );
                     }
+                }
+                if record
+                    .optional_text("openrouter_provider_routing")
+                    .map_err(|_| "A provider model record in the backup is invalid.")?
+                    .is_some()
+                    && provider
+                        .text("adapter_id")
+                        .map_err(|_| "A provider record in the backup is invalid.")?
+                        != crate::provider_adapters::OPENROUTER_ADAPTER_ID
+                {
+                    return Err(
+                        "A provider model uses OpenRouter routing on a non-OpenRouter provider.",
+                    );
                 }
             }
             Table::RouteTargets => {
@@ -289,17 +305,26 @@ pub(crate) fn validate_backup_payload(
         .map_err(|_| "The backup contains invalid operational settings.")?;
     if (operational_settings.settings.gateway_max_in_flight == 0
         || gateway_resource_limits.provider_max_concurrency
-            == crate::config::GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY)
+            == crate::config::GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY
+        || gateway_resource_limits.sse_buffer_limit_bytes == 0
+        || gateway_resource_limits.sse_frame_limit_bytes == 0
+        || gateway_resource_limits.gateway_body_processing_concurrency == 0)
         && !confirm_unlimited
     {
         return Err(
             "This backup enables unlimited gateway or per-provider concurrency. Confirm the import warning before applying it.",
         );
     }
+    if operational_settings.settings.needs_step_up() && !confirm_unlimited {
+        return Err(
+            "This backup contains operational settings that need reauthentication. Confirm the import warning before applying it.",
+        );
+    }
     Ok(RestoredRuntimeSettings {
         gateway_resource_limits,
         operational_settings,
         output_styles: state.output_styles,
+        budget_alert_keys: state.budget_alert_keys,
     })
 }
 /// The combo reference graph of a backup, as read by the shared reference walk.

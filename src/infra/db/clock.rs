@@ -4,7 +4,7 @@
 //! clock handling stays in one place instead of being copied per domain.
 
 use crate::infra::storage::StorageError;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 pub fn utc_timestamp_now() -> Result<String, StorageError> {
     use crate::state::Clock as _;

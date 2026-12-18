@@ -80,8 +80,8 @@
 :root[data-theme='dark'] .mobile-sheet-status-info small,
 :root[data-theme='dark'] .mobile-sheet-footer .profile-copy small { color: var(--muted); }
 :root[data-theme='dark'] .mobile-nav-item.active { color: var(--accent-text); }
-:root[data-palette] .mobile-nav-item.active { color: var(--accent-text); box-shadow: none; }
-:root[data-palette] .mobile-nav-dot { box-shadow: none; }
+:root .mobile-nav-item.active { color: var(--accent-text); box-shadow: none; }
+:root .mobile-nav-dot { box-shadow: none; }
 :root[data-theme='dark'] .mobile-nav-dot,
 :root[data-theme='dark'] .mobile-badge { background: var(--accent); }
 :root[data-theme='dark'] .mobile-sheet-backdrop { background: var(--surface-backdrop); }
@@ -101,7 +101,7 @@
 }
 :root[data-theme='dark'] .mobile-sheet-nav-item { color: var(--muted); }
 :root[data-theme='dark'] .mobile-sheet-nav-item:hover,
-:root[data-palette] .mobile-sheet-nav-item.active {
+:root .mobile-sheet-nav-item.active {
   background: var(--surface-hover, var(--surface-raised));
   border-color: var(--accent-text);
   color: var(--accent-text);

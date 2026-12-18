@@ -6,22 +6,25 @@ export const settingsApi = {
 settings: () => request<PublicSettings>('/settings'),
 updateCheck: () => request<UpdateCheckResult>('/settings/update-check'),
 gatewayResourceLimits: () => request<GatewayResourceLimits>('/settings/resource-limits'),
-updateGatewayResourceLimits: (limits: GatewayResourceLimitValues, expectedSaved: GatewayResourceLimitValues, confirmUnlimitedProviderConcurrency = false) => request<GatewayResourceLimits>('/settings/resource-limits', {
+updateGatewayResourceLimits: (limits: GatewayResourceLimitValues, expectedSaved: GatewayResourceLimitValues, confirmUnlimitedProviderConcurrency = false, stepUpToken?: string) => request<GatewayResourceLimits>('/settings/resource-limits', {
   method: 'PUT',
   body: JSON.stringify({
     ...limits,
     expected_saved: expectedSaved,
     confirm_unlimited_provider_concurrency: confirmUnlimitedProviderConcurrency,
   }),
+  ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}),
 }),
 operationalSettings: () => request<OperationalSettingsSnapshot>('/settings/operational'),
-updateOperationalSettings: (settings: OperationalSettingsValues, expectedRevision: number, confirmUnlimited: boolean) => request<OperationalSettingsSnapshot>('/settings/operational', {
+updateOperationalSettings: (settings: OperationalSettingsValues, expectedRevision: number, confirmUnlimited: boolean, stepUpToken?: string) => request<OperationalSettingsSnapshot>('/settings/operational', {
   method: 'PUT',
   body: JSON.stringify({ ...settings, expected_revision: expectedRevision, confirm_unlimited: confirmUnlimited }),
+  ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}),
 }),
-resetOperationalSettings: (expectedRevision: number) => request<OperationalSettingsSnapshot>('/settings/operational/reset', {
+resetOperationalSettings: (expectedRevision: number, stepUpToken?: string) => request<OperationalSettingsSnapshot>('/settings/operational/reset', {
   method: 'POST',
   body: JSON.stringify({ expected_revision: expectedRevision }),
+  ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}),
 }),
 outputStyles: () => request<OutputStylesSnapshot>('/settings/output-styles'),
 updateOutputStyles: (styles: OutputStyleSelection[], expectedRevision: number) => request<OutputStylesSnapshot>('/settings/output-styles', {

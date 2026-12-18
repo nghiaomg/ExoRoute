@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 #[tokio::test]
 async fn command_code_usage_uses_optional_sources_and_preserves_upstream_units() {

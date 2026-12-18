@@ -20,7 +20,7 @@
   $effect(() => { store.syncProvider(); store.syncProxyOptions(); });
 </script>
 
-<Dialog copy={{ title: tr('Provider Configurations'), kicker: provider?.name ?? tr('Provider details'), closeLabel: tr('Close dialog') }} 
+<Dialog copy={{ title: tr('Provider settings'), kicker: provider?.name ?? tr('Provider details'), closeLabel: tr('Close dialog') }} 
   bind:open
   variant='wide'
  
@@ -159,7 +159,7 @@
           class:error={store.dialogNoticeTone === 'error'}
           role={store.dialogNoticeTone === 'error' ? 'alert' : 'status'}
         >
-          dialogNotice={store.dialogNotice}
+          {store.dialogNotice}
         </div>
       {/if}
 

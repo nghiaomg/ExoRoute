@@ -31,7 +31,12 @@ export function buildComboTargets(drafts: readonly TargetDraft[], strategy: stri
       const target = t.kind === 'combo'
         ? { combo_id: t.comboId, provider_id: '', model: '', priority: index + 1, enabled: t.enabled }
         : { provider_id: t.providerId, model: t.model.trim(), priority: index + 1, enabled: t.enabled };
-      return strategy === 'weighted' ? { ...target, weight: normalizeWeight(t.weight) } : target;
+      // Weight belongs to provider targets only: the backend rejects a
+      // weight on a nested-combo target, so attaching one here would make
+      // every weighted combo containing a nested combo unsavable.
+      return strategy === 'weighted' && t.kind === 'provider'
+        ? { ...target, weight: normalizeWeight(t.weight) }
+        : target;
     });
 }
 

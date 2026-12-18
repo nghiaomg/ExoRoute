@@ -1,13 +1,19 @@
 import { storageGet, storageSet } from '../../lib/storage';
-import { CHAT_MAX_TOKENS_LIMIT, CHAT_PARAMETER_DEFAULTS, CHAT_PARAMETERS_KEY, CHAT_SYSTEM_PROMPT_LIMIT, clampChatParameters, parseChatParameters } from './chat.params';
+import { CHAT_PARAMETER_DEFAULTS, CHAT_PARAMETERS_KEY, clampChatParameters, parseChatParameters } from './chat.params';
+import { buildChatHistory } from './chat.history';
+import { createDeltaBuffer } from './chat.streaming';
+import { raceWithDeadline, CHAT_REQUEST_TIMEOUT_MS, MODEL_LIST_TIMEOUT_MS, type DeadlineRace } from './chat.deadline';
+import { loadLastModelId, saveLastModelId, defaultModelId } from './chat.models';
+import { IMAGE_MEDIA_TYPES, MAX_ATTACHMENT_BYTES, MAX_CHAT_ATTACHMENTS, MAX_TOTAL_ATTACHMENT_BYTES } from './chat.limits';
+import { totalAttachmentBytes, validateDraft, type ChatDraft } from './chat.draft';
 import { workspaceChatApi } from '../../lib/api';
 import { streamWorkspaceChat } from '../../lib/api/workspace-chat-stream';
 import type { Translate } from '../../lib/format';
 import { showDashboardToast } from '../../lib/dashboard-ui';
-import type { ChatAttachmentInput, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
+import type { ChatAttachmentInput, ChatConversationMessage, WorkspaceChatInput, WorkspaceChatModelOption, WorkspaceChatModelsResult, WorkspaceChatUsage } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; error?: boolean; }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; error?: boolean; reasoning?: string; usage?: WorkspaceChatUsage | null; durationMs?: number; model?: string; stopped?: boolean; }
 export interface Session { id: number; title: string; modelLabel: string; messages: ChatMessage[]; }
 
 export function createChatStore(getTr: () => Translate, onConnectionChange: (state: ConnectionState) => void) {
@@ -18,6 +24,11 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     text: string;
     streaming?: boolean;
     error?: boolean;
+    reasoning?: string;
+    usage?: WorkspaceChatUsage | null;
+    durationMs?: number;
+    model?: string;
+    stopped?: boolean;
   }
 
   interface Session {
@@ -37,6 +48,10 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   let composerText = $state('');
   let streaming = $state(false);
   let streamController: AbortController | null = null;
+  // The turn in flight, owned by its session (not whichever session is active
+  // when stop() runs) so stop/patches always hit the originating bubble.
+  let activeTurn: { sessionId: number; assistantId: number; text: string; stopped: boolean } | null = null;
+  let modelsRace: DeadlineRace<WorkspaceChatModelsResult> | null = null;
   let msgSeq = 0;
   let sessionSeq = 0;
 
@@ -148,41 +163,66 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   }
 
   async function loadModels() {
-    try {
-      const result = await workspaceChatApi.chatModels();
-      modelOptions = result.models;
-      if (!selectedModel && modelOptions.length) selectedModel = modelOptions[0].id;
+    // A hung model list must not wedge the picker forever: race the shared
+    // client against a page-owned deadline, cancelling any superseded load.
+    modelsRace?.cancel();
+    const race = raceWithDeadline((signal) => workspaceChatApi.chatModels(signal), MODEL_LIST_TIMEOUT_MS);
+    modelsRace = race;
+    const outcome = await race.outcome;
+    if (modelsRace !== race) return;
+    modelsRace = null;
+    if (outcome.kind === 'ok') {
+      modelOptions = outcome.value.models;
+      selectedModel = defaultModelId(modelOptions, selectedModel, loadLastModelId());
+      if (selectedModel) saveLastModelId(selectedModel);
+      if (outcome.value.truncated) showDashboardToast(translate('Model list truncated'));
       onConnectionChange('loaded');
-    } catch (error) {
+    } else if (outcome.kind === 'timeout' || outcome.kind === 'error') {
       onConnectionChange('error');
-      showDashboardToast(error instanceof Error ? error.message : translate('Could not load chat models'));
+      showDashboardToast(outcome.kind === 'error' && outcome.error instanceof Error ? outcome.error.message : translate('Could not load chat models'));
     }
-  }
-
-  function buildInput(text: string, history: { role: 'user' | 'assistant'; text: string }[]): WorkspaceChatInput {
-    const option = selectedOption();
-    return {
-      provider_id: option?.provider_id ?? '',
-      model: option?.model ?? '',
-      message: text,
-      system_prompt: systemPrompt.trim().slice(0, CHAT_SYSTEM_PROMPT_LIMIT) || null,
-      history: history.length ? history : null,
-      temperature: Math.min(2, Math.max(0, temperature)),
-      max_tokens: Math.min(CHAT_MAX_TOKENS_LIMIT, Math.max(1, Math.round(maxTokens))),
-      ...(pendingAttachments.length ? { attachments: pendingAttachments } : {}),
-    };
   }
 
   async function send(rawText?: string) {
     const text = (rawText ?? composerText).trim();
     const option = selectedOption();
     if (!text || streaming || !option) return;
-    if (!option.provider_id || !option.model) {
-      showDashboardToast(translate('Select a model first'));
-      return;
-    }
 
     const session = ensureSession();
+    const prior: ChatConversationMessage[] = session.messages
+      .filter((m) => !m.streaming && !m.error && !m.stopped && m.id !== -1)
+      .map((m) => ({
+        id: String(m.id),
+        role: m.role,
+        text: m.text,
+        error: m.error ? 'error' : null,
+        stopped: m.stopped ?? false,
+      }));
+    const history = buildChatHistory(prior).history;
+    const attachments = pendingAttachments;
+    const clamped = clampChatParameters({ temperature, maxTokens, systemPrompt, streamEnabled });
+    const draft: ChatDraft = {
+      providerId: option.provider_id,
+      modelId: option.id,
+      message: text,
+      systemPrompt: clamped.systemPrompt,
+      thinkingMode: 'default',
+      thinkingOverride: '',
+      attachments,
+      temperature: String(clamped.temperature),
+      topP: '',
+      maxTokens: String(clamped.maxTokens),
+    };
+    const validated = validateDraft(draft, []);
+    if (!validated.ok) {
+      showDashboardToast(translate(validated.errorKey));
+      return;
+    }
+    const input: WorkspaceChatInput = {
+      ...validated.input,
+      history: history.length ? history : null,
+    };
+
     if (session.title === 'New conversation') {
       session.title = text.length > 42 ? `${text.slice(0, 42)}…` : text;
       sessions = [...sessions];
@@ -195,13 +235,6 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     composerText = '';
     if (inputEl) inputEl.style.height = 'auto';
     scrollBottom();
-
-    const history = session.messages
-      .filter((m) => !m.streaming && !m.error && m.id !== userMsg.id)
-      .slice(-12)
-      .map((m) => ({ role: m.role, text: m.text }));
-
-    const attachments = pendingAttachments;
     pendingAttachments = [];
 
     msgSeq += 1;
@@ -209,64 +242,123 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     patchActive((s) => { s.messages.push({ id: assistantId, role: 'assistant', text: '', streaming: true }); });
     scrollBottom();
 
-    const input = buildInput(text, history);
-    if (attachments.length) input.attachments = attachments;
-
     streaming = true;
     streamController = new AbortController();
+    const controller = streamController;
+    const turn = { sessionId: session.id, assistantId, text: '', stopped: false };
+    activeTurn = turn;
     let accumulated = '';
+    let accumulatedReasoning = '';
+    let finished = false;
     const startedAt = Date.now();
+    // Batch deltas per animation frame: a fast token stream must not
+    // re-render the conversation once per token.
+    const deltaBuffer = createDeltaBuffer((textDelta, reasoningDelta) => {
+      if (finished) return;
+      if (textDelta) accumulated += textDelta;
+      if (reasoningDelta) accumulatedReasoning += reasoningDelta;
+      turn.text = accumulated;
+      patchMessage(session.id, assistantId, { text: accumulated, reasoning: accumulatedReasoning || undefined });
+      scrollBottom();
+    });
 
-    const finish = (errorText?: string) => {
-      streaming = false;
-      streamController = null;
+    const finish = (errorText?: string, done?: { reasoning?: string | null; usage?: WorkspaceChatUsage | null; durationMs?: number; model?: string }) => {
+      if (finished) return;
+      // Apply queued deltas before flipping the guard: the buffer callback
+      // ignores work after finish, so pending text must land first.
+      deltaBuffer.flush();
+      finished = true;
+      const wasStopped = turn.stopped || controller.signal.aborted === true;
+      // A stale finish must not clear a newer turn's controller or streaming
+      // state (stop() followed immediately by a new send in the same session).
+      if (streamController === controller) {
+        streaming = false;
+        streamController = null;
+      }
+      if (activeTurn === turn) activeTurn = null;
       const duration = ((Date.now() - startedAt) / 1000).toFixed(1);
-      patchMessage(session.id, assistantId, errorText
-        ? { streaming: false, error: true, text: accumulated || errorText }
-        : { streaming: false, text: accumulated });
-      if (!errorText) showDashboardToast(translate('Responded via {model} ({duration}s)', { model: option.model, duration }));
+      const patch: Partial<ChatMessage> = { streaming: false };
+      if (done?.usage !== undefined) patch.usage = done.usage;
+      if (done?.durationMs !== undefined) patch.durationMs = done.durationMs;
+      if (done?.model) patch.model = done.model;
+      if (done?.reasoning !== undefined && done.reasoning !== null) patch.reasoning = done.reasoning;
+      else if (accumulatedReasoning) patch.reasoning = accumulatedReasoning;
+      if (wasStopped) {
+        patch.stopped = true;
+        patch.text = accumulated ? translate('{text} ▌[stopped]', { text: accumulated }) : accumulated;
+      } else if (errorText) {
+        patch.error = true;
+        patch.text = accumulated || errorText;
+      } else {
+        patch.text = accumulated;
+      }
+      patchMessage(session.id, assistantId, patch);
+      if (!errorText && !wasStopped) showDashboardToast(translate('Responded via {model} ({duration}s)', { model: option.model, duration }));
       scrollBottom();
     };
 
     if (!streamEnabled) {
-      try {
-        const result = await workspaceChatApi.chat(input, streamController.signal);
+      const race = raceWithDeadline(
+        (signal) => {
+          const listener = () => controller.abort();
+          if (signal.aborted) controller.abort();
+          else signal.addEventListener('abort', listener, { once: true });
+          return workspaceChatApi.chat(input, controller.signal).finally(() => {
+            signal.removeEventListener('abort', listener);
+          });
+        },
+        CHAT_REQUEST_TIMEOUT_MS,
+      );
+      const outcome = await race.outcome;
+      if (outcome.kind === 'ok') {
+        const result = outcome.value;
         accumulated = result.reply;
+        accumulatedReasoning = result.reasoning ?? '';
+        turn.text = accumulated;
+        finish(undefined, { reasoning: result.reasoning ?? null, usage: result.usage ?? null, durationMs: result.duration_ms, model: result.model || undefined });
+      } else if (outcome.kind === 'timeout') {
+        controller.abort();
+        finish(translate('Request timed out after {seconds} seconds. Check that the gateway is running and try again.', { seconds: Math.round(CHAT_REQUEST_TIMEOUT_MS / 1000) }));
+      } else if (outcome.kind === 'error') {
+        if (turn.stopped || controller.signal.aborted) finish();
+        else finish(outcome.error instanceof Error ? outcome.error.message : translate('Chat request failed'));
+      } else if (turn.stopped || controller.signal.aborted) {
         finish();
-      } catch (error) {
-        finish(error instanceof Error ? error.message : translate('Chat request failed'));
       }
       return;
     }
 
     try {
       await streamWorkspaceChat(input, {
-        onTextDelta: (delta) => {
-          accumulated += delta;
-          patchMessage(session.id, assistantId, { text: accumulated });
-          scrollBottom();
-        },
-        onDone: () => finish(),
+        onTextDelta: (delta) => deltaBuffer.push(delta, ''),
+        onReasoningDelta: (delta) => deltaBuffer.push('', delta),
+        onDone: (done) => finish(undefined, {
+          usage: done.input_tokens !== null || done.output_tokens !== null
+            ? { input_tokens: done.input_tokens ?? 0, output_tokens: done.output_tokens ?? 0 }
+            : null,
+          durationMs: done.duration_ms,
+          model: done.model || undefined,
+        }),
         onError: (message) => finish(message),
-      }, streamController.signal);
+      }, controller.signal);
     } catch (error) {
-      if (!streamController?.signal.aborted) finish(error instanceof Error ? error.message : translate('Chat stream failed'));
+      if (turn.stopped || controller.signal.aborted) finish();
+      else finish(error instanceof Error ? error.message : translate('Chat stream failed'));
     }
   }
 
   function stop() {
+    const turn = activeTurn;
+    if (turn) turn.stopped = true;
     streamController?.abort();
     streamController = null;
     streaming = false;
-    if (activeSession) {
-      patchMessage(activeSession.id, activeSession.messages[activeSession.messages.length - 1]?.id ?? -1, { streaming: false });
-      const last = activeSession.messages[activeSession.messages.length - 1];
-      if (last?.streaming) {
-        sessions = sessions.map((s) => s.id !== activeSession.id ? s : {
-          ...s,
-          messages: s.messages.map((m) => m.id === last.id ? { ...m, streaming: false, text: translate('{text} ▌[stopped]', { text: m.text }) } : m),
-        });
-      }
+    if (turn) {
+      patchMessage(turn.sessionId, turn.assistantId, {
+        streaming: false,
+        stopped: true,
+        text: turn.text ? translate('{text} ▌[stopped]', { text: turn.text }) : turn.text,
+      });
     }
     showDashboardToast(translate('Generation stopped'));
   }
@@ -278,7 +370,15 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   }
 
   function selectSession(id: number) {
+    // Switching mid-turn would show the outgoing stream's bubble under the
+    // incoming session; the history list disables itself while streaming too.
+    if (streaming) return;
     activeSessionId = id;
+  }
+
+  function chooseModel(next: string) {
+    selectedModel = next;
+    if (next) saveLastModelId(next);
   }
 
   function autoGrow() {
@@ -298,12 +398,20 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     const file = (event.currentTarget as HTMLInputElement).files?.[0];
     (event.currentTarget as HTMLInputElement).value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (pendingAttachments.length >= MAX_CHAT_ATTACHMENTS) {
+      showDashboardToast(translate('Too many attachments.'));
+      return;
+    }
+    if (!(IMAGE_MEDIA_TYPES as readonly string[]).includes(file.type)) {
       showDashboardToast(translate('Only image attachments are supported here'));
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      showDashboardToast(translate('Attachment exceeds 4 MB'));
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      showDashboardToast(translate('Attachment exceeds {size} MB', { size: Math.round(MAX_ATTACHMENT_BYTES / 1_000_000) }));
+      return;
+    }
+    if (totalAttachmentBytes(pendingAttachments) + file.size > MAX_TOTAL_ATTACHMENT_BYTES) {
+      showDashboardToast(translate('Attachments are too large.'));
       return;
     }
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -312,6 +420,15 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(file);
     });
+    // Re-check after the async read: another attach may have queued meanwhile.
+    if (pendingAttachments.length >= MAX_CHAT_ATTACHMENTS) {
+      showDashboardToast(translate('Too many attachments.'));
+      return;
+    }
+    if (totalAttachmentBytes(pendingAttachments) + file.size > MAX_TOTAL_ATTACHMENT_BYTES) {
+      showDashboardToast(translate('Attachments are too large.'));
+      return;
+    }
     pendingAttachments = [...pendingAttachments, {
       kind: 'image',
       media_type: file.type,
@@ -322,6 +439,11 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   }
 
 
-  function dispose() { streamController?.abort(); }
-  return { dispose, loadChatParameters, saveChatParameters, loadModels, send, stop, newChat, selectSession, autoGrow, onKeydown, onAttach, selectedOption, modelLabel, resetChatParameters, get sessions() { return sessions; }, set sessions(value: typeof sessions) { sessions = value; }, get activeSessionId() { return activeSessionId; }, set activeSessionId(value: typeof activeSessionId) { activeSessionId = value; }, get conversationSearch() { return conversationSearch; }, set conversationSearch(value: typeof conversationSearch) { conversationSearch = value; }, get modelOptions() { return modelOptions; }, set modelOptions(value: typeof modelOptions) { modelOptions = value; }, get selectedModel() { return selectedModel; }, set selectedModel(value: typeof selectedModel) { selectedModel = value; }, get composerText() { return composerText; }, set composerText(value: typeof composerText) { composerText = value; }, get streaming() { return streaming; }, set streaming(value: typeof streaming) { streaming = value; }, get paramsOpen() { return paramsOpen; }, set paramsOpen(value: typeof paramsOpen) { paramsOpen = value; }, get temperature() { return temperature; }, set temperature(value: typeof temperature) { temperature = value; }, get maxTokens() { return maxTokens; }, set maxTokens(value: typeof maxTokens) { maxTokens = value; }, get systemPrompt() { return systemPrompt; }, set systemPrompt(value: typeof systemPrompt) { systemPrompt = value; }, get streamEnabled() { return streamEnabled; }, set streamEnabled(value: typeof streamEnabled) { streamEnabled = value; }, get pendingAttachments() { return pendingAttachments; }, set pendingAttachments(value: typeof pendingAttachments) { pendingAttachments = value; }, get messagesEl() { return messagesEl; }, set messagesEl(v: HTMLElement) { messagesEl = v; }, get inputEl() { return inputEl; }, set inputEl(v: HTMLTextAreaElement) { inputEl = v; }, get fileInput() { return fileInput; }, set fileInput(v: HTMLInputElement | null) { fileInput = v; }, get activeSession() { return activeSession; }, get messages() { return messages; }, get filteredSessions() { return filteredSessions; }, get modelItems() { return modelItems; } };
+  function dispose() {
+    if (activeTurn) activeTurn.stopped = true;
+    streamController?.abort();
+    streamController = null;
+    modelsRace?.cancel();
+  }
+  return { dispose, loadChatParameters, saveChatParameters, loadModels, send, stop, newChat, selectSession, autoGrow, onKeydown, onAttach, selectedOption, modelLabel, resetChatParameters, chooseModel, get sessions() { return sessions; }, set sessions(value: typeof sessions) { sessions = value; }, get activeSessionId() { return activeSessionId; }, set activeSessionId(value: typeof activeSessionId) { activeSessionId = value; }, get conversationSearch() { return conversationSearch; }, set conversationSearch(value: typeof conversationSearch) { conversationSearch = value; }, get modelOptions() { return modelOptions; }, set modelOptions(value: typeof modelOptions) { modelOptions = value; }, get selectedModel() { return selectedModel; }, set selectedModel(value: typeof selectedModel) { selectedModel = value; }, get composerText() { return composerText; }, set composerText(value: typeof composerText) { composerText = value; }, get streaming() { return streaming; }, set streaming(value: typeof streaming) { streaming = value; }, get paramsOpen() { return paramsOpen; }, set paramsOpen(value: typeof paramsOpen) { paramsOpen = value; }, get temperature() { return temperature; }, set temperature(value: typeof temperature) { temperature = value; }, get maxTokens() { return maxTokens; }, set maxTokens(value: typeof maxTokens) { maxTokens = value; }, get systemPrompt() { return systemPrompt; }, set systemPrompt(value: typeof systemPrompt) { systemPrompt = value; }, get streamEnabled() { return streamEnabled; }, set streamEnabled(value: typeof streamEnabled) { streamEnabled = value; }, get pendingAttachments() { return pendingAttachments; }, set pendingAttachments(value: typeof pendingAttachments) { pendingAttachments = value; }, get messagesEl() { return messagesEl; }, set messagesEl(v: HTMLElement) { messagesEl = v; }, get inputEl() { return inputEl; }, set inputEl(v: HTMLTextAreaElement) { inputEl = v; }, get fileInput() { return fileInput; }, set fileInput(v: HTMLInputElement | null) { fileInput = v; }, get activeSession() { return activeSession; }, get messages() { return messages; }, get filteredSessions() { return filteredSessions; }, get modelItems() { return modelItems; } };
 }

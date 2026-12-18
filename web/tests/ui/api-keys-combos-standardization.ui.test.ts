@@ -16,7 +16,7 @@ function source(feature: string, name: string): string {
 
 const scopeSource = source('api-keys', 'ApiKeyScopeFields.svelte');
 const keysPageSource = source('api-keys', 'DashboardApiKeysPage.svelte');
-const combosPageSource = source('combos', 'DashboardCombosPage.svelte') + readFileSync(new URL('../../src/features/combos/combo-editor.css', import.meta.url), 'utf8');
+const combosPageSource = source('combos', 'DashboardCombosPage.svelte') + readFileSync(resolve(process.cwd(), 'src/features/combos/combo-editor.css'), 'utf8');
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

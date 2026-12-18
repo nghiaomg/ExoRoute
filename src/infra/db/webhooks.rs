@@ -3,7 +3,9 @@
 //! The HTTP handlers stay in admin; gateway alerting depends only on this
 //! module, so gateway never imports crate::admin.
 
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
+use tokio::sync::Semaphore;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -11,10 +13,26 @@ use serde_json::{Value, json};
 use crate::{
     infra::storage::{Database, Field, Record, StorageError, Table},
     security::egress::{provider_client, validate_provider_url},
+    security::{SecretContext, decrypt_secret, encrypt_secret},
     state::GatewayRuntime,
 };
 
 pub const SETTINGS_KEY: &str = "webhooks";
+/// Placeholder returned by the admin GET when a URL is stored. The dashboard
+/// sends this exact value back unchanged to keep the stored URL; any other
+/// value replaces it. It is never a valid delivery URL.
+pub const MASKED_URL: &str = "https://webhook.saved.invalid/********";
+/// Prefix marking a legacy plaintext URL inside the stored JSON.
+const LEGACY_URL_PREFIX: &str = "legacy-plaintext:";
+/// Upper bound on simultaneous alert deliveries; excess alerts are dropped
+/// (logged) instead of spawning unbounded tasks.
+const MAX_CONCURRENT_ALERTS: usize = 16;
+fn alert_semaphore() -> Arc<Semaphore> {
+    static ALERTS: OnceLock<Arc<Semaphore>> = OnceLock::new();
+    ALERTS
+        .get_or_init(|| Arc::new(Semaphore::new(MAX_CONCURRENT_ALERTS)))
+        .clone()
+}
 const MAX_URL_BYTES: usize = 2048;
 const MAX_CHAT_ID_BYTES: usize = 128;
 const MAX_DETAIL_BYTES: usize = 512;
@@ -50,6 +68,10 @@ impl Default for WebhookEvents {
     }
 }
 
+/// Stored form: the URL never lives in the JSON. `url` holds either the
+/// legacy plaintext marker (pre-encryption backups) or is empty when the
+/// ciphertext field carries the secret. Runtime code always materializes
+/// the real URL via `load_settings_with_master`.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct WebhookSettings {
     #[serde(default)]
@@ -66,6 +88,11 @@ pub struct WebhookSettings {
     pub revision: u64,
     #[serde(default, skip_serializing_if = "is_false")]
     pub allow_local_snapshot: bool,
+    /// Base64-free raw ciphertext presence flag is unnecessary: the LMDB
+    /// record carries a separate `url_secret` Bytes field. This struct field
+    /// only exists so old JSON without it still parses.
+    #[serde(default, skip_serializing)]
+    pub url_secret_present: bool,
 }
 fn is_zero_revision(v: &u64) -> bool {
     *v == 0
@@ -86,6 +113,7 @@ impl Default for WebhookSettings {
             events: WebhookEvents::default(),
             revision: 0,
             allow_local_snapshot: false,
+            url_secret_present: false,
         }
     }
 }
@@ -146,7 +174,25 @@ pub fn payload_for(settings: &WebhookSettings, event: &str, detail: &str) -> Val
     }
 }
 
-pub async fn load_settings(db: &Database) -> Result<WebhookSettings, StorageError> {
+fn legacy_plaintext_url(settings: &WebhookSettings) -> Option<String> {
+    if let Some(rest) = settings.url.strip_prefix(LEGACY_URL_PREFIX) {
+        Some(rest.to_owned())
+    } else if !settings.url.is_empty() && settings.url != MASKED_URL {
+        // Pre-encryption backups stored the URL directly in JSON.
+        Some(settings.url.clone())
+    } else {
+        None
+    }
+}
+
+/// Load with URL materialization. With a master key, a stored ciphertext is
+/// decrypted into `settings.url`. Legacy plaintext URLs are surfaced as-is so
+/// delivery keeps working until the next save encrypts them. Without a key,
+/// an encrypted URL yields the masked placeholder so GET never leaks it.
+pub async fn load_settings_with_master(
+    db: &Database,
+    master_key: Option<&[u8; 32]>,
+) -> Result<WebhookSettings, StorageError> {
     let key = SETTINGS_KEY.to_owned();
     let record = db
         .read(move |t| t.get::<Record>(Table::Integrations, &key))
@@ -157,14 +203,44 @@ pub async fn load_settings(db: &Database) -> Result<WebhookSettings, StorageErro
     let raw = record.optional_text("settings")?.ok_or_else(|| {
         StorageError::Invalid("webhook settings record is missing its settings field".to_owned())
     })?;
-    serde_json::from_str(raw)
-        .map_err(|e| StorageError::Codec(format!("stored webhook settings are invalid: {e}")))
+    let mut settings: WebhookSettings = serde_json::from_str(raw)
+        .map_err(|e| StorageError::Codec(format!("stored webhook settings are invalid: {e}")))?;
+    if let Some(ciphertext) = record.optional_bytes("url_secret")? {
+        // Masked reads (dashboard GET, validation) must not fail just because
+        // the master key is absent or wrong: return the placeholder and let
+        // delivery-path callers reject it via validate(). Decryption errors
+        // are only fatal when a key was supplied and still fails to decrypt a
+        // present ciphertext.
+        if master_key.is_none() {
+            settings.url = MASKED_URL.to_owned();
+            settings.url_secret_present = true;
+            return Ok(settings);
+        }
+        match decrypt_secret(master_key, &SecretContext::webhook_url(), Some(ciphertext)) {
+            Ok(Some(plaintext)) => {
+                settings.url = plaintext;
+                settings.url_secret_present = true;
+            }
+            Ok(None) => {
+                settings.url = MASKED_URL.to_owned();
+                settings.url_secret_present = true;
+            }
+            Err(message) => {
+                return Err(StorageError::Invalid(message));
+            }
+        }
+    } else if let Some(legacy) = legacy_plaintext_url(&settings) {
+        settings.url = legacy;
+        settings.url_secret_present = false;
+    }
+    Ok(settings)
 }
 
 pub async fn save_settings(
     db: &Database,
     settings: &WebhookSettings,
     allow_local: bool,
+    master_key: Option<&[u8; 32]>,
 ) -> Result<bool, StorageError> {
     let mut next = settings.clone();
     next.revision = settings
@@ -172,13 +248,37 @@ pub async fn save_settings(
         .checked_add(1)
         .ok_or_else(|| StorageError::Invalid("webhook settings revision overflow".to_owned()))?;
     next.allow_local_snapshot = allow_local;
+    // Encrypt the URL at rest. The JSON payload keeps only a legacy marker so
+    // older binaries that read the JSON still see a shaped (redacted) value,
+    // while the real secret lives in the ciphertext field.
+    let ciphertext = if settings.url == MASKED_URL {
+        // Keep-existing: re-encrypt is handled inside the write txn by
+        // copying the current ciphertext unchanged.
+        None
+    } else if settings.url.is_empty() {
+        None
+    } else {
+        Some(
+            encrypt_secret(master_key, &SecretContext::webhook_url(), &settings.url)
+                .map_err(StorageError::Invalid)?
+                .ok_or_else(|| StorageError::Invalid("webhook URL is empty".to_owned()))?,
+        )
+    };
+    let keep_existing = settings.url == MASKED_URL;
+    next.url = if keep_existing || ciphertext.is_some() {
+        format!("{LEGACY_URL_PREFIX}{MASKED_URL}")
+    } else {
+        String::new()
+    };
+    next.url_secret_present = ciphertext.is_some() || keep_existing;
     let payload = serde_json::to_string(&next)
         .map_err(|e| StorageError::Codec(format!("webhook settings cannot be encoded: {e}")))?;
-    let record = Record::new().with("settings", Field::Text(payload));
-    let key = SETTINGS_KEY.to_owned();
     let expected = settings.revision;
+    let ciphertext_for_write = ciphertext;
+    let master_key_owned = master_key.copied();
     db.write(move |t| {
-        let current = t.get::<Record>(Table::Integrations, &key)?;
+        let key = SETTINGS_KEY;
+        let current = t.get::<Record>(Table::Integrations, key)?;
         let current_revision = match &current {
             Some(existing) => match existing.optional_text("settings")? {
                 Some(raw) => serde_json::from_str::<WebhookSettings>(raw)
@@ -191,7 +291,52 @@ pub async fn save_settings(
         if current_revision != expected {
             return Ok(false);
         }
-        t.put(Table::Integrations, &key, &record)?;
+        let mut record = Record::new().with("settings", Field::Text(payload.clone()));
+        if keep_existing {
+            // Preserve the existing ciphertext (or legacy plaintext marker
+            // migrated forward by the caller having supplied the real URL).
+            if let Some(existing) = &current
+                && let Ok(Some(bytes)) = existing.optional_bytes("url_secret")
+            {
+                record.insert("url_secret", Field::Bytes(bytes.to_vec()));
+            } else if let Some(existing) = &current
+                && let Ok(Some(raw)) = existing.optional_text("settings")
+                && let Ok(previous) = serde_json::from_str::<WebhookSettings>(raw)
+                && let Some(legacy) = legacy_plaintext_url(&previous)
+                && legacy != MASKED_URL
+            {
+                // Legacy plaintext with no ciphertext: migrate it forward
+                // encrypted when a master key is available; otherwise keep
+                // the marker so a later save can migrate it, without losing
+                // the saved URL.
+                let mut migrated = next.clone();
+                match encrypt_secret(
+                    master_key_owned.as_ref(),
+                    &SecretContext::webhook_url(),
+                    &legacy,
+                ) {
+                    Ok(Some(bytes)) => {
+                        migrated.url = format!("{LEGACY_URL_PREFIX}{MASKED_URL}");
+                        let migrated_payload = serde_json::to_string(&migrated).map_err(|e| {
+                            StorageError::Codec(format!("webhook settings cannot be encoded: {e}"))
+                        })?;
+                        record = Record::new()
+                            .with("settings", Field::Text(migrated_payload))
+                            .with("url_secret", Field::Bytes(bytes));
+                    }
+                    _ => {
+                        migrated.url = format!("{LEGACY_URL_PREFIX}{legacy}");
+                        let migrated_payload = serde_json::to_string(&migrated).map_err(|e| {
+                            StorageError::Codec(format!("webhook settings cannot be encoded: {e}"))
+                        })?;
+                        record = Record::new().with("settings", Field::Text(migrated_payload));
+                    }
+                }
+            }
+        } else if let Some(bytes) = &ciphertext_for_write {
+            record.insert("url_secret", Field::Bytes(bytes.clone()));
+        }
+        t.put(Table::Integrations, key, &record)?;
         Ok(true)
     })
     .await
@@ -252,21 +397,37 @@ pub fn dispatch(state: &GatewayRuntime, event: &str, detail: impl Into<String>) 
     let state = state.clone();
     let event = event.to_owned();
     let detail = detail.into();
+    let permit = match alert_semaphore().try_acquire_owned() {
+        Ok(permit) => permit,
+        Err(_) => {
+            tracing::warn!(event = %event, "webhook alert dropped: too many concurrent deliveries");
+            return;
+        }
+    };
     tokio::spawn(async move {
-        let settings = match load_settings(state.db()).await {
-            Ok(s) => s,
-            Err(e) => {
-                tracing::warn!(%e, "could not load webhook settings for alert");
-                return;
-            }
-        };
+        let _permit = permit;
+        let settings =
+            match load_settings_with_master(state.db(), state.admin.config.master_key.as_ref())
+                .await
+            {
+                Ok(s) => s,
+                Err(e) => {
+                    tracing::warn!(%e, "could not load webhook settings for alert");
+                    return;
+                }
+            };
         if !settings.wants(&event) {
             return;
         }
-        if let Err(e) = settings.validate(settings.allow_local_snapshot) {
+        // Delivery policy always comes from the current process config, never
+        // from the stored snapshot (which a crafted backup could forge).
+        let allow_local = state.admin.config.allow_private_provider_urls;
+        if let Err(e) = settings.validate(allow_local) {
             tracing::warn!(%e, "webhook settings are invalid; alert dropped");
             return;
         }
+        let mut settings = settings;
+        settings.allow_local_snapshot = allow_local;
         let payload = payload_for(&settings, &event, &detail);
         if let Err(e) = send_payload(&state.admin, &state.runtime, &settings, payload).await {
             tracing::warn!(%e, event = %event, "webhook alert delivery failed");

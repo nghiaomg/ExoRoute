@@ -24,6 +24,7 @@ pub(crate) trait ClientStreamEncoder: Sync {
     fn keepalive_frame(&self) -> &'static str {
         ": keep-alive\n\n"
     }
+    #[allow(clippy::too_many_arguments)]
     fn tool_call_events(
         &self,
         _call: &GoogleStreamToolCall,
@@ -519,15 +520,14 @@ pub(crate) fn client_stream_encoder(
 }
 
 pub(crate) fn encode_stream_start(protocol: Protocol, id: &str, model: &str) -> String {
-    client_stream_encoder(protocol)
-        .expect("every client protocol registers a stream encoder")
-        .stream_start(id, model)
+    // Registry invariant: every `Protocol` variant registers an encoder
+    // (covered by `every_client_protocol_registers_a_stream_encoder`). A
+    // missing encoder must never panic a live stream; emit no frame.
+    client_stream_encoder(protocol).map_or_else(String::new, |e| e.stream_start(id, model))
 }
 
 pub(crate) fn encode_stream_text(protocol: Protocol, id: &str, model: &str, text: &str) -> String {
-    client_stream_encoder(protocol)
-        .expect("every client protocol registers a stream encoder")
-        .stream_text(id, model, text)
+    client_stream_encoder(protocol).map_or_else(String::new, |e| e.stream_text(id, model, text))
 }
 
 pub(crate) fn encode_stream_finish(
@@ -539,9 +539,8 @@ pub(crate) fn encode_stream_finish(
     cost_micro_usd: Option<i64>,
     response_output: Option<&[Value]>,
 ) -> String {
-    client_stream_encoder(protocol)
-        .expect("every client protocol registers a stream encoder")
-        .stream_finish(
+    client_stream_encoder(protocol).map_or_else(String::new, |e| {
+        e.stream_finish(
             id,
             model,
             finish_reason,
@@ -549,6 +548,7 @@ pub(crate) fn encode_stream_finish(
             cost_micro_usd,
             response_output,
         )
+    })
 }
 
 pub(crate) fn chat_stream_finish_reason(reason: &str) -> &'static str {
@@ -631,9 +631,7 @@ pub(crate) fn messages_stream_finish(
 }
 
 pub(crate) fn encode_stream_error(protocol: Protocol, message: &str) -> String {
-    client_stream_encoder(protocol)
-        .expect("every client protocol registers a stream encoder")
-        .stream_error(message)
+    client_stream_encoder(protocol).map_or_else(String::new, |e| e.stream_error(message))
 }
 
 #[cfg(test)]

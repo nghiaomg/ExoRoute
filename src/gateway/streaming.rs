@@ -4,7 +4,7 @@ use crate::{
     infra::telemetry::RequestAnalytics,
     protocol::{Protocol, UpstreamProtocol, inclusive_input_tokens, uncached_input_tokens},
     provider_adapters::ResponsesStreamAccumulator,
-    state::{DynamicSemaphore, DynamicSemaphorePermit, GatewayRuntime, RequestLiveGuard},
+    state::{DynamicSemaphore, DynamicSemaphorePermit, RequestLiveGuard},
 };
 use axum::{
     body::Body,

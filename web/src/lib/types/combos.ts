@@ -70,11 +70,23 @@ export interface ProviderModelCatalog {
   next_cursor?: string | null;
 }
 
+export interface OpenRouterProviderRouting {
+  only?: string[] | null;
+  order?: string[] | null;
+  ignore?: string[] | null;
+  allow_fallbacks?: boolean | null;
+  require_parameters?: boolean | null;
+  zdr?: boolean | null;
+  data_collection?: 'allow' | 'deny' | null;
+  quantizations?: string[] | null;
+}
+
 export interface ProviderModelRoutingEntry {
   model: string;
   effective_upstream_protocol: UpstreamProtocol | null;
   override_protocol: UpstreamProtocol | null;
   routing_configured: boolean;
+  provider_routing?: OpenRouterProviderRouting | null;
 }
 
 export interface ProviderModelRoutingPage {

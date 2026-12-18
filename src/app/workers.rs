@@ -10,7 +10,7 @@ pub(crate) async fn request_log_retention_worker(state: AppState) {
             }
             let settings = state.operational_settings().settings;
             match crate::infra::db::prune_request_logs_batch(
-                &state.db(),
+                state.db(),
                 settings.request_log_retention_days,
                 settings.request_log_max_rows,
             )

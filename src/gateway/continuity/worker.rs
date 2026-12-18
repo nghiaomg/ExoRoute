@@ -5,7 +5,7 @@ use super::records::{BackgroundRequestSettings, JournalBatch};
 use crate::gateway::streaming::StreamOutcome;
 use crate::{
     infra::telemetry::AnalyticsCompletionGuard,
-    state::{DynamicSemaphorePermit, GatewayRuntime, RequestLiveGuard},
+    state::{DynamicSemaphorePermit, RequestLiveGuard},
 };
 use axum::{body::to_bytes, http::header, response::Response};
 use bytes::Bytes;

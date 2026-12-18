@@ -21,7 +21,7 @@ pub(super) fn unix_timestamp() -> u64 {
 fn frame(value: &Value) -> Vec<u8> {
     // json!-built values are acyclic with string keys, so serialization
     // cannot fail; the guard keeps that invariant explicit.
-    let text = serde_json::to_string(value).expect("static JSON values always serialize");
+    let text = serde_json::to_string(value).unwrap_or_else(|_| "{}".to_owned());
     let mut bytes = b"data: ".to_vec();
     bytes.extend_from_slice(text.as_bytes());
     bytes.extend_from_slice(b"\n\n");

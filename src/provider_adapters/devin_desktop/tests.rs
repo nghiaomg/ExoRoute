@@ -5,6 +5,7 @@ use super::connect::{
 };
 use super::transport::run_exchange;
 use super::*;
+use crate::state::AppState;
 use crate::support::mock_upstream::spawn_upstream;
 use axum::Router;
 use axum::body::Bytes as AxumBytes;

@@ -13,7 +13,6 @@ use super::{
 };
 use crate::provider_adapters::AdapterServices;
 use crate::provider_adapters::command_code::parse_rfc3339_epoch;
-use crate::state::AppState;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::time::Duration;

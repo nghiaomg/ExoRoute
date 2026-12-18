@@ -1,5 +1,6 @@
 use super::auth::cline::ClineAccount;
 use super::*;
+use crate::state::AppState;
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider};
 use crate::{
     infra::storage::{Field, Record, StorageError, Table},

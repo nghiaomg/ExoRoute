@@ -115,12 +115,6 @@ impl AdapterServices {
     pub fn codex_account_save_lock(&self) -> std::sync::Arc<tokio::sync::Mutex<()>> {
         self.providers.codex_account_save_lock()
     }
-    pub async fn provider_refresh_lock(
-        &self,
-        credential_id: &str,
-    ) -> std::sync::Arc<tokio::sync::Mutex<()>> {
-        self.codex_refresh_lock(credential_id).await
-    }
     pub async fn freebuff_session_lock(
         &self,
         key: [u8; 32],

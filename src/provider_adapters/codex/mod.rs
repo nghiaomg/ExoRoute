@@ -1,6 +1,5 @@
 use super::auth::codex::{self as codex_oauth};
 use super::*;
-use crate::state::AppState;
 
 mod account;
 mod models;

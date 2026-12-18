@@ -104,6 +104,32 @@ pub fn api_key_spent_cost_cached(record: &Record) -> u64 {
         .max(0) as u64
 }
 
+/// Lifetime spend committed against the budget cap. `None` means the counter
+/// is absent or unreconciled (a key created before the counter existed and
+/// not yet backfilled): callers enforcing a cap must fail closed on `None`
+/// instead of treating it as zero spend.
+pub fn api_key_lifetime_spent(record: &Record) -> Option<u64> {
+    // A failed commit leaves the counter at a value that may understate the
+    // spend already incurred. Refuse to trust it (fail closed) until the
+    // startup reconciliation pass re-derives the total from retained rows.
+    if matches!(
+        record.field(f::SPENT_COST_COMMIT_FAILED),
+        Some(crate::infra::storage::Field::Bool(true))
+    ) {
+        return None;
+    }
+    if !matches!(
+        record.field(f::SPENT_COST_RECONCILED),
+        Some(crate::infra::storage::Field::Bool(true))
+    ) {
+        return None;
+    }
+    match record.optional_integer(f::SPENT_COST_LIFETIME_MICRO_USD) {
+        Ok(Some(value)) if value >= 0 => Some(value as u64),
+        _ => None,
+    }
+}
+
 pub async fn api_key_spent_cost(
     db: &crate::infra::storage::Database,
     telemetry: &crate::infra::telemetry::Telemetry,
@@ -129,39 +155,4 @@ pub async fn api_key_spent_cost(
             .max(0) as u64,
         Err(_) => 0,
     }
-}
-
-pub async fn api_key_spent_cost_micros(
-    db: &crate::infra::storage::Database,
-    telemetry: &crate::infra::telemetry::Telemetry,
-    key_id: &str,
-) -> u64 {
-    api_key_spent_cost(db, telemetry, key_id).await
-}
-
-pub async fn recent_requests_total(
-    db: &crate::infra::storage::Database,
-    key_id: &str,
-) -> Result<u64, crate::infra::storage::StorageError> {
-    use crate::infra::storage::{Record, Table};
-    let key_id = key_id.to_owned();
-    db.read(move |transaction| {
-        let prefix = crate::infra::db::keys::request_log_api_key_index_prefix(&key_id)?;
-        let page = transaction.scan_prefix_reverse_after::<String>(
-            Table::RequestLogIndex,
-            &prefix,
-            None,
-            512,
-        )?;
-        let mut total = 0u64;
-        for (_, id) in &page {
-            if let Some(record) = transaction.get::<Record>(Table::RequestLogs, id)? {
-                if record.optional_text("api_key_id")? == Some(key_id.as_str()) {
-                    total += 1;
-                }
-            }
-        }
-        Ok(total)
-    })
-    .await
 }

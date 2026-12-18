@@ -71,7 +71,7 @@
         id="theme-choice-{entry.preference}"
         type="button"
         class="appearance-theme-card"
-        stateClasses={{ 'system-choice': entry.preference === 'system', selected: isSelected(entry.preference), 'theme-preview-catppuccin': entry.preference === 'catppuccin', 'theme-preview-cyber-neon': entry.preference === 'cyber-neon', 'theme-preview-linear': entry.preference === 'linear', 'theme-preview-tokyo-night': entry.preference === 'tokyo-night', 'theme-preview-minimal-light': entry.preference === 'minimal-light' }}
+        stateClasses={{ 'system-choice': entry.preference === 'system', selected: isSelected(entry.preference) }}
 
 
 
@@ -272,23 +272,6 @@
     color: var(--accent);
     letter-spacing: 0.2px;
     text-transform: uppercase;
-  }
-
-  :global(.appearance-theme-card.theme-preview-catppuccin) {
-    border-radius: 18px;
-  }
-
-  :global(.appearance-theme-card.theme-preview-cyber-neon) {
-    border-radius: 3px;
-  }
-
-  :global(.appearance-theme-card.theme-preview-linear),
-  :global(.appearance-theme-card.theme-preview-tokyo-night) {
-    border-radius: 6px;
-  }
-
-  :global(.appearance-theme-card.theme-preview-minimal-light) {
-    border-radius: 8px;
   }
 
   .appearance-theme-check {

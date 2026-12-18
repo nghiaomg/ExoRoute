@@ -6,31 +6,19 @@
 //! a disabled or removed key loses access immediately. Routes live outside the
 //! admin middleware and never share the admin cookie name.
 
-use super::api_keys::{ExportQuery, build_usage_export};
-use super::cookie_policy::cookie_is_secure;
-use super::errors::admin_rate_limited_response;
 use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::infra::storage::Record;
 use crate::infra::storage::StorageError;
-use crate::infra::telemetry::api_key_statistics_snapshot;
 use crate::security::api_key_scope::ApiKeyScope;
 use axum::{
-    Router,
-    body::Body,
-    extract::{Query, Request, State},
     http::{HeaderMap, StatusCode},
-    response::{IntoResponse, Response},
-    routing::{get, post},
+    response::Response,
 };
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq;
 
-use super::export::recent_requests;
 pub(super) const COOKIE_NAME: &str = "exoroute_key_session";
 pub(super) const COOKIE_PATH: &str = "/api/v1/key-portal";
 pub(super) const SESSION_TTL_SECONDS: u64 = 24 * 60 * 60;

@@ -231,7 +231,7 @@ impl ProviderDeletionPhase {
         match self {
             Self::ApiKeys => "api_keys",
             Self::ApiKeyAvailability => "[REDACTED CREDENTIAL]",
-            Self::ApiKeyCreated => "[REDACTED CREDENTIAL]",
+            Self::ApiKeyCreated => "api_key_created",
             Self::Models => "models",
             Self::ModelIndexes => "model_indexes",
             Self::RouteTargets => "route_targets",
@@ -242,7 +242,7 @@ impl ProviderDeletionPhase {
         match value {
             "api_keys" => Ok(Self::ApiKeys),
             "[REDACTED CREDENTIAL]" => Ok(Self::ApiKeyAvailability),
-            "[REDACTED CREDENTIAL]" => Ok(Self::ApiKeyCreated),
+            "api_key_created" => Ok(Self::ApiKeyCreated),
             "models" => Ok(Self::Models),
             "model_indexes" => Ok(Self::ModelIndexes),
             "route_targets" => Ok(Self::RouteTargets),

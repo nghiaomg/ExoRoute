@@ -40,7 +40,7 @@ async fn test_state() -> (TestDatabase, AppState) {
 async fn wait_for_status(state: &AppState, run_id: &str, expected: &str) -> RunSnapshot {
     tokio::time::timeout(Duration::from_secs(2), async {
         loop {
-            if let Some(snapshot) = load_run(&state.db(), run_id, "owner")
+            if let Some(snapshot) = load_run(state.db(), run_id, "owner")
                 .await
                 .expect("load stream run")
                 && snapshot.status == expected
@@ -57,11 +57,11 @@ async fn wait_for_status(state: &AppState, run_id: &str, expected: &str) -> RunS
 #[tokio::test]
 async fn disconnected_live_client_does_not_cancel_upstream_and_can_resume() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "resume-run", "owner")
+    create_run(state.db(), "resume-run", "owner")
         .await
         .expect("create stream run");
     assert!(
-        load_run(&state.db(), "resume-run", "another-owner")
+        load_run(state.db(), "resume-run", "another-owner")
             .await
             .expect("owner check")
             .is_none()
@@ -135,7 +135,7 @@ async fn disconnected_live_client_does_not_cancel_upstream_and_can_resume() {
 #[tokio::test]
 async fn explicit_cancel_stops_the_worker_and_releases_its_slot() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "cancel-run", "owner")
+    create_run(state.db(), "cancel-run", "owner")
         .await
         .expect("create stream run");
     let upstream = async_stream::stream! {
@@ -178,6 +178,7 @@ async fn explicit_cancel_stops_the_worker_and_releases_its_slot() {
             operational_settings: state.operational_settings().settings,
             api_key_id: "owner".to_owned(),
             api_key_scope: std::sync::Arc::new(ApiKeyScope::default()),
+            api_key_budget_guard: None,
             analytics: None,
         }),
     )
@@ -216,7 +217,7 @@ async fn explicit_cancel_stops_the_worker_and_releases_its_slot() {
 #[tokio::test]
 async fn stream_id_is_available_and_user_cancel_stops_provider_setup() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "pending-run", "owner")
+    create_run(state.db(), "pending-run", "owner")
         .await
         .expect("create stream run");
     let (sender, receiver) = mpsc::channel(1);
@@ -275,7 +276,7 @@ async fn stream_id_is_available_and_user_cancel_stops_provider_setup() {
 #[tokio::test]
 async fn application_shutdown_stops_pending_continuity_work() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "shutdown-run", "owner")
+    create_run(state.db(), "shutdown-run", "owner")
         .await
         .expect("create stream run");
     let (sender, receiver) = mpsc::channel(1);
@@ -336,7 +337,7 @@ async fn application_shutdown_stops_pending_continuity_work() {
 #[tokio::test]
 async fn provider_setup_failure_is_replayable_as_an_sse_error() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "setup-failed-run", "owner")
+    create_run(state.db(), "setup-failed-run", "owner")
         .await
         .expect("create stream run");
     let (sender, receiver) = mpsc::channel(1);
@@ -384,7 +385,7 @@ async fn provider_setup_failure_is_replayable_as_an_sse_error() {
     let body = String::from_utf8_lossy(&body);
     assert!(body.contains("event: error"), "{body}");
     assert!(body.contains("provider setup failed"), "{body}");
-    let snapshot = load_run(&state.db(), "setup-failed-run", "owner")
+    let snapshot = load_run(state.db(), "setup-failed-run", "owner")
         .await
         .expect("load run")
         .expect("run exists");
@@ -407,7 +408,7 @@ async fn provider_setup_failure_is_replayable_as_an_sse_error() {
 #[tokio::test]
 async fn replay_journal_marks_storage_limit_without_stopping_live_task() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "bounded-run", "owner")
+    create_run(state.db(), "bounded-run", "owner")
         .await
         .expect("create stream run");
     let payload = Bytes::from(vec![
@@ -416,11 +417,11 @@ async fn replay_journal_marks_storage_limit_without_stopping_live_task() {
             .continuity_replay_bytes_per_run
             + 1
     ]);
-    let sequence = append_event(&state.db(), "bounded-run", &payload)
+    let sequence = append_event(state.db(), "bounded-run", &payload)
         .await
         .expect("sequence even when the event is not retained");
     assert_eq!(sequence, 1);
-    let snapshot = load_run(&state.db(), "bounded-run", "owner")
+    let snapshot = load_run(state.db(), "bounded-run", "owner")
         .await
         .expect("load stream run")
         .expect("run exists");
@@ -432,7 +433,7 @@ async fn replay_journal_marks_storage_limit_without_stopping_live_task() {
 #[tokio::test]
 async fn replay_runs_expire_after_one_day() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "expired-run", "owner")
+    create_run(state.db(), "expired-run", "owner")
         .await
         .expect("create stream run");
     let expired_at = crate::infra::db::utc_timestamp_before(Duration::from_secs(2 * 24 * 60 * 60))
@@ -450,7 +451,7 @@ async fn replay_runs_expire_after_one_day() {
         .expect("expire stream run fixture");
 
     assert!(
-        load_run(&state.db(), "expired-run", "owner")
+        load_run(state.db(), "expired-run", "owner")
             .await
             .expect("load expired stream run")
             .is_none()
@@ -514,7 +515,7 @@ async fn seed_stream_runs(
 async fn create_run_prunes_over_cap_expired_runs_before_checking_capacity() {
     let (_database, state) = test_state().await;
     seed_stream_runs(
-        &state.db(),
+        state.db(),
         1_050,
         "owner",
         "completed",
@@ -523,10 +524,10 @@ async fn create_run_prunes_over_cap_expired_runs_before_checking_capacity() {
     )
     .await;
 
-    create_run(&state.db(), "fresh-run", "owner")
+    create_run(state.db(), "fresh-run", "owner")
         .await
         .expect("over-cap expired runs are pruned before the capacity gate");
-    let snapshot = load_run(&state.db(), "fresh-run", "owner")
+    let snapshot = load_run(state.db(), "fresh-run", "owner")
         .await
         .expect("load fresh run")
         .expect("fresh run exists");
@@ -545,9 +546,9 @@ async fn startup_recovery_processes_all_runs_and_reconciles_retained_bytes() {
     let (_database, state) = test_state().await;
     const RUNS: usize = 1_100;
     const BYTES: i64 = 32;
-    seed_stream_runs(&state.db(), RUNS, "owner", "running", Duration::ZERO, BYTES).await;
+    seed_stream_runs(state.db(), RUNS, "owner", "running", Duration::ZERO, BYTES).await;
 
-    recover_abandoned_stream_runs(&state.db())
+    recover_abandoned_stream_runs(state.db())
         .await
         .expect("paginated startup recovery");
 
@@ -575,10 +576,10 @@ async fn startup_recovery_processes_all_runs_and_reconciles_retained_bytes() {
 #[tokio::test]
 async fn batched_appends_preserve_order_and_track_retained_bytes() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "batch-a", "owner")
+    create_run(state.db(), "batch-a", "owner")
         .await
         .expect("run a");
-    create_run(&state.db(), "batch-b", "owner")
+    create_run(state.db(), "batch-b", "owner")
         .await
         .expect("run b");
     let upstream = UpstreamSettings::default();
@@ -619,7 +620,7 @@ async fn batched_appends_preserve_order_and_track_retained_bytes() {
         let mut after = 0i64;
         let mut events = Vec::new();
         loop {
-            let page = read_events_with_page_size(&state.db(), run_id, after, upstream)
+            let page = read_events_with_page_size(state.db(), run_id, after, upstream)
                 .await
                 .expect("read journal page");
             if page.is_empty() {
@@ -633,7 +634,7 @@ async fn batched_appends_preserve_order_and_track_retained_bytes() {
             assert_eq!(sequence, i64::try_from(index + 1).unwrap());
             expected_total = expected_total.saturating_add(payload.len());
         }
-        let snapshot = load_run(&state.db(), run_id, "owner")
+        let snapshot = load_run(state.db(), run_id, "owner")
             .await
             .expect("load run")
             .expect("run exists");
@@ -660,13 +661,16 @@ async fn batched_appends_preserve_order_and_track_retained_bytes() {
 #[tokio::test]
 async fn shared_journal_coalesces_across_streams_and_isolates_a_bad_op() {
     let (_database, state) = test_state().await;
-    create_run(&state.db(), "shared-a", "owner")
+    create_run(state.db(), "shared-a", "owner")
         .await
         .expect("run a");
-    create_run(&state.db(), "shared-b", "owner")
+    create_run(state.db(), "shared-b", "owner")
         .await
         .expect("run b");
-    let journal = state.continuity_journal().clone();
+    let journal =
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state)
+            .continuity_journal()
+            .clone();
     let upstream = UpstreamSettings::default();
 
     let mut workers = Vec::new();
@@ -723,7 +727,7 @@ async fn shared_journal_coalesces_across_streams_and_isolates_a_bad_op() {
         let mut after = 0i64;
         let mut events = Vec::new();
         loop {
-            let page = read_events_with_page_size(&state.db(), run, after, upstream)
+            let page = read_events_with_page_size(state.db(), run, after, upstream)
                 .await
                 .expect("read replay page");
             if page.is_empty() {
@@ -740,7 +744,7 @@ async fn shared_journal_coalesces_across_streams_and_isolates_a_bad_op() {
                 .collect::<Vec<_>>(),
             (1..=8).collect::<Vec<i64>>()
         );
-        let snapshot = load_run(&state.db(), run, "owner")
+        let snapshot = load_run(state.db(), run, "owner")
             .await
             .expect("load run")
             .expect("run exists");
@@ -758,12 +762,12 @@ async fn continuity_replay_stops_retaining_under_byte_pressure() {
         continuity_replay_events_per_run: 100,
         ..UpstreamSettings::default()
     };
-    super::create_run_with_settings(&state.db(), "pressure-run", "owner", upstream)
+    super::create_run_with_settings(state.db(), "pressure-run", "owner", upstream)
         .await
         .expect("create stream run");
 
     let first = super::append_event_with_settings(
-        &state.db(),
+        state.db(),
         "pressure-run",
         &Bytes::from_static(b"abcdef"),
         upstream,
@@ -773,7 +777,7 @@ async fn continuity_replay_stops_retaining_under_byte_pressure() {
     assert_eq!(first, 1);
 
     let second = super::append_event_with_settings(
-        &state.db(),
+        state.db(),
         "pressure-run",
         &Bytes::from_static(b"ghijkl"),
         upstream,
@@ -782,7 +786,7 @@ async fn continuity_replay_stops_retaining_under_byte_pressure() {
     .expect("second append");
     assert_eq!(second, 2);
 
-    let snapshot = super::load_run_with_settings(&state.db(), "pressure-run", "owner", upstream)
+    let snapshot = super::load_run_with_settings(state.db(), "pressure-run", "owner", upstream)
         .await
         .expect("load run")
         .expect("run exists");

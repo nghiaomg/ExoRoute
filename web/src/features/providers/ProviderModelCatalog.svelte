@@ -58,7 +58,7 @@
   {/if}
 
   {#if store.catalogState === 'loading'}
-    <div class="inline-store.loading"><LoaderCircle size={16} class="spin" /><span>{tr('Loading saved models…')}</span></div>
+    <div class="inline-loading"><LoaderCircle size={16} class="spin" /><span>{tr('Loading saved models…')}</span></div>
   {:else if store.catalogState === 'error'}
     <div class="provider-model-empty" role="alert"><p>{store.catalogError}</p><Button class="secondary-button compact" onclick={store.loadCatalog}><RefreshCw size={14} />{tr('Retry loading models')}</Button></div>
   {:else if store.catalogState === 'empty'}

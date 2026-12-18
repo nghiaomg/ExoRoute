@@ -4,7 +4,7 @@
 use super::runtime_controls::{CircuitBreakerRuntimeSettings, CircuitState, DynamicSemaphore};
 use crate::config::{GatewayResourceLimits, OperationalSettings};
 use crate::infra::storage::Database;
-use crate::security::rate_limit::{RateLimitPolicy, RateLimiter, RateLimiterConfig};
+use crate::security::rate_limit::RateLimiter;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
@@ -70,7 +70,6 @@ pub(crate) struct ProxyTrafficSample {
     pub sent_bytes: u64,
     pub started: Instant,
 }
-use std::sync::atomic::AtomicU64 as AtomicU64Sample;
 
 const MODEL_SNAPSHOT_TTL: Duration = Duration::from_secs(2);
 const MODEL_SNAPSHOT_MAX_ENTRIES: usize = 32;
@@ -108,15 +107,14 @@ impl ModelSnapshotCache {
             },
         );
     }
-    pub(crate) async fn reset(&self) {
-        self.entries.write().await.clear();
-    }
 }
+
+pub(crate) type ComboModelsCacheValue = (String, u64, Instant, Arc<Vec<Value>>);
 
 #[derive(Clone)]
 pub(crate) struct ComboModelsCacheInner {
     pub epoch: Arc<AtomicU64>,
-    pub cache: Arc<Mutex<Option<(String, u64, Instant, Arc<Vec<Value>>)>>>,
+    pub cache: Arc<Mutex<Option<ComboModelsCacheValue>>>,
 }
 
 #[derive(Clone)]
@@ -125,6 +123,7 @@ pub(crate) struct GatewayGates {
     pub(crate) gateway_auth_failure_limiter: Arc<RateLimiter>,
     pub(crate) gateway_key_limiter: Arc<RateLimiter>,
     pub(crate) api_key_last_used_updates: Arc<RateLimiter>,
+    pub(crate) api_key_budget_locks: Arc<crate::state::ApiKeyBudgetLocks>,
     pub(crate) provider_key_last_used_updates: Arc<RateLimiter>,
     pub(crate) gateway_in_flight: Arc<DynamicSemaphore>,
     pub(crate) stream_continuity_in_flight: Arc<DynamicSemaphore>,
@@ -156,7 +155,7 @@ impl GatewayGates {
         db: Database,
         operational: &OperationalSettings,
         limits: &GatewayResourceLimits,
-        provider_concurrency: Arc<std::sync::atomic::AtomicUsize>,
+        _provider_concurrency: Arc<std::sync::atomic::AtomicUsize>,
         runtime: crate::state::RuntimeState,
         providers: crate::state::ProviderRuntime,
     ) -> Self {
@@ -181,6 +180,7 @@ impl GatewayGates {
                 "API key last-used limiter settings are valid",
             )
             .build(),
+            api_key_budget_locks: Arc::new(crate::state::ApiKeyBudgetLocks::new()),
             provider_key_last_used_updates: crate::state::LimiterSpec::fixed(
                 1,
                 60,
@@ -252,9 +252,6 @@ impl GatewayGates {
             .get(key)
             .map(|(ewma, _)| *ewma)
     }
-    pub(crate) async fn reset_caches(&self) {
-        self.model_snapshots.reset().await;
-    }
 }
 
 /// Composition bundle for the gateway pipeline and middleware (S-08/D-01).
@@ -271,6 +268,9 @@ pub(crate) struct GatewayRuntime {
     pub(crate) shutdown: watch::Sender<bool>,
     pub(crate) request_live: Arc<crate::state::RequestLiveRegistry>,
     pub(crate) alerts: Arc<crate::state::AlertsCell>,
+    // Held for ownership/lifetime parity with AppState::clock in the
+    // gateway slice; reads go through the clock module functions.
+    #[allow(dead_code)]
     pub(crate) clock: Arc<dyn crate::state::Clock>,
     pub(crate) process: crate::state::ProcessStats,
 }
@@ -290,9 +290,6 @@ impl GatewayRuntime {
     }
     pub fn operational_settings(&self) -> crate::infra::db::OperationalSettingsRecord {
         self.runtime.operational_settings()
-    }
-    pub fn gateway_resource_limits(&self) -> GatewayResourceLimits {
-        self.runtime.gateway_resource_limits()
     }
     pub fn output_styles(&self) -> crate::support::output_styles::OutputStylesSnapshot {
         self.runtime.output_styles()

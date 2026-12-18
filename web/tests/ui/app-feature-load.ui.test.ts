@@ -85,6 +85,19 @@ describe('dashboard feature loading', () => {
     expect(await screen.findByRole('heading', { name: heading })).toBeTruthy();
   });
 
+  test('parameterized api-key-detail route renders detail content instead of the shell skeleton', async () => {
+    loadFeature.mockResolvedValue({ default: ApiKeysPage });
+    const key = { id: 'gw-key-123', name: 'cloud', enabled: true, created_at: '2026-11-10 17:43:00', last_used_at: null };
+    vi.spyOn(apiKeyApi, 'apiKeys').mockResolvedValue({ api_keys: [key], next_cursor: null } as never);
+    vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockRejectedValue(new Error('offline'));
+    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
+    vi.spyOn(providerApi, 'providers').mockRejectedValue(new Error('offline'));
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/api-keys/gw-key-123');
+    render(App, {});
+    expect(await screen.findByRole('heading', { name: /cloud/ })).toBeTruthy();
+  });
+
   test('a failed feature import offers Retry instead of a permanent loading screen', async () => {
     chunkAvailable = false;
     loadFeature.mockImplementation(() =>

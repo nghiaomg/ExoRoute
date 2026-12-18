@@ -66,7 +66,7 @@ async fn model_test_preserves_sanitized_provider_error_body() {
 
 #[test]
 fn non_sse_model_test_preserves_provider_diagnostics() {
-    let outcome = model_test_non_sse_response(
+    let outcome = crate::provider_adapters::model_test::model_test_non_sse_response(
         StatusCode::OK,
         Some("application/json; charset=utf-8"),
         br#"{"error":{"message":"streaming is unavailable for this model","api_key":"test-secret"}}"#,

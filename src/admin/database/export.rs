@@ -81,9 +81,12 @@ async fn export_database_inner(
         })?;
     let snapshot_path = temp_dir.join("exoroute-backup.exoroute");
     let writer_path = snapshot_path.clone();
+    let master_key = state.config.master_key;
     let (archive_len, cleanup_dir, export_permit) = tokio::task::spawn_blocking(move || {
         let cleanup_dir = super::TempDirectory(temp_dir);
         super::normalize_provider_defaults(&mut entries).map_err(BackupExportError::Normalize)?;
+        super::normalize_webhook_secrets(&mut entries, master_key.as_ref())
+            .map_err(BackupExportError::Normalize)?;
         let archive_len =
             super::write_backup_archive(&writer_path, entries).map_err(BackupExportError::Write)?;
         Ok::<_, BackupExportError>((archive_len, cleanup_dir, export_permit))

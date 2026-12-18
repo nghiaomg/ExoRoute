@@ -23,13 +23,13 @@
 <svelte:window onclick={open ? onWindowClick : undefined} />
 <div class={`custom-select ${className}`} bind:this={root}>
   <span class="cs-label">{label}</span>
-  <button type="button" class="cs-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${selected?.label ?? ''}`} onclick={toggle} onkeydown={onKeydown}>
+  <button type="button" role="combobox" class="cs-trigger" aria-haspopup="listbox" aria-expanded={open} aria-controls="range-listbox" aria-activedescendant={open ? `range-option-${options[focusIndex]?.value ?? ''}` : undefined} aria-label={`${label}: ${selected?.label ?? ''}`} onclick={toggle} onkeydown={onKeydown}>
     <span>{selected?.label ?? '—'}</span><ChevronDown size={13} class={open ? 'rotated' : ''} aria-hidden="true" />
   </button>
   {#if open}
-    <ul class="cs-menu" role="listbox" aria-label={label}>
+    <ul id="range-listbox" class="cs-menu" role="listbox" aria-label={label}>
       {#each options as option, index (option.value)}
-        <li role="option" aria-selected={option.value === value} aria-disabled={option.disabled} class:disabled={option.disabled} class:highlight={index === focusIndex}>
+        <li id="range-option-{option.value}" role="option" aria-selected={option.value === value} aria-disabled={option.disabled} class:disabled={option.disabled} class:highlight={index === focusIndex}>
           <button type="button" disabled={option.disabled} title={option.hint ?? option.label} onclick={() => choose(option)} onmouseenter={() => (focusIndex = index)}>
             <span>{option.label}</span>
             {#if option.disabled}<span class="cs-hint">{tr('Unavailable')}</span>{:else if option.value === value}<Check size={13} aria-hidden="true" />{/if}

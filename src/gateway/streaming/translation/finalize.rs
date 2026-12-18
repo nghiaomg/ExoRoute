@@ -13,10 +13,7 @@ pub(in crate::gateway::streaming) fn fail_events(
         config.client_protocol,
         error,
     ))];
-    if client_stream_encoder(config.client_protocol)
-        .expect("every client protocol registers a stream encoder")
-        .uses_done_sentinel()
-    {
+    if client_stream_encoder(config.client_protocol).is_some_and(|e| e.uses_done_sentinel()) {
         events.push(Bytes::from_static(b"data: [DONE]\n\n"));
     }
     events
@@ -30,10 +27,12 @@ pub(in crate::gateway::streaming) fn complete_events(
 ) -> Vec<Bytes> {
     let mut events = Vec::new();
     let client_protocol = config.client_protocol;
-    let client_encoder = client_stream_encoder(client_protocol)
-        .expect("every client protocol registers a stream encoder");
-    let extractor = crate::protocol::stream_frame_extractor(config.upstream_protocol)
-        .expect("every upstream protocol registers an extractor");
+    let Some(client_encoder) = client_stream_encoder(client_protocol) else {
+        return events;
+    };
+    let Some(extractor) = crate::protocol::stream_frame_extractor(config.upstream_protocol) else {
+        return events;
+    };
     if !state.sent_start {
         let start = if client_encoder.is_messages_client() {
             if extractor.uses_google_messages_start() {

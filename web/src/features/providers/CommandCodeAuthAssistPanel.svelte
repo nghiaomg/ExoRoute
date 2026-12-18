@@ -21,8 +21,8 @@
       <p>{tr('Sign in to Command Code Studio to securely add a provider API key. The key is sent directly to this local ExoRoute instance.')}</p>
     </div>
   </div>
-  {#if store.notice}<div class="command-code-auth-store.notice" role="status">{store.notice}</div>{/if}
-  {#if store.errorMessage}<div class="command-code-auth-store.notice error" role="alert">{store.errorMessage}</div>{/if}
+  {#if store.notice}<div class="command-code-auth-notice" role="status">{store.notice}</div>{/if}
+  {#if store.errorMessage}<div class="command-code-auth-notice error" role="alert">{store.errorMessage}</div>{/if}
   <div class="command-code-auth-actions">
     {#if store.panelState === 'received'}
       <Button class="primary-button" disabled onclick={() => void store.saveReceivedKey()}><LoaderCircle size={14} class="spin" />{tr('Saving provider key…')}</Button>

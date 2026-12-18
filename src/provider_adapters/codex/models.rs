@@ -1,6 +1,6 @@
 use super::auth::codex::{self as codex_oauth, CodexAccount};
 use crate::provider_adapters::AdapterServices;
-use crate::{security::egress, state::AppState};
+use crate::security::egress;
 use futures_util::StreamExt;
 use http::{HeaderValue, StatusCode};
 use serde_json::Value;

@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static GROQ_ADAPTER: GroqAdapter = GroqAdapter;
 pub(crate) struct GroqAdapter;

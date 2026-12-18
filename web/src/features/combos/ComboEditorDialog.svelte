@@ -52,14 +52,14 @@
       </label>
       <label class="field combo-config-col">
         {tr('Served model alias')}
-        <Input bind:value={store.cfAlias} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} disabled />
-        <small class="mt-1 block text-xs leading-normal text-muted">{tr('The combo name is the model alias clients request.')}</small>
+        <Input bind:value={store.cfName} maxlength={60} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} />
+        <small class="mt-1 block text-xs leading-normal text-muted">{tr('The combo name is the model alias clients request, so this is the same field as Combo name.')}</small>
       </label>
       <label class="combo-retry-setting">
         <Input type="checkbox" bind:checked={store.cfRetryUntilSuccess} />
         <span>
           <strong>{tr('Retry until success')}</strong>
-          <small>{tr('After all targets fail, restart the combo indefinitely. A provider may have processed an earlier attempt. HTTP 400 and 413 stop retries.')}</small>
+          <small>{tr('After all targets fail, the combo restarts within a bounded retry budget. A provider may have processed an earlier attempt, so retries can re-bill. HTTP 400 and 413 stop retries.')}</small>
         </span>
       </label>
     </div>

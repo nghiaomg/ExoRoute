@@ -5,9 +5,12 @@ use serde_json::Value;
 /// Keep-alive frame matching the client protocol. Anthropic SSE clients
 /// understand `event: ping`; OpenAI-compatible parsers ignore comment lines.
 pub(in crate::gateway::streaming) fn stream_keepalive_frame(protocol: Protocol) -> &'static str {
-    client_stream_encoder(protocol)
-        .expect("every client protocol registers a stream encoder")
-        .keepalive_frame()
+    client_stream_encoder(protocol).map_or(
+        ":
+
+",
+        |e| e.keepalive_frame(),
+    )
 }
 
 pub(in crate::gateway::streaming) fn translation_stream(
@@ -174,7 +177,7 @@ pub(in crate::gateway::streaming) fn translation_stream(
             state.completed = true;
             // Only the Messages extractor buffers blocks the Responses
             // reconstruction needs; every other protocol leaves this empty.
-            if client_stream_encoder(config.client_protocol).expect("every client protocol registers a stream encoder").is_responses_client()
+            if client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_responses_client())
                 && !state.messages_blocks.is_empty()
             {
                 state.response_output =

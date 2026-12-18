@@ -1,9 +1,7 @@
 use super::*;
 use crate::{
     infra::storage::{StorageError, Table},
-    provider_adapters::{
-        AdapterOAuthAccount, AdapterServices, QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID,
-    },
+    provider_adapters::{AdapterOAuthAccount, QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID},
     state::AppState,
     support::test_support::{ProviderSeed, TestDatabase, seed_provider},
 };

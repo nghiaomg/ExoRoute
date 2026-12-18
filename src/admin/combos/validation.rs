@@ -1,6 +1,6 @@
 use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::infra::storage::{Record, StorageError};
+use crate::infra::db::stores::ProviderReadStore;
+use crate::infra::storage::StorageError;
 use crate::protocol::{Protocol, UpstreamProtocol};
 pub(super) fn apply_path_id_for_update(
     path_id: &str,
@@ -155,13 +155,25 @@ pub(super) fn validate_combo(
             .filter(|combo_id| !combo_id.is_empty());
         let provider_fields =
             !target.provider_id.trim().is_empty() || !target.model.trim().is_empty();
-        if reference.is_some()
-            && (provider_fields || target.protocol.is_some() || target.weight.is_some())
-        {
-            return Err(fail(
-                StatusCode::BAD_REQUEST,
-                "a target is either a provider target or a nested combo target, not both",
-            ));
+        if reference.is_some() {
+            if provider_fields {
+                return Err(fail(
+                    StatusCode::BAD_REQUEST,
+                    "a target is either a provider target or a nested combo target, not both",
+                ));
+            }
+            if target.protocol.is_some() {
+                return Err(fail(
+                    StatusCode::BAD_REQUEST,
+                    "a nested combo target must not carry a protocol",
+                ));
+            }
+            if target.weight.is_some() {
+                return Err(fail(
+                    StatusCode::BAD_REQUEST,
+                    "a nested combo target must not carry a weight",
+                ));
+            }
         }
         if let Some(combo_id) = reference {
             if combo_id.len() > MAX_ROUTE_ID_BYTES {

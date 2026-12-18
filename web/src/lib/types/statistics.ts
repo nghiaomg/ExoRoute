@@ -1,4 +1,5 @@
 import type { RequestLog } from './requests';
+import type { PublicSettings } from './settings';
 
 export interface StatisticsDimension {
   id: string;
@@ -89,6 +90,18 @@ export interface CostSummary extends CostFields {
 
 export interface SeriesView {
   points: SeriesPoint[];
+  /**
+   * Per-model request counts aligned with `points` (same indexes):
+   * `models[i][b]` is layer i's requests in bucket b, ranked busiest first.
+   * Absent on older snapshots; the last layer is the folded remainder.
+   */
+  models?: number[][];
+  /** Layer labels parallel to `models`; the folded remainder uses `""`. */
+  model_labels?: string[];
+  /** Total tokens (input+output) per layer, same shape as `models`. */
+  model_tokens?: number[][];
+  /** Summed duration ms per layer; average latency divides by requests. */
+  model_latency_ms_num?: number[][];
   bucket_seconds: number;
   truncated: boolean;
 }
@@ -231,9 +244,35 @@ export interface Overview {
   enabled_api_key_count?: number;
   combo_count: number;
   route_count: number;
+  proxy_count?: number;
+  enabled_proxy_count?: number;
   request_count: number;
   dropped_request_logs: number;
   uptime_seconds: number;
+}
+
+/** Minimal provider row for the overview health fallback (config state only). */
+export interface OverviewProviderRow {
+  id: string;
+  name: string | null;
+  enabled: boolean;
+  invalid_api_key_count: number;
+}
+
+/** Minimal combo name row for the overview traffic rollup. */
+export interface OverviewComboName {
+  id: string;
+  name: string;
+}
+
+/** GET /overview/dashboard: every section the home page renders, one trip. */
+export interface DashboardPayload {
+  overview: Overview;
+  statistics: RequestStatistics;
+  recent_requests: RequestLog[];
+  providers: OverviewProviderRow[];
+  combo_names: OverviewComboName[];
+  settings: PublicSettings;
 }
 
 export interface UpstreamLiveSnapshot {

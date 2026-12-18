@@ -6,28 +6,16 @@ use super::auth::{
 };
 use crate::config::OperationalSettings;
 use crate::infra::storage::Database;
-use crate::security::rate_limit::{RateLimitPolicy, RateLimiter, RateLimiterConfig};
+use crate::security::rate_limit::RateLimiter;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicU16},
 };
-use std::time::Duration;
 use tokio::sync::{Mutex, RwLock, Semaphore};
 
 pub(crate) const MAX_ADMIN_UPSTREAM_EVENT_STREAMS: usize = 8;
-
-pub(crate) fn last_used_limiter() -> RateLimiter {
-    RateLimiter::new(RateLimiterConfig::new(
-        RateLimitPolicy::FixedWindow {
-            max_requests: 1,
-            window: Duration::from_secs(60),
-        },
-        100_000,
-    ))
-    .expect("static last-used limiter settings are valid")
-}
 
 #[derive(Clone)]
 pub(crate) struct AdminRuntime {
@@ -47,6 +35,11 @@ pub(crate) struct AdminRuntime {
     pub(crate) admin_login_in_flight: Arc<Semaphore>,
     pub(crate) admin_auth_lock: Arc<Mutex<()>>,
     pub(crate) admin_provider_probe_in_flight: Arc<Semaphore>,
+    /// Admission bound for the dashboard workspace chat relay: at most 4
+    /// concurrent inference turns regardless of how many admin sessions or
+    /// tabs are open. Acquired fail-fast (429 when full) by both chat
+    /// handlers; the permit lives until the turn completes.
+    pub(crate) admin_workspace_chat_in_flight: Arc<Semaphore>,
     pub(crate) admin_database_import_in_flight: Arc<Semaphore>,
     pub(crate) admin_database_export_in_flight: Arc<Semaphore>,
     pub(crate) admin_provider_usage_in_flight: Arc<Semaphore>,
@@ -115,6 +108,7 @@ impl AdminRuntime {
             admin_login_in_flight: Arc::new(Semaphore::new(4)),
             admin_auth_lock: Arc::new(Mutex::new(())),
             admin_provider_probe_in_flight: Arc::new(Semaphore::new(8)),
+            admin_workspace_chat_in_flight: Arc::new(Semaphore::new(4)),
             admin_database_import_in_flight: Arc::new(Semaphore::new(1)),
             admin_database_export_in_flight: Arc::new(Semaphore::new(1)),
             admin_provider_usage_in_flight: Arc::new(Semaphore::new(4)),

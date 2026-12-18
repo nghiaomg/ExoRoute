@@ -7,6 +7,7 @@
   import Input from '../../components/ui/Input.svelte';
   import { type Translate } from '../../lib/format';
   import ConfigHelpDialog from './ConfigHelpDialog.svelte';
+  import DatabaseStepUpDialog from './DatabaseStepUpDialog.svelte';
   import SettingsField from './SettingsField.svelte';
   import { createOperationalSettingsStore } from './operational-settings.store.svelte';
 
@@ -151,6 +152,7 @@
   {/if}
 </section>
 
+
 <Dialog copy={{ title: tr('Confirm unlimited gateway concurrency'), kicker: tr('Resource limit warning'), closeLabel: tr('Close dialog') }} 
   open={store.unlimitedWarningOpen}
  
@@ -169,3 +171,11 @@
 </Dialog>
 
   <ConfigHelpDialog {tr} help={store.activeHelp} onClose={() => { store.activeHelp = null; }} />
+
+<DatabaseStepUpDialog
+  open={store.stepUpOpen}
+  operation="operational-settings"
+  {tr}
+  onClose={store.cancelStepUp}
+  onAuthorized={store.runStepUpAuthorized}
+/>

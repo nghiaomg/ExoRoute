@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::AppState;
 
 pub(super) use crate::support::mock_upstream::{
     MockResponse, spawn_mock_http_server, spawn_silent_upstream,

@@ -118,6 +118,30 @@ fn emit_usage(state: &AppState, key_id: &str, model: &str, succeeded: bool) {
     state.telemetry().record_api_key_usage(key_id.to_owned());
 }
 
+async fn step_up_context(
+    state: &crate::state::AppState,
+) -> (
+    Option<axum::Extension<crate::state::AdminRequestContext>>,
+    axum::http::HeaderMap,
+) {
+    let proof = state
+        .admin
+        .issue_admin_step_up_proof(
+            "test-family".into(),
+            crate::state::AdminStepUpScope::ApiKeyManagement,
+        )
+        .await
+        .expect("issue proof");
+    let mut headers = axum::http::HeaderMap::new();
+    headers.insert("x-exoroute-step-up", proof.parse().expect("proof header"));
+    (
+        Some(axum::Extension(crate::state::AdminRequestContext {
+            family_id: "test-family".into(),
+        })),
+        headers,
+    )
+}
+
 #[tokio::test]
 async fn valid_key_login_session_and_stats_are_scoped() {
     let (database, state) = fixture().await;
@@ -463,13 +487,19 @@ async fn rotating_an_api_key_invalidates_old_tokens_and_existing_sessions() {
         StatusCode::OK
     );
 
-    let Json(body) = rotate_api_key(
-        State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        Path("key-a".to_owned()),
+    let (step_ctx, step_headers) = step_up_context(&state).await;
+    let body = json_body(
+        rotate_api_key(
+            State(state.admin.clone()),
+            State(state.telemetry_handle()),
+            step_ctx,
+            step_headers,
+            Path("key-a".to_owned()),
+        )
+        .await
+        .expect("rotate key"),
     )
-    .await
-    .expect("rotate key");
+    .await;
     let new_token = body["token"].as_str().expect("new token").to_owned();
     assert_eq!(body["id"], "key-a");
     assert_eq!(body["name"], "Key A");
@@ -678,13 +708,19 @@ async fn disabled_or_rotated_key_cannot_export_usage_after_login() {
         })
         .await
         .expect("re-enable key");
-    let Json(_) = rotate_api_key(
-        State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        Path("key-a".to_owned()),
+    let (step_ctx, step_headers) = step_up_context(&state).await;
+    let _ = json_body(
+        rotate_api_key(
+            State(state.admin.clone()),
+            State(state.telemetry_handle()),
+            step_ctx,
+            step_headers,
+            Path("key-a".to_owned()),
+        )
+        .await
+        .expect("rotate key"),
     )
-    .await
-    .expect("rotate key");
+    .await;
     assert_eq!(
         get(
             &portal,
@@ -736,8 +772,8 @@ async fn export_and_recent_requests_find_rows_beyond_the_first_table_page() {
     let rows = export_rows(&state.admin, "key-a")
         .await
         .expect("export rows for key-a");
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0]["model"], "model-a-late");
+    assert_eq!(rows.rows.len(), 1);
+    assert_eq!(rows.rows[0]["model"], "model-a-late");
 
     let portal = super::router().with_state(state.clone());
     let cookie = session_cookie(&login(&portal, TOKEN_A).await);

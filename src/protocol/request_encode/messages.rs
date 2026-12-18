@@ -38,7 +38,7 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
     }
     if let Some(choice) = &request.tool_choice {
         result["tool_choice"] = super::request_encoder(Protocol::Messages)
-            .expect("registered in ENCODERS")
+            .ok_or_else(|| "no request encoder registered for protocol".to_owned())?
             .encode_tool_choice(choice)?;
     }
     if let Some(v) = request.temperature {

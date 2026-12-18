@@ -3,6 +3,7 @@ use super::device::{
     parse_device_code_response, parse_mint_response, parse_token_response,
 };
 use super::*;
+use crate::state::AppState;
 use crate::support::mock_upstream::{MockResponse, spawn_mock_http_server};
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider, seed_provider_key};
 use serde_json::json;

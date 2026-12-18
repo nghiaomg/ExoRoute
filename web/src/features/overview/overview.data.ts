@@ -1,29 +1,25 @@
 //! Pure selectors for the Overview control center. All figures derive from
 //! existing dashboard API payloads; no synthetic or hardcoded traffic data.
 
-import type { GatewayCombo, Provider, ProviderQuotaResult, RequestLog, RequestStatistics } from '../../lib/types';
+import type { OverviewComboName, OverviewProviderRow, RequestLog, RequestStatistics } from '../../lib/types';
 
 /** Time ranges offered by the overview filter, in display order. */
-export type RangeKey = '1H' | '24H' | '7D' | '30D' | '90D' | 'CUSTOM';
+export type RangeKey = '24H' | '7D' | '30D';
 
 /**
  * Only 1d/7d/30d have real rollup data: `range_window` in
  * `src/admin/statistics.rs` accepts those three values and telemetry retains
- * minute history for 31 days. The other options stay visible but disabled so
- * the dashboard never shows fabricated numbers for an unsupported window.
+ * minute history for 31 days. Shorter or custom windows are simply not
+ * offered — a disabled option advertises a feature that does not exist.
  */
 export const RANGES: ReadonlyArray<{
   key: RangeKey;
-  apiRange: '1d' | '7d' | '30d' | null;
+  apiRange: '1d' | '7d' | '30d';
 }> = [
-  { key: '1H', apiRange: null },
   { key: '24H', apiRange: '1d' },
   { key: '7D', apiRange: '7d' },
   { key: '30D', apiRange: '30d' },
-  { key: '90D', apiRange: null },
-  { key: 'CUSTOM', apiRange: null },
 ];
-export const LATENCY_TARGET_MS = 15000;
 
 export type ProviderHealth = {
   total: number;
@@ -34,25 +30,43 @@ export type ProviderHealth = {
 };
 
 /**
- * Provider health uses configuration flags and quota snapshots, never mocks.
- * Quotas are keyed by provider id: the caller only fetches a bounded subset of
- * enabled providers, so positional lookup would attribute another provider's
- * quota to this one whenever the list is filtered or truncated.
+ * Provider health blends configuration with the traffic the provider
+ * actually served in the selected window (`stats.providers.rows`): a
+ * configured provider that fails every request is degraded, not active,
+ * whatever its key flags say. Providers with a row but no config entry are
+ * still counted — history outlives a config deletion. The worst row wins:
+ * a provider below 95% success over at least 10 requests is degraded.
  */
-export function providerHealth(providers: Provider[], quotas: Map<string, ProviderQuotaResult>): ProviderHealth {
-  const health: ProviderHealth = { total: providers.length, active: 0, degraded: 0, disabled: 0, invalidKeys: 0 };
-  providers.forEach((provider) => {
+export function providerHealthFromStats(
+  providers: OverviewProviderRow[],
+  stats: RequestStatistics,
+): ProviderHealth {
+  const health: ProviderHealth = { total: 0, active: 0, degraded: 0, disabled: 0, invalidKeys: 0 };
+  const rows = new Map<string, { success_rate: number; requests: number }>();
+  for (const row of stats.providers.rows) {
+    if (row.provider) rows.set(row.provider, row);
+  }
+  const seen = new Set<string>();
+  for (const provider of providers) {
+    seen.add(provider.id);
+    health.total += 1;
     if (!provider.enabled) {
       health.disabled += 1;
-      return;
+      continue;
     }
     const invalid = provider.invalid_api_key_count ?? 0;
-    const quota = quotas.get(provider.id);
-    const limited = quota?.status === 'capacity_limited' || (quota?.remaining_percent ?? 100) <= 0;
-    if (invalid > 0) health.invalidKeys += invalid;
-    if (invalid > 0 || limited) health.degraded += 1;
+    health.invalidKeys += invalid;
+    const row = rows.get(provider.id);
+    const failing = row != null && row.requests >= 10 && row.success_rate < 95;
+    if (invalid > 0 || failing) health.degraded += 1;
     else health.active += 1;
-  });
+  }
+  for (const [providerId, row] of rows) {
+    if (seen.has(providerId)) continue;
+    health.total += 1;
+    if (row.requests >= 10 && row.success_rate < 95) health.degraded += 1;
+    else health.active += 1;
+  }
   return health;
 }
 
@@ -70,7 +84,7 @@ function shareOf(requests: number, total: number): number {
 }
 
 /** Ranked combo traffic: alias groups from statistics, matched to configured combos. */
-export function comboTraffic(stats: RequestStatistics, combos: GatewayCombo[]): TrafficRow[] {
+export function comboTraffic(stats: RequestStatistics, combos: OverviewComboName[]): TrafficRow[] {
   const total = stats.route_breakdown.reduce((sum, row) => sum + row.requests, 0);
   const byId = new Map(combos.map((combo) => [combo.id, combo.name]));
   return [...stats.route_breakdown]
@@ -138,30 +152,60 @@ export type TrendPoint = {
   failures: number;
   inputTokens: number;
   outputTokens: number;
+  /**
+   * Per-model slice of this bucket, parallel to the series layer order
+   * (busiest model first, folded remainder last). Absent on snapshots taken
+   * before the backend shipped model layers; callers fall back to the
+   * aggregate segments.
+   */
+  byModel?: {
+    requests: number[];
+    tokens: number[];
+    /** Weighted latency numerator (summed duration ms) per layer. */
+    latencyNumerator: number[];
+    labels: string[];
+  };
 };
 
-/** Buckets real backend series points into at most 12 columns for the chart. */
+/**
+ * One trend column per backend series bucket: 24 hourly buckets for `24H`,
+ * 7 daily buckets for `7D` and 30 daily buckets for `30D`. The backend
+ * (`series_spec` in `src/infra/telemetry/history.rs`) already buckets at
+ * that width, so re-bucketing here would silently merge columns the range
+ * picker promised — never fold points together.
+ */
 export function trendPoints(stats: RequestStatistics, metric: 'requests' | 'tokens' | 'latency'): TrendPoint[] {
   const points = stats.series.points;
   if (!points.length) return [];
-  const step = Math.max(1, Math.ceil(points.length / 12));
-  const result: TrendPoint[] = [];
-  for (let i = 0; i < points.length; i += step) {
-    const slice = points.slice(i, i + step);
-    const inputTokens = slice.reduce((sum, p) => sum + p.input_tokens, 0);
-    const outputTokens = slice.reduce((sum, p) => sum + p.output_tokens, 0);
-    result.push({
-      label: slice[0]?.start.slice(5, 16) ?? '',
-      requests: slice.reduce((sum, p) => sum + p.requests, 0),
-      tokens: inputTokens + outputTokens,
-      latencyMs: Math.round(slice.reduce((sum, p) => sum + p.average_latency_ms, 0) / slice.length),
-      successes: slice.reduce((sum, p) => sum + p.successes, 0),
-      failures: slice.reduce((sum, p) => sum + p.failures, 0),
-      inputTokens,
-      outputTokens,
-    });
-  }
-  return result;
+  const layerLabels = stats.series.model_labels ?? [];
+  const at = (layers: number[][] | undefined, layerIdx: number, bucketIdx: number): number =>
+    layers?.[layerIdx]?.[bucketIdx] ?? 0;
+  const layerCount = Math.max(
+    stats.series.models?.length ?? 0,
+    stats.series.model_tokens?.length ?? 0,
+    stats.series.model_latency_ms_num?.length ?? 0,
+  );
+  return points.map((point, i) => {
+    const byModel = layerCount > 0
+      ? {
+          requests: Array.from({ length: layerCount }, (_v, layerIdx) => at(stats.series.models, layerIdx, i)),
+          tokens: Array.from({ length: layerCount }, (_v, layerIdx) => at(stats.series.model_tokens, layerIdx, i)),
+          latencyNumerator: Array.from({ length: layerCount }, (_v, layerIdx) => at(stats.series.model_latency_ms_num, layerIdx, i)),
+          labels: layerLabels,
+        }
+      : undefined;
+    return {
+      label: point.start.slice(5, 16),
+      requests: point.requests,
+      tokens: point.input_tokens + point.output_tokens,
+      latencyMs: point.average_latency_ms,
+      successes: point.successes,
+      failures: point.failures,
+      inputTokens: point.input_tokens,
+      outputTokens: point.output_tokens,
+      byModel,
+    };
+  });
 }
 
 export type RequestFilter = 'all' | 'success' | 'errors';

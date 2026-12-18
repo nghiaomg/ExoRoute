@@ -1,4 +1,3 @@
-use super::adapter;
 use crate::protocol::UpstreamProtocol;
 use bytes::Bytes;
 use futures_util::StreamExt;
@@ -87,19 +86,6 @@ impl AdapterSseError {
     }
 }
 
-pub(crate) async fn read_adapter_event_stream(
-    adapter_id: &str,
-    response: reqwest::Response,
-    max_bytes: usize,
-) -> Result<Value, AdapterSseError> {
-    let Some(adapter) = adapter(adapter_id) else {
-        return Err(AdapterSseError::new(
-            "provider adapter is not registered",
-            false,
-        ));
-    };
-    adapter.read_event_stream(response, max_bytes).await
-}
 pub(crate) async fn read_codex_event_stream(
     response: reqwest::Response,
     max_bytes: usize,

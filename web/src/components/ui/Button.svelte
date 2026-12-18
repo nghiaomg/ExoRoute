@@ -31,10 +31,5 @@
   class:copied={stateClasses.copied}
   class:danger-confirm={stateClasses['danger-confirm']}
   class:system-choice={stateClasses['system-choice']}
-  class:theme-preview-catppuccin={stateClasses['theme-preview-catppuccin']}
-  class:theme-preview-cyber-neon={stateClasses['theme-preview-cyber-neon']}
-  class:theme-preview-linear={stateClasses['theme-preview-linear']}
-  class:theme-preview-tokyo-night={stateClasses['theme-preview-tokyo-night']}
-  class:theme-preview-minimal-light={stateClasses['theme-preview-minimal-light']}
   {...attributes}
 >{@render children?.()}</button>

@@ -3,7 +3,7 @@
 //! Pure mapping between session structs and LMDB records; no I/O or HTTP.
 
 use crate::infra::db::stores::{AdminAuthStore, AdminAuthStoreMut};
-use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
+use crate::infra::storage::{Field, Record, StorageError, WriteTxn};
 
 pub(crate) const SESSION_CREATED_INDEX: &str = "families/by-created/";
 pub(crate) const SESSION_TOKEN_INDEX: &str = "tokens/";

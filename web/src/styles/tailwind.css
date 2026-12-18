@@ -9,8 +9,8 @@
 
 /*
   Token bridge: every utility references the existing theme custom properties
-  instead of copying values, so the seven palettes keep flipping through
-  html[data-theme] / html[data-palette] (tokens.css + palettes.css) with no
+  instead of copying values, so the two classic themes flip through
+  html[data-theme] (tokens.css) with no
   `dark:` variants and no per-theme rules here. Dashboard-local aliases
   (--db-*) are defined on .dashboard-app by the generated shell CSS; colors
   that resolve through color-mix() track the active theme automatically.

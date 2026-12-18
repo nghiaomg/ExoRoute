@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static GEMINI_ADAPTER: GeminiAdapter = GeminiAdapter;
 pub(crate) struct GeminiAdapter;

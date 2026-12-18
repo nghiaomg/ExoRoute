@@ -1,13 +1,10 @@
 use super::*;
-use crate::admin::workspace::{ProxyEgressError, resolve_provider_proxy_egress};
 #[cfg(test)]
 use crate::protocol::Protocol;
 use crate::protocol::UpstreamProtocol;
-use crate::provider_adapters::keys::ProviderApiKeyCursor;
 
 use super::execute::*;
-use super::target::*;
-use super::types::{MAX_PARALLEL_MODEL_TESTS, ModelTestResult, SavedModelTestConfig};
+use super::types::{MAX_PARALLEL_MODEL_TESTS, ModelTestResult};
 pub(crate) async fn test_models(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,

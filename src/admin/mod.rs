@@ -38,7 +38,6 @@ use tokio::{net::TcpListener, sync::watch, task::JoinSet, time::Duration};
 mod api_keys;
 mod auth;
 mod combos;
-pub(crate) use crate::infra::db::stores::route_name_index_exact_prefix;
 mod proxies;
 pub(crate) use crate::infra::db::proxies::{ProxyEndpointGroup, load_proxy_endpoint_configs};
 mod cookie_policy;
@@ -66,7 +65,7 @@ mod workspace;
 pub(crate) use errors::{ApiResult, fail, internal, internal_message, resource_id};
 pub(crate) use gates::{rate_limit_admin_login, require_admin};
 pub(crate) use metrics::prometheus_metrics;
-pub(crate) use overview::overview;
+pub(crate) use overview::{dashboard, overview};
 pub(crate) use provider_auth::provider_auth_status;
 pub(crate) use provider_auth::{
     MAX_PROVIDER_AUTH_CALLBACK_BODY_BYTES, complete_provider_auth_callback,

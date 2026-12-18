@@ -163,6 +163,34 @@ async fn restore_application_data_inner(
                 .map_err(|_| "Database import failed. The current database was left unchanged.")?,
         });
     }
+    // Pre-seeded budget-alert markers must not survive restore: alerts re-arm
+    // from real spend after import.
+    if !restored.budget_alert_keys.is_empty() {
+        let keys = restored.budget_alert_keys.clone();
+        entries.retain(|entry| entry.table != Table::Integrations || !keys.contains(&entry.key));
+    }
+    // Recompute the webhook snapshot flag from destination policy instead of
+    // trusting the backup value.
+    for entry in entries
+        .iter_mut()
+        .filter(|entry| entry.table == Table::Integrations && entry.key == "webhooks")
+    {
+        if let Ok(mut record) = bincode::deserialize::<Record>(&entry.value)
+            && let Ok(Some(raw_owned)) = record
+                .optional_text("settings")
+                .map(|v| v.map(str::to_owned))
+            && let Ok(mut settings) =
+                serde_json::from_str::<crate::infra::db::webhooks::WebhookSettings>(&raw_owned)
+        {
+            settings.allow_local_snapshot = allow_private_provider_urls;
+            if let Ok(serialized) = serde_json::to_string(&settings) {
+                record.insert("settings", Field::Text(serialized));
+                if let Ok(encoded) = bincode::serialize(&record) {
+                    entry.value = encoded;
+                }
+            }
+        }
+    }
     database
         .replace_snapshot_entries(entries)
         .await

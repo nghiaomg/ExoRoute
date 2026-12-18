@@ -8,22 +8,26 @@
 //! descriptors, presets) cannot drift apart. The contract test in
 //! `tests/contract.rs` asserts the four cover exactly the same 44 ids.
 
+#[cfg(test)]
 use super::super::presets;
+#[cfg(test)]
 use super::super::{
     ANTHROPIC_ADAPTER_ID, ANTIGRAVITY_ADAPTER_ID, AZURE_ADAPTER_ID, CEREBRAS_ADAPTER_ID,
     CLINE_ADAPTER_ID, CLINEPASS_ADAPTER_ID, CODEX_ADAPTER_ID, COMMAND_CODE_ADAPTER_ID,
     DASHSCOPE_ADAPTER_ID, DEEPINFRA_ADAPTER_ID, DEEPSEEK_ADAPTER_ID, DEVIN_CLI_ADAPTER_ID,
     DEVIN_DESKTOP_ADAPTER_ID, FIREWORKS_ADAPTER_ID, FREEBUFF_ADAPTER_ID, GEMINI_ADAPTER_ID,
-    GENERIC_ADAPTER_ID, GITHUB_MODELS_ADAPTER_ID, GROQ_ADAPTER_ID, GatewayAttemptAdapter,
-    HYPERBOLIC_ADAPTER_ID, KILO_GATEWAY_ADAPTER_ID, KILOCODE_ADAPTER_ID, KIRO_ADAPTER_ID,
-    LM_STUDIO_ADAPTER_ID, MINIMAX_ADAPTER_ID, MISTRAL_ADAPTER_ID, MOONSHOT_ADAPTER_ID,
-    MUSE_ADAPTER_ID, NOVITA_ADAPTER_ID, NVIDIA_NIM_ADAPTER_ID, OLLAMA_ADAPTER_ID,
-    OPENAI_ADAPTER_ID, OPENCODE_GO_ADAPTER_ID, OPENCODE_ZEN_ADAPTER_ID, OPENROUTER_ADAPTER_ID,
-    PERPLEXITY_ADAPTER_ID, ProviderAdapter, QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID,
-    SAMBANOVA_ADAPTER_ID, TOGETHER_ADAPTER_ID, VERTEX_ADAPTER_ID, VLLM_ADAPTER_ID, XAI_ADAPTER_ID,
-    ZHIPU_ADAPTER_ID, antigravity, azure, cline, cloud_api, command_code, compat, devin_cli,
-    devin_desktop, freebuff, generic, kilo, kilocode, kiro, muse, nvidia_nim, opencode, openrouter,
-    qoder, vertex,
+    GENERIC_ADAPTER_ID, GITHUB_MODELS_ADAPTER_ID, GROQ_ADAPTER_ID, HYPERBOLIC_ADAPTER_ID,
+    KILO_GATEWAY_ADAPTER_ID, KILOCODE_ADAPTER_ID, KIRO_ADAPTER_ID, LM_STUDIO_ADAPTER_ID,
+    MINIMAX_ADAPTER_ID, MISTRAL_ADAPTER_ID, MOONSHOT_ADAPTER_ID, MUSE_ADAPTER_ID,
+    NOVITA_ADAPTER_ID, NVIDIA_NIM_ADAPTER_ID, OLLAMA_ADAPTER_ID, OPENAI_ADAPTER_ID,
+    OPENCODE_GO_ADAPTER_ID, OPENCODE_ZEN_ADAPTER_ID, OPENROUTER_ADAPTER_ID, PERPLEXITY_ADAPTER_ID,
+    QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID, SAMBANOVA_ADAPTER_ID, TOGETHER_ADAPTER_ID,
+    VERTEX_ADAPTER_ID, VLLM_ADAPTER_ID, XAI_ADAPTER_ID, ZHIPU_ADAPTER_ID,
+};
+use super::super::{
+    GatewayAttemptAdapter, ProviderAdapter, antigravity, azure, cline, cloud_api, command_code,
+    compat, devin_cli, devin_desktop, freebuff, generic, kilo, kilocode, kiro, muse, nvidia_nim,
+    opencode, openrouter, qoder, vertex,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -152,6 +156,7 @@ pub(crate) fn gateway_attempt_adapter(
 /// see the module doc — so registering a provider never requires keeping a
 /// second hand-written flag set in sync.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub struct ProviderCapabilities {
     /// The provider tracks local usage quotas (`local_quota_tracking`).
     pub quota_aware: bool,
@@ -168,11 +173,8 @@ pub struct ProviderCapabilities {
     pub event_stream_response: bool,
 }
 
+#[cfg(test)]
 impl ProviderCapabilities {
-    pub const fn is_local_transport(&self) -> bool {
-        self.local_transport
-    }
-
     fn derive(adapter: &'static dyn ProviderAdapter) -> Self {
         let adapter_id = adapter.adapter_id();
         let preset = presets::capabilities(adapter_id);
@@ -187,6 +189,7 @@ impl ProviderCapabilities {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(test)]
 pub struct ProviderDescriptor {
     pub id: &'static str,
     pub capabilities: ProviderCapabilities,
@@ -195,7 +198,8 @@ pub struct ProviderDescriptor {
 /// The ids every descriptor is derived for, in registration order. Adding a
 /// provider is one entry here plus one entry in `ADAPTERS` above; the
 /// contract test fails until both tables (and the preset catalog) agree.
-static DESCRIPTOR_ADAPTER_IDS: [&'static str; 44] = [
+#[cfg(test)]
+static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
     GENERIC_ADAPTER_ID,
     DEVIN_CLI_ADAPTER_ID,
     DEVIN_DESKTOP_ADAPTER_ID,
@@ -243,6 +247,7 @@ static DESCRIPTOR_ADAPTER_IDS: [&'static str; 44] = [
 ];
 
 /// Descriptors derived once from the adapter and preset tables.
+#[cfg(test)]
 fn descriptors() -> &'static [ProviderDescriptor] {
     static DESCRIPTORS: std::sync::OnceLock<Vec<ProviderDescriptor>> = std::sync::OnceLock::new();
     DESCRIPTORS.get_or_init(|| {
@@ -259,10 +264,12 @@ fn descriptors() -> &'static [ProviderDescriptor] {
 }
 
 /// Every registered adapter's descriptor, in registration order.
+#[cfg(test)]
 pub fn provider_descriptors() -> &'static [ProviderDescriptor] {
     descriptors()
 }
 
+#[cfg(test)]
 pub fn provider_descriptor(adapter_id: &str) -> Option<&'static ProviderDescriptor> {
     descriptors()
         .iter()

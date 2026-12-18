@@ -16,7 +16,6 @@ pub(crate) struct RequestLiveRow {
     pub(crate) request_id: String,
     pub(crate) route_alias: String,
     pub(crate) provider_id: Option<String>,
-    pub(crate) provider_credential_id: Option<String>,
     pub(crate) api_key_id: Option<String>,
     pub(crate) model: String,
     pub(crate) client_protocol: String,
@@ -285,7 +284,6 @@ impl RequestLiveEntry {
                 .provider_id
                 .clone()
                 .or_else(|| latest.and_then(|record| record.provider_id.clone())),
-            provider_credential_id: latest.and_then(|record| record.provider_credential_id.clone()),
             api_key_id: self
                 .api_key_id
                 .clone()

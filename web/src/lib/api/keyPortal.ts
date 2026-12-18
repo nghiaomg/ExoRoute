@@ -15,6 +15,9 @@ export interface KeyPortalKey {
   allowed_models: string[] | null;
   created_at: string;
   last_used_at: string | null;
+  max_cost_micro_usd?: number | null;
+  spent_cost_micro_usd?: number;
+  expires_at?: string | null;
 }
 
 /** Exact response of POST /login and GET /session (`{ authenticated, key }`). */

@@ -3,6 +3,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { Check, Copy, ExternalLink, LoaderCircle, Link } from '@lucide/svelte';
   import { type Translate } from '../../lib/format';
+  import { safeHttpsUrl } from '../../lib/safe-url';
   import { createDeviceCodeStore } from './device-code.store.svelte';
 
   interface Props { providerId: string; providerAdapterId?: string; providerName?: string; open?: boolean; tr: Translate; onConnected: () => void }
@@ -57,8 +58,8 @@
         </Button>
       </div>
     {/if}
-    {#if store.verificationUrl}
-      <a class="codex-auth-link" href={store.verificationUrl} target="_blank" rel="noopener noreferrer">
+    {#if safeHttpsUrl(store.verificationUrl)}
+      <a class="codex-auth-link" href={safeHttpsUrl(store.verificationUrl)} target="_blank" rel="noopener noreferrer">
         <ExternalLink size={13} />
         {tr('Open authorization page')}
       </a>
@@ -91,12 +92,12 @@
     {/if}
     {#if store.notice}
       <div
-        class="codex-oauth-store.notice"
+        class="codex-oauth-notice"
         class:error={store.noticeTone === 'error'}
         class:success={store.noticeTone === 'success'}
         role={store.noticeTone === 'error' ? 'alert' : 'status'}
       >
-        notice={store.notice}
+        {store.notice}
       </div>
     {/if}
   </div>

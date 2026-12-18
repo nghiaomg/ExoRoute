@@ -354,6 +354,64 @@ fn decode_attachment_base64(value: &str) -> Result<Vec<u8>, base64::DecodeError>
         .or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(value))
 }
 
+/// MIME token shape gate: the media type is interpolated into data URLs and
+/// upstream `Content-Type` values, so it must be a plain `token/token`
+/// (RFC 9110 token characters) with no parameters, whitespace, controls,
+/// commas, or quotes that could smuggle headers or break the data URL.
+fn is_valid_media_type_token(value: &str) -> bool {
+    let mut parts = value.split('/');
+    let (Some(type_part), Some(subtype), None) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    let is_token = |part: &str| {
+        !part.is_empty()
+            && part.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric()
+                    || matches!(
+                        byte,
+                        b'!' | b'#'
+                            | b'$'
+                            | b'%'
+                            | b'&'
+                            | b'\''
+                            | b'*'
+                            | b'+'
+                            | b'-'
+                            | b'.'
+                            | b'^'
+                            | b'_'
+                            | b'`'
+                            | b'|'
+                            | b'~'
+                    )
+            })
+    };
+    is_token(type_part) && is_token(subtype)
+}
+
+/// Magic-byte verification for decoded attachments: JPEG/PNG/GIF/WebP for
+/// images, `%PDF-` for PDF documents, and a NUL-free UTF-8 prefix for plain
+/// text. Unknown image/document subtypes are rejected rather than trusted,
+/// matching the relays' inline-media allowlists on the client.
+fn attachment_bytes_match_media_type(bytes: &[u8], media_type: &str, is_image: bool) -> bool {
+    if is_image {
+        return match media_type {
+            "image/jpeg" | "image/jpg" => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
+            "image/png" => bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]),
+            "image/gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
+            "image/webp" => {
+                bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP"
+            }
+            _ => false,
+        };
+    }
+    match media_type {
+        "application/pdf" => bytes.starts_with(b"%PDF-"),
+        "text/plain" => std::str::from_utf8(bytes).is_ok() && !bytes.contains(&0),
+        _ => false,
+    }
+}
+
 /// Decodes the bounded attachment list. Every attachment must carry an inline
 /// base64 payload; URL references are rejected because the relay must not
 /// fetch remote content the operator did not upload.
@@ -386,7 +444,11 @@ pub(super) fn parse_chat_attachments(
             .get("media_type")
             .and_then(Value::as_str)
             .map(str::trim)
-            .filter(|value| !value.is_empty() && value.len() <= MAX_ATTACHMENT_MEDIA_TYPE_BYTES)
+            .filter(|value| {
+                !value.is_empty()
+                    && value.len() <= MAX_ATTACHMENT_MEDIA_TYPE_BYTES
+                    && is_valid_media_type_token(value)
+            })
             .ok_or_else(|| {
                 fail_request(
                     StatusCode::BAD_REQUEST,
@@ -423,6 +485,15 @@ pub(super) fn parse_chat_attachments(
                 "attachment data must be valid base64",
             )
         })?;
+        // The declared media type is operator input: verify the decoded
+        // bytes actually start with the claimed format before the relay
+        // forwards them to a vision/document provider.
+        if !attachment_bytes_match_media_type(&decoded, media_type, is_image) {
+            return Err(fail_request(
+                StatusCode::BAD_REQUEST,
+                "attachment content does not match its declared media type",
+            ));
+        }
         total_decoded_bytes = total_decoded_bytes.saturating_add(decoded.len());
         if total_decoded_bytes > MAX_CHAT_ATTACHMENT_TOTAL_DECODED_BYTES {
             return Err(fail_request(
@@ -434,10 +505,17 @@ pub(super) fn parse_chat_attachments(
             None | Some(Value::Null) => None,
             Some(Value::String(name)) => {
                 let name = name.trim();
-                if name.len() > MAX_ATTACHMENT_FILENAME_BYTES {
+                // Filenames reach upstream document blocks: reject CR/LF/NUL
+                // and path separators so a crafted name cannot smuggle
+                // headers or masquerade as a different path.
+                if name.len() > MAX_ATTACHMENT_FILENAME_BYTES
+                    || name
+                        .chars()
+                        .any(|ch| ch.is_control() || ch == '/' || ch == '\\' || ch == '"')
+                {
                     return Err(fail_request(
                         StatusCode::BAD_REQUEST,
-                        "attachment filename is too long",
+                        "attachment filename is invalid",
                     ));
                 }
                 (!name.is_empty()).then(|| name.to_owned())

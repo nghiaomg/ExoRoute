@@ -4,7 +4,7 @@ use super::{
 };
 use crate::state::{CallbackRuntime, ProviderApiKeyAuthFlowStatus};
 use axum::{Router, routing::post};
-use std::{io, net::SocketAddr, sync::atomic::Ordering, time::Instant};
+use std::{io, net::SocketAddr, sync::atomic::Ordering};
 use tokio::{net::TcpListener, sync::watch, task::JoinSet};
 
 pub(super) async fn ensure_callback_listener_locked(state: &CallbackRuntime) -> io::Result<u16> {

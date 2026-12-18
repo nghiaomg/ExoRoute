@@ -1,8 +1,7 @@
 use super::{
-    AdapterRequestContext, AdapterRequestError, AdapterRequestPreparation, AdapterServices,
-    UpstreamAuthContext, adapter,
+    AdapterRequestContext, AdapterRequestError, AdapterRequestPreparation, AdapterServices, adapter,
 };
-use http::{HeaderValue, StatusCode};
+use http::HeaderValue;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -56,43 +55,4 @@ pub fn apply_custom_headers(
         request = request.header(name, value);
     }
     Ok(request)
-}
-
-pub fn retry_upstream_response_as_key_rejection(adapter_id: &str) -> bool {
-    adapter(adapter_id)
-        .map(|adapter| adapter.retry_upstream_response_as_key_rejection())
-        .unwrap_or(true)
-}
-
-/// Asks the adapter to repair a credential the upstream just rejected. `false`
-/// means the caller keeps the standard invalidation behavior.
-pub async fn repair_rejected_credential(
-    adapter_id: &str,
-    state: &AdapterServices,
-    provider_id: &str,
-    credential_id: &str,
-    status: StatusCode,
-) -> bool {
-    match adapter(adapter_id) {
-        Some(adapter) => {
-            adapter
-                .repair_rejected_credential(state, provider_id, credential_id, status)
-                .await
-        }
-        None => false,
-    }
-}
-
-pub async fn finish_upstream_request<'a>(
-    adapter_id: &str,
-    state: &'a AdapterServices,
-    preparation: AdapterRequestPreparation,
-    auth: UpstreamAuthContext<'a>,
-    status: Option<StatusCode>,
-) {
-    if let Some(adapter) = adapter(adapter_id) {
-        adapter
-            .finish_upstream_request(state, preparation, auth, status)
-            .await;
-    }
 }

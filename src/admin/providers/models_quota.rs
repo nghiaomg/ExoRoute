@@ -6,8 +6,8 @@
 use super::keys::unix_time_millis;
 use super::*;
 use crate::infra::db::providers::{adapter_has_local_quota_tracking, stored_local_rpm_target};
-use crate::infra::db::stores::{ProviderReadStore, ProviderStore, ProviderStoreMut};
-use crate::infra::storage::{Field, Record, StorageError};
+use crate::infra::db::stores::{ProviderReadStore, ProviderStoreMut};
+use crate::infra::storage::{Field, StorageError};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,7 +92,7 @@ pub(crate) async fn provider_quota(
 
 pub(crate) async fn update_provider_quota_target(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
+    State(_gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ProviderQuotaTargetInput>,
 ) -> ApiResult {

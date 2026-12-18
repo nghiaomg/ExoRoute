@@ -192,6 +192,22 @@ fn parse_nvidia_model_list(value: &Value) -> Result<ModelDiscoveryResult, String
     Ok(ModelDiscoveryResult::Available { models, truncated })
 }
 
+impl ProbeAdapter for NvidiaNimAdapter {}
+
+impl EventStreamAdapter for NvidiaNimAdapter {}
+
+impl OAuthAdapter for NvidiaNimAdapter {}
+
+impl UsageAdapter for NvidiaNimAdapter {}
+
+impl ApiKeyAuthAssistAdapter for NvidiaNimAdapter {}
+
+impl CredentialPolicyAdapter for NvidiaNimAdapter {}
+
+impl BodyAdapter for NvidiaNimAdapter {}
+
+impl RequestAuthAdapter for NvidiaNimAdapter {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,19 +339,3 @@ mod tests {
         assert!(parse_nvidia_model_list(&json!({"data":[{"id":"x".repeat(257)}]})).is_err());
     }
 }
-
-impl ProbeAdapter for NvidiaNimAdapter {}
-
-impl EventStreamAdapter for NvidiaNimAdapter {}
-
-impl OAuthAdapter for NvidiaNimAdapter {}
-
-impl UsageAdapter for NvidiaNimAdapter {}
-
-impl ApiKeyAuthAssistAdapter for NvidiaNimAdapter {}
-
-impl CredentialPolicyAdapter for NvidiaNimAdapter {}
-
-impl BodyAdapter for NvidiaNimAdapter {}
-
-impl RequestAuthAdapter for NvidiaNimAdapter {}

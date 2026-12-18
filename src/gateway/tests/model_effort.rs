@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 /// Records the full Chat Completions body the gateway dispatches upstream.
 async fn capture_effort_upstream(

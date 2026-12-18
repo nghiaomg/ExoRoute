@@ -137,7 +137,7 @@ impl CredentialRotation {
             cursor: None,
             current: None,
         };
-        if let Some((cursor, key)) = ProviderApiKeyCursor::start(&state.db(), &provider.id).await? {
+        if let Some((cursor, key)) = ProviderApiKeyCursor::start(state.db(), &provider.id).await? {
             rotation.cursor = Some(cursor);
             rotation.current = Some(credential_from_row(key));
         } else {
@@ -157,12 +157,12 @@ impl CredentialRotation {
     ) -> Result<Self, StorageError> {
         let previous = state.gates.provider_key_cursor(&provider.id).await;
         let started =
-            ProviderApiKeyCursor::start_rotating(&state.db(), &provider.id, previous.as_deref())
+            ProviderApiKeyCursor::start_rotating(state.db(), &provider.id, previous.as_deref())
                 .await?;
         let started = match started {
             Some(started) => Some(started),
             None if previous.is_some() => {
-                ProviderApiKeyCursor::start_rotating(&state.db(), &provider.id, None).await?
+                ProviderApiKeyCursor::start_rotating(state.db(), &provider.id, None).await?
             }
             None => None,
         };
@@ -199,7 +199,7 @@ impl CredentialRotation {
         state: &crate::state::GatewayRuntime,
     ) -> Result<(), StorageError> {
         self.current = match self.cursor.as_mut() {
-            Some(cursor) => cursor.next(&state.db()).await?.map(credential_from_row),
+            Some(cursor) => cursor.next(state.db()).await?.map(credential_from_row),
             None => None,
         };
         Ok(())

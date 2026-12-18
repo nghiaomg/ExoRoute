@@ -4,7 +4,7 @@
   // turn tests exercise sending/stopping/streaming, not picker navigation.
   import type { Translate } from '../../../src/lib/format';
   import type { WorkspaceChatModelOption } from '../../../src/lib/types';
-  import { modelDisplayName } from '../../../src/features/chat/chat.state';
+  import { modelDisplayName } from '../../../src/features/chat/chat.models';
 
   interface Props {
     tr: Translate;

@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 #[tokio::test]
 async fn server_failure_is_retried_before_returning_to_the_client() {
@@ -61,6 +62,7 @@ async fn server_failure_is_retried_before_returning_to_the_client() {
             },
             api_key_id: None,
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },
@@ -138,6 +140,7 @@ async fn empty_upstream_completion_is_retried_before_returning_to_the_client() {
             },
             api_key_id: None,
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },
@@ -216,6 +219,7 @@ async fn empty_upstream_stream_is_retried_before_returning_to_the_client() {
             },
             api_key_id: None,
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },

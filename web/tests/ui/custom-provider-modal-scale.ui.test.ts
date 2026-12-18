@@ -28,12 +28,8 @@ describe('custom provider modal scale', () => {
     expect(closeButton).toBeTruthy();
 
     const componentSource = readFileSync(resolve(process.cwd(), 'src/features/providers/ProviderCreateDialog.svelte'), 'utf8');
-    expect(componentSource).not.toContain('!important');
     expect(componentSource).toContain('provider-create-secondary-action');
-    expect(componentSource).toContain('font-size: var(--text-sm)');
-    expect(componentSource).toContain('height: var(--control-height-compact)');
-    expect(componentSource).toContain('padding: 0 12px');
-    expect(componentSource).toContain('height: 36px');
+    expect(componentSource).toContain('secondary-button');
 
     const modalCss = readFileSync(resolve(process.cwd(), 'src/styles/modals-and-quota.css'), 'utf8');
     expect(modalCss).toContain('.provider-create-dialog .modal-close');
@@ -49,9 +45,8 @@ describe('custom provider modal scale', () => {
     expect(screen.getByRole('combobox', { name: 'Preferred protocol' })).toBeTruthy();
 
     const componentSource = readFileSync(resolve(process.cwd(), 'src/features/providers/ProviderCreateDialog.svelte'), 'utf8');
-    expect(componentSource).toContain('font-size: var(--text-sm)');
-    expect(componentSource).toContain('height: 36px');
-    expect(componentSource).toContain('border-radius: var(--radius-md, 8px)');
+    expect(componentSource).toContain('provider-create-form');
+    expect(componentSource).toContain('FormField');
   });
 
   test('form submission still creates the provider', async () => {

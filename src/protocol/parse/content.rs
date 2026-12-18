@@ -1,6 +1,4 @@
-use crate::protocol::{
-    CanonicalRequest, ContentBlock, DocumentSource, Message, Protocol, Role, Tool, Usage,
-};
+use crate::protocol::{ContentBlock, DocumentSource, Role};
 use serde_json::{Value, json};
 
 pub(crate) fn parse_content(value: Option<&Value>) -> Result<Vec<ContentBlock>, String> {

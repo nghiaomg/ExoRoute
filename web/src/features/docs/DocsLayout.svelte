@@ -79,7 +79,7 @@
       <div class="docs-breadcrumb"><span>{copy.shell.documentation}</span><span class="crumb-sep">/</span><strong>{activeNav.label}</strong></div>
       <div class="docs-topbar-actions">
         <LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} />
-        <Button class="icon-button" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} title={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.theme === 'claude-light' ? 'claude-dark' : preferences.theme === 'claude-dark' ? 'claude-light' : preferences.scheme === 'light' ? 'dark' : 'light')}>
+        <Button class="icon-button" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} title={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.scheme === 'light' ? 'dark' : 'light')}>
           {#if preferences.scheme === 'light'}<Moon size={15} />{:else}<Sun size={15} />{/if}
         </Button>
         <Button class="action-button" type="button" onclick={copyBaseUrl}><Copy size={14} /><span class="button-label">{tr('Copy base URL')}</span></Button>
@@ -114,7 +114,7 @@
   .docs-nav { display:grid; gap:3px; }
   .docs-nav a { display:block; padding:9px 11px; border-radius:9px; color:var(--muted); font-size:13px; font-weight:500; text-decoration:none; }
   .docs-nav a:hover { background:var(--surface-sunken); color:var(--ink); }
-  .docs-nav a.active { background:color-mix(in srgb, var(--accent) 12%, var(--surface)); color:var(--accent); font-weight:600; }
+  .docs-nav a.active { background:color-mix(in srgb, var(--accent) 14%, var(--surface-raised)); color:var(--accent-strong); font-weight:600; }
   .docs-nav-empty { color:var(--muted); font-size:11px; margin:0; }
   .docs-sidebar-foot { margin-top:auto; display:grid; gap:8px; padding-top:12px; border-top:1px solid var(--line); }
   .docs-gateway-pill { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; }
@@ -132,7 +132,7 @@
   .docs-outline { display:grid; align-content:start; gap:5px; padding-left:14px; border-left:1px solid var(--line); }
   .docs-outline h2 { margin:0 0 6px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
   .docs-outline a { color:var(--muted); font-size:12px; text-decoration:none; }
-  .docs-outline a.active { color:var(--accent); font-weight:600; }
+  .docs-outline a.active { color:var(--accent-strong); font-weight:600; }
   .docs-pager { display:flex; justify-content:space-between; gap:12px; margin-top:32px; padding-top:18px; border-top:1px solid var(--line); }
   .docs-pager-link { display:grid; gap:3px; min-width:140px; padding:11px 14px; border:1px solid var(--line); border-radius:11px; background:var(--surface); color:var(--ink); text-decoration:none; }
   .docs-pager-link.next { text-align:right; }
@@ -143,7 +143,7 @@
     .docs-sidebar { position:fixed; inset:0 auto 0 0; transform:translateX(-100%); transition:transform .2s ease; box-shadow:none; }
     .docs-sidebar.open { transform:translateX(0); }
     :global(.docs-close), :global(.docs-menu) { display:grid; }
-    .docs-scrim { display:block; position:fixed; inset:0; z-index:25; border:0; background:color-mix(in srgb, var(--ink) 35%, transparent); }
+    .docs-scrim { display:block; position:fixed; inset:0; z-index:25; border:0; background:var(--surface-backdrop); }
     .docs-body { padding:20px 16px 48px; }
     .docs-topbar { padding:8px 12px; }
   }

@@ -6,10 +6,7 @@
 use super::request_preparation::Target;
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
-    infra::db::{
-        fields::{provider_fields as pf, provider_model_fields as pmf},
-        stores::ProviderStore,
-    },
+    infra::db::fields::{provider_fields as pf, provider_model_fields as pmf},
     infra::storage::{ReadTxn, Record, StorageError},
     protocol::{self, UpstreamProtocol},
     provider_adapters,
@@ -20,10 +17,6 @@ use std::{
 };
 
 const DEFAULT_WEIGHT: u32 = 100;
-
-pub(super) fn route_target_prefix(route_id: &str) -> Result<String, StorageError> {
-    crate::infra::db::stores::route_target_prefix(route_id)
-}
 
 /// Live-published models on continuously updating providers are not in
 /// `ProviderModels` until discovery syncs them. Those ids are plain names on
@@ -38,7 +31,7 @@ fn catalog_passthrough_target(
     // L-08/O-04: passthrough eligibility is a trait capability, not a
     // three-name string gate. OpenCode (per-model routing) and Antigravity
     // (account-scoped catalog) are the adapters that opt in.
-    let passthrough = provider_adapters::adapter(&adapter_id)
+    let passthrough = provider_adapters::adapter(adapter_id)
         .is_some_and(|adapter| adapter.allows_catalog_passthrough());
     if !passthrough {
         return Ok(None);

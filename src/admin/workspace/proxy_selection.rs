@@ -14,13 +14,8 @@
 //! reads through `load_proxy_endpoint_configs` and decrypts the selected
 //! endpoint records the way `target_preparation` does.
 
-use super::*;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::{
-    infra::db::stores::ProviderStore,
-    infra::storage::{Record, StorageError, Table},
-    security::egress::ProxyEgress,
-};
+use crate::infra::db::stores::ProviderReadStore;
+use crate::{infra::storage::StorageError, security::egress::ProxyEgress};
 
 /// The decrypted egress endpoints one provider request must use.
 ///
@@ -145,6 +140,8 @@ pub(crate) async fn resolve_provider_proxy_egress(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::storage::Record;
+    use crate::state::AppState;
     use crate::{
         infra::storage::{Field, Table},
         support::test_support::TestDatabase,

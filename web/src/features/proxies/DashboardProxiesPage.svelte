@@ -73,7 +73,7 @@
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} endpoints', { count: proxy.endpoints.length })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} providers', { count: proxy.provider_count })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>
-          {#if proxy.last_check}<span class="status complete">{tr('Proxy live')}: {proxy.last_check.live_count}</span><span class="status error">{tr('Proxy die')}: {proxy.last_check.die_count}</span>{/if}
+          {#if proxy.last_check}<span class="status complete">{tr('Proxy live')}: {proxy.last_check.live_count}</span><span class="status error">{tr('Proxy unavailable')}: {proxy.last_check.die_count}</span>{/if}
         </div>
         <div class="grid content-start gap-1.5">
           {#each proxy.endpoints.slice(0, 4) as endpoint (endpoint.priority)}

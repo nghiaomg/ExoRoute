@@ -1,5 +1,4 @@
 use super::*;
-use reqwest::header::HeaderValue;
 
 pub(crate) static OPENAI_ADAPTER: OpenAiAdapter = OpenAiAdapter;
 pub(crate) struct OpenAiAdapter;

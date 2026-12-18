@@ -2,11 +2,6 @@
 //! deletion, and cursor handling for the requests page.
 
 use super::*;
-use crate::infra::storage::{Database, Record, StorageError, Table};
-use crate::state::{RequestLiveEvent, RequestLiveRow, RequestLiveSnapshot, RequestLogRecord};
-use axum::response::sse::{Event, KeepAlive, Sse};
-use std::collections::HashMap;
-use std::convert::Infallible;
 
 pub(crate) async fn delete_request_logs(
     State(state): State<crate::state::AdminRuntime>,
@@ -28,5 +23,11 @@ pub(crate) async fn delete_request_logs(
         .clear_request_history()
         .await
         .map_err(internal_message)?;
-    Ok(Json(json!({"deleted_count":deleted})))
+    // `clear_request_history` also resets usage windows, provider usage
+    // meters, and statistics (see telemetry::maintenance). The response
+    // names that full scope so clients do not understate the deletion.
+    Ok(Json(json!({
+        "deleted_count": deleted,
+        "scope": ["request_logs", "usage", "provider_usage_meters", "statistics"],
+    })))
 }

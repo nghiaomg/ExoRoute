@@ -35,8 +35,9 @@ pub(in crate::gateway::streaming) fn ensure_messages_client_start(
     if state.sent_start || config.client_protocol != Protocol::Messages {
         return;
     }
-    let extractor = crate::protocol::stream_frame_extractor(config.upstream_protocol)
-        .expect("every upstream protocol registers an extractor");
+    let Some(extractor) = crate::protocol::stream_frame_extractor(config.upstream_protocol) else {
+        return;
+    };
     let start = if extractor.uses_google_messages_start() {
         google_messages_stream_start(
             &state.upstream_id,
@@ -82,8 +83,9 @@ pub(in crate::gateway::streaming) fn text_branch(
     config: &StreamTranslationConfig,
     output: &mut Vec<Bytes>,
 ) -> Result<(), StreamError> {
-    let extractor = crate::protocol::stream_frame_extractor(config.upstream_protocol)
-        .expect("every upstream protocol registers an extractor");
+    let Some(extractor) = crate::protocol::stream_frame_extractor(config.upstream_protocol) else {
+        return Ok(());
+    };
     if extractor.uses_block_text_path() {
         return Ok(());
     }
@@ -103,9 +105,7 @@ pub(in crate::gateway::streaming) fn text_branch(
         }
     }
     if extractor.buffers_text_for_responses()
-        && client_stream_encoder(config.client_protocol)
-            .expect("every client protocol registers a stream encoder")
-            .is_responses_client()
+        && client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_responses_client())
     {
         if config.resource_limits.sse_buffer_limit_bytes != 0
             && state.google_responses_text.len().saturating_add(text.len())
@@ -117,16 +117,11 @@ pub(in crate::gateway::streaming) fn text_branch(
         }
         state.google_responses_text.push_str(&text);
     }
-    if client_stream_encoder(config.client_protocol)
-        .expect("every client protocol registers a stream encoder")
-        .uses_plain_start()
-    {
+    if client_stream_encoder(config.client_protocol).is_some_and(|e| e.uses_plain_start()) {
         ensure_plain_start(state, config, output);
     }
     let encoded = if extractor.uses_dedicated_messages_text_start()
-        && client_stream_encoder(config.client_protocol)
-            .expect("every client protocol registers a stream encoder")
-            .is_messages_client()
+        && client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_messages_client())
     {
         if !state.google_message_text_started {
             output.push(Bytes::from(google_messages_text_start(0)));
@@ -141,9 +136,7 @@ pub(in crate::gateway::streaming) fn text_branch(
             &text,
         )
     };
-    if client_stream_encoder(config.client_protocol)
-        .expect("every client protocol registers a stream encoder")
-        .is_messages_client()
+    if client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_messages_client())
         && !extractor.uses_dedicated_messages_text_start()
         && !state.messages_text_started
     {
@@ -167,12 +160,11 @@ pub(in crate::gateway::streaming) fn completed_tail(
     if !state.completed {
         return Ok(());
     }
-    let extractor = crate::protocol::stream_frame_extractor(config.upstream_protocol)
-        .expect("every upstream protocol registers an extractor");
+    let Some(extractor) = crate::protocol::stream_frame_extractor(config.upstream_protocol) else {
+        return Ok(());
+    };
     if extractor.reconstructs_responses_output()
-        && client_stream_encoder(config.client_protocol)
-            .expect("every client protocol registers a stream encoder")
-            .is_responses_client()
+        && client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_responses_client())
     {
         state.response_output = Some(messages_response_output(&state.messages_blocks));
     }
@@ -186,9 +178,7 @@ pub(in crate::gateway::streaming) fn completed_tail(
             state.google_message_text_started,
         )
         .map_err(StreamError::new)?;
-        if client_stream_encoder(config.client_protocol)
-            .expect("every client protocol registers a stream encoder")
-            .uses_plain_start()
+        if client_stream_encoder(config.client_protocol).is_some_and(|e| e.uses_plain_start())
             && !tool_events.is_empty()
         {
             ensure_plain_start(state, config, output);
@@ -197,10 +187,7 @@ pub(in crate::gateway::streaming) fn completed_tail(
             state.saw_output = true;
         }
         output.extend(tool_events);
-        if client_stream_encoder(config.client_protocol)
-            .expect("every client protocol registers a stream encoder")
-            .is_responses_client()
-        {
+        if client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_responses_client()) {
             let mut items = Vec::with_capacity(tool_output.len() + 1);
             if !state.google_responses_text.is_empty() {
                 items.push(json!({

@@ -9,7 +9,6 @@ use super::client::{freebuff_client, read_auxiliary_body, send_bounded};
 use super::{AdapterKeyTestOutcome, endpoint_from_root, validate_base_url};
 use crate::provider_adapters::AdapterServices;
 use crate::provider_adapters::TestOutcomeKind;
-use crate::state::AppState;
 use http::StatusCode;
 use serde_json::json;
 

@@ -1,55 +1,55 @@
-/* Theme Styles — flat, token-driven palette geometry.
+/* Theme Styles — flat, token-driven geometry.
  *
- * Colors live in tokens.css / palettes.css. This file only establishes shared
- * control and surface states plus each palette's radius scale. No drop shadows,
+ * Colors live in tokens.css. This file only establishes shared
+ * control and surface states. No drop shadows,
  * glows, text shadows, or hover border-width changes.
  */
 
-:root[data-palette] .combo-card,
-:root[data-palette] .section-card,
-:root[data-palette] .side-card,
-:root[data-palette] .quick-action-strip,
-:root[data-palette] .api-key-card,
-:root[data-palette] .api-key-summary,
-:root[data-palette] .detail-card,
-:root[data-palette] .preset-card,
-:root[data-palette] .provider-model-card,
-:root[data-palette] .detail-hero-banner,
-:root[data-palette] .combo-target-card,
-:root[data-palette] .settings-panel,
-:root[data-palette] .state-card,
-:root[data-palette] .metric-card,
-:root[data-palette] .table-card,
-:root[data-palette] .login-card,
-:root[data-palette] .appearance-theme-card,
-:root[data-palette] .summary-metric-card,
-:root[data-palette] .app-toast,
-:root[data-palette] .quota-skeleton-section,
-:root[data-palette] .quota-skeleton-card,
-:root[data-palette] .quota-empty-state,
-:root[data-palette] .quota-provider-section {
+:root .combo-card,
+:root .section-card,
+:root .side-card,
+:root .quick-action-strip,
+:root .api-key-card,
+:root .api-key-summary,
+:root .detail-card,
+:root .preset-card,
+:root .provider-model-card,
+:root .detail-hero-banner,
+:root .combo-target-card,
+:root .settings-panel,
+:root .state-card,
+:root .metric-card,
+:root .table-card,
+:root .login-card,
+:root .appearance-theme-card,
+:root .summary-metric-card,
+:root .app-toast,
+:root .quota-skeleton-section,
+:root .quota-skeleton-card,
+:root .quota-empty-state,
+:root .quota-provider-section {
   border: 1px solid var(--border-subtle, var(--line));
   border-radius: var(--radius-control);
   background: var(--surface-popover, var(--surface));
   box-shadow: none;
 }
 
-:root[data-palette] .combo-card:hover,
-:root[data-palette] .section-card:hover,
-:root[data-palette] .api-key-card:hover,
-:root[data-palette] .detail-card:hover,
-:root[data-palette] .preset-card:hover,
-:root[data-palette] .provider-model-card:hover,
-:root[data-palette] .state-card:hover,
-:root[data-palette] .metric-card:hover,
-:root[data-palette] .summary-metric-card:hover {
+:root .combo-card:hover,
+:root .section-card:hover,
+:root .api-key-card:hover,
+:root .detail-card:hover,
+:root .preset-card:hover,
+:root .provider-model-card:hover,
+:root .state-card:hover,
+:root .metric-card:hover,
+:root .summary-metric-card:hover {
   border-color: var(--accent-text);
   background: var(--surface-hover, var(--surface-raised));
   box-shadow: none;
 }
 
-:root[data-palette] .primary-button,
-:root[data-palette] .login-submit {
+:root .primary-button,
+:root .login-submit {
   border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-contrast);
@@ -58,14 +58,14 @@
   font-weight: 600;
 }
 
-:root[data-palette] .primary-button:hover:not(:disabled),
-:root[data-palette] .login-submit:hover:not(:disabled) {
+:root .primary-button:hover:not(:disabled),
+:root .login-submit:hover:not(:disabled) {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
   box-shadow: none;
 }
 
-:root[data-palette] .secondary-button {
+:root .secondary-button {
   border: 1px solid var(--border-subtle, var(--line));
   background: var(--surface);
   color: var(--ink);
@@ -73,19 +73,19 @@
   box-shadow: none;
 }
 
-:root[data-palette] .secondary-button:hover:not(:disabled) {
+:root .secondary-button:hover:not(:disabled) {
   background: var(--surface-hover, var(--surface-raised));
   border-color: var(--accent-text);
   box-shadow: none;
 }
 
-:root[data-palette] .strategy-badge,
-:root[data-palette] .protocol-pill,
-:root[data-palette] .metric-chip,
-:root[data-palette] .provider-avatar,
-:root[data-palette] .combo-icon,
-:root[data-palette] .app-toast-mark,
-:root[data-palette] .login-icon {
+:root .strategy-badge,
+:root .protocol-pill,
+:root .metric-chip,
+:root .provider-avatar,
+:root .combo-icon,
+:root .app-toast-mark,
+:root .login-icon {
   border: 1px solid var(--border-subtle, var(--line));
   border-radius: var(--radius-control);
   background: var(--surface-sunken);
@@ -93,10 +93,10 @@
   box-shadow: none;
 }
 
-:root[data-palette] .search-box,
-:root[data-palette] .login-form input,
-:root[data-palette] .modal-form input,
-:root[data-palette] .provider-key-rename input {
+:root .search-box,
+:root .login-form input,
+:root .modal-form input,
+:root .provider-key-rename input {
   border: 1px solid var(--border-subtle, var(--line));
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -104,9 +104,9 @@
   box-shadow: none;
 }
 
-/* Neutralize shared shadow tokens for every palette: surfaces are separated
+/* Neutralize shared shadow tokens: surfaces are separated
    by 1px borders and background hierarchy, not elevation or glow. */
-:root[data-palette] {
+:root {
   --nb-border: 1px solid var(--border-subtle, var(--line));
   --nb-shadow-sm: none;
   --nb-shadow-md: none;
@@ -115,8 +115,5 @@
   --shadow-popover: none;
 }
 
-/* Radius geometry is palette-independent: tokens.css owns the one scale
-   (control 8px, card 10px, modal 16px, pill var(--radius-full)) for every palette. */
-:root[data-palette='tokyo-night'] {
-  --font-heading: 'Plus Jakarta Sans', sans-serif;
-}
+/* Radius geometry: tokens.css owns the one scale
+   (control 8px, card 10px, modal 16px, pill var(--radius-full)). */

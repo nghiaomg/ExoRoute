@@ -7,7 +7,6 @@
 //! This suite is the safety net for the I-01 trait split: it runs against
 //! the fat `ProviderAdapter` facade and must keep passing unchanged when
 //! the capability traits underneath are reshaped.
-use super::support::*;
 use super::*;
 use std::collections::HashSet;
 

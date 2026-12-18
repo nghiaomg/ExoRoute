@@ -10,6 +10,7 @@ import { get } from 'svelte/store';
 import { comboApi, modelTestApi, providerApi, statisticsApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import type { Translate } from '../../src/lib/types';
+import type { GatewayCombo } from '../../src/lib/types';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -112,6 +113,38 @@ describe('combo editor searchable fields', () => {
     await fireEvent.click(screen.getByRole('option', { name: 'gpt-4o-mini' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Test model gpt-4o-mini' }));
     await waitFor(() => expect(testModels).toHaveBeenCalledWith([{ provider_id: 'provider-a', model: 'gpt-4o-mini' }]));
-    await waitFor(() => expect(get(dashboardToast)?.message).toContain('Model test failed'));
+    await waitFor(() => expect(get(dashboardToast)?.message).toContain('rate limited'));
+  });
+});
+
+describe('combo enable toggle', () => {
+  test('uses the PATCH enabled endpoint with the CAS token, not a full PUT', async () => {
+    stubDialog();
+    const combo: GatewayCombo = {
+      id: 'coding',
+      name: 'Coding',
+      strategy: 'priority',
+      accepted_protocols: ['chat_completions'],
+      enabled: true,
+      updated_at: '2026-01-01T00:00:00Z',
+      retry_until_success: false,
+      targets: [{ provider_id: 'provider-a', model: 'gpt-4o', priority: 1, enabled: true }],
+    };
+    vi.spyOn(comboApi, 'combosWithSkipped').mockResolvedValue({ combos: [combo], skippedIds: [] });
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo]);
+    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
+    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
+    const setEnabled = vi.spyOn(comboApi, 'setComboEnabled').mockResolvedValue({ ok: true, updated_at: '2026-01-01T00:01:00Z' } as never);
+    const update = vi.spyOn(comboApi, 'updateCombo').mockRejectedValue(new Error('PUT must not be used for the toggle'));
+
+    render(DashboardCombosPage, {
+      props: { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {} },
+    });
+
+    const toggle = await screen.findByRole('checkbox', { name: 'Enable combo' });
+    await fireEvent.click(toggle);
+
+    await waitFor(() => expect(setEnabled).toHaveBeenCalledWith('coding', false, '2026-01-01T00:00:00Z'));
+    expect(update).not.toHaveBeenCalled();
   });
 });

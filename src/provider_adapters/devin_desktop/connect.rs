@@ -345,6 +345,8 @@ fn decode_usage(bytes: &[u8]) -> Usage {
         cache_write_tokens: 0,
         cache_read_tokens: 0,
     };
+    // Malformed wire bytes yield a zeroed usage record; callers must not
+    // treat this as a successful upstream accounting.
     for field in decode_fields(bytes).unwrap_or_default() {
         if let Some(value) = field_varint(&field) {
             match field.number {

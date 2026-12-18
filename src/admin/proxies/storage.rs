@@ -9,8 +9,10 @@
 //! cannot mistake it for a server endpoint.
 
 use super::*;
-use crate::infra::db::proxies::ProxyStoreMut;
-use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
+use crate::infra::db::proxies::{
+    ENABLED_PROXY_COUNT, PROXY_COUNT, ProxyStoreMut, bump_meta_counter, drop_meta_counter,
+};
+use crate::infra::storage::{Field, Record, StorageError, WriteTxn};
 
 /// The stored shape of one proxy row.
 pub(super) fn proxy_record(input: &ProxyInput) -> Result<Record, StorageError> {
@@ -196,28 +198,6 @@ pub(crate) fn proxy_endpoint_ref_index_key(
     Ok(key)
 }
 
-/// `pr/{hex}/` — every provider bound to one proxy.
-pub(crate) fn proxy_provider_index_prefix(proxy_id: &str) -> Result<String, StorageError> {
-    let prefix = format!("pr/{}/", hex_component(proxy_id));
-    crate::infra::storage::validate_key(&prefix)?;
-    Ok(prefix)
-}
-
-/// `pr/{hex(proxy id)}/{hex(provider id)}` — the reverse binding written when a
-/// provider is created or updated with a proxy and removed when it is deleted.
-pub(crate) fn proxy_provider_index_key(
-    proxy_id: &str,
-    provider_id: &str,
-) -> Result<String, StorageError> {
-    let key = format!(
-        "{}{}",
-        proxy_provider_index_prefix(proxy_id)?,
-        hex_component(provider_id)
-    );
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
 /// Writes one proxy and replaces its endpoint rows.
 ///
 /// `update` selects delete-then-rewrite, which is what makes priority reordering
@@ -233,6 +213,24 @@ pub(super) fn save_proxy(
     // A concurrent proxy deletion must not be resurrected by this write.
     if let Some(current) = transaction.proxy_record(id)? {
         super::ensure_proxy_not_deleting(&current)?;
+        if update {
+            // The enabled total moves only on an actual flip, mirroring the
+            // gateway-key counters.
+            let was_enabled = current.boolean("enabled").unwrap_or(false);
+            let now_enabled = proxy.boolean("enabled").unwrap_or(false);
+            if now_enabled && !was_enabled {
+                bump_meta_counter(transaction, ENABLED_PROXY_COUNT)?;
+            } else if !now_enabled && was_enabled {
+                drop_meta_counter(transaction, ENABLED_PROXY_COUNT)?;
+            }
+        }
+    }
+    if !update {
+        // Overview totals read counters, never a table scan.
+        bump_meta_counter(transaction, PROXY_COUNT)?;
+        if proxy.boolean("enabled").unwrap_or(false) {
+            bump_meta_counter(transaction, ENABLED_PROXY_COUNT)?;
+        }
     }
     if update {
         let old_endpoints = transaction.proxy_endpoints_page(id, MAX_PROXY_ENDPOINTS_PAGE)?;

@@ -48,7 +48,7 @@
           <p class="form-help" style="margin:0"><code>{preset.default_model_prefix ?? preset.id}</code></p>
         </div>
       </div>
-      {#if store.error}<p class="form-store.error" role="alert">{store.error}</p>{/if}
+      {#if store.error}<p class="form-error" role="alert">{store.error}</p>{/if}
       <div class="modal-actions">
         <Button class="page-action" type="button" data-close-modal disabled={store.busy}>{tr('Cancel')}</Button>
         <Button class="page-action primary" type="submit" disabled={!store.canSubmit}>{store.busy ? tr('Creating…') : tr('Save provider')}</Button>

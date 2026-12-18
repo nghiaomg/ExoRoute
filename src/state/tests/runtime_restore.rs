@@ -36,7 +36,7 @@ async fn restored_provider_runtime_state_clears_stale_routes_and_usage_results()
     state.clear_route_runtime_state("route-1").await;
     assert!(!state.gates.round_robin.lock().await.contains_key("route-1"));
 
-    let cache_epoch = state.provider_usage_cache_epoch();
+    let cache_epoch = state.providers.provider_usage_cache_epoch();
     let cached = ProviderUsageCacheEntry {
         snapshot: Some(serde_json::json!({"plan":"old"})),
         fetched_at_ms: Some(1),
@@ -45,9 +45,16 @@ async fn restored_provider_runtime_state_clears_stale_routes_and_usage_results()
         last_error: None,
     };
     state
+        .providers
         .cache_provider_usage("key-1".to_owned(), cached.clone(), cache_epoch)
         .await;
-    assert!(state.cached_provider_usage("key-1").await.is_some());
+    assert!(
+        state
+            .providers
+            .cached_provider_usage("key-1")
+            .await
+            .is_some()
+    );
 
     state
         .set_provider_key_cursor(
@@ -56,11 +63,24 @@ async fn restored_provider_runtime_state_clears_stale_routes_and_usage_results()
         )
         .await;
     state.clear_restored_provider_runtime_state().await;
-    assert!(state.cached_provider_usage("key-1").await.is_none());
+    assert!(
+        state
+            .providers
+            .cached_provider_usage("key-1")
+            .await
+            .is_none()
+    );
     state
+        .providers
         .cache_provider_usage("key-1".to_owned(), cached, cache_epoch)
         .await;
-    assert!(state.cached_provider_usage("key-1").await.is_none());
+    assert!(
+        state
+            .providers
+            .cached_provider_usage("key-1")
+            .await
+            .is_none()
+    );
     assert!(state.gates.round_robin.lock().await.is_empty());
     assert!(
         state

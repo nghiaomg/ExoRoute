@@ -3,7 +3,6 @@
 //! Keeping metadata validation apart from protocol payload/content encoding
 //! prevents new request options from expanding the transport codec.
 
-use super::UpstreamProtocol;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 

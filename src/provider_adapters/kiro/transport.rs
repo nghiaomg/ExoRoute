@@ -7,7 +7,6 @@
 use super::eventstream::{EventFrame, FrameParser};
 use super::transform;
 use crate::provider_adapters::AdapterServices;
-use crate::state::AppState;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -344,7 +343,7 @@ fn tool_use_chunks(
         if let Some(input) = tool.get("input") {
             let arguments = match input {
                 Value::String(text) => text.clone(),
-                other => serde_json::to_string(other).unwrap_or_default(),
+                other => serde_json::to_string(other).unwrap_or_else(|_| "{}".to_owned()),
             };
             if !arguments.is_empty() {
                 state.chunk_index += 1;
@@ -544,7 +543,7 @@ fn collect_tool_calls(payload: Option<&Value>, out: &mut Vec<Value>) {
         let input = tool.get("input").cloned().unwrap_or_else(|| json!({}));
         let arguments = match input {
             Value::String(text) => text,
-            other => serde_json::to_string(&other).unwrap_or_default(),
+            other => serde_json::to_string(&other).unwrap_or_else(|_| "{}".to_owned()),
         };
         out.push(json!({
             "id": id,

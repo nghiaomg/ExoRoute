@@ -7,6 +7,7 @@ pub(super) async fn persist_batch(
     let now = db::utc_timestamp_now()?;
     let mut logs = Vec::new();
     let mut api_key_counts = HashMap::<String, i64>::new();
+    let mut api_key_spend = HashMap::<String, i64>::new();
     let mut aggregates = HashMap::<AggregateKey, Counts>::new();
     let mut provider_usage = HashMap::<ProviderUsageBucketKey, ProviderUsageBucketCounts>::new();
     for message in batch {
@@ -29,6 +30,17 @@ pub(super) async fn persist_batch(
                     descending_index,
                     api_key_index,
                 ));
+                // Committed spend for the budget gate derives from the
+                // same row that lands in history, in the same write
+                // transaction, so a dropped or failed batch can never
+                // advance the counter without the log (or vice versa).
+                if let Some(api_key_id) = record.api_key_id.as_deref()
+                    && let Some(cost) = record.cost_micro_usd
+                    && cost > 0
+                {
+                    let entry = api_key_spend.entry(api_key_id.to_owned()).or_default();
+                    *entry = entry.saturating_add(cost);
+                }
             }
             TelemetryMessage::ApiKeyUsage(api_key_id) => {
                 let count = api_key_counts.entry(api_key_id.clone()).or_default();
@@ -65,6 +77,7 @@ pub(super) async fn persist_batch(
     }
     if logs.is_empty()
         && api_key_counts.is_empty()
+        && api_key_spend.is_empty()
         && aggregates.is_empty()
         && provider_usage.is_empty()
     {
@@ -133,6 +146,37 @@ pub(super) async fn persist_batch(
                 Field::I64(current_count.saturating_add(*count)),
             );
             record.insert("request_count_generation", Field::I64(generation));
+            transaction.put(Table::ApiKeys, api_key_id, &record)?;
+        }
+        // Lifetime spend for the budget gate, committed in the same
+        // transaction as the log rows that earned it. Only reconciled keys
+        // advance: an unreconciled key (pre-counter install whose startup
+        // backfill was truncated) stays unreconciled so the gate keeps
+        // failing closed instead of trusting a partial total.
+        for (api_key_id, delta) in &api_key_spend {
+            if *delta <= 0 {
+                continue;
+            }
+            let Some(mut record) = transaction.get::<Record>(Table::ApiKeys, api_key_id)? else {
+                continue;
+            };
+            if !matches!(
+                record.field(crate::infra::db::fields::api_key_fields::SPENT_COST_RECONCILED),
+                Some(Field::Bool(true))
+            ) {
+                continue;
+            }
+            let current = match record.optional_integer(
+                crate::infra::db::fields::api_key_fields::SPENT_COST_LIFETIME_MICRO_USD,
+            ) {
+                Ok(Some(value)) if value >= 0 => value as u64,
+                _ => continue,
+            };
+            let updated = current.saturating_add(*delta as u64).min(i64::MAX as u64);
+            record.insert(
+                crate::infra::db::fields::api_key_fields::SPENT_COST_LIFETIME_MICRO_USD,
+                Field::I64(updated as i64),
+            );
             transaction.put(Table::ApiKeys, api_key_id, &record)?;
         }
 

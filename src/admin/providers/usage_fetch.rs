@@ -421,7 +421,7 @@ pub(super) async fn provider_usage_for_key(
 
 pub(super) async fn provider_local_meter_for_key(
     state: &AdminRuntime,
-    gates: &GatewayGates,
+    _gates: &GatewayGates,
     key: ProviderUsageKey,
 ) -> ProviderUsageAccountView {
     let (mut local_meter, meter_error) =
@@ -489,7 +489,7 @@ pub(super) async fn provider_local_meter_for_key(
 }
 
 pub(super) async fn cached_usage_view(
-    state: &AdminRuntime,
+    _state: &AdminRuntime,
     gates: &GatewayGates,
     key: ProviderUsageKey,
     fallback_status: &'static str,

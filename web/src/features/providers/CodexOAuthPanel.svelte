@@ -5,6 +5,7 @@
   import Dialog from '../../components/ui/Dialog.svelte';
   import Toast from '../../components/ui/Toast.svelte';
   import { type Translate } from '../../lib/format';
+  import { safeHttpsUrl } from '../../lib/safe-url';
   import { createCodexOAuthStore } from './codex-oauth.store.svelte';
 
   interface Props { providerId: string; providerAdapterId?: string; providerName?: string; open?: boolean; tr: Translate; onConnected: () => void }
@@ -35,8 +36,8 @@
         <Button type="button" class="secondary-button compact" onclick={store.openCallbackDialog}>
           {tr('Paste callback URL or authorization code')}
         </Button>
-        {#if store.authorizationUrl}
-          <a class="codex-auth-link" href={store.authorizationUrl} target="_blank" rel="noopener noreferrer">
+        {#if safeHttpsUrl(store.authorizationUrl)}
+          <a class="codex-auth-link" href={safeHttpsUrl(store.authorizationUrl)} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={13} />
             {tr('Open authorization page')}
           </a>
@@ -46,7 +47,7 @@
   </div>
 
   {#if store.notice && store.noticeTone !== 'success'}
-    <div class="codex-oauth-store.notice" class:error={store.noticeTone === 'error'} role={store.noticeTone === 'error' ? 'alert' : 'status'}>
+    <div class="codex-oauth-notice" class:error={store.noticeTone === 'error'} role={store.noticeTone === 'error' ? 'alert' : 'status'}>
       notice={store.notice}
     </div>
   {/if}
@@ -100,9 +101,9 @@
     <div class="oauth-manual-steps" aria-label={tr('OAuth steps')}>
       <div class="oauth-manual-step">
         <strong>{tr('Step 1: Open this URL in your browser')}</strong>
-        {#if store.authorizationUrl}
+        {#if safeHttpsUrl(store.authorizationUrl)}
           <div class="oauth-step-actions">
-            <a class="primary-button compact" href={store.authorizationUrl} target="_blank" rel="noopener noreferrer">
+            <a class="primary-button compact" href={safeHttpsUrl(store.authorizationUrl)} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={13} />
               <span>{tr('Open authorization page')}</span>
             </a>
@@ -121,7 +122,7 @@
             </Button>
           </div>
         {:else}
-          <div class="inline-store.loading">
+          <div class="inline-loading">
             <LoaderCircle size={14} class="spin" />
             <span>{tr('Waiting for authorization…')}</span>
           </div>

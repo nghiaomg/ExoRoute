@@ -5,8 +5,7 @@
 //! against spreadsheet formula injection.
 
 use crate::infra::db::RequestLogStore;
-use crate::infra::storage::{Record, StorageError};
-use crate::state::AppState;
+use crate::infra::storage::StorageError;
 use serde_json::{Value, json};
 
 /// Rows emitted per export; exports stop at this bound.
@@ -18,6 +17,16 @@ pub(crate) const MAX_RECENT_REQUESTS: usize = 64;
 /// Index entries examined for the portal stats recent-requests scan.
 pub(crate) const MAX_LOG_SCAN: usize = 512;
 
+/// One bounded export page. `truncated` is true when the key has more rows
+/// than the export returned, so callers can say so instead of silently
+/// presenting a partial file as complete. `next_cursor` carries the
+/// per-key index position to resume from when a client wants the rest.
+pub(crate) struct ExportRows {
+    pub(crate) rows: Vec<Value>,
+    pub(crate) truncated: bool,
+    pub(crate) next_cursor: Option<String>,
+}
+
 /// Bounded, key-scoped request rows for CSV/JSON export. Reads through the
 /// per-key secondary index created in the same write transaction as each
 /// log row, so a key whose rows sit beyond the first page of the whole
@@ -26,14 +35,25 @@ pub(crate) const MAX_LOG_SCAN: usize = 512;
 pub(crate) async fn export_rows(
     state: &crate::state::AdminRuntime,
     key_id: &str,
-) -> Result<Vec<Value>, StorageError> {
+) -> Result<ExportRows, StorageError> {
+    export_rows_after(state, key_id, None).await
+}
+
+/// Continues an export from a cursor returned by a previous page. The
+/// cursor is the raw per-key index key; clients treat it as opaque.
+pub(crate) async fn export_rows_after(
+    state: &crate::state::AdminRuntime,
+    key_id: &str,
+    after: Option<&str>,
+) -> Result<ExportRows, StorageError> {
     let key_id = key_id.to_owned();
+    let after = after.map(str::to_owned);
     state
         .db
         .read(move |transaction| {
             let prefix = crate::infra::db::request_log_api_key_index_prefix(&key_id)?;
             let mut output = Vec::new();
-            let mut cursor: Option<String> = None;
+            let mut cursor: Option<String> = after;
             loop {
                 let page = transaction.request_log_index_page(
                     &prefix,
@@ -69,14 +89,35 @@ pub(crate) async fn export_rows(
                         "cost_micro_usd": record.optional_integer("cost_micro_usd")?,
                     }));
                     if output.len() >= MAX_EXPORT_ROWS {
-                        return Ok(output);
+                        // Probe one more matching row so `truncated` means
+                        // "more rows exist", not merely "bound reached".
+                        let has_more = transaction
+                            .request_log_index_page(&prefix, cursor.as_deref(), 1)?
+                            .into_iter()
+                            .any(|(_, probe_id)| {
+                                matches!(
+                                    transaction.request_log_record(&probe_id),
+                                    Ok(Some(record))
+                                        if record.optional_text("api_key_id").ok().flatten()
+                                            == Some(key_id.as_str())
+                                )
+                            });
+                        return Ok(ExportRows {
+                            truncated: has_more,
+                            next_cursor: if has_more { cursor } else { None },
+                            rows: output,
+                        });
                     }
                 }
                 if page_len <= MAX_EXPORT_SCAN {
                     break;
                 }
             }
-            Ok(output)
+            Ok(ExportRows {
+                rows: output,
+                truncated: false,
+                next_cursor: None,
+            })
         })
         .await
 }

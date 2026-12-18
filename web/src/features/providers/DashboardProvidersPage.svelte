@@ -84,7 +84,7 @@
     >
       <StatsCard eyebrow={tr('Network')} value={store.providers.length} title={tr('Total Providers')} trend={tr('{enabled} enabled, {disabled} disabled', { enabled: store.enabledCount, disabled: store.providers.length - store.enabledCount })} />
       <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} trend={tr('Serving live traffic')} />
-      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} trend={tr('Across {count} store.providers', { count: store.providers.filter((p) => (p.api_key_count ?? 0) > 0).length })} />
+      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} trend={tr('Across {count} providers', { count: store.providers.filter((p) => (p.api_key_count ?? 0) > 0).length })} />
       <StatsCard eyebrow={tr('Routing')} value={store.totalModels} title={tr('Synced Models')} trend={store.keylessCount ? tr('{count} enabled without keys', { count: store.keylessCount }) : tr('All enabled providers have keys')} />
     </section>
 

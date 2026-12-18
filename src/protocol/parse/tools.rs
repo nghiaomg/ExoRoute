@@ -1,7 +1,5 @@
 use super::content::string_field;
-use crate::protocol::{
-    CanonicalRequest, ContentBlock, DocumentSource, Message, Protocol, Role, Tool, Usage,
-};
+use crate::protocol::Tool;
 use serde_json::{Value, json};
 
 /// Maximum bytes in a tool/function name accepted by OpenAI-compatible APIs.

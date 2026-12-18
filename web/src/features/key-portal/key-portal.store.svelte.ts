@@ -1,4 +1,5 @@
 import { keyPortalApi, KeyPortalError, type KeyPortalRange, type KeyPortalStats } from '../../lib/api/keyPortal';
+import { downloadTextFile } from '../../lib/download';
 import type { Translate } from '../../lib/format';
 
 export const KEY_PORTAL_RANGES: KeyPortalRange[] = ['24h', '7d', '30d'];
@@ -28,10 +29,22 @@ export function createKeyPortalStore(getTr: () => Translate) {
     void load();
   }
 
+  async function exportUsage(format: 'csv' | 'json' = 'json'): Promise<void> {
+    if (loading) return;
+    loading = true; errorMessage = '';
+    try {
+      const blob = await keyPortalApi.export(format, range);
+      const text = await blob.text();
+      downloadTextFile(`key-usage.${format}`, text, blob.type || (format === 'json' ? 'application/json' : 'text/plain'));
+    } catch (error) {
+      errorMessage = error instanceof KeyPortalError ? error.message : tr('Could not export usage.');
+    } finally { loading = false; }
+  }
+
   function mount(): () => void { void load(); return () => {}; }
 
   return {
-    load, pickRange, mount,
+    load, pickRange, mount, exportUsage,
     get range() { return range; }, set range(v: typeof range) { range = v; },
     get stats() { return stats; }, set stats(v: typeof stats) { stats = v; },
     get loading() { return loading; }, set loading(v: typeof loading) { loading = v; },

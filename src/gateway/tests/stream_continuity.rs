@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::state::AppState;
 
 #[tokio::test]
 async fn stream_continuity_retries_rate_limit_and_server_failures_before_emitting_an_error() {
@@ -66,6 +67,7 @@ async fn stream_continuity_retries_rate_limit_and_server_failures_before_emittin
             },
             api_key_id: Some("owner".to_owned()),
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },
@@ -146,6 +148,7 @@ async fn stream_continuity_retries_upstream_timeout_before_emitting_an_error() {
             },
             api_key_id: Some("owner".to_owned()),
             api_key_scope: None,
+            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },

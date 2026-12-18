@@ -1,10 +1,5 @@
 use super::*;
-use crate::admin::workspace::{ProxyEgressError, resolve_provider_proxy_egress};
-#[cfg(test)]
-use crate::protocol::Protocol;
-use crate::protocol::UpstreamProtocol;
 use crate::provider_adapters::keys::ProviderApiKeyCursor;
-use crate::provider_adapters::{OAuthAdapter, ProbeAdapter};
 
 use super::handlers::{model_test_database_error, model_test_outcome_result};
 use super::target::*;
@@ -422,41 +417,4 @@ pub(super) async fn test_saved_model_credential(
             provider_response_body: None,
         },
     }
-}
-
-/// Runs one OAuth model probe through the adapter, preserving the old
-/// free-function guards: an unregistered adapter fails, and an adapter that
-/// does not store OAuth accounts reports the typed Unsupported outcome.
-async fn oauth_model_test_outcome(
-    adapter_id: &str,
-    state: &crate::state::AdminRuntime,
-    gates: &crate::state::GatewayGates,
-    base_url: &str,
-    model: &str,
-    credential_id: &str,
-) -> provider_adapters::AdapterModelTestOutcome {
-    let Some(adapter) = provider_adapters::adapter(adapter_id) else {
-        return provider_adapters::AdapterModelTestOutcome {
-            outcome: provider_adapters::TestOutcomeKind::Failed,
-            status: None,
-            message: "provider adapter is not registered".to_owned(),
-            provider_response_body: None,
-        };
-    };
-    if !adapter.requires_oauth_accounts() {
-        return provider_adapters::AdapterModelTestOutcome {
-            outcome: provider_adapters::TestOutcomeKind::Unsupported,
-            status: None,
-            message: "provider adapter does not support OAuth model tests".to_owned(),
-            provider_response_body: None,
-        };
-    }
-    adapter
-        .test_oauth_model(
-            &crate::provider_adapters::AdapterServices::from_slices(state, gates),
-            base_url,
-            model,
-            credential_id,
-        )
-        .await
 }

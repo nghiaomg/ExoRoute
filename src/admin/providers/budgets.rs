@@ -1,7 +1,7 @@
 use super::keys::usage_budget;
 use super::*;
 use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore};
-use crate::infra::storage::{Field, Record, StorageError};
+use crate::infra::storage::{Field, StorageError};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) enum BudgetUpdate {

@@ -70,7 +70,7 @@ async fn save_manual_model(state: &AppState, model: &str) {
 
 async fn import_models(state: &AppState, models: &[&str], authoritative: bool) -> usize {
     store_provider_models(
-        &state.db(),
+        state.db(),
         "provider",
         &model_names(models),
         ProviderModelSource::Import,
@@ -209,7 +209,7 @@ async fn stale_pruning_keeps_manual_and_combo_referenced_models() {
     .await
     .expect("seed route target");
 
-    let pruned = prune_stale_models(&state.db(), "provider", &model_names(&["model-a"]))
+    let pruned = prune_stale_models(state.db(), "provider", &model_names(&["model-a"]))
         .await
         .expect("prune stale models");
     assert_eq!(pruned, model_names(&["MODEL_PLACEHOLDER_M26"]));
@@ -251,7 +251,7 @@ async fn obsolete_but_well_formed_imported_models_are_pruned_from_live_catalog()
 
     // A fresh live catalog omits the obsolete bundled default. It is still a
     // syntactically valid id, so the old structural-only prune left it behind.
-    let pruned = prune_stale_models(&state.db(), "provider", &model_names(&["gemini-4.0-flash"]))
+    let pruned = prune_stale_models(state.db(), "provider", &model_names(&["gemini-4.0-flash"]))
         .await
         .expect("prune stale models");
     assert_eq!(pruned, model_names(&["gemini-3.6-flash-tiered"]));

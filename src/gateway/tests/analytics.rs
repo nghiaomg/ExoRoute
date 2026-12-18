@@ -1,3 +1,4 @@
+use super::support::AppState;
 use super::*;
 
 #[tokio::test]
@@ -20,7 +21,7 @@ async fn analytics_marks_disconnected_response_as_failed() {
         .await
         .expect("flush disconnected request");
     let stats =
-        crate::infra::telemetry::statistics_snapshot(&database.db, "24h", 1440, &state.telemetry())
+        crate::infra::telemetry::statistics_snapshot(&database.db, "24h", 1440, state.telemetry())
             .await;
     let stats = stats.expect("statistics reflect the disconnected body");
     assert_eq!(stats["total_requests"], 1);

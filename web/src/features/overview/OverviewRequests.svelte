@@ -2,6 +2,7 @@
   import Dialog from '../../components/ui/Dialog.svelte';
   import Button from '../../components/ui/Button.svelte';
   import Input from '../../components/ui/Input.svelte';
+  import { pendingRequestFilter } from '../../lib/dashboard-ui';
   import { formatCount, formatDate, formatTokenCount } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
@@ -20,10 +21,24 @@
   const statusText = (r: RequestLog) => r.status ? String(r.status) : '…';
   const outcome = (r: RequestLog) => r.status != null && r.status >= 200 && r.status < 300 ? 'complete' : 'error';
   const isCached = (r: RequestLog) => (r.cached_tokens ?? 0) > 0;
-  const latency = (r: RequestLog) => r.duration_ms == null ? '—' : r.duration_ms + ' ms';
+  const latency = (r: RequestLog) => {
+    if (r.duration_ms == null) return '—';
+    if (r.duration_ms >= 1000) return (r.duration_ms / 1000).toFixed(2) + ' s';
+    return formatCount(r.duration_ms, locale) + ' ms';
+  };
+  /** Carry the card's current local filter into the Requests page, so
+   *  "View all" continues the exact investigation instead of dropping it. */
+  const viewAll = () => {
+    pendingRequestFilter.set({
+      ...(query.trim() ? { model: query.trim() } : {}),
+      ...(status === 'success' ? { status: 'success' as const } : {}),
+      ...(status === 'errors' ? { status: 'failure' as const } : {}),
+    });
+    onNavigate('requests');
+  };
 </script>
 <section class="recent-card" aria-label={tr('Recent Requests')}>
-  <div class="card-title-row"><h2>{tr('Recent Requests')}</h2><Button class="mini-add" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</Button></div>
+  <div class="card-title-row"><h2>{tr('Recent Requests')}</h2><Button class="mini-add" type="button" onclick={viewAll}>{tr('View all')}</Button></div>
   <div class="recent-filters" role="group" aria-label={tr('Filter by status')}>
     {#each [{ key: 'all', label: tr('All') }, { key: 'success', label: tr('Success') }, { key: 'errors', label: tr('Errors') }] as pill (pill.key)}
       <button type="button" class:active={status === pill.key} onclick={() => (status = pill.key as RequestFilter)}>{pill.label}</button>

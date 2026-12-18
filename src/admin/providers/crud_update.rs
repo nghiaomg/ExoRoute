@@ -17,13 +17,12 @@ use crate::infra::db::providers::{
     provider_api_key_record, store_provider_api_key, stored_custom_headers, stored_key_strategy,
     stored_thinking_settings,
 };
-use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore};
+use crate::infra::db::stores::ProviderReadStore;
 use crate::{
-    infra::db::stores::{ProviderStore, ProviderStoreMut},
-    infra::storage::{Field, Record, StorageError, Table},
+    infra::db::stores::ProviderStoreMut,
+    infra::storage::{Field, StorageError},
     provider_adapters,
     security::{SecretContext, encrypt_secret},
-    state::AppState,
 };
 use axum::{
     Json,
@@ -363,7 +362,7 @@ pub(crate) async fn update_provider(
 
 pub(crate) async fn update_provider_thinking_settings(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
+    State(_gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(input): Json<ProviderThinkingSettingsInput>,
 ) -> ApiResult {
@@ -409,7 +408,7 @@ pub(crate) async fn update_provider_thinking_settings(
 /// without restarting the process.
 pub(crate) async fn update_provider_key_strategy(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
+    State(_gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(input): Json<ProviderKeyStrategyInput>,
 ) -> ApiResult {
@@ -448,6 +447,9 @@ pub(crate) async fn update_provider_key_strategy(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::storage::Field;
+    use crate::infra::storage::Record;
+    use crate::state::AppState;
     use crate::support::test_support::TestDatabase;
 
     async fn seed_strategy_provider(database: &TestDatabase, id: &str, deleting: bool) {

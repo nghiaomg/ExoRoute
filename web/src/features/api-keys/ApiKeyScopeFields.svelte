@@ -11,8 +11,9 @@
     toggleProviderScope,
   } from './scope';
 
-  interface Props { tr: Translate; providers?: Array<Pick<Provider, 'id' | 'name'>>; selectedProviderIds?: string[]; modelRules?: string; modelRulesId?: string; loadingProviders?: boolean; disabled?: boolean }
-  let { tr, providers = [], selectedProviderIds = $bindable([]), modelRules = $bindable(''), modelRulesId = 'api-key-model-rules', loadingProviders = false, disabled = false }: Props = $props();
+  interface Props { tr: Translate; providers?: Array<Pick<Provider, 'id' | 'name'>>; selectedProviderIds?: string[]; modelRules?: string; modelRulesId?: string; loadingProviders?: boolean; disabled?: boolean; budgetUsd?: string; expiresAt?: string }
+  let { tr, providers = [], selectedProviderIds = $bindable([]), modelRules = $bindable(''), modelRulesId = 'api-key-model-rules', loadingProviders = false, disabled = false, budgetUsd = $bindable(''), expiresAt = $bindable('') }: Props = $props();
+  const budgetPlaceholder = $derived(tr('e.g. 25.00'));
 
   let query = $state('');
   let open = $state(false);
@@ -206,6 +207,17 @@
       {tr('One rule per line. A rule matches a model ID exactly; end it with * to match a prefix, for example gpt-4*.')}
     </p>
   </div>
+
+  <div class="scope-field api-key-scope-budget">
+    <label class="scope-label" for="api-key-budget-cap">{tr('Budget cap (USD)')}</label>
+    <Input id="api-key-budget-cap" class="tabular-nums" type="number" min="0" step="0.01" placeholder={budgetPlaceholder} value={budgetUsd} oninput={(e) => { budgetUsd = e.currentTarget.value; }} {disabled} />
+    <p class="scope-help">{tr('Leave empty for no spend limit.')}</p>
+  </div>
+  <div class="scope-field api-key-scope-expiry">
+    <label class="scope-label" for="api-key-expiration">{tr('Expiration date')}</label>
+    <Input id="api-key-expiration" class="tabular-nums" type="datetime-local" bind:value={expiresAt} {disabled} />
+    <p class="scope-help">{tr('Leave empty for a key that never expires.')}</p>
+  </div>
 </div>
 
 <style>
@@ -218,7 +230,10 @@
     gap: 6px;
     min-width: 0;
   }
-  :global(.api-key-create-scope .scope-fields) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :global(.api-key-create-scope .scope-fields) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (min-width: 640px) {
+    .scope-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  }
   .api-key-scope-providers.wide,
   .api-key-scope-models { grid-column: 1 / -1; }
   .scope-label {

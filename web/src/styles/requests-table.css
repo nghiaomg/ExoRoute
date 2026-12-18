@@ -12,3 +12,18 @@
 @media (max-width: 760px) {
   .requests-swipe-hint { display: block; }
 }
+
+/* Scroll region: horizontal scrolling stays available (touch, trackpad,
+   shift-wheel, keyboard via tabindex) but no scrollbar chrome is shown.
+   During a live refresh the row-entrance animation briefly overflows the
+   exact-fit wrapper, which used to flash a stray horizontal scrollbar
+   over the table for a few seconds; overflow-y:hidden also prevents the
+   vertical bar that overflow-x:auto computes by default. */
+.dashboard-app .req-table-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.dashboard-app .req-table-wrap::-webkit-scrollbar {
+  display: none;
+}

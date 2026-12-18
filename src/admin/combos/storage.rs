@@ -1,8 +1,7 @@
 use super::*;
-use crate::infra::db::stores::{
-    ProviderModelStore, ProviderReadStore, ProviderStore, RouteStore, RouteStoreMut,
-};
-use crate::infra::storage::{Field, Record, StorageError, Table, WriteTxn};
+use crate::infra::db::proxies::bump_meta_counter;
+use crate::infra::db::stores::{ProviderReadStore, RouteStore, RouteStoreMut};
+use crate::infra::storage::{Field, Record, StorageError, WriteTxn};
 pub(super) fn route_record(input: &ComboInput) -> Result<Record, StorageError> {
     let accepted = serde_json::to_string(&input.accepted_protocols)
         .map_err(|error| StorageError::Codec(error.to_string()))?;
@@ -107,12 +106,6 @@ pub(super) fn route_target_records(
     Ok(records)
 }
 
-pub(super) fn route_target_prefix(route_id: &str) -> Result<String, StorageError> {
-    let prefix = format!("r/{}/", hex_component(route_id));
-    crate::infra::storage::validate_key(&prefix)?;
-    Ok(prefix)
-}
-
 pub(crate) fn route_target_key(
     route_id: &str,
     priority: u32,
@@ -131,14 +124,6 @@ pub(crate) fn route_name_index_key(name: &str, id: &str) -> Result<String, Stora
     Ok(key)
 }
 
-/// The scan prefix matching every name-index entry for exactly `name` (the
-/// separator bounds the name), whatever combo id currently owns it.
-pub(crate) fn route_name_index_exact_prefix(name: &str) -> Result<String, StorageError> {
-    let key = format!("{ROUTE_NAME_INDEX_PREFIX}{name}\u{1}");
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
 pub(crate) fn route_target_provider_index_prefix(
     provider_id: &str,
 ) -> Result<String, StorageError> {
@@ -152,12 +137,6 @@ pub(crate) fn route_target_provider_index_key(
     target_key: &str,
 ) -> Result<String, StorageError> {
     let key = format!("p/{}/{target_key}", hex_component(provider_id));
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
-pub(crate) fn route_target_combo_index_prefix(combo_id: &str) -> Result<String, StorageError> {
-    let key = format!("c/{}/", hex_component(combo_id));
     crate::infra::storage::validate_key(&key)?;
     Ok(key)
 }
@@ -222,6 +201,12 @@ pub(super) fn save_combo(
     transaction.put_route(id, route)?;
     let route_id = id.to_owned();
     transaction.put_route_name_index(name_index, &route_id)?;
+    if !update {
+        // Overview totals read counters, never a name-index scan, so the
+        // create path must move `combo_count` in the same transaction.
+        bump_meta_counter(transaction, crate::infra::db::stores::COMBO_COUNT)?;
+        bump_meta_counter(transaction, "route_count")?;
+    }
     for target in targets {
         transaction.put_route_target_if_absent(&target.target_key, &target.record)?;
         if let Some(provider_index) = target.provider_index.as_deref() {

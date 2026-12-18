@@ -34,9 +34,10 @@ pub fn encode_response(protocol: Protocol, response: &CanonicalResponse) -> Valu
         .collect::<Vec<_>>()
         .join("\n");
 
-    client_response_encoder(protocol)
-        .expect("every client protocol registers a response encoder")
-        .encode_response(response, &text, &reasoning_content)
+    client_response_encoder(protocol).map_or_else(
+        || serde_json::json!({}),
+        |e| e.encode_response(response, &text, &reasoning_content),
+    )
 }
 
 /// Per-client-protocol canonical response encoding behind the registry.
