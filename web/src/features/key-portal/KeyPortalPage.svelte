@@ -47,7 +47,6 @@
         <button type="button" aria-pressed={store.range === option} class="rounded-md px-2.5 py-1 text-xs font-semibold {store.range === option ? 'bg-accent text-accent-contrast' : 'bg-transparent text-muted'}" onclick={() => store.pickRange(option)}>{tr(option)}</button>
       {/each}
     </div>
-    <Button class="action-button" type="button" onclick={() => void store.exportUsage('json')} disabled={store.loading}>{tr('Export JSON')}</Button>
     <Button class="action-button" type="button" onclick={store.load} disabled={store.loading}>{tr('Refresh')}</Button>
     <Button class="action-button" type="button" onclick={() => void store.exportJson(session.key.id)}>{tr('Export JSON')}</Button>
     <Button class="action-button" type="button" onclick={onSignOut}>{tr('Sign out')}</Button>
