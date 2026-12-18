@@ -3124,4 +3124,6 @@ export const pt: Catalog = {
   "Busiest models in the selected range.": "Busiest models in the selected range.",
   "Latest gateway traffic.": "Latest gateway traffic.",
   "No models saved yet": "No models saved yet",
+  "Show or hide columns": "Show or hide columns",
+  "Columns": "Columns",
 };
