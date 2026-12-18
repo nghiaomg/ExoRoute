@@ -1,249 +1,94 @@
 <script lang="ts">
-  import Button from "../../components/ui/Button.svelte";
-  import Dialog from "../../components/ui/Dialog.svelte";
-  import StatsCard from "../../components/ui/StatsCard.svelte";
   import { onDestroy, onMount } from 'svelte';
-  import SelectOptions from '../../components/ui/SelectOptions.svelte';
-  import Input from '../../components/ui/Input.svelte';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
-  import { providerLogo } from '../../lib/provider-logo';
   import ProviderDetailsPage from './ProviderDetailsPage.svelte';
   import ProviderPresetSetupDialog from './ProviderPresetSetupDialog.svelte';
   import ProviderCreateDialog from './ProviderCreateDialog.svelte';
   import { createProvidersStore, type ConnectionState } from './providers.store.svelte';
 
-  interface Props {
-    tr: Translate;
-    locale: Locale;
-    onConnectionChange: (state: ConnectionState) => void;
-    onProviderCountChange: (count: number) => void;
-  }
+  interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void; onProviderCountChange: (count: number) => void }
   let { tr, locale, onConnectionChange, onProviderCountChange }: Props = $props();
-
   const store = createProvidersStore(() => tr, (next) => onConnectionChange(next), (count) => onProviderCountChange(count));
-  const providerLogoSrc = (provider: (typeof store.providers)[number]) => providerLogo(provider.logo_url, provider.adapter_id, provider.id, provider.name);
   let disposeMount = () => {};
   onMount(() => { disposeMount = store.mount(); });
   onDestroy(() => { disposeMount(); store.dispose(); });
 </script>
 
-<div class="providers-view">
 {#if store.detailLive}
-  <ProviderDetailsPage
-    provider={store.detailLive}
-    {tr}
-    {locale}
-    onBack={() => store.closeDetail()}
-    onManageKeys={(provider) => void store.openKeys(provider)}
-    onProviderChanged={() => void store.load()}
-    onProviderUpdated={(updated) => { store.providers = store.providers.map((p) => (p.id === updated.id ? updated : p)); }}
-    onDelete={(provider) => store.openDelete(provider)}
-  />
+  <ProviderDetailsPage provider={store.detailLive} {tr} {locale} onBack={() => store.closeDetail()} onManageKeys={(provider) => void store.openKeys(provider)} onProviderChanged={() => void store.load()} onProviderUpdated={(updated) => { store.providers = store.providers.map((p) => (p.id === updated.id ? updated : p)); }} onDelete={(provider) => store.openDelete(provider)} />
 {:else}
-<div class="page-heading">
-  <div class="heading-copy">
-    <h1>{tr('Providers')}</h1>
-    <p>{tr('Manage upstream AI providers, credentials, and synced models.')}</p>
-  </div>
-  <div class="heading-actions">
-    <Button class="action-button primary" type="button" onclick={() => store.openCustomProvider()}>
-      <span class="button-icon"><svg class="icon"><use href="#i-plus" /></svg></span>
-      <span class="button-label">{tr('Add a custom provider')}</span>
-    </Button>
-    <Button class="action-button" type="button" onclick={() => void store.runAllTests()} disabled={store.testRunning}>
-      <span class="button-icon"><svg class="icon"><use href="#i-zap" /></svg></span>
-      <span class="button-label">{tr('Test all')}</span>
-    </Button>
-    <Button variant="secondary" class="action-button" type="button" disabled={store.reloadingPresets} title={tr('Reload ~/.exoroute/providers.yaml')} onclick={() => void store.handleReloadProviderPresets()}>
-      <span class="button-label">{store.reloadingPresets ? tr('Reloading…') : tr('Reload YAML')}</span>
-    </Button>
-  </div>
-</div>
-
-{#if store.errorMessage}
-  <section class="course-card surface" aria-label={tr('Load error')}>
-    <div class="card-title-row"><h2>{tr('Could not load providers')}</h2></div>
-    <p class="card-subtitle">{store.errorMessage}</p>
-    <div class="modal-actions">
-      <Button class="page-action primary disabled:opacity-55 disabled:cursor-default" type="button" onclick={() => void store.load()}>{tr('Retry')}</Button>
+  <div class="page-head">
+    <div><h1>{tr('Providers')}</h1><p class="lede">{tr('Manage upstream AI providers, credentials, and synced models.')}</p></div>
+    <div class="actions">
+      <button class="btn" type="button" onclick={() => void store.runAllTests()} disabled={store.testRunning}>{tr('Test all')}</button>
+      <button class="btn" type="button" disabled={store.reloadingPresets} onclick={() => void store.handleReloadProviderPresets()}>{store.reloadingPresets ? tr('Reloading…') : tr('Reload YAML')}</button>
+      <button class="btn btn--solid" type="button" onclick={() => store.openCustomProvider()}>{tr('Add a custom provider')}</button>
     </div>
-  </section>
-{:else if store.loading}
-  <section
-    class="grid min-h-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-[2%] max-[680px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[680px]:gap-[6px]"
-    aria-label={tr('Loading')}
-  >
-    {#each [0, 1, 2, 3] as i (i)}<StatsCard skeleton />{/each}
-  </section>
-{:else}
-  <div class="page-surface">
-    <section
-      class="grid min-h-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-[2%] max-[680px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[680px]:gap-[6px]"
-      aria-label={tr('Provider overview')}
-    >
-      <StatsCard eyebrow={tr('Network')} value={store.providers.length} title={tr('Total Providers')} accent="blue" icon="i-server" />
-      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} accent="green" icon="i-check" />
-      <StatsCard eyebrow={tr('Keys')} value={store.totalKeys} title={tr('Credentials')} accent="violet" icon="i-key" />
-      <StatsCard eyebrow={tr('Routing')} value={store.totalModels} title={tr('Synced Models')} accent="purple" icon="i-layers" />
-    </section>
+  </div>
 
-    <section class="course-card surface" aria-labelledby="providers-heading">
-      <div class="card-title-row">
-        <h2 id="providers-heading">{tr('Providers')}</h2>
-        <Button class="mini-add" type="button" onclick={() => void store.load()} disabled={store.loading}>
-          <svg class="icon"><use href="#i-refresh" /></svg>
-          {tr('Refresh current page')}
-        </Button>
+  {#if store.errorMessage}
+    <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr('Could not load providers')}</strong><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load()}>{tr('Retry')}</button></div>
+  {:else if store.loading}
+    <div class="metrics" aria-label={tr('Loading')}>{#each Array(4) as _, i (i)}<div class="metric"><dt>{tr('Loading')}</dt><dd>—</dd></div>{/each}</div>
+  {:else}
+    <dl class="metrics">
+      <div class="metric"><dt>{tr('Total Providers')}</dt><dd>{store.providers.length}</dd></div>
+      <div class="metric"><dt>{tr('Enabled')}</dt><dd>{store.enabledCount}</dd></div>
+      <div class="metric"><dt>{tr('Credentials')}</dt><dd>{store.totalKeys}</dd></div>
+      <div class="metric"><dt>{tr('Synced Models')}</dt><dd>{store.totalModels}</dd></div>
+    </dl>
+    <section class="panel">
+      <div class="sec-head"><div><h2>{tr('Providers')}</h2><p>{tr('{providers} providers · {enabled} enabled · {keys} credentials', { providers: store.providers.length, enabled: store.enabledCount, keys: store.totalKeys })}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load()}>{tr('Refresh current page')}</button></div>
+      <div class="filters">
+        <input class="input field--inline" type="search" placeholder={tr('Search providers...')} aria-label={tr('Search providers')} bind:value={store.search} />
+        <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="enabled">{tr('Enabled')}</option><option value="disabled">{tr('Disabled')}</option></select>
       </div>
-      <p class="card-subtitle">{tr('{providers} providers · {enabled} enabled · {keys} credentials', { providers: store.providers.length, enabled: store.enabledCount, keys: store.totalKeys })}</p>
-      <div class="page-toolbar provider-toolbar mt-3 items-center">
-        <Input class="w-[min(280px,100%)] flex-[1_1_200px]" type="search" placeholder={tr('Search providers...')} aria-label={tr('Search providers')} bind:value={store.search} />
-        <SelectOptions
-          class="prov-select"
-         
-          bind:value={store.statusFilter}
-          items={[{ label: tr('All statuses'), value: 'all' }, { label: tr('Enabled'), value: 'enabled' }, { label: tr('Disabled'), value: 'disabled' }]}
-        display={{ ariaLabel: tr('Filter by status') }} />
-      </div>
-      <div class="grid gap-[12px] mt-[12px]" aria-live="polite">
-        {#each store.providerGroups as group (group.key)}
-          {#if group.items.length}
-            <section class="provider-group">
-              <h3 class="flex items-center gap-[6px] m-0 mb-[6px] text-muted text-xs font-medium uppercase tracking-wider">
-                {group.label}
-                <span class="rounded-full bg-surface-sunken px-1.5 py-0.5 text-[11px] text-muted font-medium leading-none">{group.items.length}</span>
-              </h3>
-              <div class="course-list mt-3! grid! grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]! content-start! gap-3!">
-                {#each group.items as entry (entry.key)}
-                  {@const { preset, provider } = entry}
-                  {@const logo = providerLogo(provider?.logo_url ?? preset.default_logo_url, preset.adapter_id, provider?.id ?? preset.id, provider?.name ?? preset.name)}
-                  {#if provider}
-                    
-                    <article class="course-row min-h-[68px]! gap-3! rounded-[11px]! border! border-line! bg-surface! p-0! cursor-pointer!" data-status={provider.enabled ? 'enabled' : 'disabled'}>
-                      <Button class="provider-row-trigger group flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent p-[10px] text-left text-inherit cursor-pointer focus-visible:outline-2 focus-visible:outline-[color-mix(in_srgb,var(--accent)_55%,var(--surface))] focus-visible:outline-offset-[-2px] [&_.course-copy]:grid [&_.course-copy]:gap-0.5 [&_.course-copy]:min-w-0 max-nav:flex-wrap max-nav:[&_.course-copy]:flex-[1_1_calc(100%-60px)] max-nav:[&_.status]:order-3 max-nav:[&>div]:order-4 max-nav:[&>div]:ms-auto" type="button" aria-label={tr('Open {name} details', { name: provider.name })} onclick={() => store.openDetail(provider)}>
-                        <span class="course-icon provider-logo">
-                          {#if logo}<img src={logo} alt="" aria-hidden="true" />{:else}<svg class="icon"><use href="#i-zap" /></svg>{/if}
-                        </span>
-                        <span class="course-copy">
-                          <strong>{provider.name}</strong>
-                          <span class="tabular-nums">{store.fmtKeys(provider)} · {provider.model_count ?? 0} {tr('models')}</span>
-                        </span>
-                        {#if provider.enabled && !(provider.api_key_count ?? 0)}
-                          <span class="status pending">{tr('No keys')}</span>
-                        {:else}
-                          <span class="status {provider.enabled ? 'complete' : 'pending'}">{provider.enabled ? tr('Enabled') : tr('Disabled')}</span>
-                        {/if}
-                        <span class="grid w-[22px] h-[22px] shrink-0 place-items-center rounded-full bg-surface-sunken text-text-dim group-hover:bg-accent group-hover:text-accent-contrast" aria-hidden="true"><svg class="icon w-[12px] h-[12px]"><use href="#i-arrow-right" /></svg></span>
-                      </Button>
-                    </article>
-                  {:else}
-                    
-                    <article class="course-row min-h-[68px]! gap-3! rounded-[11px]! border! border-line! bg-surface! p-0! cursor-pointer!">
-                      <Button class="provider-row-trigger group flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent p-[10px] text-left text-inherit cursor-pointer focus-visible:outline-2 focus-visible:outline-[color-mix(in_srgb,var(--accent)_55%,var(--surface))] focus-visible:outline-offset-[-2px] [&_.course-copy]:grid [&_.course-copy]:gap-0.5 [&_.course-copy]:min-w-0 max-nav:flex-wrap max-nav:[&_.course-copy]:flex-[1_1_calc(100%-60px)] max-nav:[&_.status]:order-3 max-nav:[&>div]:order-4 max-nav:[&>div]:ms-auto" type="button" aria-label={preset.default_base_url?.trim() ? tr('Create {name}', { name: preset.name }) : tr('Set up {name}', { name: preset.name })} disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(preset.id)}>
-                        <span class="course-icon provider-logo">
-                          {#if logo}<img src={logo} alt="" aria-hidden="true" />{:else}<svg class="icon"><use href="#i-zap" /></svg>{/if}
-                        </span>
-                        <span class="course-copy">
-                          <strong>{preset.name}</strong>
-                        </span>
-                        {#if store.creatingPresetId === preset.id}
-                          <span class="status progress">{tr('Creating…')}</span>
-                        {:else}
-                          <span class="grid w-[22px] h-[22px] shrink-0 place-items-center rounded-full bg-surface-sunken text-text-dim group-hover:bg-accent group-hover:text-accent-contrast" aria-hidden="true"><svg class="icon w-[12px] h-[12px]"><use href="#i-arrow-right" /></svg></span>
-                        {/if}
-                      </Button>
-                    </article>
-                  {/if}
-                {/each}
-              </div>
-            </section>
-          {/if}
-        {/each}
-        {#if !store.filteredProviders.length}
-          <div class="empty-state">{tr('No providers match the current filters.')}</div>
+      {#each store.providerGroups as group (group.key)}
+        {#if group.items.length}
+          <section class="panel">
+            <div class="sec-head"><div><h3>{group.label}</h3></div><span class="badge">{group.items.length}</span></div>
+            <div class="grid-3">
+              {#each group.items as entry (entry.key)}
+                {@const { preset, provider } = entry}
+                <article class="card">
+                  <div class="card-head"><div class="card-title">{provider?.name ?? preset.name}</div>{#if provider}<span class="badge {provider.enabled ? 'badge--ok' : 'badge--off'}">{provider.enabled ? tr('Enabled') : tr('Disabled')}</span>{/if}</div>
+                  <p class="card-sub">{provider ? `${store.fmtKeys(provider)} · ${provider.model_count ?? 0} ${tr('models')}` : preset.name}</p>
+                  <div class="card-actions">
+                    {#if provider}<button class="btn btn--sm" type="button" onclick={() => store.openDetail(provider)}>{tr('Open {name} details', { name: provider.name })}</button>{:else}<button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(preset.id)}>{store.creatingPresetId === preset.id ? tr('Creating…') : preset.default_base_url?.trim() ? tr('Create {name}', { name: preset.name }) : tr('Set up {name}', { name: preset.name })}</button>{/if}
+                  </div>
+                </article>
+              {/each}
+            </div>
+          </section>
         {/if}
-      </div>
-    </section>
-  </div>
-{/if}
-{/if}
-</div>
-
-{#if store.createDialogOpen}
-  <ProviderCreateDialog
-    bind:open={store.createDialogOpen}
-    presets={store.presets}
-    {tr}
-    onSaved={(providerId) => { store.createDialogOpen = false; void store.finishPresetSetup(providerId); }}
-  />
-{/if}
-
-{#if store.setupPreset}
-  <ProviderPresetSetupDialog
-    bind:open={store.setupDialogOpen}
-    preset={store.setupPreset}
-    {tr}
-    onClose={() => { store.setupPresetId = null; }}
-    onCreated={(providerId) => { store.setupPresetId = null; store.setupDialogOpen = false; void store.finishPresetSetup(providerId); }}
-  />
-{/if}
-
-<Dialog copy={{ title: tr('API keys'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keysOpen} variant='drawer'>
-  <p class="modal-description">{tr('Credentials for')} <strong>{store.keysProvider?.name ?? tr('provider')}</strong>.</p>
-    <div class="grid max-h-60 gap-2 overflow-y-auto">
-      {#if store.keysLoading}
-        <p class="card-subtitle" style="padding: 8px 4px">{tr('Loading keys…')}</p>
-      {:else if store.keys.length === 0}
-        <p class="card-subtitle" style="padding: 8px 4px">{tr('No keys configured.')}</p>
-      {:else}
-        {#each store.keys as key (key.id)}
-          <div class="flex items-center justify-between gap-2.5 rounded-[11px] border border-line bg-db-tint px-3 py-[8px] [&_code]:text-ink! [&_code]:text-meta!">
-            <div class="course-copy">
-              <strong>{key.name || tr('Unnamed key')}</strong>
-              <span>{key.enabled ? (key.invalid ? tr('marked invalid') : tr('healthy')) : tr('disabled')} · {store.fmtLastUsed(key)}</span>
-            </div>
-            <div class="flex gap-1.5">
-              <Button class="icon-action danger" type="button" title={tr('Remove key')} onclick={() => store.removeKey(key)}><svg class="icon"><use href="#i-trash" /></svg></Button>
-            </div>
-          </div>
-        {/each}
-      {/if}
-    </div>
-    <form class="flex gap-2 [&_input]:flex-1" onsubmit={(e) => { e.preventDefault(); void store.addKey(); }}>
-      <Input bind:value={store.newKey} type="password" placeholder={tr('Paste a new API key…')} autocomplete="off" />
-      <Button class="page-action primary disabled:opacity-55 disabled:cursor-default" type="submit" disabled={store.keyBusy || !store.newKey.trim()}>{store.keyBusy ? tr('Testing…') : tr('Add key')}</Button>
-    </form>
-    <div class="modal-actions">
-      <Button class="page-action" type="button" data-close-modal onclick={() => (store.keysOpen = false)}>{tr('Close')}</Button>
-    </div>
-  </Dialog>
-
-<Dialog copy={{ title: tr('Delete provider?'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.deleteOpen}>
-  <p class="modal-description">{tr('This removes {name} and its credentials. Combos referencing it will lose that target.', { name: store.deleteTarget?.name ?? tr('the provider') })}</p>
-  <div class="modal-actions">
-    <Button class="page-action disabled:opacity-55 disabled:cursor-default" type="button" data-close-modal onclick={() => (store.deleteOpen = false)}>{tr('Cancel')}</Button>
-      <Button class="page-action danger" type="button" onclick={() => void store.confirmDelete()} disabled={store.deleteBusy}>{store.deleteBusy ? tr('Deleting…') : tr('Delete provider')}</Button>
-    </div>
-  </Dialog>
-
-<Dialog copy={{ title: tr('Connection test'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.testOpen} variant='drawer'>
-  <p class="modal-description">{tr('Test all')}</p>
-    <div class="grid gap-[6px]">
-      {#each store.testRows as row (row.id)}
-        <div
-          class="flex items-center justify-between rounded-[11px] border border-line bg-db-tint px-[10px] py-[8px] text-dash-body"
-          data-state={row.state}
-        >
-          <span class="text-ink font-medium">{row.name}</span>
-          <span
-            class="text-muted text-meta [[data-state=ok]_&]:text-db-success [[data-state=fail]_&]:text-db-danger [[data-state=ok]_&]:font-semibold [[data-state=fail]_&]:font-semibold [[data-state=pending]_&]:after:content-[''] [[data-state=pending]_&]:after:inline-block [[data-state=pending]_&]:after:w-[10px] [[data-state=pending]_&]:after:h-[10px] [[data-state=pending]_&]:after:ml-[4px] [[data-state=pending]_&]:after:rounded-full [[data-state=pending]_&]:after:border-2 [[data-state=pending]_&]:after:border-text-dim [[data-state=pending]_&]:after:border-t-accent [[data-state=pending]_&]:after:animate-spin [[data-state=pending]_&]:after:[vertical-align:-1px]"
-          >{row.detail}</span>
-        </div>
       {/each}
-    </div>
-    <div class="modal-actions">
-      <Button class="page-action" type="button" data-close-modal onclick={() => (store.testOpen = false)}>{tr('Close')}</Button>
-      <Button class="page-action primary disabled:opacity-55 disabled:cursor-default" type="button" onclick={() => void store.runAllTests()} disabled={store.testRunning}>{store.testRunning ? tr('Running…') : tr('Run again')}</Button>
-    </div>
-  </Dialog>
+      {#if !store.filteredProviders.length}<p class="empty">{tr('No providers match the current filters.')}</p>{/if}
+    </section>
+  {/if}
+{/if}
+
+{#if store.createDialogOpen}<ProviderCreateDialog bind:open={store.createDialogOpen} presets={store.presets} {tr} onSaved={(providerId) => { store.createDialogOpen = false; void store.finishPresetSetup(providerId); }} />{/if}
+{#if store.setupPreset}<ProviderPresetSetupDialog bind:open={store.setupDialogOpen} preset={store.setupPreset} {tr} onClose={() => { store.setupPresetId = null; }} onCreated={(providerId) => { store.setupPresetId = null; store.setupDialogOpen = false; void store.finishPresetSetup(providerId); }} />{/if}
+
+<dialog class="modal" open={store.keysOpen} onclose={() => (store.keysOpen = false)}>
+  <div class="modal-head"><div><h2>{tr('API keys')}</h2><p>{tr('Credentials for')} {store.keysProvider?.name ?? tr('provider')}</p></div></div>
+  <div class="modal-body">
+    {#if store.keysLoading}<p class="form-note">{tr('Loading keys…')}</p>{:else if store.keys.length === 0}<p class="form-note">{tr('No keys configured.')}</p>{:else}
+      {#each store.keys as key (key.id)}<div class="card"><div class="card-head"><div class="card-title">{key.name || tr('Unnamed key')}</div><button class="btn btn--sm btn--danger" type="button" title={tr('Remove key')} onclick={() => store.removeKey(key)}>×</button></div><p class="card-sub">{key.enabled ? (key.invalid ? tr('marked invalid') : tr('healthy')) : tr('disabled')} · {store.fmtLastUsed(key)}</p></div>{/each}
+    {/if}
+    <form onsubmit={(event) => { event.preventDefault(); void store.addKey(); }}><label class="field"><span>{tr('Paste a new API key…')}</span><input class="input" type="password" bind:value={store.newKey} autocomplete="off" /></label><button class="btn btn--solid" type="submit" disabled={store.keyBusy || !store.newKey.trim()}>{store.keyBusy ? tr('Testing…') : tr('Add key')}</button></form>
+  </div>
+  <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.keysOpen = false)}>{tr('Close')}</button></div>
+</dialog>
+
+<dialog class="modal" open={store.deleteOpen} onclose={() => (store.deleteOpen = false)}>
+  <div class="modal-head"><div><h2>{tr('Delete provider?')}</h2><p>{tr('This removes {name} and its credentials. Combos referencing it will lose that target.', { name: store.deleteTarget?.name ?? tr('the provider') })}</p></div></div>
+  <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.deleteOpen = false)}>{tr('Cancel')}</button><button class="btn btn--danger" type="button" onclick={() => void store.confirmDelete()} disabled={store.deleteBusy}>{store.deleteBusy ? tr('Deleting…') : tr('Delete provider')}</button></div>
+</dialog>
+
+<dialog class="modal modal--drawer" open={store.testOpen} onclose={() => (store.testOpen = false)}>
+  <div class="modal-head"><div><h2>{tr('Connection test')}</h2><p>{tr('Test all')}</p></div></div>
+  <div class="modal-body">{#each store.testRows as row (row.id)}<div class="card"><div class="card-head"><div class="card-title">{row.name}</div><span class="status {row.state === 'ok' ? 'status--ok' : row.state === 'fail' ? 'status--fail' : ''}">{row.detail}</span></div></div>{/each}</div>
+  <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.testOpen = false)}>{tr('Close')}</button><button class="btn btn--solid" type="button" onclick={() => void store.runAllTests()} disabled={store.testRunning}>{store.testRunning ? tr('Running…') : tr('Run again')}</button></div>
+</dialog>
