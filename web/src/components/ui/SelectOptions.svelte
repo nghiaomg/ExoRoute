@@ -18,14 +18,12 @@
   interface Props {
     items: SelectOption[];
     value?: string;
-    /** Presentation/copy options grouped as one object. */
+    
     display?: SelectOptionsDisplay;
     class?: string;
     onValueChange?: (value: string) => void;
   }
-  // No English defaults: callers own the copy. `placeholder`, `clearLabel`
-  // and `noOptionsText` default to empty so a missing translation can never
-  // leak hard-coded English into a localized page.
+
   let { items = [], value = $bindable(''), display = {}, class: className = '', onValueChange }: Props = $props();
 
 const placeholder = $derived(display.placeholder ?? '');
@@ -39,14 +37,8 @@ const noOptionsText = $derived(display.noOptionsText ?? '');
 const ariaDescribedBy = $derived(display.ariaDescribedBy);
 const ariaInvalid = $derived(display.ariaInvalid);
 
-  // Native select. The leading empty row carries the empty-string semantics:
-  // an existing item with an empty value doubles as the placeholder/clear row,
-  // picking the empty row clears the selection, and it also keeps the select
-  // valid when the current value matches no item.
   const emptyItem = $derived(items.find((item) => item.value === ''));
-  /* Only show a leading empty option when it has a real purpose (an explicit
-     empty item, a placeholder, or clearing). Without one, native selects must
-     start on the first real option instead of a blank row. */
+  
   const hasEmptyOption = $derived(Boolean(emptyItem || placeholder || clearable));
   const emptyOptionLabel = $derived(
     emptyItem ? emptyItem.label : (placeholder || (clearable ? (clearLabel || noOptionsText || '—') : '—')),
@@ -54,8 +46,7 @@ const ariaInvalid = $derived(display.ariaInvalid);
 
   function handleChange(event: Event & { currentTarget: EventTarget & HTMLSelectElement }): void {
     const next = event.currentTarget.value;
-    // Read the event, not the reflected select state: a `bind:value` here
-    // would update `value` before this handler runs and swallow the change.
+
     if (next !== value) { value = next; onValueChange?.(next); }
   }
 

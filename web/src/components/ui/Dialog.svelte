@@ -3,7 +3,7 @@
   import Button from './Button.svelte';
   import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
 
-  /** Presentation variant: standard centered card, wide card, or right-anchored drawer. */
+  
   export type DialogVariant = 'standard' | 'wide' | 'drawer';
 
   export interface DialogActions {
@@ -20,7 +20,7 @@
     open: boolean;
     copy: DialogCopy;
     variant?: DialogVariant;
-    /** Block close gestures (Escape/backdrop) while a save is in flight. */
+    
     preventClose?: boolean;
     class?: string;
     role?: 'dialog' | 'alertdialog';
@@ -52,10 +52,7 @@
 
   let dialogEl = $state<HTMLDialogElement | null>(null);
 
-  /* The dialog is mounted only while `open` (lazyMount/unmountOnExit parity),
-     so the effect only has to open it after the element exists. Closing in
-     the other direction happens through the native `close` event below, which
-     keeps `open` two-way synced; unmounting covers the parent-driven path. */
+  
   $effect(() => {
     if (open && dialogEl && !dialogEl.open) {
       dialogEl.showModal();
@@ -64,14 +61,11 @@
   });
 
   function handleCancel(event: Event): void {
-    // Escape: never let the native default close bypass onClose/veto rules.
+
     event.preventDefault();
     requestClose();
   }
 
-  // Every close path (Escape, backdrop, [data-close-modal], the close button)
-  // funnels through requestClose() so onClose is called exactly once and a
-  // dirty form can veto the close uniformly.
   function closeDialogElement(): void {
     const dialog = dialogEl;
     if (!dialog) return;
@@ -79,8 +73,7 @@
       dialog.close();
       return;
     }
-    // Test/jsdom fallback: keep the same close event contract without
-    // pretending the native dialog removed its own [open] attribute.
+
     handleClose();
   }
 
@@ -99,7 +92,7 @@
 
   function handleDialogClick(event: MouseEvent): void {
     if (event.target === dialogEl) {
-      // Backdrop clicks target the <dialog> element itself.
+
       event.stopPropagation();
       requestClose();
       return;
@@ -107,8 +100,7 @@
     const target = event.target as HTMLElement | null;
     const closer = target?.closest('[data-close-modal]');
     if (closer && dialogEl?.contains(closer)) {
-      // Own the delegated close here so standalone dialogs and the shell both
-      // run the same veto path and never close the dialog twice.
+
       event.stopPropagation();
       requestClose();
     }

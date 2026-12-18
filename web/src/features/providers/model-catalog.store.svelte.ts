@@ -100,7 +100,7 @@ export function createModelCatalogStore(getTr: () => Translate, getProvider: () 
           models = previousModels;
           catalogState = previousModels.length ? 'ready' : 'empty';
         } catch {
-          // Keep the last successful list and continue the import attempt.
+
         }
         const result = await providerApi.importProviderModels(providerId);
         if (sequence !== importSequence || requestGeneration !== generation) return;

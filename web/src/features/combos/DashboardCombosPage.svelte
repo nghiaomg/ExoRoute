@@ -33,7 +33,6 @@
   onDestroy(() => store.dispose());
 </script>
 
-<!-- A plain click on the handle disarms the row-drag gate. -->
 <svelte:window onmouseup={() => (store.dragArmedKey = null)} />
 
 <div class="page-heading">
@@ -152,7 +151,6 @@
 
 <ComboEditorDialog {store} {tr} />
 
-<!-- Delete confirm -->
 <Dialog copy={{ title: tr('Delete combo?'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.deleteDialogOpen}>
   <p class="modal-description">{tr('Requests routed through {name} will fail until a replacement exists.', { name: store.deleteTarget?.name ?? tr('this combo') })}</p>
   <div class="modal-actions">
@@ -161,14 +159,3 @@
   </div>
 </Dialog>
 
-<style>
-  /* Stacked-sheet clone glyph with a `+` badge so it never reads as "copy". */
-  .combo-duplicate-icon path,
-  .combo-duplicate-icon rect {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-</style>

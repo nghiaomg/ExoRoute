@@ -13,7 +13,6 @@ import { TRANSFER_API_REQUEST_TIMEOUT_MS, getAdminAccessToken, request } from '.
 export type ApiKeyExportFormat = 'csv' | 'json';
 export type ApiKeyExportRange = '24h' | '7d' | '30d';
 
-/** Optional budget/expiry fields compatible with the admin API. */
 export interface ApiKeyBudgetFields {
   max_cost_micro_usd?: number | null;
   expires_at?: string | null;
@@ -24,10 +23,7 @@ export type ApiKeyExtendedScopeInput = GatewayApiKeyScopeInput & ApiKeyBudgetFie
 export function usdToMicros(value: string | number | null | undefined): number | null {
   if (value == null || (typeof value === 'string' && value.trim() === '')) return null;
   const amount = typeof value === 'number' ? value : Number(value.trim());
-  // Invalid input must not silently drop the cap: throw so callers surface
-  // a validation error instead of submitting an unlimited budget. Zero is
-  // rejected too: the backend treats a cap of 0 as out of range, and an
-  // empty field already means “no limit”.
+
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Invalid budget amount.');
   const micros = Math.round(amount * 1_000_000);
   if (micros <= 0) throw new Error('Invalid budget amount.');
@@ -36,8 +32,7 @@ export function usdToMicros(value: string | number | null | undefined): number |
 
 export function microsToUsd(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return '';
-  // Render up to 6 decimal places so reopening an edit never rounds a cap
-  // such as $1.234567 down to $1.23 and silently changes it on save.
+
   const formatted = (value / 1_000_000).toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
   return formatted;
 }
@@ -47,7 +42,7 @@ export function isoToLocalInput(value: string | null | undefined): string {
   const date = parseUtcTimestamp(value);
   if (Number.isNaN(date.getTime())) return '';
   const offset = date.getTimezoneOffset() * 60_000;
-  // append seconds so an expiry carrying them round-trips unchanged
+
   return new Date(date.getTime() - offset).toISOString().slice(0, 19);
 }
 
@@ -95,9 +90,7 @@ export const apiKeyApi = {
   },
   apiKeySummaries: async (ids: string[], range: RequestStatistics['range'], signal?: AbortSignal): Promise<GatewayApiKeySummaries> => {
     const keys: GatewayApiKeySummaries['keys'] = [];
-    // Batches run two at a time so a large key set still loads promptly,
-    // while a single failed batch can be reported without discarding the
-    // batches that already succeeded (the caller keeps prior metrics).
+
     const batches: string[][] = [];
     for (let index = 0; index < ids.length; index += 50) batches.push(ids.slice(index, index + 50));
     let failure: unknown = null;
@@ -134,7 +127,7 @@ export const apiKeyApi = {
       method: 'POST',
       body: JSON.stringify(scope ? { name, ...scope } : { name }),
     }),
-  /** Both scope lists are sent together; the backend rejects a partial update. */
+  
   updateApiKey: (
     id: string,
     input: { name?: string; enabled?: boolean } & Partial<ApiKeyExtendedScopeInput>,
@@ -160,7 +153,7 @@ export const apiKeyApi = {
     if (!response.ok) throw new Error(`Export failed with status ${response.status}`);
     return response.blob();
   },
-  /** Replaces the secret without changing the key id or scope. */
+  
   rotateApiKey: (id: string) =>
     request<GatewayApiKey & { key: string; token?: string }>(
       `/api-keys/${encodeURIComponent(id)}/rotate`,

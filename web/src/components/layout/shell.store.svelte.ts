@@ -14,11 +14,6 @@ export interface ShellStoreOptions {
   onTopSearch?: (query: string) => void;
 }
 
-/**
- * Dashboard shell store: owns the failure-rate poll, release notice,
- * sidebar/mobile drawer state, focus trap, dialog delegation, and toast
- * stacking so DashboardAppShell.svelte stays a pure composition.
- */
 export function createShellStore(options: ShellStoreOptions) {
   let collapsed = $state(typeof window !== 'undefined' ? getStoredSidebarCollapsed() : false);
   let mobileOpen = $state(false);

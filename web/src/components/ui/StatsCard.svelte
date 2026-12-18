@@ -1,49 +1,42 @@
 <script lang="ts">
-  /**
-   * Shared dashboard statistic card: icon + kicker on top, KPI number, card
-   * label, and an optional telemetry sparkline. Each card carries one semantic
-   * accent that drives its icon, sparkline and hover glow (see
-   * styles/hover-effects.css). Colors resolve through the theme bridge in
-   * styles/tailwind.css.
-   */
+  
   import Sparkline from './Sparkline.svelte';
 
   export interface StatsCardBadge {
-    /** Short right-hand badge text. */
+    
     text?: string;
-    /** Badge treatment: green pill, gray chip, green text, muted text, or a status dot. */
+    
     tone?: 'pill' | 'chip' | 'success' | 'text' | 'dot';
   }
 
   export interface StatsCardSkeleton {
-    /** Placeholder height in px; worksheets pin a custom height. */
+    
     height?: number;
   }
 
   export type StatsAccent = 'blue' | 'green' | 'violet' | 'purple' | 'amber' | 'red';
 
   interface Props {
-    /** Localized category shown above the value (distinct from the title). */
+    
     eyebrow?: string;
     badge?: StatsCardBadge;
-    /** Headline value, already formatted by the caller. */
+    
     value?: string | number;
-    /** Small muted unit suffix rendered next to the KPI (e.g. 'ms'). */
+    
     unit?: string | null;
-    /** Card label (a paragraph, not a heading: KPI grids would otherwise
-     * spam the outline with 8–12 same-level headings). */
+    
     title?: string;
-    /** Semantic accent for the icon, sparkline and hover glow. */
+    
     accent?: StatsAccent;
-    /** Dashboard icon-sprite id, e.g. 'i-chart'. */
+    
     icon?: string;
-    /** Real telemetry series; omitted when the page has no history. */
+    
     sparkline?: number[];
-    /** Spoken description of the sparkline. */
+    
     sparklineLabel?: string;
-    /** Optional hint rendered as an accessible info marker. */
+    
     tooltip?: string;
-    /** Render the empty loading placeholder instead of content. */
+    
     skeleton?: StatsCardSkeleton | boolean;
   }
 
@@ -75,8 +68,7 @@
   const kpiClass =
     'stat-kpi-pulse block overflow-hidden text-ellipsis text-[13px] font-bold leading-none tabular-nums text-ink';
 
-  /** Writes the pointer position into CSS variables; no reactive state and no
-      animation loop, so the glow costs one style write per mouse move. */
+  
   function pointerGlow(node: HTMLElement) {
     const track = (event: PointerEvent): void => {
       if (event.pointerType !== 'mouse') return;
@@ -136,56 +128,3 @@
   </div>
 {/if}
 
-<style>
-  /* Kicker uses the standard sans at the shared 13px label size (no mono,
-     no uppercase) so dashboard categories read like the labels around them.
-     The utility row already truncates via ellipsis. */
-  .stat-eyebrow { font-family: inherit; }
-  .stats-card { --card-accent: var(--stat-accent-blue); }
-  .stats-icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 22px;
-    height: 22px;
-    border-radius: var(--radius-control);
-    color: var(--card-accent);
-    background: color-mix(in srgb, var(--card-accent) 12%, transparent);
-    transition: box-shadow var(--hover-duration) var(--hover-easing);
-  }
-  .stats-icon :global(svg) { width: 13px; height: 13px; }
-  .stats-info {
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    color: var(--muted);
-    font-size: 11px;
-    font-style: normal;
-    line-height: 1;
-    cursor: help;
-  }
-  .stats-sparkline { margin-top: 6px; color: var(--card-accent); }
-  .stats-sparkline :global(.sparkline) { margin-top: 0; height: 24px; }
-  .stats-pointer-glow {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(
-      180px circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
-      color-mix(in srgb, var(--card-accent) 10%, transparent),
-      transparent 70%
-    );
-    opacity: 0;
-    transition: opacity var(--hover-duration) var(--hover-easing);
-    pointer-events: none;
-  }
-  .stats-card:hover .stats-pointer-glow { opacity: 1; }
-  .stats-card:hover .stats-icon { box-shadow: 0 0 12px color-mix(in srgb, var(--card-accent) 35%, transparent); }
-  @media (prefers-reduced-motion: reduce) {
-    .stats-pointer-glow { transition: none; }
-  }
-</style>

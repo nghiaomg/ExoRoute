@@ -31,7 +31,6 @@ export function createResourceLimitsStore(getTr: () => Translate) {
     let observedRefreshToken = 0;
     const bodyProcessingChoices = [1, 2, 3, 4, 5, 6, 7, 8];
 
-    // The shared select speaks strings; the draft keeps the numbers the API reads.
     const bodyProcessingItems = $derived([
       { label: translate('Unlimited'), value: '0' },
       ...bodyProcessingChoices.map((concurrency) => ({
@@ -68,7 +67,6 @@ export function createResourceLimitsStore(getTr: () => Translate) {
       || draft.stream_continuity_enabled !== limits.saved.stream_continuity_enabled
       || draft.stream_continuity_max_concurrency !== limits.saved.stream_continuity_max_concurrency
     ));
-    // Refresh is driven by setRefreshToken() from the panel mount/effect.
 
     function sameLimitValues(left: GatewayResourceLimitValues, right: GatewayResourceLimitValues): boolean {
       return left.gateway_body_limit_mib === right.gateway_body_limit_mib

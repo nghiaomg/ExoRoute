@@ -43,20 +43,3 @@
   {/if}
 </div>
 
-<style>
-  .provider-thinking-settings { gap: 8px; }
-  .provider-thinking-label { display: block; margin-bottom: 4px; color: var(--ink); font-size: var(--text-xs); font-weight: var(--font-semibold); }
-  .provider-thinking-textarea {
-    box-sizing: border-box;
-    width: 100%;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-sm);
-    min-height: 52px;
-    padding: 4px 8px;
-    resize: vertical;
-  }
-</style>

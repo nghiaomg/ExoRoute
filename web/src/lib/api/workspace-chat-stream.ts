@@ -2,27 +2,12 @@ import type { WorkspaceChatInput } from '../types';
 import { adminSseDependencies, ApiError } from './core';
 import { getStoredLocale, t } from '../i18n';
 
-/**
- * Streaming chat transport. The dashboard POSTs the same input shape as the
- * one-shot relay and consumes canonical SSE events; nothing is persisted
- * server-side, so every frame only feeds the in-memory conversation.
- *
- * Bounds mirror the relay: each frame is capped, the whole stream is capped,
- * and an idle stream fails instead of hanging. Admin authentication goes
- * through the shared client, so an access token that expires while the
- * dashboard is open is refreshed and a dead session returns to sign-in
- * instead of surfacing as a failed chat turn.
- */
-
-// Relative to the shared admin client's base, which owns the API prefix and
-// the authorization header.
 const STREAM_PATH = '/workspace/chat/stream';
 
-/** Largest single SSE frame the client accepts, matching the relay's bound. */
 const MAX_FRAME_CHARS = 256 * 1024;
-/** Largest total stream the client accepts for one turn. */
+
 const MAX_TOTAL_CHARS = 2 * 1024 * 1024;
-/** A stream that sends nothing for this long is considered stalled. */
+
 const IDLE_TIMEOUT_MS = 150_000;
 
 export interface WorkspaceChatStreamDone {
@@ -44,22 +29,12 @@ function localized(message: string, vars?: Record<string, string | number>): str
   return t(getStoredLocale(), message, vars);
 }
 
-/**
- * Sends one chat turn and consumes its canonical event stream. Exactly one of
- * `onDone`/`onError` fires, then the promise resolves. Aborting the signal
- * closes the fetch body and surfaces as `onError` with the localized stop
- * message only when the caller did not already abort intentionally — callers
- * that abort on purpose can check `signal.aborted` themselves.
- */
 export async function streamWorkspaceChat(
   input: WorkspaceChatInput,
   handlers: WorkspaceChatStreamHandlers,
   signal?: AbortSignal,
 ): Promise<void> {
-  // authorizedRequest owns the admin auth contract: it refreshes a token that
-  // is about to expire, retries once after a session-expired rejection, and
-  // reports reachability, auth, and rate-limit failures as localized
-  // ApiErrors the page can show as-is.
+
   const response = await adminSseDependencies.authorizedRequest(STREAM_PATH, {
     method: 'POST',
     headers: {
@@ -89,9 +64,7 @@ export async function streamWorkspaceChat(
         payload.code,
       );
     }
-    // The relay reports provider and validation failures as a JSON message;
-    // keeping it means the operator sees the cause instead of a generic
-    // "chat request failed".
+
     throw new ApiError(
       payload.detail || localized('Request failed ({status}).', { status: response.status }),
       response.status,
@@ -109,8 +82,7 @@ export async function streamWorkspaceChat(
   const frameSeparator = /\r\n\r\n|\n\n|\r\r/;
   let pending = '';
   let totalChars = 0;
-  // Timers come from the global scope, matching the other transports, so the
-  // idle bound is testable without a window object.
+
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let finished = false;
 
@@ -208,7 +180,7 @@ export async function streamWorkspaceChat(
         return;
       }
       armIdleTimer();
-      // Dispatch every complete frame; keep the trailing partial in `pending`.
+
       while (true) {
         const match = frameSeparator.exec(pending);
         if (!match || match.index === undefined) break;
@@ -226,7 +198,7 @@ export async function streamWorkspaceChat(
         if (finished) return;
       }
     }
-    // Stream ended: flush any trailing frame the server forgot to terminate.
+
     if (pending.trim()) dispatchFrame(pending);
     if (!finished) {
       finished = true;
@@ -247,7 +219,7 @@ export async function streamWorkspaceChat(
     try {
       reader.releaseLock();
     } catch {
-      // The lock may already be released after cancel.
+
     }
   }
 }
@@ -265,5 +237,4 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/** Feature-scoped API surface; spread into the shared dashboard client. */
 export const workspaceChatStreamApi = { chatStream: streamWorkspaceChat };

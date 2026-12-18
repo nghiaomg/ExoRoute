@@ -53,11 +53,6 @@
   }
 </script>
 
-<style>
-  .settings-summary { display:flex; flex-wrap:wrap; gap: 4px 12px; padding: 6px 10px; border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface); color:var(--muted); font-size: 12px; line-height:1.5; }
-  .settings-summary strong { color:var(--ink); font-weight:600; }
-</style>
-
 <div class="settings-view">
   <div class="page-heading">
     <div class="heading-copy">
@@ -163,7 +158,6 @@
   onAuthorized={store.runDeleteLogsAuthorized}
 />
 
-<!-- Change admin password -->
 <Dialog copy={{ title: tr('Change admin password'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.pwOpen}>
   <form onsubmit={store.submitPassword}>
     <p class="modal-description">{tr('Requires your current password.')}</p>

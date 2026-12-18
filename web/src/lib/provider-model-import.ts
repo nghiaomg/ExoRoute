@@ -1,15 +1,7 @@
-/**
- * Merge a provider model import response into the catalog the dashboard shows.
- *
- * The displayed list must mirror what the gateway stored: an authoritative
- * import replaces the discovered rows, but rows the operator added by hand
- * survive it, so they stay listed and keep their manual badge. A
- * non-authoritative catalog only adds rows, and a failed import changes
- * nothing.
- */
+
 export interface ProviderModelImportMerge {
   available: boolean;
-  /** The adapter owns its discovered rows, so absent ones disappear. */
+  
   authoritative: boolean;
   importedModels: readonly string[];
   previousModels: readonly string[];
@@ -37,8 +29,7 @@ export function mergeImportedModels(input: ProviderModelImportMerge): MergedProv
     models = unique([...input.previousModels, ...imported]);
   } else {
     const discovered = new Set(imported);
-    // Manual rows the provider no longer reports are still stored, so keep them
-    // listed instead of hiding them until the next reload.
+
     models = unique([
       ...imported,
       ...input.manualModels.filter((model) => !discovered.has(model)),

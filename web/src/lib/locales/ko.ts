@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const ko: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1862,7 +1861,7 @@ export const ko: Catalog = {
   "Paste the Kiro refresh token first.": "먼저 Kiro 리프레시 토큰을 붙여넣으세요.",
   "Kiro login imported; the account is connected.": "Kiro 로그인을 가져왔습니다. 계정이 연결되었습니다.",
   "Could not import the Kiro login.": "Kiro 로그인을 가져올 수 없습니다.",
-  // Help Center page.
+
   "Diagnostics copied": "진단 정보를 복사했습니다",
   "Add an upstream and at least one API key.": "업스트림 공급자와 API 키를 최소 하나 추가하세요.",
   "Group models behind one name with failover.": "여러 모델을 하나의 이름으로 묶고 장애 조치를 사용합니다.",
@@ -1903,7 +1902,7 @@ export const ko: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "모든 대상이 실패했거나 요청을 거부했습니다. Requests 페이지에서 시도별 업스트림 상태를 확인할 수 있습니다.",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "경로에 활성화된 대상이 없거나, 저장소가 사용 중이거나, 게이트웨이가 종료 중입니다.",
   "The request exceeded the total deadline across attempts and retries.": "요청이 모든 시도와 재시도를 합친 총 기한을 초과했습니다.",
-  // Help Center page.
+
   "Copy failed": "복사하지 못했습니다",
   "View requests": "요청 보기",
   "Quickstart": "빠른 시작",
@@ -1929,9 +1928,9 @@ export const ko: Catalog = {
   "Can I use a different protocol upstream?": "업스트림에서 다른 프로토콜을 사용할 수 있나요?",
   "Why did a request return 429?": "요청이 429를 반환한 이유는 무엇인가요?",
   "How do I back up my configuration?": "구성을 백업하려면 어떻게 하나요?",
-  // Help Center page.
+
   "Try in Chat": "채팅에서 시도",
-  // Korean — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "24시간 창",
   "2xx responses": "2xx 응답",
   "2xx success": "2xx 성공",
@@ -2325,7 +2324,7 @@ export const ko: Catalog = {
   "{range} window": "{range} 기간",
   "{reporting} reporting, {missing} missing keys": "보고 중 {reporting}개, 키 없음 {missing}개",
   "{text} ▌[stopped]": "{text} ▌[중단됨]",
-  // Korean — parity catch-up (2026-11-10).
+
   "Retry until success": "성공할 때까지 재시도",
   'Remove target {number}': '대상 {number} 제거',
   'Target {number} enabled': '대상 {number} 활성화',
@@ -2475,7 +2474,6 @@ export const ko: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "런타임 통계 캐시가 한도에 도달하여 사용 기록이 축약되었습니다.",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "트래픽 수치는 애플리케이션 페이로드 바이트만 포함하며 TLS 또는 네트워크 프로토콜 오버헤드는 포함하지 않습니다. 런타임 합계는 게이트웨이를 다시 시작하면 초기화됩니다. 평균 속도는 요청 처리 시간의 합계로 계산되며 실시간 링크 속도가 아닙니다.",
 
-  // Overview control center
   'Time range': '시간 범위',
   'Copy endpoint': '엔드포인트 복사',
   'Last updated {time}': '마지막 업데이트: {time}',
@@ -2511,7 +2509,6 @@ export const ko: Catalog = {
   'Gateway operations': '게이트웨이 작업',
   'P95 {value} ms': 'P95 {value}ms',
 
-  // API key governance
   'Key prefix': '키 접두사',
   'Stale': '부실함',
   'Idle keys': '유휴 키',
@@ -2579,7 +2576,6 @@ export const ko: Catalog = {
   'Erroring keys': '오류가 발생하는 키',
   'Stale keys': '오래된 키',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': '빠른 시작 설정 가이드',
   'Connect an AI provider': 'AI 공급자 연결',
   'Create an API key or routing combo': 'API 키 또는 라우팅 콤보 만들기',
@@ -2608,7 +2604,6 @@ export const ko: Catalog = {
   'Request volume and outcomes': '요청량 및 결과',
   'Traffic overview': '트래픽 개요',
 
-  // Provider detail workspace
   'Test connection': '연결 테스트',
   'Prefix': '접두사',
   'Routed ID': '라우팅된 ID',
@@ -2643,7 +2638,6 @@ export const ko: Catalog = {
   'Test a model to verify connection': '모델을 테스트하여 연결 확인',
   'Add a key to start sending requests': '요청 전송을 시작하기 위한 키 추가',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'OpenAI 호환 기본 URL',
   'Anthropic SDK base URL': 'Anthropic SDK 기본 URL',
   'Anthropic clients append /v1/messages automatically.': 'Anthropic 클라이언트는 /v1/messages를 자동으로 추가합니다.',
@@ -2678,7 +2672,6 @@ export const ko: Catalog = {
   'Health checks': '상태 확인',
   'Diagnostic report': '진단 보고서',
 
-  // API keys clarity overhaul
   'Model scope': '모델 범위',
   'Usage': '사용법',
   'Key name & prefix': '키 이름 및 접두사',
@@ -2700,7 +2693,6 @@ export const ko: Catalog = {
   'Operational status': '작동 상태',
   'Time range applies to all sections': '시간 범위는 모든 섹션에 적용됩니다.',
 
-  // Overview analytics v2
   'Traffic & token trend': '트래픽 및 토큰 동향',
   'Token & cache distribution': '토큰 및 캐시 배포',
   'HTTP status distribution': 'HTTP 상태 분포',
@@ -2775,7 +2767,6 @@ export const ko: Catalog = {
   'View Proxies': '프록시 보기',
   '{enabled} enabled · {endpoints} endpoints': '{enabled}개 활성 · {endpoints}개 엔드포인트',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': '주요 통계를 로드할 수 없습니다. 다시 시도해 보세요.',
   'Usage and statistics for this API key.': '이 API 키에 대한 사용량 및 통계',
   '24h': '24시간',
@@ -2799,7 +2790,6 @@ export const ko: Catalog = {
   'Could not rotate API key. Try again.': 'API 키를 순환할 수 없습니다. 다시 시도해 보세요.',
   'Rotating…': '회전 중...',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': '가중치 기반 라우팅은 가중치에 비례하여 대상을 선택합니다.',
   'Lowest Cost sends each request to the cheapest healthy target.': '최저 비용은 각 요청을 가장 저렴한 정상 대상으로 보냅니다.',
   'Lowest Latency sends each request to the fastest healthy target.': '가장 낮은 대기 시간은 각 요청을 가장 빠르고 정상적인 대상으로 보냅니다.',
@@ -2837,7 +2827,7 @@ export const ko: Catalog = {
   'Copy combo ID': '콤보 ID 복사',
   'Copied "{name}"': '"{name}" 복사됨',
   'Duplicate combo': '중복 콤보',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': '페이지를 찾을 수 없음',
   'The address {path} does not exist.': '주소 {path}가(존재하지 않습니다.)',
   'Back to overview': '개요로 돌아가기',

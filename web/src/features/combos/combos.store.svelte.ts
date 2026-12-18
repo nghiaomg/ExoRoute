@@ -38,7 +38,6 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let search = $state('');
   let strategyFilter = $state('all');
 
-  // Combo dialog
   let comboDialogOpen = $state(false);
   let editingCombo = $state<GatewayCombo | null>(null);
   let cfName = $state('');
@@ -51,8 +50,6 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let cfError = $state('');
   let testingKey = $state<number | null>(null);
 
-  // Round-robin stays accepted so existing combos remain editable while the
-  // smart-routing strategies are offered alongside it.
   const strategyItems = $derived([
     ...COMBO_STRATEGIES.map((strategy) => ({ label: translate(strategy.label), value: strategy.value as string })),
     { label: translate('Round robin'), value: 'round_robin' },
@@ -65,13 +62,12 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     return translate('Priority tries targets from top to bottom and moves on when one fails.');
   });
 
-  // Delete dialog
   let deleteDialogOpen = $state(false);
   let deleteTarget = $state<GatewayCombo | null>(null);
   let deleteBusy = $state(false);
 
   const providerNameById = $derived(new Map(providerOptions.map((p) => [p.id, p.name])));
-  // A combo cannot nest itself; deeper cycles are rejected by the backend.
+
   const nestableCombos = $derived(combos.filter((c) => c.id !== editingCombo?.id));
 
   const filteredCombos = $derived.by(() => filteredCombosFor(combos, search, strategyFilter));
@@ -152,13 +148,10 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     return { key: nextTargetKey++, kind: '', providerId: '', model: '', comboId: '', enabled: true, weight: WEIGHT_DEFAULT };
   }
 
-  /** Static class strings so Tailwind can extract every grid template. */
+  
   function rowColumns(kind: TargetKind): string { return rowColumnsFor(cfStrategy, kind); }
 
-  /** The unified target picker decides the kind: a combo entry makes the row
-   * a nested-combo target, anything else is a provider target. The fields the
-   * kind ignores reset so a row never carries both forms. Re-selecting the
-   * row's current provider keeps its model. */
+  
   function applyTargetSelection(
     key: number,
     kind: 'provider' | 'combo',
@@ -184,12 +177,6 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     reorderTarget(index, index + direction);
   }
 
-  // Drag-and-drop reordering. The row is the draggable (so the drag image is
-  // the whole row, and the browser retargets dragstart to it), but a drag may
-  // only start after the pointer went down on the handle — the arm flag — so
-  // text selection inside the pickers keeps working. Rows reorder live under
-  // the pointer and every row keeps its stable key. The handle also reorders
-  // with the arrow keys so the same capability exists without a pointer.
   let dragKey = $state<number | null>(null);
   let dragArmedKey = $state<number | null>(null);
 
@@ -344,7 +331,6 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   function targetLabel(target: { provider_id: string; model: string; combo_id?: string | null }): string {
     return targetLabelFor(target, providerNameById, translate);
   }
-
 
   function dispose() { generation += 1; }
   return { dispose, get combos() { return combos; }, set combos(value: typeof combos) { combos = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get routeStats() { return routeStats; }, set routeStats(value: typeof routeStats) { routeStats = value; }, get routeBreakdownTruncated() { return routeBreakdownTruncated; }, set routeBreakdownTruncated(value: typeof routeBreakdownTruncated) { routeBreakdownTruncated = value; }, get routeBreakdownAvailable() { return routeBreakdownAvailable; }, set routeBreakdownAvailable(value: typeof routeBreakdownAvailable) { routeBreakdownAvailable = value; }, get routeStatisticsUnavailable() { return routeStatisticsUnavailable; }, set routeStatisticsUnavailable(value: typeof routeStatisticsUnavailable) { routeStatisticsUnavailable = value; }, get routeBreakdownComplete() { return routeBreakdownComplete; }, set routeBreakdownComplete(value: typeof routeBreakdownComplete) { routeBreakdownComplete = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get search() { return search; }, set search(value: typeof search) { search = value; }, get strategyFilter() { return strategyFilter; }, set strategyFilter(value: typeof strategyFilter) { strategyFilter = value; }, get comboDialogOpen() { return comboDialogOpen; }, set comboDialogOpen(value: typeof comboDialogOpen) { comboDialogOpen = value; }, get editingCombo() { return editingCombo; }, set editingCombo(value: typeof editingCombo) { editingCombo = value; }, get cfName() { return cfName; }, set cfName(value: typeof cfName) { cfName = value; }, get cfStrategy() { return cfStrategy; }, set cfStrategy(value: typeof cfStrategy) { cfStrategy = value; }, get cfRetryUntilSuccess() { return cfRetryUntilSuccess; }, set cfRetryUntilSuccess(value: typeof cfRetryUntilSuccess) { cfRetryUntilSuccess = value; }, get cfAlias() { return cfAlias; }, set cfAlias(value: typeof cfAlias) { cfAlias = value; }, get cfTargets() { return cfTargets; }, set cfTargets(value: typeof cfTargets) { cfTargets = value; }, get cfBusy() { return cfBusy; }, set cfBusy(value: typeof cfBusy) { cfBusy = value; }, get cfError() { return cfError; }, set cfError(value: typeof cfError) { cfError = value; }, get deleteDialogOpen() { return deleteDialogOpen; }, set deleteDialogOpen(value: typeof deleteDialogOpen) { deleteDialogOpen = value; }, get deleteTarget() { return deleteTarget; }, set deleteTarget(value: typeof deleteTarget) { deleteTarget = value; }, get deleteBusy() { return deleteBusy; }, set deleteBusy(value: typeof deleteBusy) { deleteBusy = value; }, get dragKey() { return dragKey; }, set dragKey(value: typeof dragKey) { dragKey = value; }, get dragArmedKey() { return dragArmedKey; }, set dragArmedKey(value: typeof dragArmedKey) { dragArmedKey = value; }, get testingKey() { return testingKey; }, set testingKey(value: typeof testingKey) { testingKey = value; }, get strategyItems() { return strategyItems; }, get strategyHint() { return strategyHint; }, get providerNameById() { return providerNameById; }, get nestableCombos() { return nestableCombos; }, get filteredCombos() { return filteredCombos; }, get enabledCombos() { return enabledCombos; }, get totalTargets() { return totalTargets; }, get strategies() { return strategies; }, strategyLabel, comboUsage, successPct, load, loadAllProviderOptions, openComboDialog, newTargetDraft, rowColumns, applyTargetSelection, addTarget, removeTarget, reorderTarget, moveTarget, handleDragStart, handleDragOver, handleDragEnd, handleDragKeydown, saveCombo, toggleCombo, copyComboId, duplicateCombo, openDelete, confirmDelete, targetLabel, testTargetModel };

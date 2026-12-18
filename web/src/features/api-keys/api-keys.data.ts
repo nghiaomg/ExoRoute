@@ -1,5 +1,4 @@
-//! Pure selectors for the API key governance console. All figures derive from
-//! existing backend payloads (`/api-keys`, `/api-keys/{id}/statistics`); no mock data.
+
 
 import { parseUtcTimestamp } from '../../lib/format';
 import { apiKeyApi } from '../../lib/api';
@@ -25,7 +24,6 @@ export function parseUtc(value: string | null | undefined): Date | null {
   return Number.isNaN(parsed.valueOf()) ? null : parsed;
 }
 
-/** Days since the key was last used, or null when never used/unparseable. */
 export function idleDays(key: GatewayApiKey, now = Date.now()): number | null {
   const date = parseUtc(key.last_used_at);
   if (!date) return null;
@@ -37,7 +35,6 @@ export function isStale(key: GatewayApiKey, now = Date.now()): boolean {
   return days !== null && days > STALE_DAYS;
 }
 
-/** Coarse relative label; callers localize the unit via `tr`. */
 export function relativeIdle(key: GatewayApiKey, now = Date.now()): { value: number; unit: 'days ago' | 'hours ago' | 'minutes ago' | 'just now' | 'Never used' } {
   if (!key.last_used_at) return { value: 0, unit: 'Never used' };
   const date = parseUtc(key.last_used_at);
@@ -50,10 +47,6 @@ export function relativeIdle(key: GatewayApiKey, now = Date.now()): { value: num
   return { value: Math.floor(hours / 24), unit: 'days ago' };
 }
 
-/**
- * Complete relative-time label. Units are bare (no "ago"/"trước" suffix) so
- * `Used {time} ago` supplies the suffix exactly once.
- */
 export function formatIdleLabel(
   key: GatewayApiKey,
   tr: (key: string, vars?: Record<string, string | number>) => string,
@@ -76,7 +69,6 @@ export interface KeyMetrics {
 
 export const EMPTY_METRICS: KeyMetrics = { requests: 0, tokens: 0, failures: 0, successRate: null, loaded: false, error: false };
 
-/** Fields needed from either a full or per-key statistics payload. */
 type MetricsSource = Pick<RequestStatistics, 'total_requests' | 'input_tokens' | 'output_tokens' | 'cached_tokens' | 'failures' | 'success_rate'>;
 
 export function metricsFromStatistics(stats: MetricsSource): KeyMetrics {
@@ -90,11 +82,6 @@ export function metricsFromStatistics(stats: MetricsSource): KeyMetrics {
   };
 }
 
-/**
- * Bounded, cancellable per-key statistics fan-out. A single AbortController
- * governs all workers; aborted requests are ignored rather than recorded as
- * errors so superseded UI state never overwrites fresh data.
- */
 export async function loadKeyMetrics(
   keys: GatewayApiKey[],
   range: KeyRange,
@@ -149,7 +136,6 @@ export function filterAndSortKeys(keys: GatewayApiKey[], filters: KeyFilters, me
   });
 }
 
-/** Ranked per-key breakdown, strictly from loaded statistics. */
 export function keyBreakdown(keys: GatewayApiKey[], metrics: Record<string, KeyMetrics>, limit = 6) {
   const total = keys.reduce((sum, key) => sum + (metrics[key.id]?.requests ?? 0), 0);
   return keys
@@ -168,7 +154,6 @@ export function keyBreakdown(keys: GatewayApiKey[], metrics: Record<string, KeyM
 
 export type SnippetKind = 'curl' | 'openai' | 'anthropic';
 
-/** Quick-connect snippets always use the placeholder, never a stored secret. */
 export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string = GATEWAY_BASE_URL): string {
   const url = baseUrl.replace(/\/+$/, '');
   if (kind === 'curl') return [
@@ -181,7 +166,6 @@ export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string
   return `import Anthropic from '@anthropic-ai/sdk';\n\nconst client = new Anthropic({ baseURL: '${url}', apiKey: '${KEY_PLACEHOLDER}' });\nconst message = await client.messages.create({\n  model: '${model}',\n  max_tokens: 1024,\n  messages: [{ role: 'user', content: 'Hello' }],\n});`;
 }
 
-/** Fetches per-key statistics through the api-keys client (store/data owner). */
 export function fetchApiKeyStatistics(id: string, r: KeyRange, signal?: AbortSignal) {
   return apiKeyApi.apiKeyStatistics(id, r, signal);
 }

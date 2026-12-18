@@ -1,14 +1,11 @@
-// English is the synchronous fallback catalog (it is also the key list), so
-// the entry bundle carries only `en`. Every other locale loads on demand
-// via `ensureLocale`/`loadLocale`; until it arrives `t()` falls back to
-// English templates, never to raw keys.
+
+
 import { storageGet, storageSet } from './storage';
 import { en } from './locales/en';
 export { en };
 
 interface LocaleDeclaration { value: string; label: string; intl: string; loader?: () => Promise<{ default?: TranslationCatalog } & Record<string, unknown>> }
 
-/** Single locale table: Locale union, options, loaders, and intl mapping all derive from it. */
 const LOCALES: ReadonlyArray<LocaleDeclaration> = [
   { value: 'en', label: 'English', intl: 'en-US' },
   { value: 'vi', label: 'Tiếng Việt', intl: 'vi-VN', loader: () => import('./locales/vi') },
@@ -28,17 +25,13 @@ export type Locale = (typeof LOCALES)[number]['value'];
 
 export const localeOptions: ReadonlyArray<{ value: Locale; label: string }> = LOCALES.map((l) => ({ value: l.value as Locale, label: l.label }));
 
-
-
 export type TranslationKey = keyof typeof en;
 export type TranslationCatalog = Partial<Record<TranslationKey, string>>;
 
 const catalogs: Partial<Record<Locale, TranslationCatalog>> = { en };
 
-
 const pendingLocales = new Map<Locale, Promise<boolean>>();
 
-/** Loads (once) the catalog for `locale`; resolves false on any failure. */
 export function ensureLocale(locale: Locale): Promise<boolean> {
   if (Object.hasOwn(catalogs, locale)) return Promise.resolve(true);
   const pending = pendingLocales.get(locale);
@@ -58,16 +51,13 @@ export function ensureLocale(locale: Locale): Promise<boolean> {
   return promise;
 }
 
-/** Synchronous peek for tests and diagnostics; prefer `ensureLocale`. */
 export function getCatalog(locale: Locale): TranslationCatalog | undefined {
   return catalogs[locale];
 }
 
-/** Every catalog loaded so far; tests enumerate parity through this. */
 export function loadedCatalogs(): Partial<Record<Locale, TranslationCatalog>> {
   return { ...catalogs };
 }
-
 
 const LOCALE_STORAGE_KEY = 'exoroute.locale';
 
@@ -85,7 +75,7 @@ export function getStoredLocale(): Locale {
       if (isLocale(saved)) return saved;
     }
   } catch {
-    // Storage can be unavailable in private browsing or restricted contexts.
+
   }
 
   return 'en';
@@ -96,7 +86,7 @@ export function saveLocale(locale: Locale): void {
   try {
     storageSet(LOCALE_STORAGE_KEY, locale);
   } catch {
-    // The active locale still applies for this page even if it cannot be persisted.
+
   }
 }
 
@@ -141,7 +131,7 @@ function selectPluralTemplate(
 export function t(locale: Locale, key: string, vars?: Record<string, string | number>): string {
   if (typeof key !== 'string') return '';
   const catalog = Object.hasOwn(catalogs, locale) ? catalogs[locale] : undefined;
-  // Fire-and-forget warm-up: a later render/lookup picks the locale up.
+
   if (locale !== 'en' && !catalog) void ensureLocale(locale);
   const count = vars && Object.hasOwn(vars, 'count') ? Number(vars.count) : Number.NaN;
   let template: string | undefined;

@@ -17,7 +17,7 @@ import {
 import { splitModelId } from './chat.models';
 
 export interface ChatDraft {
-  /** The owning provider id, resolved by the page from the model list. */
+  
   providerId: string;
   modelId: string;
   message: string;
@@ -25,7 +25,7 @@ export interface ChatDraft {
   thinkingMode: ChatThinkingMode;
   thinkingOverride: string;
   attachments: ChatAttachmentInput[];
-  /** Sampling knobs as raw field text; an empty string means "provider default". */
+  
   temperature: string;
   topP: string;
   maxTokens: string;
@@ -46,13 +46,10 @@ export function emptyDraft(): ChatDraft {
   };
 }
 
-/** One optional sampling knob parsed from its raw field text. */
 export type GenerationOptions =
   | { ok: true; temperature: number | null; top_p: number | null; max_tokens: number | null }
   | { ok: false; errorKey: string };
 
-/** Parses `temperature`, `top_p`, and `max_tokens` field text, mirroring the
- * ranges the relay enforces so a bad value never reaches the server. */
 export function parseGenerationOptions(draft: ChatDraft): GenerationOptions {
   const temperature = draft.temperature.trim();
   if (temperature) {
@@ -85,14 +82,12 @@ export function parseGenerationOptions(draft: ChatDraft): GenerationOptions {
 
 export function totalAttachmentBytes(attachments: ChatAttachmentInput[]): number {
   return attachments.reduce((total, attachment) => {
-    // Exact decoded size for well-formed base64: strip padding, then every
-    // four characters encode three bytes with the remainders folding in.
+
     const stripped = attachment.data.replace(/=+$/, '');
     return total + Math.floor((stripped.length * 3) / 4);
   }, 0);
 }
 
-/** Result of validating a draft before send; `errorKey` is a translation key. */
 export type DraftValidation =
   | { ok: true; input: WorkspaceChatInput }
   | { ok: false; errorKey: string };
@@ -105,9 +100,7 @@ export function validateDraft(
   if (!prefix || !model) {
     return { ok: false, errorKey: 'Select a model before sending.' };
   }
-  // The relay resolves the provider by its saved id, which the model list
-  // reports separately from the `{prefix}/{model}` alias. The prefix is only
-  // the fallback for a model the loaded list did not describe.
+
   const providerId = draft.providerId.trim() || prefix;
   const message = draft.message.trim();
   if (!message) {
@@ -180,7 +173,6 @@ export function errorMessage(text: string): ChatConversationMessage {
   };
 }
 
-/** Removes the attachment at `index`, keeping the rest in order. */
 export function removeAttachment(
   attachments: ChatAttachmentInput[],
   index: number,

@@ -24,7 +24,7 @@
   const providersById = $derived(new Map(providers.map((provider) => [provider.id, provider])));
   const addable = $derived(addableScopeProviders(providers, selectedProviderIds, query));
   const ruleCount = $derived(parseModelRules(modelRules).length);
-  // Keep the highlight inside the match list.
+
   $effect(() => { activeIndex = Math.min(activeIndex, Math.max(0, addable.options.length - 1)); });
 
   function providerLabel(providerId: string): string {
@@ -35,8 +35,6 @@
     selectedProviderIds = toggleProviderScope(selectedProviderIds, providerId, allowed);
   }
 
-  // Adding a provider clears the field so the next one can be typed straight
-  // away; the chip row is the record of what the key may use.
   function addProvider(providerId: string): void {
     if (!providerId) return;
     query = '';
@@ -49,8 +47,6 @@
     open = true;
   }
 
-  // Clicking the field shows the current matches, like the former
-  // openOnClick combobox.
   function handleOpen(): void {
     if (!disabled) open = true;
   }
@@ -65,22 +61,20 @@
       if (!open) { open = true; return; }
       activeIndex = Math.max(activeIndex - 1, 0);
     } else if (event.key === 'Enter') {
-      // The add field lives inside forms whose submit button must not fire.
+
       if (open) {
         event.preventDefault();
         const option = addable.options[activeIndex];
         if (option) addProvider(option.id);
       }
     } else if (event.key === 'Escape' && open) {
-      // Swallow the key so hosting dialogs do not close with the panel.
+
       event.preventDefault();
       event.stopPropagation();
       open = false;
     }
   }
 
-  // Capture phase: clicks anywhere outside the container close the panel,
-  // and Escape closes it from any element with focus.
   function handleDocumentClick(event: MouseEvent): void {
     if (!open || !containerRef) return;
     if (!containerRef.contains(event.target as Node)) open = false;
@@ -226,204 +220,3 @@
   </div>
 </div>
 
-<style>
-  .scope-fields {
-    display: grid;
-    gap: 10px;
-  }
-  .scope-field {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-  }
-  :global(.api-key-create-scope .scope-fields) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .api-key-scope-providers.wide,
-  .api-key-scope-models { grid-column: 1 / -1; }
-  .scope-label {
-    color: var(--ink);
-    font: 600 12px var(--font-sans);
-  }
-  .scope-help {
-    margin: 0;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.45;
-  }
-  .scope-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  /* Ink-framed chip, matching `.strategy-badge` / `.protocol-pill`. Dark mode
-     flattens the frame globally (styles/dark-mode.css). */
-  .scope-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    max-width: 100%;
-    padding: 4px 4px 4px 8px;
-    border: var(--nb-border);
-    border-radius: 999px;
-    background: var(--paper);
-  }
-  .scope-chip.missing {
-    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-  }
-  .scope-chip-name {
-    overflow: hidden;
-    color: var(--ink);
-    font: 500 12px var(--font-sans);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .scope-chip code {
-    color: var(--muted);
-    font: 600 10.5px var(--font-mono);
-  }
-  .scope-chip.missing code {
-    color: var(--accent-strong);
-  }
-  :global(.scope-chip-remove) {
-    display: grid;
-    place-items: center;
-    width: 19px;
-    height: 19px;
-    flex: 0 0 19px;
-    padding: 0;
-    color: var(--muted);
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    cursor: pointer;
-  }
-  :global(.scope-chip-remove:hover:not(:disabled)) {
-    color: var(--accent-deep);
-    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  }
-  :global(.scope-chip-remove:disabled) {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-  .scope-add {
-    position: relative;
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-  }
-  .scope-add-control {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-  }
-  .scope-add :global(.scope-add-input) {
-    height: 36px;
-    padding-inline-end: 32px;
-    font-size: 12.5px;
-  }
-  .scope-add-trigger {
-    position: absolute;
-    inset-inline-end: 8px;
-    display: grid;
-    place-items: center;
-    padding: 2px;
-    color: var(--muted);
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-  .scope-add-trigger:hover:not(:disabled) {
-    color: var(--accent-deep);
-  }
-  /* In-flow suggestion panel; anchors to the add field's own wrapper. */
-  .scope-add-panel {
-    position: absolute;
-    top: 100%;
-    inset-inline: 0;
-    z-index: 99999;
-    max-height: 240px;
-    margin-top: 4px;
-    padding: 4px;
-    overflow-y: auto;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface-popover, var(--surface));
-    box-shadow: var(--shadow-popover);
-  }
-  .scope-add-option {
-    display: flex;
-    min-height: 32px;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 4px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ink);
-    font-size: 12px;
-    line-height: 1.3;
-    text-align: left;
-    cursor: pointer;
-  }
-  .scope-add-option.active,
-  .scope-add-option:hover {
-    background: var(--surface-sunken);
-  }
-  .scope-add-option-name {
-    overflow: hidden;
-    min-width: 0;
-    flex: 1 1 auto;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .scope-add-option-id {
-    overflow: hidden;
-    max-width: 45%;
-    flex: 0 0 auto;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .scope-add-empty {
-    padding: 8px;
-    color: var(--muted);
-    font-size: 12.5px;
-    text-align: center;
-  }
-  .scope-limit-hint {
-    margin: 2px 6px 4px;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.4;
-  }
-  .scope-rules {
-    height: auto;
-    min-height: 84px;
-    padding: 6px 8px;
-    font-family: var(--font-mono);
-    resize: vertical;
-  }
-  .scope-quota-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    min-width: 0;
-  }
-  .scope-quota-field {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-  }
-  @media (min-width: 640px) {
-    .scope-quota-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-</style>

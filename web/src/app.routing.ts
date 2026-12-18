@@ -1,5 +1,4 @@
-//! Pure routing predicates for the root app store. Moved out of
-//! app.store.svelte.ts; reactive navigation state stays in the store.
+
 
 import { isDocsPage, pagePaths, type DashboardPage, type DashboardPageRoute, type Page } from './lib/navigation';
 import { pageTitle as registryPageTitle } from './app/feature-registry';

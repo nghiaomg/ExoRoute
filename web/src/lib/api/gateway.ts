@@ -5,12 +5,6 @@ export interface PingOptions {
   timeoutMs?: number;
 }
 
-/**
- * Measures gateway responsiveness from a user-configured base URL. Unlike the
- * admin API helpers this hits the public /v1/models endpoint, but it still
- * provides a bounded timeout and honors an external AbortSignal so callers can
- * cancel an in-flight ping on re-trigger or unmount.
- */
 export async function pingGateway(endpointBase: string, options: PingOptions = {}): Promise<number> {
   const timeoutMs = options.timeoutMs ?? 8000;
   const controller = new AbortController();

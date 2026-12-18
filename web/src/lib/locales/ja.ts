@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const ja: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1870,7 +1869,7 @@ export const ja: Catalog = {
   "Paste the Kiro refresh token first.": "先に Kiro リフレッシュトークンを貼り付けてください。",
   "Kiro login imported; the account is connected.": "Kiro ログインをインポートしました。アカウントが接続されました。",
   "Could not import the Kiro login.": "Kiro ログインをインポートできませんでした。",
-  // Help Center page.
+
   "Diagnostics copied": "診断情報をコピーしました",
   "Add an upstream and at least one API key.": "上流プロバイダーと少なくとも 1 つの API キーを追加します。",
   "Group models behind one name with failover.": "複数のモデルを 1 つの名前にまとめ、フェイルオーバーを有効にします。",
@@ -1911,7 +1910,7 @@ export const ja: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "すべてのターゲットが失敗または拒否しました。Requests ページで試行ごとの上流ステータスを確認できます。",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "ルートに有効なターゲットがないか、ストレージがビジーか、ゲートウェイが停止中です。",
   "The request exceeded the total deadline across attempts and retries.": "リクエストが試行と再試行を通じた合計期限を超えました。",
-  // Help Center page.
+
   "Copy failed": "コピーできませんでした",
   "View requests": "リクエストを表示",
   "Quickstart": "クイックスタート",
@@ -1937,9 +1936,9 @@ export const ja: Catalog = {
   "Can I use a different protocol upstream?": "上流で別のプロトコルを使用できますか？",
   "Why did a request return 429?": "なぜリクエストが 429 を返したのですか？",
   "How do I back up my configuration?": "設定をバックアップするには？",
-  // Help Center page.
+
   "Try in Chat": "チャットで試す",
-  // Japanese — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "24時間ウィンドウ",
   "2xx responses": "2xx レスポンス",
   "2xx success": "2xx 成功",
@@ -2333,7 +2332,7 @@ export const ja: Catalog = {
   "{range} window": "{range} のウィンドウ",
   "{reporting} reporting, {missing} missing keys": "報告 {reporting} 件、キー未設定 {missing} 件",
   "{text} ▌[stopped]": "{text} ▌[停止]",
-  // Japanese — parity catch-up (2026-11-10).
+
   "Retry until success": "成功するまでリトライ",
   'Remove target {number}': '删除目标 {number}',
   'Target {number} enabled': 'ターゲット {number} 有効',
@@ -2481,7 +2480,6 @@ export const ja: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "ランタイム統計キャッシュが上限に達したため、使用履歴を短縮しました。",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "計測値はアプリケーションペイロードのバイト数のみで、TLSやネットワークプロトコルのオーバーヘッドは含みません。ランタイム合計はゲートウェイの再起動時にリセットされます。平均速度はリクエストの合計処理時間から算出され、回線のリアルタイム速度ではありません。",
 
-  // Overview control center
   'Time range': '時間範囲',
   'Copy endpoint': 'エンドポイントのコピー',
   'Last updated {time}': '最終更新日 {time}',
@@ -2517,7 +2515,6 @@ export const ja: Catalog = {
   'Gateway operations': 'ゲートウェイの操作',
   'P95 {value} ms': 'P95 {value} ミリ秒',
 
-  // API key governance
   'Key prefix': 'キーのプレフィックス',
   'Stale': '古くなった',
   'Idle keys': 'アイドルキー',
@@ -2585,7 +2582,6 @@ export const ja: Catalog = {
   'Erroring keys': 'キーのエラー',
   'Stale keys': '古いキー',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'クイックスタート セットアップ ガイド',
   'Connect an AI provider': 'AI プロバイダーを接続する',
   'Create an API key or routing combo': 'API キーまたはルーティング コンボを作成する',
@@ -2614,7 +2610,6 @@ export const ja: Catalog = {
   'Request volume and outcomes': 'リクエストの量と結果',
   'Traffic overview': '交通概要',
 
-  // Provider detail workspace
   'Test connection': 'テスト接続',
   'Prefix': 'プレフィックス',
   'Routed ID': 'ルーティング ID',
@@ -2649,7 +2644,6 @@ export const ja: Catalog = {
   'Test a model to verify connection': 'モデルをテストして接続を確認する',
   'Add a key to start sending requests': 'リクエストの送信を開始するためのキーを追加する',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'OpenAI互換ベースURL',
   'Anthropic SDK base URL': 'Anthropic SDK ベース URL',
   'Anthropic clients append /v1/messages automatically.': 'Anthropic クライアントは /v1/messages を自動的に追加します。',
@@ -2684,7 +2678,6 @@ export const ja: Catalog = {
   'Health checks': 'ヘルスチェック',
   'Diagnostic report': '診断レポート',
 
-  // API keys clarity overhaul
   'Model scope': 'モデルの範囲',
   'Usage': '使用方法',
   'Key name & prefix': 'キー名とプレフィックス',
@@ -2706,7 +2699,6 @@ export const ja: Catalog = {
   'Operational status': '稼働状況',
   'Time range applies to all sections': '時間範囲はすべてのセクションに適用されます',
 
-  // Overview analytics v2
   'Traffic & token trend': 'トラフィックとトークンの傾向',
   'Token & cache distribution': 'トークンとキャッシュの配布',
   'HTTP status distribution': 'HTTP ステータスの配布',
@@ -2776,7 +2768,6 @@ export const ja: Catalog = {
   'View Proxies': 'プロキシを表示',
   '{enabled} enabled · {endpoints} endpoints': '{enabled} 件有効 · {endpoints} 件のエンドポイント',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': '主要な統計をロードできませんでした。もう一度やり直してください。',
   'Usage and statistics for this API key.': 'この API キーの使用法と統計。',
   '24h': '24 時間',
@@ -2800,7 +2791,6 @@ export const ja: Catalog = {
   'Could not rotate API key. Try again.': 'API キーをローテーションできませんでした。もう一度やり直してください。',
   'Rotating…': '回転…',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': '重み付きルーティングは、重みに比例してターゲットを選択します。',
   'Lowest Cost sends each request to the cheapest healthy target.': '最低コストは、各リクエストを最も安価な健全なターゲットに送信します。',
   'Lowest Latency sends each request to the fastest healthy target.': '最小レイテンシでは、各リクエストが最も速い正常なターゲットに送信されます。',
@@ -2838,7 +2828,7 @@ export const ja: Catalog = {
   'Copy combo ID': 'コンボ ID のコピー',
   'Copied "{name}"': '「{name}」をコピーしました',
   'Duplicate combo': 'コンボの複製',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': 'ページが見つかりませんでした',
   'The address {path} does not exist.': 'アドレス{path}は存在しません。',
   'Back to overview': '概要に戻る',

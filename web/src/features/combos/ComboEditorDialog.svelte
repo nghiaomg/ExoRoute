@@ -23,7 +23,6 @@
   const testTargetModel = (key: number) => store.testTargetModel(key);
 </script>
 
-<!-- Create / edit combo -->
 <Dialog copy={{ title: store.editingCombo ? tr('Edit combo') : tr('New combo'), kicker: '', closeLabel: tr('Close dialog') }} 
   bind:open={store.comboDialogOpen}
  

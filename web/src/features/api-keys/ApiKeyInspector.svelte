@@ -69,22 +69,3 @@
     </div>
   {/if}
 </Dialog>
-<style>
-  .inspector { display:grid; gap: 8px; }
-  .inspector-head { display:flex; align-items:center; justify-content:space-between; gap: 6px; }
-  .inspector-head code, .inspector-chips code, .inspector-code code { font-family:var(--font-mono); overflow-wrap:anywhere; }
-  .inspector-alert { margin: 0; padding: 6px 8px; color:var(--accent-strong); border:1px solid var(--line); border-radius:8px; background:var(--surface-sunken); font-size: 12px; }
-  .inspector-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap: 6px; }
-  .inspector-grid > div { display:grid; gap: 2px; padding: 6px 8px; border:1px solid var(--line); border-radius:9px; background:var(--surface-sunken); min-width:0; }
-  .inspector-grid span { color:var(--muted); font-size: 11px; }
-  .inspector-grid strong { color:var(--ink); font-size: 13px; overflow-wrap:anywhere; }
-  .inspector-section h3 { margin: 0 0 4px; font-size: 12px; color:var(--muted); }
-  .inspector-section p { margin: 2px 0; font-size: 12px; color:var(--ink); overflow-wrap:anywhere; }
-  .inspector-chips, .inspector-tabs { display:flex; flex-wrap:wrap; gap: 4px; }
-  .inspector-chips code { display:inline-block; max-width:100%; padding: 3px 6px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); font-size: 11px; }
-  .inspector-tabs button { border:1px solid var(--line); border-radius:999px; padding: 4px 8px; background:var(--surface-sunken); color:var(--muted); cursor:pointer; font-size: 11px; }
-  .inspector-tabs button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); border-color:transparent; }
-  .inspector-code { margin: 6px 0; padding: 8px; max-height:220px; overflow:auto; border:1px solid var(--line); border-radius:9px; background:var(--surface-sunken); font-size: 11px; line-height:1.5; white-space:pre-wrap; }
-  .inspector-actions { display:flex; flex-wrap:wrap; gap: 6px; }
-  .inspector-endpoint { font-family:var(--font-mono); font-size: 11px; color:var(--accent); }
-</style>

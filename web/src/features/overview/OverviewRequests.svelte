@@ -14,7 +14,7 @@
   let query = $state('');
   let selected = $state<RequestLog | null>(null);
   const visible = $derived(filterRequests(requests, status, query));
-  /** Unique per rendered row even if several logs omit ids and share created_at. */
+  
   const rowKey = (request: RequestLog, index: number): string =>
     `${request.id ?? request.request_id ?? ''}:${request.created_at}:${index}`;
   const statusText = (r: RequestLog) => r.status ? String(r.status) : '…';
@@ -68,102 +68,3 @@
   {/if}
 </Dialog>
 
-<style>
-  .recent-row {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto 116px 72px;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    text-align: start;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md, 8px);
-    padding: 6px 6px;
-    background: transparent;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .recent-row:hover {
-    background: var(--surface-sunken);
-    border-color: var(--line);
-  }
-  .status-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 24px;
-    border-radius: var(--radius-sm, 6px);
-    font-variant-numeric: tabular-nums;
-    border: 1px solid var(--line);
-  }
-  .status-badge.complete {
-    color: var(--chart-good);
-    border-color: color-mix(in srgb, var(--chart-good) 40%, var(--line));
-    background: color-mix(in srgb, var(--chart-good) 8%, var(--surface));
-  }
-  .status-badge.error {
-    color: var(--chart-critical);
-    border-color: color-mix(in srgb, var(--chart-critical) 40%, var(--line));
-    background: color-mix(in srgb, var(--chart-critical) 8%, var(--surface));
-  }
-  .cache-cell {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-  }
-  .cache-badge {
-    padding: 2px 4px;
-    border-radius: var(--radius-md, 8px);
-    background: color-mix(in srgb, var(--mint) 14%, var(--surface));
-    color: var(--chart-good);
-    white-space: nowrap;
-  }
-  .token-cell {
-    text-align: end;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  .latency-cell {
-    text-align: end;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  .view-all,
-  .filter-tab {
-    border-radius: var(--radius-md, 8px);
-    height: 32px;
-  }
-  .filter-input {
-    border-radius: var(--radius-md, 8px);
-    height: 32px;
-  }
-  .recent-filters {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-    margin: 8px 0;
-  }
-  .recent-filters .filter-tab {
-    border: 1px solid var(--line);
-    background: var(--surface-sunken);
-    color: var(--muted);
-    padding: 4px 8px;
-    font-size: var(--text-2xs);
-    cursor: pointer;
-  }
-  .recent-filters .filter-tab.active {
-    color: var(--accent-text);
-    border-color: var(--accent-text);
-    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  }
-  .filter-input {
-    flex: 1;
-    min-width: 120px;
-    border: 1px solid var(--line);
-    padding: 4px 8px;
-    background: var(--surface-sunken);
-    color: var(--ink);
-    font-size: var(--text-2xs);
-  }
-</style>

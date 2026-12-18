@@ -16,8 +16,6 @@ export function createProviderPresetSetupStore(getTr: () => Translate, getPreset
     );
     const canSubmit = $derived(!!preset() && !!baseUrl.trim() && (!requiresApiKey || !!apiKey.trim()) && !busy);
 
-
-
     async function save(): Promise<void> {
       const currentPreset = preset();
       if (!currentPreset || busy || !canSubmit) return;

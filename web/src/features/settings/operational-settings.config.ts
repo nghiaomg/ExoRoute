@@ -205,7 +205,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
 
   export type UpstreamKey = keyof OperationalUpstreamSettingsValues;
 
-  /** Pure draft validation mirroring the backend's bounded safe ranges. */
+  
   export function isValidOperationalSettings(draft: OperationalSettingsValues): boolean {
     return Number.isSafeInteger(draft.connect_timeout_ms)
       && draft.connect_timeout_ms >= 100 && draft.connect_timeout_ms <= 120_000
@@ -246,7 +246,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       && draft.upstream.remote_image_total_max_mib >= draft.upstream.remote_image_max_mib;
   }
 
-  /** Field-wise comparison across the top level and every upstream key. */
+  
   export function sameOperationalSettings(left: OperationalSettingsValues, right: OperationalSettingsValues): boolean {
     const topLevelKeys = (Object.keys(defaults) as (keyof OperationalSettingsValues)[])
       .filter((key) => key !== 'upstream');
@@ -254,7 +254,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       && upstreamFields.every(({ key }) => left.upstream[key] === right.upstream[key]);
   }
 
-  /** Keys of the top-level settings whose value is numeric. */
+  
   type NumericSettingKey = {
     [K in keyof OperationalSettingsValues]: OperationalSettingsValues[K] extends number ? K : never;
   }[keyof OperationalSettingsValues];
@@ -265,22 +265,22 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     labelKey: string;
     min: number;
     max: number;
-    /** Locale-neutral unit suffix (e.g. "ms", "MiB"). */
+    
     unit?: string;
-    /** Translation key for a translatable unit suffix. */
+    
     unitKey?: string;
-    /** Translation key for the hint line, when the field has one. */
+    
     hintKey?: string;
   };
 
-  /** Numeric fields rendered above the circuit-breaker checkbox. */
+  
   export const coreTimeoutFields: CoreNumericField[] = [
     { key: 'connect_timeout_ms', id: 'operational-connect-timeout', labelKey: 'Upstream connect timeout', min: 100, max: 120_000, unit: 'ms', hintKey: 'Allowed range: 100–120000 ms. Default: 10000 ms.' },
     { key: 'request_timeout_ms', id: 'operational-request-timeout', labelKey: 'Upstream request timeout', min: 100, max: 86_400_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–24 hours. Default: 300000 ms.' },
     { key: 'stream_idle_timeout_ms', id: 'operational-stream-timeout', labelKey: 'Stream idle timeout', min: 100, max: 3_600_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–1 hour. Default: 120000 ms.' },
   ];
 
-  /** Numeric fields rendered below the circuit-breaker checkbox. */
+  
   export const coreLimitFields: CoreNumericField[] = [
     { key: 'circuit_breaker_threshold', id: 'operational-circuit-threshold', labelKey: 'Circuit breaker failure threshold', min: 1, max: 100, unitKey: 'failures' },
     { key: 'circuit_breaker_cooldown_seconds', id: 'operational-circuit-cooldown', labelKey: 'Circuit breaker cooldown', min: 1, max: 86_400, unitKey: 'seconds' },

@@ -27,8 +27,7 @@
   </div>
 
   <form class="provider-manual-model-form" onsubmit={store.saveManualModel}>
-    <!-- Equivalent of the FormField label.field markup: the submit button shares
-        the control row, so the wrapper hosts label/input/helper directly. -->
+    
     <div class="provider-manual-model-field">
       <label class="provider-manual-model-label" for="provider-manual-model-id">{tr('Model ID')}</label>
       <div class="provider-manual-model-row">
@@ -62,14 +61,9 @@
   {:else if store.catalogState === 'error'}
     <div class="provider-model-empty" role="alert"><p>{store.catalogError}</p><Button class="secondary-button compact" onclick={store.loadCatalog}><RefreshCw size={14} />{tr('Retry loading models')}</Button></div>
   {:else if store.catalogState === 'empty'}
-    <!-- Empty is conveyed by the feedback banner above; no list row is rendered. -->
+    
   {:else if store.catalogState === 'ready'}
     <ProviderModelTests provider={provider} models={store.modelTargets} manualModels={store.manualModels} {tr} onDeleteModel={store.deleteModel} />
   {/if}
 </section>
 
-<style>
-  .prefix-addon { display:inline-flex; align-items:center; padding: 0 8px; border:1px solid var(--line); border-inline-end:0; border-start-start-radius:8px; border-end-start-radius:8px; background:var(--surface-sunken); color:var(--muted); font:12px var(--font-mono); white-space:nowrap; }
-  .provider-manual-model-row :global(input) { border-radius:0 8px 8px 0 !important; }
-  .provider-manual-model-row { display:flex; align-items:stretch; }
-</style>

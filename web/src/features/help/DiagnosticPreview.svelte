@@ -18,9 +18,3 @@
     <div class="diag-actions"><Button class="page-action" type="button" onclick={onClose}>{tr('Close')}</Button><Button class="page-action primary" type="button" onclick={copy}>{tr('Copy diagnostic bundle')}</Button></div>
   </div>
 </Dialog>
-<style>
-  .diag-preview { display:grid; gap: 8px; }
-  .diag-note { margin: 0; color:var(--chart-good); font-size: 12px; }
-  .diag-preview pre { margin: 0; padding: 10px; overflow:auto; max-height:320px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font:11.5px/1.5 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; }
-  .diag-actions { display:flex; flex-wrap:wrap; gap: 6px; justify-content:flex-end; }
-</style>

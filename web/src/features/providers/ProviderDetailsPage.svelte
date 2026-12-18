@@ -21,7 +21,7 @@
 </script>
 
 <div class="flex w-full flex-col gap-[14px]">
-  <!-- Top Navigation & Header -->
+  
   <ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={store.providerStats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
   {#if store.isFreebuff}
     <aside class="provider-ban-warning-banner" role="alert">
@@ -37,9 +37,9 @@
     </aside>
   {/if}
 
-  <!-- Main Body Grid -->
+  
   <div class="grid grid-cols-[1fr] items-start gap-[14px]">
-    <!-- Column: Saved Models, Credentials / Connected Accounts & Testing Bench -->
+    
     <div class="flex min-w-0 min-h-0 flex-col gap-[14px] [&_.provider-model-list]:max-h-[min(55vh,520px)] [&_.provider-model-list]:overflow-y-auto [&_.provider-model-list]:overscroll-contain">
       {#if store.isOAuthProvider && store.authPanel?.oauth && store.authPanel.accounts}
         <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">

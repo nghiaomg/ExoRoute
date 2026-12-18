@@ -20,7 +20,6 @@ export function createCodexAccountsStore(getTr: () => Translate, getProviderId: 
     let loadedProviderId = '';
     let lastRefreshToken = -1;
 
-
     async function load(): Promise<void> {
       const currentGeneration = ++generation;
       const cursor = pageCursors[pageCursors.length - 1] ?? undefined;

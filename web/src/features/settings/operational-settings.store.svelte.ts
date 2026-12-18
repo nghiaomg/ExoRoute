@@ -25,7 +25,6 @@ export function createOperationalSettingsStore(getTr: () => Translate) {
 
     const draftIsValid = $derived(isValidOperationalSettings(draft));
     const hasChanges = $derived(snapshot !== null && (!snapshot.overridden || !sameOperationalSettings(draft, snapshot.settings)));
-    // Refresh is driven by setRefreshToken() from the panel mount/effect.
 
     function updateUpstream(key: UpstreamKey, event: Event): void {
       const value = Number((event.currentTarget as HTMLInputElement).value);
@@ -136,7 +135,7 @@ export function createOperationalSettingsStore(getTr: () => Translate) {
             try {
               snapshot = await settingsApi.operationalSettings();
             } catch {
-              // Keep the draft and conflict state so the user can retry loading.
+
             }
           }
         }

@@ -7,7 +7,6 @@ export interface FeatureActionRequest { id: number; page: DashboardPage }
 type RouteKind = 'login' | 'dashboard' | 'docs' | 'other';
 interface RouteDeclaration { page: Page; path: string; kind: RouteKind }
 
-/** Single declaration table: paths, docs/dashboard membership, and path lookup all derive from it. */
 const ROUTES: ReadonlyArray<RouteDeclaration> = [
   { page: 'login', path: '/login', kind: 'login' },
   { page: 'overview', path: '/overview', kind: 'dashboard' },

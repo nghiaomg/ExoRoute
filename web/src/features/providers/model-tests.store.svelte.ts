@@ -217,7 +217,7 @@ export function createModelTestsStore(getTr: () => Translate, getProvider: () =>
           if (copiedModelKey === key) copiedModelKey = '';
         }, 2000);
       } catch {
-        // Clipboard fallback
+
       }
     }
   function syncModels(): void { const list = models(); const key = query + '|' + list.map(modelTestKey).join(','); if (paginationResetKey !== key) { paginationResetKey = key; displayLimit = INITIAL_RENDER_COUNT; } pruneRemovedModels(list); }

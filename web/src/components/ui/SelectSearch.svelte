@@ -2,9 +2,9 @@
   export interface SelectSearchOption {
     label: string;
     value: string;
-    /** Short muted suffix rendered after the label, e.g. the provider prefix. */
+    
     hint?: string;
-    /** Extra text the filter also matches, e.g. the full id behind a short label. */
+    
     keywords?: string;
   }
 
@@ -21,29 +21,25 @@ import { measurePanelPlacement } from './select-search.positioning';
     placeholder?: string;
     label?: string;
     disabled?: boolean;
-    /** Compact pill trigger styling; the input stays the searchable field. */
+    
     pill?: boolean;
-    /** Accessible name for the pill input when no visible label is shown. */
+    
     ariaLabel?: string;
-    /** Show the clear affordance next to the chevron; off when a value is required. */
+    
     clearable?: boolean;
     clearLabel?: string;
-    /** Open the list on click as well as on typing. */
+    
     openOnClick?: boolean;
-    /** Text shown when the filter matches nothing. */
+    
     noOptionsText?: string;
   }
 
   interface Props {
     items: SelectSearchOption[];
     value?: string;
-    /** Presentation/copy options grouped as one object. */
+    
     display?: SelectSearchDisplay;
-    /**
-     * Search the caller's own data source instead of filtering `items` here.
-     * Called as the user types and with an empty query when the dropdown opens,
-     * so `items` must already hold the matches for the reported query.
-     */
+    
     onSearch?: (query: string) => void;
     class?: string;
     onValueChange?: (value: string) => void;
@@ -74,11 +70,7 @@ import { measurePanelPlacement } from './select-search.positioning';
   let open = $state(false);
   let filterQuery = $state('');
   let activeIndex = $state(0);
-  // The panel is measured against its nearest clipping ancestor (a modal
-  // dialog, a scroll container) and the viewport, so it can grow to the
-  // option text width without running past either edge, scroll internally
-  // instead of spilling out of a dialog, and flip above the input when the
-  // room below runs out.
+
   let dropUp = $state(false);
   let panelMaxHeight = $state(240);
   let panelWidth = $state<number | null>(null);
@@ -87,39 +79,32 @@ import { measurePanelPlacement } from './select-search.positioning';
   let panelElement: HTMLDivElement | null = $state(null);
   let inputElement: HTMLInputElement | null = $state(null);
 
-
   function searchText(item: SelectSearchOption): string {
     return `${item.label} ${item.hint ?? ''} ${item.keywords ?? ''}`.toLowerCase();
   }
 
   const query = $derived(filterQuery.trim().toLowerCase());
-  // The hint and keywords stay searchable even when only the short label is
-  // shown. With `onSearch` the caller owns the filtering and `items` already
-  // holds the matches for the reported query.
+
   const filteredItems = $derived(onSearch || !query ? items : items.filter((item) => searchText(item).includes(query)));
   const selectedItem = $derived(items.find((item) => item.value === value));
 
-  // Keep the highlight inside the match list and keep the highlighted row visible.
   $effect(() => {
     if (activeIndex > filteredItems.length - 1) activeIndex = Math.max(0, filteredItems.length - 1);
     if (open) scrollElementById(`${listboxId}-${activeIndex}`, { block: 'nearest' });
   });
 
-  // Opening moves focus into the search field (the display button hands over).
   $effect(() => {
     if (open) inputElement?.focus();
   });
 
-  // Reopening shows the full list again and queries the caller's data source.
   function openPanel(resetQuery = true): void {
     if (disabled || open) return;
     open = true;
-    // Drop the previous measurement so the unclamped panel renders first and
-    // the widest option's natural width can be measured.
+
     panelWidth = null;
     if (resetQuery) filterQuery = '';
     activeIndex = Math.max(0, filteredItems.findIndex((item) => item.value === value));
-    // Measure inside a microtask so the styles land before the browser paints.
+
     void tick().then(measurePanel);
     onSearch?.('');
   }
@@ -142,11 +127,9 @@ import { measurePanelPlacement } from './select-search.positioning';
 
   function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
     filterQuery = event.currentTarget.value;
-    // Typing always opens the panel (Ark's openOnChange parity) without
-    // wiping the query the user just typed.
+
     if (!open) openPanel(false);
-    // Only typing is a search: selecting or clearing an item also rewrites the
-    // input text, and searching for the selected label would be meaningless.
+
     if (onSearch) onSearch(filterQuery);
   }
 
@@ -177,10 +160,6 @@ import { measurePanelPlacement } from './select-search.positioning';
     }
   }
 
-  // No preflight is imported, so option buttons keep UA chrome (grey
-  // buttonface + outset border). bg-transparent is only safe on items with no
-  // state background: it sorts after bg-surface-sunken and the selected
-  // color-mix in the generated CSS and would mask them.
   function optionClass(item: SelectSearchOption, index: number): string {
     const background = index === activeIndex ? 'bg-surface-sunken' : item.value === value ? 'bg-[color-mix(in_srgb,var(--accent)_8%,var(--surface))]' : 'bg-transparent';
     const selectedText = item.value === value ? 'font-semibold text-accent-strong' : '';
@@ -205,8 +184,6 @@ import { measurePanelPlacement } from './select-search.positioning';
     onValueChange?.('');
   }
 
-  // Capture phase: clicks anywhere outside the container close the panel,
-  // and Escape closes it from any element with focus.
   function handleDocumentClick(event: MouseEvent): void {
     if (!open || !containerRef) return;
     if (!containerRef.contains(event.target as Node)) open = false;
@@ -217,9 +194,7 @@ import { measurePanelPlacement } from './select-search.positioning';
     if (event.key === 'Escape') open = false;
   }
 
-
-  /* Native combobox input and compact pill styles follow the shared field
-     treatment; the chat model bar keeps its compact 30px trigger face. */
+  
   const fieldInputClass = 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pe-[32px] text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
   const fieldButtonClass = 'flex min-h-[var(--control-height)] w-full cursor-pointer items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-left text-xs text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55';
   const pillFrameClass = 'rounded-[var(--radius-control)] border border-line bg-surface text-xs font-medium text-ink transition-[border-color,outline-color] duration-150 focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
@@ -235,9 +210,7 @@ import { measurePanelPlacement } from './select-search.positioning';
   {/if}
 
   <div class="relative flex w-full items-center">
-    <!-- Always an input: when closed with a selection it displays the selected
-        label; opening (click or typing) resets it to the live query. Tests
-        target this placeholder/value. -->
+    
     <input
       bind:this={inputElement}
       value={open ? filterQuery : (selectedItem ? selectedItem.label : filterQuery)}

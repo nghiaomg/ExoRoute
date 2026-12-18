@@ -139,7 +139,6 @@
 
 <ApiKeyInspector tr={tr} {locale} apiKey={store.inspectorKey} metrics={store.inspectorKey ? store.metrics[store.inspectorKey.id] ?? EMPTY_METRICS : EMPTY_METRICS} onClose={() => (store.inspectorKeyId = null)} {onNavigate} />
 
-<!-- New API key (preserved reauth + one-time secret reveal) -->
 <Dialog copy={{ title: store.createdKey ? tr('Key created') : tr('New API key'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keyDialogOpen} variant='drawer'>
   <form class="modal-form key-created-form" onsubmit={store.submitCreate}>
     <p class="modal-description">{store.createdKey ? tr('Copy it now — it will not be shown again.') : tr('Create a client credential. The secret is shown once.')}</p>
@@ -153,7 +152,6 @@
   </form>
 </Dialog>
 
-<!-- Edit key -->
 <Dialog copy={{ title: tr('Edit API key'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.editDialogOpen} variant='drawer' class="edit-key-dialog">
   <form class="edit-key-form modal-form" onsubmit={store.submitEdit}>
     <p class="modal-description">{store.editTarget ? tr('Adjust name, scope and state for "{name}".', { name: store.editTarget.name }) : ''}</p>
@@ -166,7 +164,6 @@
   </form>
 </Dialog>
 
-<!-- Rotate key confirm -->
 <Dialog copy={{ title: tr('Rotate API key?'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.rotateDialogOpen}>
   <p class="modal-description">{tr('Rotate this key from the keys table to replace its secret without changing its id or scope.')}</p>
   <div class="modal-actions">
@@ -175,151 +172,8 @@
   </div>
 </Dialog>
 
-<!-- Disable / delete confirm -->
 <Dialog copy={{ title: store.confirmMode === 'delete' ? tr('Delete API key?') : tr('Disable API key?'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.confirmDialogOpen}>
   <p class="modal-description">{store.confirmTarget ? (store.confirmMode === 'delete' ? tr('Permanently delete "{name}"? This cannot be undone.', { name: store.confirmTarget.name }) : tr('Requests using "{name}" will start failing immediately.', { name: store.confirmTarget.name })) : ''}</p>
   <div class="modal-actions"><Button class="page-action" type="button" data-close-modal>{tr('Cancel')}</Button><Button class="page-action danger" type="button" onclick={store.runConfirm} disabled={store.busy}>{store.confirmMode === 'delete' ? tr('Delete permanently') : tr('Disable key')}</Button></div>
 </Dialog>
 
-<style>
-  /* The shared `.row-actions button` rule forces every control into a 24px
-     inline-grid cell, which truncates the "Details" label into the pencil
-     icon. Give the label its intrinsic width and keep the icon buttons fixed. */
-  .row-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-  }
-  .row-actions > button {
-    flex-shrink: 0;
-  }
-  .row-actions button.key-action-pill {
-    width: auto;
-    min-width: fit-content;
-    height: 28px;
-    padding: 0 6px;
-    white-space: nowrap;
-  }
-  .row-actions .action-detail {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: auto;
-    height: auto;
-    flex-shrink: 0;
-    white-space: nowrap;
-    line-height: 1.25;
-  }
-
-  /* Status badges use different box models and font sizes globally, so their
-     baselines drift. Normalize both onto one horizontal centerline. */
-  .key-status-cell {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: nowrap;
-  }
-  .key-status-cell .status-badge,
-  .key-status-cell .badge-warn {
-    display: inline-flex;
-    align-items: center;
-    margin: 0;
-    line-height: 1.25;
-    white-space: nowrap;
-  }
-
-  /* A bare text node followed by the failed-count badge had no gap at all. */
-  .reliability-pair {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-  }
-  .reliability-rate,
-  .reliability-pair .error-badge {
-    font-variant-numeric: tabular-nums;
-    line-height: 1.25;
-  }
-  .reliability-pair .error-badge {
-    margin: 0;
-    flex-shrink: 0;
-  }
-  /* The shared `.modal-form label { display: grid }` rule outranks utility
-     classes, which stacked the checkbox above its label. These scoped rules
-     restore a compact inline row and bounded widths for the modal children. */
-  .edit-key-form,
-  .edit-key-fields,
-  .edit-key-scope,
-  .edit-key-enabled,
-  .edit-key-enabled-text {
-    box-sizing: border-box;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  /* Keep the one-time secret reveal inside the dialog: a long `exo_…` value
-     must shrink and ellipsize instead of widening the modal and clipping its
-     Copy/Done actions. */
-  .key-created-form,
-  .key-created-card,
-  .key-created-row {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .key-created-card > div {
-    min-width: 0;
-  }
-  .key-created-value {
-    display: block;
-    flex: 1 1 0%;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-  .key-created-copy {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  .key-created-actions {
-    display: flex;
-    justify-content: flex-end;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
-  /* The card is the single scroll owner in this dialog (see the
-     edit-key-dialog shell in modals-and-quota.css). Fields must not
-     become a second padded scroll layer, or the scrollbar floats away
-     from the card edge leaving a dead gap. */
-  .edit-key-fields {
-    overflow-x: hidden;
-  }
-
-  .edit-key-enabled {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    cursor: pointer;
-  }
-
-  .edit-key-enabled :global(input[type='checkbox']) {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    accent-color: var(--accent);
-  }
-
-  .edit-key-enabled-text {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-</style>

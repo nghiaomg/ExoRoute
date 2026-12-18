@@ -79,4 +79,3 @@ swapProviderKeyOrder: (id: string, keyId: string, swapWith: string) => request<{
 deleteProviderKey: (id: string, keyId: string) => request<void>(`/providers/${encodeURIComponent(id)}/keys/${encodeURIComponent(keyId)}`, { method: 'DELETE' }),
 };
 
-

@@ -23,10 +23,7 @@
   const uid = Math.random().toString(36).slice(2, 10);
   const descriptionId = 'checkbox-' + uid + '-desc';
 
-  /* The prop is the source of truth (callback-driven, not bindable): reflect
-     it onto the native control, including the indeterminate state which has
-     no HTML attribute. `!` out-ranks the unlayered global `.modal-form input`
-     reset, which would otherwise stretch the box to a full-width 37px control. */
+  
   $effect(() => {
     if (!inputEl) return;
     inputEl.checked = checked === true;

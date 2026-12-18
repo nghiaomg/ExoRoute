@@ -63,17 +63,3 @@
   {/if}
 </div>
 
-<style>
-  /* Keep the compact combo-row face of the former Ark combobox input while
-     rendering through the shared SelectSearch control. */
-  .combo-picker :global(input),
-  .combo-picker :global(button[aria-haspopup='listbox']) {
-    height: 35px;
-    min-height: 35px;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-inline-end: 32px;
-    border-radius: 7px;
-    font-size: 12.5px;
-  }
-</style>

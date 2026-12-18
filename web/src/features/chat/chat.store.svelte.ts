@@ -40,17 +40,12 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   let msgSeq = 0;
   let sessionSeq = 0;
 
-  // Parameters dialog. The backend validates temperature in [0, 2] and
-  // max_tokens in [1, 131072] (128 * 1024), and caps the system prompt at
-  // 32k chars; the UI clamps to the same bounds before anything is sent.
   let paramsOpen = $state(false);
   let temperature = $state(CHAT_PARAMETER_DEFAULTS.temperature);
   let maxTokens = $state(CHAT_PARAMETER_DEFAULTS.maxTokens);
   let systemPrompt = $state(CHAT_PARAMETER_DEFAULTS.systemPrompt);
   let streamEnabled = $state(CHAT_PARAMETER_DEFAULTS.streamEnabled);
 
-  // The testbench parameters survive reloads as a plain, non-sensitive UI
-  // preference; a corrupted or half-typed record falls back field-by-field.
   function loadChatParameters(): void {
     const values = parseChatParameters(storageGet(CHAT_PARAMETERS_KEY));
     if (!values) return;
@@ -69,7 +64,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
       streamEnabled = values.streamEnabled;
       storageSet(CHAT_PARAMETERS_KEY, JSON.stringify(values));
     } catch {
-      // Storage unavailable: keep the in-memory values for this session.
+
     }
   }
 
@@ -82,10 +77,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     showDashboardToast(translate('Defaults restored'));
   }
   let pendingAttachments = $state<ChatAttachmentInput[]>([]);
-  // Initialize with null, never undefined: `Input.element` declares a fallback
-  // (`$bindable(null)`), and Svelte 5 throws props_invalid_value when a bind
-  // passes `undefined` to a prop that has one — which crashed the whole chat
-  // page at mount, leaving the shell skeleton stuck.
+
   let fileInput = $state<HTMLInputElement | null>(null);
 
   const activeSession = $derived(sessions.find((s) => s.id === activeSessionId) ?? null);
@@ -106,7 +98,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     return `${option.model} · ${option.provider_id}`;
   }
 
-  /** Searchable picker rows: the model name as the label, with the full id kept searchable. */
+  
   const modelItems = $derived(
     modelOptions.map((option) => ({
       label: option.model,
@@ -320,7 +312,6 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     }];
     showDashboardToast(translate('Attached {name}', { name: file.name }));
   }
-
 
   function dispose() { streamController?.abort(); }
   return { dispose, loadChatParameters, saveChatParameters, loadModels, send, stop, newChat, selectSession, autoGrow, onKeydown, onAttach, selectedOption, modelLabel, resetChatParameters, get sessions() { return sessions; }, set sessions(value: typeof sessions) { sessions = value; }, get activeSessionId() { return activeSessionId; }, set activeSessionId(value: typeof activeSessionId) { activeSessionId = value; }, get conversationSearch() { return conversationSearch; }, set conversationSearch(value: typeof conversationSearch) { conversationSearch = value; }, get modelOptions() { return modelOptions; }, set modelOptions(value: typeof modelOptions) { modelOptions = value; }, get selectedModel() { return selectedModel; }, set selectedModel(value: typeof selectedModel) { selectedModel = value; }, get composerText() { return composerText; }, set composerText(value: typeof composerText) { composerText = value; }, get streaming() { return streaming; }, set streaming(value: typeof streaming) { streaming = value; }, get paramsOpen() { return paramsOpen; }, set paramsOpen(value: typeof paramsOpen) { paramsOpen = value; }, get temperature() { return temperature; }, set temperature(value: typeof temperature) { temperature = value; }, get maxTokens() { return maxTokens; }, set maxTokens(value: typeof maxTokens) { maxTokens = value; }, get systemPrompt() { return systemPrompt; }, set systemPrompt(value: typeof systemPrompt) { systemPrompt = value; }, get streamEnabled() { return streamEnabled; }, set streamEnabled(value: typeof streamEnabled) { streamEnabled = value; }, get pendingAttachments() { return pendingAttachments; }, set pendingAttachments(value: typeof pendingAttachments) { pendingAttachments = value; }, get messagesEl() { return messagesEl; }, set messagesEl(v: HTMLElement) { messagesEl = v; }, get inputEl() { return inputEl; }, set inputEl(v: HTMLTextAreaElement) { inputEl = v; }, get fileInput() { return fileInput; }, set fileInput(v: HTMLInputElement | null) { fileInput = v; }, get activeSession() { return activeSession; }, get messages() { return messages; }, get filteredSessions() { return filteredSessions; }, get modelItems() { return modelItems; } };

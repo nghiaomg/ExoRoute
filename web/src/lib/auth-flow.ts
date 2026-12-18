@@ -3,7 +3,6 @@ import { restoreAdminSession, type AdminSessionRestoreResult } from './api';
 export type AuthBootstrapState = 'checking' | 'ready' | 'unavailable';
 export type SessionCheckStatus = 'checking' | 'rate_limited' | 'unavailable' | null;
 
-/** Outcome of one admin-session restore attempt, reduced to what the app renders. */
 export type SessionRestoreOutcome =
   | { kind: 'unavailable'; checkStatus: 'rate_limited' | 'unavailable'; retryAfterSeconds: number }
   | { kind: 'ready'; authenticated: boolean; mustChangePassword: boolean };
@@ -12,11 +11,6 @@ const SESSION_RETRY_POLL_MS = 250;
 const SESSION_RETRY_MAX_SECONDS = 3600;
 const SESSION_RETRY_FALLBACK_SECONDS = 5;
 
-/**
- * Reduces a session restore result to the state the app renders. A transient
- * failure (offline, 429, server error) becomes `unavailable` rather than a
- * logout, so the caller keeps the current page and offers a retry.
- */
 export function classifySessionRestore(result: AdminSessionRestoreResult): SessionRestoreOutcome {
   if (!result.unavailable) {
     return {
@@ -35,15 +29,10 @@ export function classifySessionRestore(result: AdminSessionRestoreResult): Sessi
   };
 }
 
-/** Restores the admin session and classifies the result. */
 export async function restoreSessionOnce(): Promise<SessionRestoreOutcome> {
   return classifySessionRestore(await restoreAdminSession());
 }
 
-/**
- * Counts down a server-provided retry delay. `onTick` receives the remaining
- * whole seconds, including the initial value and a final zero.
- */
 export function createSessionRetryCountdown(onTick: (seconds: number) => void) {
   let timer: number | null = null;
   const stop = (): void => {

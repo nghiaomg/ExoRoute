@@ -1,12 +1,5 @@
 <script lang="ts">
-  /**
-   * Trend accent for a KPI tile.
-   *
-   * A sparkline inside a stat tile is the one form that carries no hover layer:
-   * the tile's own figure is the value a reader takes away, and this only shows
-   * its shape over the period. The spoken label therefore describes the trend,
-   * and the exact numbers stay available in the traffic chart's table view.
-   */
+  
   let {
     values,
     label,
@@ -14,7 +7,7 @@
   }: {
     values: number[];
     label: string;
-    /** Stroke and endpoint color; defaults to the themed chart series. */
+    
     color?: string;
   } = $props();
 
@@ -23,8 +16,6 @@
 
   let width = $state(132);
 
-  // One reactive build rather than several chained statements, so the geometry
-  // can never be computed against a stale scale.
   const geometry = $derived(buildGeometry(values, width));
 
   function buildGeometry(values: number[], width: number): { points: string; lastX: number; lastY: number } {
@@ -53,7 +44,7 @@
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
-      <!-- Endpoint marker with a surface ring, so the latest bucket reads as "now". -->
+      
       <circle
         cx={geometry.lastX}
         cy={geometry.lastY}
@@ -67,7 +58,3 @@
   </div>
 {/if}
 
-<style>
-  .sparkline { width: 100%; height: 28px; margin-top: 4px; }
-  .sparkline svg { display: block; width: 100%; height: 100%; overflow: visible; }
-</style>

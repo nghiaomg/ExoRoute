@@ -254,26 +254,3 @@
   </div>
 <DiagnosticPreview {tr} report={store.report} open={store.previewOpen} onClose={() => (store.previewOpen = false)} />
 </div>
-<style>
-
-  .help-health { display:grid; gap: 8px; padding: 12px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-  .help-health-head { display:flex; align-items:center; justify-content:space-between; gap: 6px; }
-  .help-health-head h2 { margin: 0; font-size: 13px; color:var(--ink); }
-  .help-health-badge { padding: 3px 8px; border:1px solid var(--accent-strong); border-radius:999px; color:var(--accent-strong); font-size: 11px; }
-  .help-health-badge.ok { border-color:var(--chart-good); color:var(--chart-good); }
-  .help-health-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: 6px; }
-  .help-health-items button { display:grid; gap: 3px; padding: 8px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
-  .help-health-items button span:first-child { color:var(--muted); }
-  .help-health-items button strong { font-size: 13px; font-variant-numeric:tabular-nums; }
-  .help-health-items button span:last-child { color:var(--accent); }
-  .help-protocol-detail { display:grid; gap: 4px; margin-top: 8px; padding: 8px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); font-size: 12px; overflow-wrap:anywhere; }
-  .help-protocol-detail pre { margin: 0; font:11px var(--font-mono); color:var(--muted); white-space:pre-wrap; }
-  .help-protocol-hint { margin: 6px 0 0; color:var(--muted); font-size: 11px; }
-  @media (max-width:900px){ .help-health-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (max-width:560px){ .help-health-items { grid-template-columns:1fr; } }
-
-
-  .help-docs-shortcut { display:flex; align-items:center; gap: 8px; padding: 8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; }
-  .help-docs-shortcut span { display:grid; gap: 2px; }
-  .help-docs-shortcut small { color:var(--muted); font-size: 11px; }
-</style>

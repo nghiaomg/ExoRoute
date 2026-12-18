@@ -8,8 +8,7 @@ const MAX_REQUEST_EVENT_FRAME_CHARS = 256 * 1024;
 const UPSTREAM_EVENT_READ_CHUNK_BYTES = 4 * 1024;
 const UPSTREAM_EVENT_RETRY_INITIAL_MS = 500;
 const UPSTREAM_EVENT_RETRY_MAX_MS = 30_000;
-// Server `Retry-After` is honored on 429 but capped so a hostile or buggy
-// value cannot park the live stream forever; matches the cooldown cap in api/core.
+
 const RATE_LIMIT_RETRY_MAX_MS = 300_000;
 const RATE_LIMIT_RETRY_FALLBACK_MS = 5_000;
 
@@ -46,7 +45,7 @@ function dispatchUpstreamSseEvent(eventName: string, data: string, onSnapshot: (
       onSnapshot({ enabled_provider_count: count });
     }
   } catch {
-    // Ignore malformed or unrelated events and keep the stream alive.
+
   }
 }
 
@@ -90,7 +89,6 @@ async function readAdminEventStream(
   }
 }
 
-/** Delay before the next attempt after a 429, from `Retry-After` (delta-seconds or HTTP-date), capped defensively. */
 export function retryAfterDelayMs(value: string | null): number {
   if (!value) return RATE_LIMIT_RETRY_FALLBACK_MS;
   const numericValue = Number(value);
@@ -192,9 +190,7 @@ export async function streamAdminEvents(
   onStatus?: (state: RequestLiveConnectionState) => void,
 ): Promise<void> {
   let retryDelay = UPSTREAM_EVENT_RETRY_INITIAL_MS;
-  // Set when the server answers 429/408 with `Retry-After`; the next wait
-  // uses it instead of the local exponential backoff so a quota-exhausted
-  // client does not keep knocking on the admin rate limit.
+
   let serverRetryDelayMs: number | null = null;
   let connected = false;
   while (!signal.aborted) {
@@ -239,8 +235,7 @@ export async function streamAdminEvents(
     if (signal.aborted) return;
     if (Date.now() - attemptStartedAt >= 30_000) retryDelay = UPSTREAM_EVENT_RETRY_INITIAL_MS;
     onStatus?.('reconnecting');
-    // A 429/408 `Retry-After` wins over the local backoff; consuming it also
-    // resets the backoff so the next non-429 failure starts small again.
+
     if (serverRetryDelayMs !== null) {
       const waitMs = serverRetryDelayMs;
       serverRetryDelayMs = null;

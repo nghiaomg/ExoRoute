@@ -1,8 +1,4 @@
-/**
- * Key Portal API client. The raw API key is sent once in the login request and
- * never persisted: the server sets an HttpOnly session cookie, and every later
- * call relies on that cookie with same-origin credentials.
- */
+
 
 export type KeyPortalRange = '24h' | '7d' | '30d';
 
@@ -20,7 +16,6 @@ export interface KeyPortalKey {
   expires_at?: string | null;
 }
 
-/** Exact response of POST /login and GET /session (`{ authenticated, key }`). */
 export interface KeyPortalSession {
   authenticated: boolean;
   key: KeyPortalKey;
@@ -30,7 +25,7 @@ export interface KeyPortalSummary {
   total_requests: number;
   success_requests: number;
   failed_requests: number;
-  /** Success share on the backend 0-100 scale. */
+  
   success_rate: number;
   input_tokens: number;
   output_tokens: number;
@@ -63,7 +58,6 @@ export interface KeyPortalRequestRow {
   cost_micro_usd: number | null;
 }
 
-/** Exact response of GET /stats (`{ key, summary, models, recent_requests }`). */
 export interface KeyPortalStats {
   key: KeyPortalKey;
   summary: KeyPortalSummary;
@@ -81,11 +75,6 @@ export class KeyPortalError extends Error {
   }
 }
 
-/**
- * Maps a portal failure to a dictionary key. The raw server detail stays on
- * the error for diagnostics, but the UI must never render it directly: it is
- * English-only and may contain internal wording.
- */
 export function keyPortalErrorKey(error: unknown): string {
   if (!(error instanceof KeyPortalError)) return 'Could not reach the ExoRoute API. Check that the gateway is running and try again.';
   if (error.status === 0) return 'Could not reach the ExoRoute API. Check that the gateway is running and try again.';

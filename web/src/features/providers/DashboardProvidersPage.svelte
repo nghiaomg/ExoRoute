@@ -119,7 +119,7 @@
                   {@const { preset, provider } = entry}
                   {@const logo = providerLogo(provider?.logo_url ?? preset.default_logo_url, preset.adapter_id, provider?.id ?? preset.id, provider?.name ?? preset.name)}
                   {#if provider}
-                    <!-- Existing records open the detail page; the trailing hint stays the single action. -->
+                    
                     <article class="course-row min-h-[68px]! gap-3! rounded-[11px]! border! border-line! bg-surface! p-0! cursor-pointer!" data-status={provider.enabled ? 'enabled' : 'disabled'}>
                       <Button class="provider-row-trigger group flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent p-[10px] text-left text-inherit cursor-pointer focus-visible:outline-2 focus-visible:outline-[color-mix(in_srgb,var(--accent)_55%,var(--surface))] focus-visible:outline-offset-[-2px] [&_.course-copy]:grid [&_.course-copy]:gap-0.5 [&_.course-copy]:min-w-0 max-nav:flex-wrap max-nav:[&_.course-copy]:flex-[1_1_calc(100%-60px)] max-nav:[&_.status]:order-3 max-nav:[&>div]:order-4 max-nav:[&>div]:ms-auto" type="button" aria-label={tr('Open {name} details', { name: provider.name })} onclick={() => store.openDetail(provider)}>
                         <span class="course-icon provider-logo">
@@ -138,7 +138,7 @@
                       </Button>
                     </article>
                   {:else}
-                    <!-- A catalog preset is a single click target, like an existing provider. -->
+                    
                     <article class="course-row min-h-[68px]! gap-3! rounded-[11px]! border! border-line! bg-surface! p-0! cursor-pointer!">
                       <Button class="provider-row-trigger group flex w-full min-w-0 items-center gap-3 rounded-[inherit] border-0 bg-transparent p-[10px] text-left text-inherit cursor-pointer focus-visible:outline-2 focus-visible:outline-[color-mix(in_srgb,var(--accent)_55%,var(--surface))] focus-visible:outline-offset-[-2px] [&_.course-copy]:grid [&_.course-copy]:gap-0.5 [&_.course-copy]:min-w-0 max-nav:flex-wrap max-nav:[&_.course-copy]:flex-[1_1_calc(100%-60px)] max-nav:[&_.status]:order-3 max-nav:[&>div]:order-4 max-nav:[&>div]:ms-auto" type="button" aria-label={preset.default_base_url?.trim() ? tr('Create {name}', { name: preset.name }) : tr('Set up {name}', { name: preset.name })} disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(preset.id)}>
                         <span class="course-icon provider-logo">
@@ -189,8 +189,6 @@
   />
 {/if}
 
-
-<!-- Manage API keys -->
 <Dialog copy={{ title: tr('API keys'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.keysOpen} variant='drawer'>
   <p class="modal-description">{tr('Credentials for')} <strong>{store.keysProvider?.name ?? tr('provider')}</strong>.</p>
     <div class="grid max-h-60 gap-2 overflow-y-auto">
@@ -221,7 +219,6 @@
     </div>
   </Dialog>
 
-<!-- Delete confirm -->
 <Dialog copy={{ title: tr('Delete provider?'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.deleteOpen}>
   <p class="modal-description">{tr('This removes {name} and its credentials. Combos referencing it will lose that target.', { name: store.deleteTarget?.name ?? tr('the provider') })}</p>
   <div class="modal-actions">
@@ -230,7 +227,6 @@
     </div>
   </Dialog>
 
-<!-- Test all results -->
 <Dialog copy={{ title: tr('Connection test'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.testOpen} variant='drawer'>
   <p class="modal-description">{tr('Test all')}</p>
     <div class="grid gap-[6px]">

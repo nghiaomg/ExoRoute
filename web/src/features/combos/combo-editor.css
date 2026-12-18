@@ -38,9 +38,6 @@
     color: var(--accent-strong);
   }
 
-/* Switch inputs are invisible overlays sized by `inset: 0`. Inside the modal
-     the shared text-field skin would give them width:100%/height:37px, so they
-     would spill past the compact target switches and overlay neighbouring rows. */
   .combo-editor-form :global(.switch input) {
     width: auto;
     height: auto;
@@ -64,9 +61,6 @@
     cursor: pointer;
   }
 
-/* The shared `.modal-form input` skin sets width:100%/height:37px and a
-     text-field padding, which would otherwise stretch this checkbox across
-     the whole setting card and squeeze the copy off the right edge. */
   .combo-retry-setting :global(input[type="checkbox"]) {
     box-sizing: border-box;
     width: 16px;

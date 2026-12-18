@@ -16,5 +16,3 @@ reauthenticateAdmin: (password: string, scope: 'database_export' | 'database_imp
 }),
 };
 
-
-

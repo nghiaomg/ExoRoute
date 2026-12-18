@@ -13,11 +13,6 @@ export interface AuthBootstrapEffects {
   currentSearch: () => string;
 }
 
-/**
- * Syncs the current page with `window.location` after the auth bootstrap:
- * docs pages render publicly, login redirects signed-in users onward, and
- * dashboard pages require an access token (otherwise redirect to login).
- */
 export function syncWithLocation(effects: AuthBootstrapEffects): void {
   if (effects.isChecking()) return;
   const page = pageFromPath(effects.currentPathname());
@@ -72,7 +67,6 @@ export interface AuthInitEffects {
   currentPathname: () => string;
 }
 
-/** Runs the initial session restore (plus optional key-portal probe) once, applying outcomes through effects. Returns a retry function and a dispose function. */
 export function startAuthBootstrap(effects: AuthInitEffects): { retry: (manual?: boolean) => Promise<void>; dispose: () => void } {
   let disposed = false;
   const countdown = createSessionRetryCountdown((seconds) => { effects.setSessionRetryAfterSeconds(seconds); });

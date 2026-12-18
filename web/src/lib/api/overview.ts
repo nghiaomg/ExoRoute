@@ -12,5 +12,3 @@ streamRequestLive: (
 ) => streamRequestLiveEvents(onEvent, signal, adminSseDependencies, onStatus),
 };
 
-
-

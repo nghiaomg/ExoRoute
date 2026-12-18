@@ -22,7 +22,7 @@ export function createProviderDetailHeaderStore(getTr: () => Translate, getProvi
     async function testConnection(): Promise<void> {
       if (testing || toggling) return; testing = true; testResult = null; testDetail = '';
       try {
-        // Reuse the existing model-probe endpoint with this provider’s first saved model.
+
         const catalog = await providerApi.providerModels(provider().id, { limit: 1 });
         const model = catalog.models[0];
         if (!model) { testResult = 'fail'; testDetail = translate('No saved models for this provider. Import a list or add a model ID manually.'); return; }

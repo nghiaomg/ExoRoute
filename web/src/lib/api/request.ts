@@ -26,7 +26,6 @@ async function executeRequest<T>(path: string, init: TimedRequestInit): Promise<
   return (await response.json()) as T;
 }
 
-/** JSON request helper: 204 resolves to `undefined` typed as void via requestVoid; callers expecting a body must handle empty payloads explicitly. Short-lived GET caching shares in-flight requests and is invalidated on mutations. */
 export function request<T>(path: string, init: TimedRequestInit = {}): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
   if (method === 'GET' && !init.force) {
@@ -47,12 +46,10 @@ export function request<T>(path: string, init: TimedRequestInit = {}): Promise<T
   return executeRequest<T>(path, init);
 }
 
-/** Explicit empty-body helper for 204 endpoints (logout/delete). */
 export async function requestVoid(path: string, init: TimedRequestInit = {}): Promise<void> {
   await request<unknown>(path, init);
 }
 
-/** Collection unwrapping: malformed payloads throw instead of silently returning []. */
 export function collection<T>(value: Collection<T> | Record<string, unknown>, resource: string): T[] {
   if (Array.isArray(value)) return value;
   const payload = value as Record<string, unknown>;

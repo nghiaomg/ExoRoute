@@ -1,14 +1,4 @@
-/**
- * Theme catalog and application.
- *
- * A theme id is persisted in localStorage under `exoroute.theme`. Rendering
- * is driven by two attributes on <html>: `data-theme` holds the base scheme
- * ('light' | 'dark') so every scheme-scoped stylesheet keeps applying, and
- * `data-palette` selects the palette layer that overrides the color tokens
- * (styles/palettes.css; the Claude pair lives in styles/palette-claude.css).
- * Classic light and dark share their id with their scheme; the other palettes
- * map onto one of the two schemes. Claude contributes one id per scheme.
- */
+
 
 import { storageGet, storageRemove, storageSet } from './storage';
 
@@ -17,21 +7,21 @@ export type ThemeScheme = 'light' | 'dark';
 export interface ThemeDefinition {
   id: ThemeId;
   scheme: ThemeScheme;
-  /** Proper noun shown in the Appearance panel; never translated. */
+  
   name: string;
-  /** Design system style archetype name. */
+  
   styleTag: string;
-  /** i18n key of the one-line description shown under the name. */
+  
   descriptionKey: string;
-  /** Browser UI color reported through the theme-color meta tag. */
+  
   metaColor: string;
-  /** Preview swatches: canvas, surface, accent, text. */
+  
   swatches: readonly [string, string, string, string];
-  /** Mini-preview radius; mirrors --radius-md from styles/theme-styles.css. */
+  
   previewRadius: string;
-  /** Mini-preview accent-button text color; mirrors --accent-contrast. */
+  
   previewAccentContrast: string;
-  /** Quick-toggle counterpart id; classic themes toggle within the light/dark pair. */
+  
   toggleId?: ThemeId;
 }
 
@@ -156,13 +146,11 @@ const THEME_BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
 
 export function themeById(id: ThemeId): ThemeDefinition {
   const theme = THEME_BY_ID.get(id);
-  // Only reachable through a programming error: every caller passes an id
-  // from this catalog or getStoredTheme, both of which validate it.
+
   if (!theme) throw new Error(`Unknown theme id: ${id}`);
   return theme;
 }
 
-/** Next explicit theme for the quick toggle, declared per theme family. */
 export function toggledThemeId(current: ThemeId): ThemeId {
   const declared = themeById(current).toggleId;
   if (declared) return declared;
@@ -198,7 +186,7 @@ export function getStoredThemePreference(): ThemePreference {
     const saved = storageGet(THEME_STORAGE_KEY);
     if (isThemePreference(saved)) return saved;
   } catch {
-    // Storage may be unavailable; use the live system preference instead.
+
   }
   return 'system';
 }
@@ -210,10 +198,6 @@ export function resolveTheme(
   return preference === 'system' ? systemThemeId(systemScheme) : preference;
 }
 
-/**
- * Compatibility helper for callers that only need the effective visual theme.
- * Unlike applyTheme(), this never persists the system-derived resolution.
- */
 export function getStoredTheme(): ThemeId {
   return resolveTheme(getStoredThemePreference());
 }
@@ -223,7 +207,7 @@ export function setStoredThemePreference(preference: ThemePreference): void {
     if (preference === 'system') storageRemove(THEME_STORAGE_KEY);
     else storageSet(THEME_STORAGE_KEY, preference);
   } catch {
-    // The selected theme still applies for this page if storage is unavailable.
+
   }
 }
 

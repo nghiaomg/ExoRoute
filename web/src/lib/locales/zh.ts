@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const zh: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1869,7 +1868,7 @@ export const zh: Catalog = {
   "Paste the Kiro refresh token first.": "请先粘贴 Kiro 刷新令牌。",
   "Kiro login imported; the account is connected.": "已导入 Kiro 登录；账户已连接。",
   "Could not import the Kiro login.": "无法导入 Kiro 登录。",
-  // Help Center page.
+
   "Diagnostics copied": "已复制诊断信息",
   "Add an upstream and at least one API key.": "添加上游提供商并至少添加一个 API 密钥。",
   "Group models behind one name with failover.": "将多个模型聚合到一个名称下并支持故障转移。",
@@ -1910,7 +1909,7 @@ export const zh: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "所有目标都失败或拒绝了该请求。Requests 页面会显示每次尝试的上游状态。",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "该路由没有已启用的目标、存储繁忙，或网关正在关闭。",
   "The request exceeded the total deadline across attempts and retries.": "请求超过了所有尝试和重试的总时限。",
-  // Help Center page.
+
   "Copy failed": "复制失败",
   "View requests": "查看请求",
   "Quickstart": "快速开始",
@@ -1936,9 +1935,9 @@ export const zh: Catalog = {
   "Can I use a different protocol upstream?": "我可以在上游使用不同的协议吗？",
   "Why did a request return 429?": "为什么请求返回 429？",
   "How do I back up my configuration?": "如何备份我的配置？",
-  // Help Center page.
+
   "Try in Chat": "在聊天中试用",
-  // Simplified Chinese — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "24 小时窗口",
   "2xx responses": "2xx 响应",
   "2xx success": "2xx 成功",
@@ -2332,7 +2331,7 @@ export const zh: Catalog = {
   "{range} window": "{range} 时间窗口",
   "{reporting} reporting, {missing} missing keys": "{reporting} 个已上报，{missing} 个缺少密钥",
   "{text} ▌[stopped]": "{text} ▌[已停止]",
-  // Simplified Chinese — parity catch-up (2026-11-10).
+
   "Retry until success": "重试直至成功",
   'Attempts routed': '已路由的尝试次数',
   'Duplicate "{name}" as "{copy}"? The copy starts disabled.': '将 "{name}" 复制为 "{copy}"？副本默认禁用。',
@@ -2482,7 +2481,6 @@ export const zh: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "由于运行时统计缓存已达到上限，用量历史记录已缩减。",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "流量计数仅包含应用程序负载字节，不包含 TLS 或网络协议开销。运行时总量会在网关重启时重置。平均速度按请求累计耗时计算，并非实时链路速度。",
 
-  // Overview control center
   'Time range': '时间范围',
   'Copy endpoint': '复制端点',
   'Last updated {time}': '最后更新时间：{time}',
@@ -2518,7 +2516,6 @@ export const zh: Catalog = {
   'Gateway operations': '网关操作',
   'P95 {value} ms': 'P95 {value} 毫秒',
 
-  // API key governance
   'Key prefix': '键前缀',
   'Stale': '陈旧',
   'Idle keys': '空闲键',
@@ -2586,7 +2583,6 @@ export const zh: Catalog = {
   'Erroring keys': '按键错误',
   'Stale keys': '陈旧的钥匙',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': '快速入门设置指南',
   'Connect an AI provider': '连接人工智能提供商',
   'Create an API key or routing combo': '创建 API 密钥或路由组合',
@@ -2615,7 +2611,6 @@ export const zh: Catalog = {
   'Request volume and outcomes': '请求量和结果',
   'Traffic overview': '交通概览',
 
-  // Provider detail workspace
   'Test connection': '测试连接',
   'Prefix': '前缀',
   'Routed ID': '路由ID',
@@ -2650,7 +2645,6 @@ export const zh: Catalog = {
   'Test a model to verify connection': '测试模型以验证连接',
   'Add a key to start sending requests': '添加一个键来开始发送请求',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'OpenAI 兼容的基本 URL',
   'Anthropic SDK base URL': 'Anthropic SDK 基本 URL',
   'Anthropic clients append /v1/messages automatically.': 'Anthropic 客户端自动附加 /v1/messages。',
@@ -2685,7 +2679,6 @@ export const zh: Catalog = {
   'Health checks': '健康检查',
   'Diagnostic report': '诊断报告',
 
-  // API keys clarity overhaul
   'Model scope': '型号范围',
   'Usage': '用法',
   'Key name & prefix': '键名和前缀',
@@ -2707,7 +2700,6 @@ export const zh: Catalog = {
   'Operational status': '运营状况',
   'Time range applies to all sections': '时间范围适用于所有部分',
 
-  // Overview analytics v2
   'Traffic & token trend': '流量及代币趋势',
   'Token & cache distribution': '令牌和缓存分配',
   'HTTP status distribution': 'HTTP状态分布',
@@ -2777,7 +2769,6 @@ export const zh: Catalog = {
   'View Proxies': '查看代理',
   '{enabled} enabled · {endpoints} endpoints': '{enabled} 个已启用 · {endpoints} 个端点',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': '无法加载关键统计数据。再试一次。',
   'Usage and statistics for this API key.': '此 API 密钥的使用情况和统计​​信息。',
   '24h': '24小时',
@@ -2801,7 +2792,6 @@ export const zh: Catalog = {
   'Could not rotate API key. Try again.': '无法轮换 API 密钥。再试一次。',
   'Rotating…': '旋转…',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': '加权路由根据目标的权重来选择目标。',
   'Lowest Cost sends each request to the cheapest healthy target.': '最低成本将每个请求发送到最便宜的正常目标。',
   'Lowest Latency sends each request to the fastest healthy target.': '最低延迟将每个请求发送到最快的正常目标。',
@@ -2839,7 +2829,7 @@ export const zh: Catalog = {
   'Copy combo ID': '复制组合 ID',
   'Copied "{name}"': '已复制“{name}”',
   'Duplicate combo': '复制组合',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': '未找到页面',
   'The address {path} does not exist.': '地址 {path} 不存在。',
   'Back to overview': '返回概述',

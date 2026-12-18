@@ -6,7 +6,6 @@ import { createQuotaPresenter } from './quota.presenter';
 import { providerLogo } from '../../lib/provider-logo';
 import type { Provider, ProviderUsageAccount, ProviderUsageQuota } from '../../lib/types';
 
-/** One credential's usage row: the account/key the quota belongs to. */
 export interface AccountQuotaView {
   account: ProviderUsageAccount;
   quotas: ProviderUsageQuota[];
@@ -83,7 +82,6 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
       || view.accountViews.some((a) => a.account.name.toLowerCase().includes(q)),
     );
   });
-
 
   let fetchAllAccounts = async function fetchAllAccounts(provider: Provider, cursor?: string): Promise<{ accounts: ProviderUsageAccount[]; nextCursor: string | null }> {
     const usage = await quotaApi.providerUsage(provider.id, cursor);
@@ -214,7 +212,7 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     detailOpen = true;
   }
 
-  /** Provider-level worst quota (kept for the card header summary). */
+  
   let worstQuota = function worstQuota(view: ProviderQuotaView): ProviderUsageQuota | null {
     if (!view.quotas.length) return null;
     return view.quotas.reduce((best, q) => (q.used_percent > best.used_percent ? q : best), view.quotas[0]);

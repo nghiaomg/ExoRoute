@@ -23,7 +23,6 @@ export function createProviderKeysStore(getTr: () => Translate, getProvider: () 
 
     const isFreebuff = $derived(provider()?.id === 'freebuff' || provider()?.adapter_id === 'freebuff');
 
-
     async function load(): Promise<void> {
       const providerId = provider().id;
       const currentGeneration = ++generation;
@@ -88,9 +87,6 @@ export function createProviderKeysStore(getTr: () => Translate, getProvider: () 
       await reorderKey(key, direction);
     }
 
-    // Moves a key by delta positions (drag-and-drop passes the full distance).
-    // The backend only swaps adjacent pairs, so a multi-row drop is persisted as
-    // a short sequence of adjacent swaps, then refreshed once.
     async function reorderKey(key: ProviderKey, delta: number): Promise<void> {
       if (busyId || !delta) return;
       const step = delta > 0 ? 1 : -1;

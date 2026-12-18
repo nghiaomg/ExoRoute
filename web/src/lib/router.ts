@@ -1,8 +1,4 @@
-/**
- * Browser navigation helpers shared by the app shell and feature pages.
- * Centralizes `window.location`/`history` access so leaf components do
- * not manipulate global navigation state directly.
- */
+
 
 export function currentPathname(): string {
   return typeof window === 'undefined' ? '/' : window.location.pathname;

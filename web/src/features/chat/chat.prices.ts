@@ -1,15 +1,11 @@
 import { storageGet, storageRemove, storageSet } from '../../lib/storage';
-/* ------------------------------------------------------------------ */
-/* Price table (client-side, operator-configured, no invented numbers) */
-/* ------------------------------------------------------------------ */
 
-/** One per-model price row, entirely operator-entered; currency optional. */
 export interface ModelPrice {
-  /** Currency code or free-form label; never used to compute without input. */
+  
   currency: string;
-  /** Price per million input tokens; blank/0 when unknown. */
+  
   inputPerMillion: number;
-  /** Price per million output tokens; blank/0 when unknown. */
+  
   outputPerMillion: number;
 }
 
@@ -19,7 +15,6 @@ const PRICE_STORAGE_KEY = 'exoroute.workspace-chat.prices.v1';
 const MAX_PRICE_ROWS = 500;
 const MAX_PRICE_MODEL_KEY_CHARS = 256;
 
-/** Loads the operator price table from localStorage; corrupt data is ignored. */
 export function loadPriceTable(): PriceTable {
   try {
     const raw = storageGet(PRICE_STORAGE_KEY);
@@ -46,16 +41,14 @@ export function loadPriceTable(): PriceTable {
   }
 }
 
-/** Persists the operator price table; failures keep the in-memory copy. */
 export function savePriceTable(table: PriceTable): void {
   try {
     storageSet(PRICE_STORAGE_KEY, JSON.stringify(table));
   } catch {
-    // Storage may be unavailable (private mode, quota); keep memory only.
+
   }
 }
 
-/** Estimates the session cost, or null when the model has no price row. */
 export function estimateSessionCost(
   table: PriceTable,
   modelId: string,

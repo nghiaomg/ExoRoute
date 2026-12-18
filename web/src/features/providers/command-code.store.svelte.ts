@@ -40,9 +40,7 @@ export function createCommandCodeStore(getTr: () => Translate, getProviderId: ()
         errorMessage = translate('Allow pop-ups to connect with Command Code Studio.');
         return;
       }
-      // Sever the opener before the third-party page loads so it cannot navigate
-      // or otherwise manipulate the dashboard tab (reverse tabnabbing). The blank
-      // popup is same-origin, so this is safe; close it if a browser rejects it.
+
       try {
         authWindow.opener = null;
       } catch {

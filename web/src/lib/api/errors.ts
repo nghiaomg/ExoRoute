@@ -47,7 +47,7 @@ export async function readErrorPayload(response: Response): Promise<ErrorPayload
         || (typeof payload.error === 'object' && payload.error !== null && payload.error.must_change_password === true),
     };
   } catch {
-    // The response may be empty or non-JSON.
+
     return { detail: '', code: '', mustChangePassword: false };
   }
 }

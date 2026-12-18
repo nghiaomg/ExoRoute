@@ -1941,7 +1941,7 @@ export const vi: Record<TranslationKey, string> = {
   "Paste the Kiro refresh token first.": "Hãy dán refresh token Kiro trước.",
   "Kiro login imported; the account is connected.": "Đã nhập đăng nhập Kiro; tài khoản đã kết nối.",
   "Could not import the Kiro login.": "Không thể nhập đăng nhập Kiro.",
-  // Vietnamese — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "cửa sổ 24h",
   "2xx responses": "phản hồi 2xx",
   "2xx success": "2xx thành công",
@@ -2388,7 +2388,7 @@ export const vi: Record<TranslationKey, string> = {
   "{range} window": "cửa sổ {range}",
   "{reporting} reporting, {missing} missing keys": "{reporting} có báo cáo, {missing} thiếu khoá",
   "{text} ▌[stopped]": "{text} ▌[đã dừng]",
-  // Help Center page.
+
   "Diagnostics copied": "Đã sao chép thông tin chẩn đoán",
   "Add an upstream and at least one API key.": "Thêm một nhà cung cấp upstream và ít nhất một API key.",
   "Group models behind one name with failover.": "Gom nhiều model sau một tên với cơ chế chuyển đổi dự phòng.",
@@ -2531,7 +2531,6 @@ export const vi: Record<TranslationKey, string> = {
   'Proxy usage history was shortened because the runtime stats cache reached its limit.': 'Lịch sử sử dụng proxy đã bị rút gọn do bộ nhớ đệm thống kê runtime đạt giới hạn.',
   'Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.': 'Số liệu chỉ tính byte payload ứng dụng, không gồm overhead TLS hoặc giao thức mạng. Tổng runtime được đặt lại khi gateway khởi động lại. Tốc độ trung bình tính theo tổng thời gian xử lý request, không phải tốc độ đường truyền trực tiếp.',
 
-  // Overview control center
   'Time range': 'Khoảng thời gian',
   'Copy endpoint': 'Sao chép endpoint',
   'Last updated {time}': 'Cập nhật lần cuối {time}',
@@ -2566,7 +2565,6 @@ export const vi: Record<TranslationKey, string> = {
   'Gateway operations': 'Thao tác gateway',
   'P95 {value} ms': 'P95 {value} ms',
 
-  // API key governance
   'Key prefix': 'Tiền tố khoá',
   'Stale': 'Không hoạt động',
   'Idle keys': 'Khoá ít hoạt động',
@@ -2634,7 +2632,6 @@ export const vi: Record<TranslationKey, string> = {
   'Erroring keys': 'Khoá có lỗi',
   'Stale keys': 'Khoá không hoạt động',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'Hướng dẫn thiết lập nhanh',
   'Connect an AI provider': 'Kết nối nhà cung cấp AI',
   'Create an API key or routing combo': 'Tạo API key hoặc combo định tuyến',
@@ -2663,7 +2660,6 @@ export const vi: Record<TranslationKey, string> = {
   'Request volume and outcomes': 'Lưu lượng và kết quả yêu cầu',
   'Traffic overview': 'Tổng quan lưu lượng',
 
-  // Provider detail workspace
   'Test connection': 'Kiểm tra kết nối',
   'Prefix': 'Tiền tố',
   'Routed ID': 'ID định tuyến',
@@ -2698,7 +2694,6 @@ export const vi: Record<TranslationKey, string> = {
   'Test a model to verify connection': 'Kiểm tra một mô hình để xác minh kết nối',
   'Add a key to start sending requests': 'Thêm khóa để bắt đầu gửi yêu cầu',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'Base URL tương thích OpenAI',
   'Anthropic SDK base URL': 'Base URL SDK Anthropic',
   'Anthropic clients append /v1/messages automatically.': 'Client Anthropic tự thêm /v1/messages.',
@@ -2733,7 +2728,6 @@ export const vi: Record<TranslationKey, string> = {
   'Health checks': 'Kiểm tra tình trạng',
   'Diagnostic report': 'Báo cáo chẩn đoán',
 
-  // API keys clarity overhaul
   'Model scope': 'Phạm vi mô hình',
   'Usage': 'Lưu lượng & Token',
   'Key name & prefix': 'Tên & Tiền tố khoá',
@@ -2755,7 +2749,6 @@ export const vi: Record<TranslationKey, string> = {
   'Operational status': 'Trạng thái hoạt động',
   'Time range applies to all sections': 'Khoảng thời gian áp dụng cho tất cả mục',
 
-  // Overview analytics v2
   'Traffic & token trend': 'Xu hướng lưu lượng & token',
   'Token & cache distribution': 'Phân bổ Token & Cache',
   'HTTP status distribution': 'Phân bổ mã trạng thái HTTP',
@@ -2774,7 +2767,6 @@ export const vi: Record<TranslationKey, string> = {
   'Latency trend': 'Xu hướng độ trễ',
   'Token trend': 'Xu hướng token',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': 'Không thể tải thống kê của key. Vui lòng thử lại.',
   'Usage and statistics for this API key.': 'Mức sử dụng và thống kê cho API key này.',
   '24h': '24 giờ',
@@ -2798,7 +2790,6 @@ export const vi: Record<TranslationKey, string> = {
   'Could not rotate API key. Try again.': 'Không thể luân chuyển API key. Vui lòng thử lại.',
   'Rotating…': 'Đang luân chuyển…',
 
-  // Định tuyến thông minh cho combo và cảnh báo webhook.
   'Weighted routing picks targets in proportion to their weight.': 'Định tuyến theo trọng số chọn mục tiêu tỷ lệ với trọng số của từng mục tiêu.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Chi phí thấp nhất gửi mỗi yêu cầu đến mục tiêu khả dụng rẻ nhất.',
   'Lowest Latency sends each request to the fastest healthy target.': 'Độ trễ thấp nhất gửi mỗi yêu cầu đến mục tiêu khả dụng nhanh nhất.',
@@ -2834,7 +2825,6 @@ export const vi: Record<TranslationKey, string> = {
   'Send test alert': 'Gửi cảnh báo thử',
   'The test uses the saved webhook configuration.': 'Bài kiểm tra dùng cấu hình webhook đã lưu.',
 
-  // Combo card actions.
   'Copy combo ID': 'Sao chép ID combo',
   'Copied "{name}"': 'Đã sao chép "{name}"',
   'Duplicate combo': 'Nhân bản combo',
@@ -2850,7 +2840,7 @@ export const vi: Record<TranslationKey, string> = {
   'Unsaved changes': 'Chưa lưu',
   'Save your changes first — the test uses the saved configuration.': 'Luưu thay đổi trước — bản kiểm tra dùng cấu hình đã lưu.',
   'Leave empty for a key that never expires. Times are entered in your local time zone.': 'Để trống nếu khóa không bao giờ hết hạn. Thời gian nhập theo múi giờ địa phương.',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'API key "{name}" created': 'Đã tạo khóa API "{name}"',
   'Adjust name, scope and state for "{name}".': 'Điều chỉnh tên, phạm vi và trạng thái cho "{name}".',
   'Combo "{name}" created': 'Đã tạo combo "{name}"',

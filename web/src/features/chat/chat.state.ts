@@ -1,10 +1,4 @@
-/**
- * Public API of the workspace-chat feature state: request limits, history
- * budgeting, model identity, draft validation, branching, export, pricing,
- * the prompt library, streaming buffers, and deadline-bounded loading. The
- * implementations live in the `chat.*` siblings; this module only re-exports
- * them so callers and test mocks keep a single import surface.
- */
+
 export * from './chat.limits';
 export * from './chat.ids';
 export * from './chat.history';

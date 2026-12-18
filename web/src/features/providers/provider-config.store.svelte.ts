@@ -30,7 +30,6 @@ export function createProviderConfigStore(getTr: () => Translate, getProvider: (
     let dialogNoticeTone = $state<'success' | 'error'>('success');
     let providerId = '';
 
-
     function addCustomHeader(): void {
       customHeaderDrafts = [...customHeaderDrafts, { name: '', value: '', existing: false }];
     }
@@ -64,7 +63,6 @@ export function createProviderConfigStore(getTr: () => Translate, getProvider: (
       })();
       return proxyOptionsFlight;
     }
-
 
     function removeCustomHeader(index: number): void {
       customHeaderDrafts = customHeaderDrafts.filter((_, headerIndex) => headerIndex !== index);
@@ -147,7 +145,7 @@ export function createProviderConfigStore(getTr: () => Translate, getProvider: (
 
       saving = true;
       try {
-        // 1. Update main provider attributes if changed
+
         if (mainChanged) {
           await providerApi.updateProvider(currentProvider.id, {
             id: currentProvider.id,
@@ -167,7 +165,6 @@ export function createProviderConfigStore(getTr: () => Translate, getProvider: (
           });
         }
 
-        // 2. Update thinking settings if changed
         if (thinkingChanged) {
           await providerApi.updateProviderThinkingSettings(currentProvider.id, {
             mode: thinkingModeDraft,
@@ -175,7 +172,6 @@ export function createProviderConfigStore(getTr: () => Translate, getProvider: (
           });
         }
 
-        // 3. Update key rotation strategy if changed
         if (keyStrategyChanged) {
           await providerApi.updateProviderKeyStrategy(currentProvider.id, {
             strategy: keyStrategyDraft,

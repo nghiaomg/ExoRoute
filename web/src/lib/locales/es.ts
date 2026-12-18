@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const es: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1870,7 +1869,7 @@ export const es: Catalog = {
   "Paste the Kiro refresh token first.": "Pega primero el token de actualización de Kiro.",
   "Kiro login imported; the account is connected.": "Inicio de sesión de Kiro importado; la cuenta está conectada.",
   "Could not import the Kiro login.": "No se pudo importar el inicio de sesión de Kiro.",
-  // Spanish — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "Ventana de 24h",
   "2xx responses": "Respuestas 2xx",
   "2xx success": "Éxito 2xx",
@@ -2287,7 +2286,7 @@ export const es: Catalog = {
   "{range} window": "ventana de {range}",
   "{reporting} reporting, {missing} missing keys": "{reporting} con reporte, {missing} sin claves",
   "{text} ▌[stopped]": "{text} ▌[detenido]",
-  // Help Center page.
+
   "Diagnostics copied": "Diagnóstico copiado",
   "Add an upstream and at least one API key.": "Agrega un proveedor upstream y al menos una clave de API.",
   "Group models behind one name with failover.": "Agrupa modelos bajo un nombre con conmutación por error.",
@@ -2328,12 +2327,12 @@ export const es: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "Todos los destinos fallaron o rechazaron la solicitud. La página Requests muestra el estado del upstream por intento.",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "La ruta no tiene destinos habilitados, el almacenamiento está ocupado o el gateway se está apagando.",
   "The request exceeded the total deadline across attempts and retries.": "La solicitud superó el plazo total entre intentos y reintentos.",
-  // Help Center page.
+
   "Running": "En ejecución",
   "Storage": "Almacenamiento",
-  // Help Center page.
+
   "Try in Chat": "Probar en Chat",
-  // Spanish — parity catch-up (2026-11-10).
+
   "Retry until success": "Reintentar hasta el éxito",
   'Remove target {number}': 'Eliminar destino {number}',
   'Target {number} enabled': 'Destino {number} habilitado',
@@ -2481,7 +2480,6 @@ export const es: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "El historial de uso se redujo porque la caché de estadísticas en memoria alcanzó su límite.",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "Los contadores incluyen solo bytes de carga útil de la aplicación, no la sobrecarga de TLS ni del protocolo de red. Los totales en memoria se reinician al reiniciar la puerta de enlace. La velocidad media usa la duración acumulada de las solicitudes; no es la velocidad de enlace en tiempo real.",
 
-  // Overview control center
   'Time range': 'Rango de tiempo',
   'Copy endpoint': 'Copiar punto final',
   'Last updated {time}': 'Última actualización {time}',
@@ -2517,7 +2515,6 @@ export const es: Catalog = {
   'Gateway operations': 'Operaciones de puerta de enlace',
   'P95 {value} ms': 'P95 {value} ms',
 
-  // API key governance
   'Key prefix': 'Prefijo clave',
   'Stale': 'rancio',
   'Idle keys': 'Teclas inactivas',
@@ -2585,7 +2582,6 @@ export const es: Catalog = {
   'Erroring keys': 'Claves erróneas',
   'Stale keys': 'Claves obsoletas',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'Guía de configuración de inicio rápido',
   'Connect an AI provider': 'Conectar un proveedor de IA',
   'Create an API key or routing combo': 'Crear una clave API o una combinación de enrutamiento',
@@ -2614,7 +2610,6 @@ export const es: Catalog = {
   'Request volume and outcomes': 'Volumen de solicitudes y resultados',
   'Traffic overview': 'Descripción general del tráfico',
 
-  // Provider detail workspace
   'Test connection': 'Conexión de prueba',
   'Prefix': 'Prefijo',
   'Routed ID': 'ID enrutada',
@@ -2649,7 +2644,6 @@ export const es: Catalog = {
   'Test a model to verify connection': 'Probar un modelo para verificar la conexión',
   'Add a key to start sending requests': 'Agregar una clave para comenzar a enviar solicitudes',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'URL base compatible con OpenAI',
   'Anthropic SDK base URL': 'URL base del SDK de Anthropic',
   'Anthropic clients append /v1/messages automatically.': 'Los clientes Anthropic añaden /v1/messages automáticamente.',
@@ -2684,7 +2678,6 @@ export const es: Catalog = {
   'Health checks': 'Controles de salud',
   'Diagnostic report': 'Informe de diagnóstico',
 
-  // API keys clarity overhaul
   'Model scope': 'Alcance del modelo',
   'Usage': 'Uso',
   'Key name & prefix': 'Nombre clave y prefijo',
@@ -2706,7 +2699,6 @@ export const es: Catalog = {
   'Operational status': 'Estado operativo',
   'Time range applies to all sections': 'El rango de tiempo se aplica a todas las secciones',
 
-  // Overview analytics v2
   'Traffic & token trend': 'Tráfico y tendencia de tokens',
   'Token & cache distribution': 'Distribución de tokens y caché',
   'HTTP status distribution': 'Distribución del estado HTTP',
@@ -2776,7 +2768,6 @@ export const es: Catalog = {
   'View Proxies': 'Ver proxies',
   '{enabled} enabled · {endpoints} endpoints': '{enabled} habilitados · {endpoints} endpoints',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': 'No se pudieron cargar estadísticas clave. Intentar otra vez.',
   'Usage and statistics for this API key.': 'Uso y estadísticas de esta clave API.',
   '24h': '24h',
@@ -2800,7 +2791,6 @@ export const es: Catalog = {
   'Could not rotate API key. Try again.': 'No se pudo rotar la clave API. Intentar otra vez.',
   'Rotating…': 'Rotación…',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': 'El enrutamiento ponderado selecciona objetivos en proporción a su peso.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Costo más bajo envía cada solicitud al objetivo saludable más barato.',
   'Lowest Latency sends each request to the fastest healthy target.': 'La latencia más baja envía cada solicitud al objetivo saludable más rápido.',
@@ -2838,7 +2828,7 @@ export const es: Catalog = {
   'Copy combo ID': 'Copiar ID combinado',
   'Copied "{name}"': 'Copiado "{name}"',
   'Duplicate combo': 'combinación duplicada',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': 'Página no encontrada',
   'The address {path} does not exist.': 'La dirección {path} no existe.',
   'Back to overview': 'Volver a la vista general',

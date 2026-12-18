@@ -1,4 +1,4 @@
-/** Short-lived GET response cache shared by request() and mutation invalidation. */
+
 const GET_CACHE_TTL_MS = 1500;
 interface CachedGet {
   expiresAt: number;

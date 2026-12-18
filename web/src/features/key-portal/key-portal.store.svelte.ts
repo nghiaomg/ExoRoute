@@ -35,7 +35,7 @@ export function createKeyPortalStore(getTr: () => Translate) {
       const blob = await keyPortalApi.export('json', selectedRange);
       downloadBlobFile(`exoroute-${keyId}-${selectedRange}.json`, blob);
     } catch {
-      // The portal export endpoint may be unavailable; the page stays usable.
+
     }
   }
 
