@@ -19,12 +19,12 @@
   onDestroy(() => { store.dispose(); });
 </script>
 
-<div class="page-heading">
-  <div class="heading-copy">
+<div class="page-head">
+  <div>
     <h1>{tr('Chat')}</h1>
-    <p>{tr('Test models through the gateway before wiring them into production.')}</p>
+    <p class="lede">{tr('Test models through the gateway before wiring them into production.')}</p>
   </div>
-  <div class="heading-actions">
+  <div class="actions">
     <Button class="action-button chat-parameters-button" type="button" onclick={() => (store.paramsOpen = true)}>
       <span class="button-icon"><svg class="icon"><use href="#i-sliders" /></svg></span>
       <span class="button-label">{tr('Parameters')}</span>
@@ -32,7 +32,7 @@
   </div>
 </div>
 
-<div class="page-surface chat-page flex flex-col min-h-0">
+<div class="content--tight">
   <div class="chat-shell">
     <aside class="chat-history" aria-label={tr('Conversations')}>
       <button class="chat-new-button" type="button" onclick={store.newChat}>

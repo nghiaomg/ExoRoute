@@ -19,12 +19,12 @@
   onDestroy(() => { unmount(); });
 </script>
 
-<div class="page-heading">
-  <div class="heading-copy">
+<div class="page-head">
+  <div>
     <h1>{tr('Help Center')}</h1>
-    <p>{tr('Guides, troubleshooting, and system status for your ExoRoute gateway.')}</p>
+    <p class="lede">{tr('Guides, troubleshooting, and system status for your ExoRoute gateway.')}</p>
   </div>
-  <div class="heading-actions">
+  <div class="actions">
     <Button class="action-button" type="button" onclick={store.copyDiagnostics}>
       <span class="button-icon"><svg class="icon"><use href="#i-clipboard" /></svg></span>
       <span class="button-label">{tr('Copy diagnostics')}</span>
@@ -34,7 +34,7 @@
 
 {#if store.loadError}<p class="form-error" role="alert">{store.loadError}</p>{/if}
 
-<div class="page-surface max-nav:max-h-none! max-nav:overflow-visible! max-nav:content-start!">
+<div class="stack">
   <section class="surface flex gap-[12px] p-4 ps-[14px] pe-[14px] max-[760px]:flex-col max-[760px]:gap-3 max-[760px]:p-4" aria-label={tr('Gateway endpoint')}>
     <div class="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-db-accent-tint text-accent [&_.icon]:size-5!"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></div>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5 [&>p]:m-0 [&>p]:text-muted [&>p]:text-[12.5px] [&>p]:leading-[1.5]">

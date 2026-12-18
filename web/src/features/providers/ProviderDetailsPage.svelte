@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
   import { AlertTriangle } from '@lucide/svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { Locale } from '../../lib/i18n';
-  import { type Translate } from '../../lib/format';
+  import type { Translate } from '../../lib/format';
   import type { Provider } from '../../lib/types';
   import ProviderDetailHeader from './ProviderDetailHeader.svelte';
   import ProviderConfigDialog from './ProviderConfigDialog.svelte';
@@ -20,73 +20,15 @@
   $effect(() => { store.syncProvider(); });
 </script>
 
-<div class="flex w-full flex-col gap-[14px]">
-  
-  <ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={store.providerStats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
-  {#if store.isFreebuff}
-    <aside class="provider-ban-warning-banner" role="alert">
-      <div class="ban-warning-icon">
-        <AlertTriangle size={20} />
-      </div>
-      <div class="ban-warning-body">
-        <strong class="ban-warning-title">{tr('Account Ban Risk Warning')}</strong>
-        <p class="ban-warning-desc">
-          {tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}
-        </p>
-      </div>
-    </aside>
-  {/if}
+<div class="crumbs"><button class="text-link" type="button" onclick={onBack}>{tr('Providers')}</button><span>/</span><strong>{provider.name}</strong></div>
+<ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={store.providerStats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
 
-  
-  <div class="grid grid-cols-[1fr] items-start gap-[14px]">
-    
-    <div class="flex min-w-0 min-h-0 flex-col gap-[14px] [&_.provider-model-list]:max-h-[min(55vh,520px)] [&_.provider-model-list]:overflow-y-auto [&_.provider-model-list]:overscroll-contain">
-      {#if store.isOAuthProvider && store.authPanel?.oauth && store.authPanel.accounts}
-        <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
-          <div class="grid gap-[8px]">
-            <store.authPanel.oauth
-              providerId={provider.id}
-              providerAdapterId={provider.adapter_id}
-              providerName={provider.name}
-              open={true}
-              {tr}
-              onConnected={store.handleAuthConnected}
-            />
-            <store.authPanel.accounts
-              providerId={provider.id}
-              providerName={provider.name}
-              {tr}
-              {locale}
-              refreshToken={store.accountRefresh}
-              onChanged={onProviderChanged}
-            />
-          </div>
-        </section>
-      {/if}
-
-      {#if provider.capabilities?.api_keys === true}
-        <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
-          <ProviderKeysCard {provider} {tr} {locale} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} />
-        </section>
-      {/if}
-
-      <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
-        <ProviderModelCatalog {provider} open={true} {tr} onProviderChanged={onProviderChanged} />
-      </section>
-
-      {#if store.showModelRouting}
-        <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
-          <ProviderModelRouting {provider} {tr} />
-        </section>
-      {/if}
-    </div>
-  </div>
+<div class="stack">
+  {#if store.isFreebuff}<div class="banner banner--warn" role="alert"><div class="banner-body"><strong>{tr('Account Ban Risk Warning')}</strong><p>{tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p></div></div>{/if}
+  {#if store.isOAuthProvider && store.authPanel?.oauth && store.authPanel.accounts}<section class="panel surface--pad"><svelte:component this={store.authPanel.oauth} providerId={provider.id} providerAdapterId={provider.adapter_id} providerName={provider.name} open={true} {tr} onConnected={store.handleAuthConnected} /><svelte:component this={store.authPanel.accounts} providerId={provider.id} providerName={provider.name} {tr} {locale} refreshToken={store.accountRefresh} onChanged={onProviderChanged} /></section>{/if}
+  {#if provider.capabilities?.api_keys === true}<section class="panel surface--pad"><ProviderKeysCard {provider} {tr} {locale} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} /></section>{/if}
+  <section class="panel surface--pad"><ProviderModelCatalog {provider} open={true} {tr} onProviderChanged={onProviderChanged} /></section>
+  {#if store.showModelRouting}<section class="panel surface--pad"><ProviderModelRouting {provider} {tr} /></section>{/if}
 </div>
 
-<ProviderConfigDialog
-  bind:open={store.configDialogOpen}
-  {provider}
-  {tr}
-  onClose={() => (store.configDialogOpen = false)}
-  onProviderUpdated={onProviderUpdated}
-/>
+<ProviderConfigDialog bind:open={store.configDialogOpen} {provider} {tr} onClose={() => (store.configDialogOpen = false)} onProviderUpdated={onProviderUpdated} />
