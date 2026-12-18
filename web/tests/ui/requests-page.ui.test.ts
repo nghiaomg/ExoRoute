@@ -119,10 +119,15 @@ function renderPage(options: RenderOptions = {}): ReturnType<typeof render> {
 
 /** Read a StatsCard KPI by its title. */
 function statValue(container: HTMLElement, title: string): string | undefined {
-  const metric = Array.from(container.querySelectorAll('dl.metrics .metric')).find(
-    (node) => node.querySelector('dt')?.textContent?.trim() === title,
+  const heading = Array.from(container.querySelectorAll('.stat-title')).find(
+    (node) => node.textContent?.trim() === title,
   );
-  return metric?.querySelector('dd')?.textContent?.trim();
+  const kpi = heading?.previousElementSibling;
+  if (!kpi) return undefined;
+  const value = Array.from(kpi.childNodes)
+    .find((node) => node.nodeType === Node.TEXT_NODE)?.textContent?.trim() ?? '';
+  const unit = kpi.querySelector('span')?.textContent?.trim();
+  return unit ? `${value} ${unit}` : value;
 }
 
 function skeletons(container: HTMLElement): number {
