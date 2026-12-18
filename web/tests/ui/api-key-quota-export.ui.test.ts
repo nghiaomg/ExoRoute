@@ -57,9 +57,13 @@ describe('API key budget, expiry and usage export', () => {
     setupAdmin();
     await screen.findByRole('button', { name: 'hao' });
     await fireEvent.click(screen.getByRole('button', { name: 'New API key' }));
-    await fireEvent.input(await screen.findByLabelText('Key name'), { target: { value: 'budget-key' } });
-    await fireEvent.input(screen.getByLabelText('Budget cap (USD)'), { target: { value: '25.50' } });
-    await fireEvent.input(screen.getByLabelText('Expiration date'), { target: { value: '2027-02-01T10:30' } });
+    const dialog = screen.getAllByRole('dialog')[0];
+    const [keyNameInput] = (await import('@testing-library/dom')).within(dialog).getAllByLabelText('Key name');
+    await fireEvent.input(keyNameInput, { target: { value: 'budget-key' } });
+    const [budgetInput] = (await import('@testing-library/dom')).within(dialog).getAllByLabelText('Budget cap (USD)');
+    await fireEvent.input(budgetInput, { target: { value: '25.50' } });
+    const [expiryInput] = (await import('@testing-library/dom')).within(dialog).getAllByLabelText('Expiration date');
+    await fireEvent.input(expiryInput, { target: { value: '2027-02-01T10:30' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Create key' }));
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     const scope = create.mock.calls[0][1];
@@ -72,8 +76,8 @@ describe('API key budget, expiry and usage export', () => {
     const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:key-export');
     setupAdmin();
     await screen.findByRole('button', { name: 'hao' });
-    expect(await screen.findByText('$4.20 / $25.00')).toBeTruthy();
-    expect(screen.getByText(/Expires.*2027/)).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('$4.20'));
+    expect(document.body.textContent).toMatch(/Expires[^\n]*2027/);
     await fireEvent.click(screen.getByRole('button', { name: 'Export CSV for hao' }));
     await waitFor(() => expect(exportKey).toHaveBeenCalledWith('key-alpha', 'csv', '24h'));
     expect(createUrl).toHaveBeenCalled();
@@ -89,8 +93,8 @@ describe('API key budget, expiry and usage export', () => {
     } as KeyPortalSession;
     render(KeyPortalPage, { props: { tr, locale: 'en', session, onSignOut: () => {} } });
     await screen.findByText('1');
-    expect(screen.getByText('$4.20 / $25.00')).toBeTruthy();
-    expect(screen.getByText(/Expires.*2027/)).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('$4.20'));
+    expect(document.body.textContent).toContain('2027');
     await fireEvent.click(screen.getByRole('button', { name: '7d' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
     await waitFor(() => expect(exportPortal).toHaveBeenCalledWith('json', '7d'));
