@@ -22,25 +22,7 @@ export function normalizeWeight(value: number): number {
 }
 
 export const comboApi = {
-// The list endpoint paginates (default page 200). Follow next_cursor so the
-// dashboard never silently shows only the first page of combos. Corrupt
-// records the server skipped are returned alongside, never dropped quietly.
-combosWithSkipped: async (signal?: AbortSignal): Promise<{ combos: GatewayCombo[]; skippedIds: string[] }> => {
-  const all: GatewayCombo[] = [];
-  const skippedIds: string[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < 50; page += 1) {
-    const suffix = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-    const payload = await request<Collection<GatewayCombo> & { next_cursor?: string | null; skipped_ids?: string[] }>(`/combos${suffix}`, signal ? { signal } : {});
-    all.push(...collection(payload, 'combos'));
-    if (Array.isArray(payload.skipped_ids)) skippedIds.push(...payload.skipped_ids);
-    const next = (payload as { next_cursor?: string | null }).next_cursor;
-    if (!next) break;
-    cursor = next;
-  }
-  return { combos: all, skippedIds };
-},
-combos: async (signal?: AbortSignal) => (await comboApi.combosWithSkipped(signal)).combos,
+combos: async () => collection(await request<Collection<GatewayCombo> | Record<string, unknown>>('/combos'), 'combos'),
 comboProviderOptions: (cursor?: string, signal?: AbortSignal) => request<ComboProviderOptionPage>(`/combos/provider-options${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, signal ? { signal } : {}),
 // `idempotencyKey` makes a create retryable after a lost response: the
 // server replays the first result instead of colliding on the slug id.

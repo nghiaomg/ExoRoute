@@ -460,21 +460,7 @@ pub(super) async fn prepare_chat_turn(
         ChatThinkingChoice::Remove => ThinkingHandling::Remove,
         ChatThinkingChoice::Override(text) => ThinkingHandling::Override(text.as_str()),
     };
-    let mut canonical = build_chat_request(text, attachments, stream);
-    // Apply the installation-wide output styles exactly like the gateway:
-    // one atomic snapshot per turn, deterministic injection into the
-    // canonical system/developer context, metrics recorded the same way.
-    // The dashboard testbed must not silently bypass the operator's styles.
-    let output_styles = gates.runtime.output_styles();
-    let style_result = crate::support::output_styles::apply(&mut canonical, &output_styles.styles)
-        .map_err(|error| {
-            tracing::error!(%error, "output style configuration could not be applied");
-            fail_request(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "output style configuration is invalid",
-            )
-        })?;
-    gates.runtime.record_output_styles_result(style_result);
+    let canonical = build_chat_request(text, attachments, stream);
     let mut upstream_body = crate::protocol::encode_upstream_request_with_thinking(
         upstream_protocol,
         &canonical,
@@ -541,11 +527,6 @@ pub(super) async fn prepare_chat_turn(
 
 /// Resolves the credential for a prepared turn. Separated from
 /// [`prepare_chat_turn`] because the secret must not outlive the send.
-///
-/// The provider row is re-read and re-validated here (enabled, not being
-/// deleted): preparation and credential resolution are separate reads, and
-/// without this re-check a provider disabled or deleted in between would
-/// still receive the turn with a freshly resolved credential.
 pub(super) async fn resolve_turn_credential(
     state: &crate::state::AdminRuntime,
     gates: &crate::state::GatewayGates,
@@ -565,18 +546,6 @@ pub(super) async fn resolve_turn_credential(
                 "provider was not found or is being deleted",
             )
         })?;
-    if !provider.boolean("enabled").map_err(internal)? {
-        return Err(fail_request(
-            StatusCode::BAD_REQUEST,
-            "provider is disabled; enable it before chatting with its models",
-        ));
-    }
-    if super::super::providers::provider_is_deleting(&provider).map_err(internal)? {
-        return Err(fail_request(
-            StatusCode::NOT_FOUND,
-            "provider was not found or is being deleted",
-        ));
-    }
     resolve_chat_credential(
         state,
         gates,

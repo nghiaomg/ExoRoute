@@ -243,13 +243,11 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
     settings.gateway_key_capacity = 1;
     settings.gateway_key_refill_tokens = 1;
     settings.gateway_key_refill_interval = std::time::Duration::from_secs(60);
-    crate::state::SettingsService::from_app_state(&state).apply_operational_settings(
-        OperationalSettingsRecord {
-            settings,
-            revision: 1,
-            overridden: true,
-        },
-    );
+    state.apply_operational_settings(OperationalSettingsRecord {
+        settings,
+        revision: 1,
+        overridden: true,
+    });
     let app = router(state.clone());
 
     let first = app

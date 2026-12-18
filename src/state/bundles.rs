@@ -52,8 +52,6 @@ impl LimiterSpec {
                 what,
             ),
         };
-        // Invariant: policies here are compile-time/static configurations
-        // (`what` labels the limiter); validation cannot fail at runtime.
         Arc::new(
             crate::security::rate_limit::RateLimiter::new(
                 crate::security::rate_limit::RateLimiterConfig::new(policy, 100_000),

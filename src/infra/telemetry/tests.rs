@@ -554,31 +554,6 @@ async fn history_views_group_retained_rows_by_provider_status_cost_and_latency()
     assert_eq!(newest["cost_reported_micro_usd"], 3_000);
     assert_eq!(newest["missing_cost_events"], 1);
 
-    // The stacked trend splits the same buckets by model+provider: the two
-    // provider-a rows form the busiest layer, provider-b's row the next, both
-    // aligned with the points array and ranked by requests in the window.
-    let model_layers = snapshot["series"]["models"]
-        .as_array()
-        .expect("series models");
-    assert_eq!(model_layers.len(), 2);
-    let leader = model_layers[0].as_array().expect("leader layer buckets");
-    assert_eq!(leader.len(), 24);
-    assert_eq!(leader[23], 2);
-    assert_eq!(model_layers[1][23], 1);
-    let token_layers = snapshot["series"]["model_tokens"]
-        .as_array()
-        .expect("series model tokens");
-    assert_eq!(token_layers[0][23], 28);
-    assert_eq!(token_layers[1][23], 14);
-    assert_eq!(
-        snapshot["series"]["model_labels"][0],
-        "shared/model (provider-a)"
-    );
-    assert_eq!(
-        snapshot["series"]["model_labels"][1],
-        "shared/model (provider-b)"
-    );
-
     // Latency is estimated from a fixed histogram, so the reported percentiles
     // are bucket tops and the slowest bucket makes them a floor.
     let latency = &snapshot["latency"];
@@ -1021,22 +996,6 @@ async fn provider_usage_meter_does_not_reappear_after_credential_deletion() {
 
     drop(database);
     let _ = fs::remove_dir_all(&path);
-}
-
-#[test]
-fn series_spec_gives_one_column_per_unit_of_the_range() {
-    // The overview trend chart promises one column per hour for 24H and one
-    // column per day for 7D / 30D; a wider bucket would silently merge promised
-    // columns even if the chart rendered every bucket it received.
-    let day = super::history::series_spec(24 * 60);
-    assert_eq!(day.bucket_seconds, 3_600);
-    assert_eq!(day.bucket_count, 24);
-    let week = super::history::series_spec(7 * 24 * 60);
-    assert_eq!(week.bucket_seconds, 86_400);
-    assert_eq!(week.bucket_count, 7);
-    let month = super::history::series_spec(30 * 24 * 60);
-    assert_eq!(month.bucket_seconds, 86_400);
-    assert_eq!(month.bucket_count, 30);
 }
 
 #[test]

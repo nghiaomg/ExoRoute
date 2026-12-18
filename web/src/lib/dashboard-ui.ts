@@ -130,15 +130,6 @@ export const pendingRequestSearch = writable<string | null>(null);
 /** API-key id submitted from a key page; consumed by the Requests page. */
 export const pendingRequestApiKeyId = writable<string | null>(null);
 
-/** Exact model/provider/status filter submitted from the Overview page;
- *  consumed by the Requests page on mount. Carries the serving provider id,
- *  not a display name, because the requests API filters by id. */
-export const pendingRequestFilter = writable<{
-  model?: string;
-  providerId?: string;
-  status?: 'all' | 'success' | 'failure';
-} | null>(null);
-
 export function submitTopSearch(query: string): void {
   const q = query.trim();
   if (q) pendingRequestSearch.set(q);

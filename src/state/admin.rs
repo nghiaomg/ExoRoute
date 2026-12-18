@@ -35,11 +35,6 @@ pub(crate) struct AdminRuntime {
     pub(crate) admin_login_in_flight: Arc<Semaphore>,
     pub(crate) admin_auth_lock: Arc<Mutex<()>>,
     pub(crate) admin_provider_probe_in_flight: Arc<Semaphore>,
-    /// Admission bound for the dashboard workspace chat relay: at most 4
-    /// concurrent inference turns regardless of how many admin sessions or
-    /// tabs are open. Acquired fail-fast (429 when full) by both chat
-    /// handlers; the permit lives until the turn completes.
-    pub(crate) admin_workspace_chat_in_flight: Arc<Semaphore>,
     pub(crate) admin_database_import_in_flight: Arc<Semaphore>,
     pub(crate) admin_database_export_in_flight: Arc<Semaphore>,
     pub(crate) admin_provider_usage_in_flight: Arc<Semaphore>,
@@ -108,7 +103,6 @@ impl AdminRuntime {
             admin_login_in_flight: Arc::new(Semaphore::new(4)),
             admin_auth_lock: Arc::new(Mutex::new(())),
             admin_provider_probe_in_flight: Arc::new(Semaphore::new(8)),
-            admin_workspace_chat_in_flight: Arc::new(Semaphore::new(4)),
             admin_database_import_in_flight: Arc::new(Semaphore::new(1)),
             admin_database_export_in_flight: Arc::new(Semaphore::new(1)),
             admin_provider_usage_in_flight: Arc::new(Semaphore::new(4)),

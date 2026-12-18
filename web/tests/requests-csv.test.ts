@@ -58,19 +58,6 @@ test('escapeCsvField quotes per RFC 4180', () => {
   assert.equal(escapeCsvField('@SUM(A1)'), "'@SUM(A1)");
 });
 
-test('escapeCsvField guards formula injection after whitespace/tab/CR padding', () => {
-  // Spreadsheet apps strip leading whitespace before formula parsing, so
-  // a padded payload is still a formula.
-  assert.equal(escapeCsvField(' =SUM(A1)'), "' =SUM(A1)");
-  assert.equal(escapeCsvField('\t=SUM(A1)'), "'\t=SUM(A1)");
-  assert.equal(escapeCsvField('\r\n@SUM(A1)'), '"\'\r\n@SUM(A1)"');
-  assert.equal(escapeCsvField('  +2+2'), "'  +2+2");
-  assert.equal(escapeCsvField('%1+1'), "'%1+1");
-  assert.equal(escapeCsvField('|cmd'), "'|cmd");
-  // Ordinary padded text is untouched.
-  assert.equal(escapeCsvField(' hello'), ' hello');
-});
-
 test('masked columns stay masked in the exported file', () => {
   const csv = requestsToCsv([row()], {
     maskedColumns: { ...DEFAULT_MASKED_COLUMNS, key: true, model: true, alias: true, provider: true },
@@ -79,20 +66,8 @@ test('masked columns stay masked in the exported file', () => {
   assert.match(csv, /\*\*\*/, 'masked values export as asterisks');
 });
 
-test('hidden columns are omitted from the exported file entirely', () => {
-  const csv = requestsToCsv([row()], {
-    hiddenColumns: new Set(['provider_id', 'api_key_id', 'api_key_name', 'route_alias']),
-  });
-  const [header, line] = csv.split('\n');
-  assert.doesNotMatch(header, /provider_id|api_key|route_alias/);
-  assert.doesNotMatch(line, /openai|key-1|My Key|\bfast\b/);
-  assert.match(header, /model/);
-  assert.equal(header.split(',').length, 13);
-});
-
 test('provider credentials are never exported', () => {
-  const secret = row({} as Partial<RequestLog>);
-  (secret as Record<string, unknown>).provider_credential_id = 'cred-secret-123';
+  const secret = row({ provider_credential_id: 'cred-secret-123' });
   const csv = requestsToCsv([secret]);
   assert.doesNotMatch(csv, /cred-secret-123/);
 });

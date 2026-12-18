@@ -9,7 +9,6 @@
   import ProviderKeysCard from './ProviderKeysCard.svelte';
   import ProviderModelCatalog from './ProviderModelCatalog.svelte';
   import ProviderModelRouting from './ProviderModelRouting.svelte';
-  import ProviderRoutingPanel from './ProviderRoutingPanel.svelte';
   import { createProviderDetailStore } from './provider-detail.store.svelte';
 
   interface Props { provider: Provider; tr: Translate; locale: Locale; onBack: () => void; onManageKeys: (provider: Provider) => void; onProviderChanged: () => void; onProviderUpdated: (provider: Provider) => void; onDelete: (provider: Provider) => void; onNavigateToCombo?: (id: string) => void }
@@ -78,12 +77,6 @@
       {#if store.showModelRouting}
         <section class="flex min-h-0 flex-col gap-[12px] rounded-[14px] bg-surface px-[16px] py-[14px]">
           <ProviderModelRouting {provider} {tr} />
-        </section>
-      {/if}
-
-      {#if provider.adapter_id === 'openrouter'}
-        <section class="flex min-h-0 flex-col gap-[16px] rounded-[14px] bg-surface px-[24px] py-[22px]">
-          <ProviderRoutingPanel {provider} {tr} />
         </section>
       {/if}
     </div>

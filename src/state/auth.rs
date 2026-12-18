@@ -115,18 +115,6 @@ pub enum AdminStepUpScope {
     DatabaseExport,
     DatabaseImport,
     RequestLogDeletion,
-    /// A change that can lock the operator out of the dashboard or turn the
-    /// gateway into an availability hazard: unlimited total concurrency,
-    /// an admin quota so small the dashboard cannot be used, or a gateway-key
-    /// bucket so large/refilled so fast that per-key rate limiting is gone.
-    OperationalSettings,
-    /// Resource limits that remove a process-wide processing or per-provider
-    /// concurrency cap.
-    ResourceLimits,
-    /// Gateway API-key lifecycle mutations: create, rotate, delete, and
-    /// updates that widen scope, raise/remove a budget cap, or extend
-    /// expiry. A leaked admin access token alone must not mint credentials.
-    ApiKeyManagement,
 }
 
 #[derive(Clone)]

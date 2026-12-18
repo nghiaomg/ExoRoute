@@ -5,9 +5,6 @@
 use super::hex_component;
 use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
 
-/// Meta counter key for the combo total the overview reads.
-pub const COMBO_COUNT: &str = "combo_count";
-
 /// Route/combo reads for gateway flattening and validation.
 pub trait RouteStore {
     fn route_record(&self, route_id: &str) -> Result<Option<Record>, StorageError>;
@@ -17,7 +14,8 @@ pub trait RouteStore {
         limit: usize,
     ) -> Result<Vec<(String, Record)>, StorageError>;
     fn route_ids_by_name(&self, name: &str, limit: usize) -> Result<Vec<String>, StorageError>;
-    /// Cursor scan only: counting never scans the index any more.
+    /// Bounded prefix scan over the route-name index (dashboard combo count).
+    fn route_name_index_page(&self, limit: usize) -> Result<Vec<(String, String)>, StorageError>;
     /// Bounded cursor scan over the route-name index (paged combo list).
     fn route_name_index_after(
         &self,
@@ -142,6 +140,9 @@ impl RouteStore for ReadTxn<'_, '_> {
             .map(|(_, id)| id)
             .collect())
     }
+    fn route_name_index_page(&self, limit: usize) -> Result<Vec<(String, String)>, StorageError> {
+        self.scan_prefix::<String>(Table::RouteNameIndex, "name/", limit)
+    }
     fn route_name_index_after(
         &self,
         after: Option<&str>,
@@ -190,6 +191,9 @@ impl RouteStore for WriteTxn<'_, '_> {
             .into_iter()
             .map(|(_, id)| id)
             .collect())
+    }
+    fn route_name_index_page(&self, limit: usize) -> Result<Vec<(String, String)>, StorageError> {
+        self.scan_prefix::<String>(Table::RouteNameIndex, "name/", limit)
     }
     fn route_name_index_after(
         &self,

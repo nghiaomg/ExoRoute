@@ -6,15 +6,6 @@
 use super::{SINGLETON_KEY, STATISTICS_WINDOWS};
 use crate::infra::storage::{Database, Field, Record, StorageError, Table};
 
-/// The only meta counter seeded at first open. The entity totals
-/// (`provider_count`, `api_key_count`, `combo_count`, `proxy_count` and
-/// their enabled twins) are deliberately left absent: a fresh install has
-/// no rows, so the first overview read rebuilds an absent counter from its
-/// (empty) table and writes the exact value back, while a legacy install
-/// carrying rows gets its counters rebuilt exactly once instead of being
-/// stuck at a seeded 0.
-pub const SEEDED_COUNTER_KEYS: [&str; 1] = ["statistics_generation"];
-
 pub(super) async fn initialize_storage(database: &Database) -> Result<(), StorageError> {
     use super::settings_records::{
         gateway_limits_record, operational_settings_record, output_styles_record,
@@ -77,10 +68,16 @@ pub(super) async fn initialize_storage(database: &Database) -> Result<(), Storag
             {
                 transaction.put(Table::Meta, "request_log_count", &0_i64)?;
             }
-            for key in SEEDED_COUNTER_KEYS {
+            for key in ["provider_count", "route_count"] {
                 if transaction.get::<i64>(Table::Meta, key)?.is_none() {
                     transaction.put(Table::Meta, key, &0_i64)?;
                 }
+            }
+            if transaction
+                .get::<i64>(Table::Meta, "statistics_generation")?
+                .is_none()
+            {
+                transaction.put(Table::Meta, "statistics_generation", &0_i64)?;
             }
             for window in STATISTICS_WINDOWS {
                 if transaction

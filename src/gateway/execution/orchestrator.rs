@@ -13,7 +13,6 @@ pub(super) struct Orchestrator {
     pub(super) operational_settings: OperationalSettings,
     pub(super) api_key_id: Option<String>,
     pub(super) api_key_scope: Option<Arc<ApiKeyScope>>,
-    pub(super) api_key_budget_guard: Option<Arc<ApiKeyBudgetGuard>>,
     pub(super) analytics: Option<RequestAnalytics>,
     pub(super) target_rotation_offset: usize,
 }
@@ -92,10 +91,7 @@ impl Orchestrator {
                 {
                     Ok(attempt) => attempt,
                     Err(TargetPreparationError::Database(error)) => {
-                        return self.attach_budget_guard_to(attach_request_live_guard(
-                            gateway_database_error(error),
-                            live,
-                        ));
+                        return attach_request_live_guard(gateway_database_error(error), live);
                     }
                     Err(TargetPreparationError::Skip(message)) => {
                         failures.last_error = message;
@@ -120,10 +116,7 @@ impl Orchestrator {
                 match CredentialRotation::start(&scope.state, &attempt.provider).await {
                     Ok(rotation) => rotation,
                     Err(error) => {
-                        return self.attach_budget_guard_to(attach_request_live_guard(
-                            gateway_database_error(error),
-                            live,
-                        ));
+                        return attach_request_live_guard(gateway_database_error(error), live);
                     }
                 };
             if rotation.current().is_none() {
@@ -151,16 +144,13 @@ impl Orchestrator {
                         )
                         .await
                     {
-                        return self.attach_budget_guard_to(response);
+                        return response;
                     }
                 }
                 DispatchOutcome::TargetFailed => continue,
                 DispatchOutcome::Terminal => break,
                 DispatchOutcome::Storage(error) => {
-                    return self.attach_budget_guard_to(attach_request_live_guard(
-                        gateway_database_error(error),
-                        live,
-                    ));
+                    return attach_request_live_guard(gateway_database_error(error), live);
                 }
             }
         }
@@ -179,18 +169,6 @@ impl Orchestrator {
             response
                 .extensions_mut()
                 .insert(super::super::RetryableComboExhaustion);
-        }
-        self.attach_budget_guard_to(response)
-    }
-
-    /// Attaches the budget guard to a response so `routes.rs` can hold it
-    /// in the body stream until the client has consumed (or dropped) the
-    /// response. Cost commits happen during response finalization, before
-    /// the body finishes, so the next admission under the same key lock
-    /// re-reads a counter that includes this request.
-    fn attach_budget_guard_to(&self, mut response: Response) -> Response {
-        if let Some(guard) = &self.api_key_budget_guard {
-            response.extensions_mut().insert(guard.clone());
         }
         response
     }

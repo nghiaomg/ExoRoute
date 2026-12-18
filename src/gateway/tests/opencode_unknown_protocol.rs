@@ -1,7 +1,6 @@
 use super::support::{retry_execution_settings, spawn_upstream};
 use super::*;
 use crate::provider_adapters::OPENCODE_GO_ADAPTER_ID;
-use crate::state::AppState;
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider, seed_provider_key};
 
 const MASTER_KEY: [u8; 32] = [53_u8; 32];

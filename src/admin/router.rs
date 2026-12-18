@@ -16,7 +16,6 @@ fn provider_auth_callback_routes() -> Router<AppState> {
 fn provider_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/overview", get(overview))
-        .route("/api/v1/admin/overview/dashboard", get(dashboard))
         .route(
             "/api/v1/admin/overview/upstream-events",
             get(providers::upstream_events),
@@ -79,10 +78,6 @@ fn provider_routes() -> Router<AppState> {
             "/api/v1/admin/providers/{id}/models/routing",
             get(providers::list_provider_model_routing)
                 .put(providers::update_provider_model_routing),
-        )
-        .route(
-            "/api/v1/admin/providers/{id}/models/provider-routing",
-            put(providers::update_provider_model_provider_routing),
         )
         .route(
             "/api/v1/admin/providers/{id}/models/import",
@@ -199,8 +194,6 @@ fn proxy_routes() -> Router<AppState> {
 }
 
 fn workspace_routes() -> Router<AppState> {
-    // The enlarged body limit applies to the chat POSTs only (inlined base64
-    // attachments); every other admin route keeps the axum default limit.
     Router::new()
         .route(
             "/api/v1/admin/workspace/chat",
@@ -214,9 +207,6 @@ fn workspace_routes() -> Router<AppState> {
             "/api/v1/admin/workspace/chat/models",
             get(workspace::workspace_chat_models),
         )
-        .layer(DefaultBodyLimit::max(
-            workspace::MAX_WORKSPACE_CHAT_BODY_BYTES,
-        ))
 }
 
 fn operations_routes(state: &AppState) -> Router<AppState> {
@@ -312,6 +302,9 @@ pub(crate) fn router(state: AppState) -> Router<AppState> {
         .merge(combo_routes())
         .merge(proxy_routes())
         .merge(workspace_routes())
+        .layer(DefaultBodyLimit::max(
+            workspace::MAX_WORKSPACE_CHAT_BODY_BYTES,
+        ))
         .merge(operations_routes(&state))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_admin));
 

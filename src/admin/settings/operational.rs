@@ -80,49 +80,17 @@ pub(crate) async fn get_operational_settings(
 
 pub(crate) async fn update_operational_settings(
     State(state): State<crate::state::SettingsService>,
-    request: axum::http::Request<axum::body::Body>,
+    Json(input): Json<OperationalSettingsInput>,
 ) -> ApiResult {
-    let step_up_context = request
-        .extensions()
-        .get::<crate::state::AdminRequestContext>()
-        .cloned();
-    let headers = request.headers().clone();
-    let input: OperationalSettingsInput =
-        match axum::body::to_bytes(request.into_body(), 256 * 1024)
-            .await
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        {
-            Some(value) => value,
-            None => {
-                return Err(fail(
-                    StatusCode::BAD_REQUEST,
-                    "operational settings payload is invalid",
-                ));
-            }
-        };
-    let current = state.runtime.operational_settings();
+    let current_upstream = state.runtime.operational_settings().settings.upstream;
     let (settings, expected_revision, confirm_unlimited) = input
-        .into_settings(current.settings.upstream)
+        .into_settings(current_upstream)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     if settings.gateway_max_in_flight == 0 && !confirm_unlimited {
         return Err(fail(
             StatusCode::BAD_REQUEST,
             "Confirm unlimited gateway concurrency before saving.",
         ));
-    }
-    // Self-lockout changes need a fresh password proof bound to this session.
-    // The check is transition-based per dimension: keeping an already-risky
-    // value in one dimension does not grandfather a new risky transition in
-    // another dimension.
-    if current.settings.transition_needs_step_up(settings) {
-        super::super::sessions::require_step_up(
-            &state.admin,
-            &headers,
-            step_up_context.as_ref(),
-            crate::state::AdminStepUpScope::OperationalSettings,
-        )
-        .await?;
     }
     let record = state
         .save_operational_settings(settings, expected_revision, true)
@@ -139,27 +107,8 @@ pub(crate) async fn update_operational_settings(
 
 pub(crate) async fn reset_operational_settings(
     State(state): State<crate::state::SettingsService>,
-    request: axum::http::Request<axum::body::Body>,
+    Json(input): Json<ResetOperationalSettingsInput>,
 ) -> ApiResult {
-    let step_up_context = request
-        .extensions()
-        .get::<crate::state::AdminRequestContext>()
-        .cloned();
-    let headers = request.headers().clone();
-    let input: ResetOperationalSettingsInput =
-        match axum::body::to_bytes(request.into_body(), 64 * 1024)
-            .await
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        {
-            Some(value) => value,
-            None => {
-                return Err(fail(
-                    StatusCode::BAD_REQUEST,
-                    "operational settings reset payload is invalid",
-                ));
-            }
-        };
     if input.expected_revision < 0 || input.expected_revision == i64::MAX {
         return Err(fail(
             StatusCode::BAD_REQUEST,
@@ -173,16 +122,6 @@ pub(crate) async fn reset_operational_settings(
         .as_ref()
         .copied()
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message.clone()))?;
-    let current = state.runtime.operational_settings();
-    if current.settings.transition_needs_step_up(settings) {
-        super::super::sessions::require_step_up(
-            &state.admin,
-            &headers,
-            step_up_context.as_ref(),
-            crate::state::AdminStepUpScope::OperationalSettings,
-        )
-        .await?;
-    }
     let record = state
         .save_operational_settings(settings, input.expected_revision, false)
         .await

@@ -7,7 +7,6 @@
 
 use super::support::*;
 use super::*;
-use crate::state::AppState;
 
 async fn completed_stream_upstream() -> axum::response::Response {
     sse_response(COMPLETE_CHAT_STREAM)
@@ -63,7 +62,6 @@ async fn request_stream(state: &AppState) -> Response {
             operational_settings: OperationalSettings::default(),
             api_key_id: Some("logging-key".to_owned()),
             api_key_scope: None,
-            api_key_budget_guard: None,
             analytics: Some(analytics.clone()),
             stream_continuity_retry: false,
         },

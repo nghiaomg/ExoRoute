@@ -104,32 +104,6 @@ pub fn api_key_spent_cost_cached(record: &Record) -> u64 {
         .max(0) as u64
 }
 
-/// Lifetime spend committed against the budget cap. `None` means the counter
-/// is absent or unreconciled (a key created before the counter existed and
-/// not yet backfilled): callers enforcing a cap must fail closed on `None`
-/// instead of treating it as zero spend.
-pub fn api_key_lifetime_spent(record: &Record) -> Option<u64> {
-    // A failed commit leaves the counter at a value that may understate the
-    // spend already incurred. Refuse to trust it (fail closed) until the
-    // startup reconciliation pass re-derives the total from retained rows.
-    if matches!(
-        record.field(f::SPENT_COST_COMMIT_FAILED),
-        Some(crate::infra::storage::Field::Bool(true))
-    ) {
-        return None;
-    }
-    if !matches!(
-        record.field(f::SPENT_COST_RECONCILED),
-        Some(crate::infra::storage::Field::Bool(true))
-    ) {
-        return None;
-    }
-    match record.optional_integer(f::SPENT_COST_LIFETIME_MICRO_USD) {
-        Ok(Some(value)) if value >= 0 => Some(value as u64),
-        _ => None,
-    }
-}
-
 pub async fn api_key_spent_cost(
     db: &crate::infra::storage::Database,
     telemetry: &crate::infra::telemetry::Telemetry,

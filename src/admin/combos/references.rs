@@ -243,29 +243,6 @@ impl PendingCombo {
             provider_targets,
         }
     }
-
-    /// Builds the same summary from stored target records, for the enable
-    /// toggle which has no request body to read. Disabled rows contribute
-    /// nothing, exactly as they do when routing.
-    pub(super) fn from_target_records<'a>(
-        records: impl IntoIterator<Item = &'a Record>,
-    ) -> Result<Self, StorageError> {
-        let mut references = Vec::new();
-        let mut provider_targets = 0;
-        for record in records {
-            if !record.boolean("enabled")? {
-                continue;
-            }
-            match record.optional_text("combo_id")? {
-                Some(combo_id) => references.push(combo_id.to_owned()),
-                None => provider_targets += 1,
-            }
-        }
-        Ok(Self {
-            references,
-            provider_targets,
-        })
-    }
 }
 
 #[derive(Clone)]

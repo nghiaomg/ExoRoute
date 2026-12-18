@@ -1,10 +1,11 @@
 import { storageGet, storageRemove, storageSet, storageSetBestEffort } from '../../lib/storage';
 /// Display-only column hiding for the routed requests table.
 ///
-/// This is a UI preference, but it is honoured by the CSV export too:
-/// hidden columns are omitted from the exported file. The state shape
-/// mirrors `request.mask.ts`, but the semantics differ (true = hidden
-/// here, while true = value-masked there).
+/// This is a UI preference only: hidden columns never change what the page
+/// fetches, exports, filters, or streams. The state shape mirrors
+/// `request.mask.ts`, but the semantics differ (true = hidden here, while
+/// true = value-masked there), so the two stay in separate modules with
+/// separate storage keys and `request.mask.ts` is untouched.
 
 export type HideableRequestColumn = 'provider' | 'key' | 'combo';
 

@@ -1,7 +1,6 @@
 use super::device::{DevicePoll, parse_device_code_response, parse_device_poll_response};
 use super::*;
 use crate::infra::storage::{Field, Record, Table};
-use crate::state::AppState;
 use crate::support::mock_upstream::{MockResponse, spawn_mock_http_server};
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider};
 use serde_json::json;

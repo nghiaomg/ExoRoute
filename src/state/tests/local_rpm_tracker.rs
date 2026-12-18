@@ -1,5 +1,4 @@
 use super::*;
-use crate::state::local_rpm::ProviderRpmTracker;
 
 #[test]
 fn local_rpm_tracker_rolls_a_bounded_sixty_second_window_and_warms_up() {

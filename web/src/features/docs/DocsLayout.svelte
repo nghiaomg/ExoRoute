@@ -80,7 +80,7 @@
       <div class="docs-layout-breadcrumb"><span>{copy.shell.documentation}</span><span class="crumb-sep">/</span><strong>{activeNav.label}</strong></div>
       <div class="docs-layout-topbar-actions">
         <LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} />
-        <Button class="icon-button" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} title={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.theme === 'light' ? 'dark' : 'light')}>
+        <Button class="icon-button" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} title={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.theme === 'claude-light' ? 'claude-dark' : preferences.theme === 'claude-dark' ? 'claude-light' : preferences.scheme === 'light' ? 'dark' : 'light')}>
           {#if preferences.scheme === 'light'}<Moon size={15} />{:else}<Sun size={15} />{/if}
         </Button>
         <Button class="action-button" type="button" onclick={copyBaseUrl}><Copy size={14} /><span class="button-label">{tr('Copy base URL')}</span></Button>

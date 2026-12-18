@@ -80,54 +80,6 @@ fn operational_defaults_and_limits_are_validated() {
 }
 
 #[test]
-fn tightened_timeout_ceilings_match_the_migration_constants() {
-    let defaults = OperationalSettings::default();
-    assert!(
-        OperationalSettings {
-            request_timeout: Duration::from_millis(
-                OperationalSettings::MAX_REQUEST_TIMEOUT_MS as u64
-            ),
-            stream_idle_timeout: Duration::from_millis(
-                OperationalSettings::MAX_STREAM_IDLE_TIMEOUT_MS as u64
-            ),
-            ..defaults
-        }
-        .validate()
-        .is_ok()
-    );
-    assert!(
-        OperationalSettings {
-            request_timeout: Duration::from_millis(
-                (OperationalSettings::MAX_REQUEST_TIMEOUT_MS + 1) as u64
-            ),
-            ..defaults
-        }
-        .validate()
-        .is_err()
-    );
-    assert!(
-        OperationalSettings {
-            stream_idle_timeout: Duration::from_millis(
-                (OperationalSettings::MAX_STREAM_IDLE_TIMEOUT_MS + 1) as u64
-            ),
-            ..defaults
-        }
-        .validate()
-        .is_err()
-    );
-    const {
-        assert!(
-            OperationalSettings::LEGACY_MAX_REQUEST_TIMEOUT_MS
-                > OperationalSettings::MAX_REQUEST_TIMEOUT_MS
-        );
-        assert!(
-            OperationalSettings::LEGACY_MAX_STREAM_IDLE_TIMEOUT_MS
-                > OperationalSettings::MAX_STREAM_IDLE_TIMEOUT_MS
-        );
-    }
-}
-
-#[test]
 fn app_dir_is_under_the_users_home_directory() {
     assert_eq!(
         app_dir_from_home(Path::new("/root")),
@@ -161,11 +113,11 @@ fn timeout_values_are_bounded_and_nonzero() {
         Ok(Duration::from_millis(100))
     );
     assert_eq!(
-        checked_duration_ms("REQUEST_TIMEOUT_MS", 14_400_000, 100, 14_400_000),
-        Ok(Duration::from_secs(14_400))
+        checked_duration_ms("REQUEST_TIMEOUT_MS", 86_400_000, 100, 86_400_000),
+        Ok(Duration::from_secs(86_400))
     );
     assert!(checked_duration_ms("CONNECT_TIMEOUT_MS", 0, 100, 120_000).is_err());
-    assert!(checked_duration_ms("REQUEST_TIMEOUT_MS", u64::MAX, 100, 14_400_000).is_err());
+    assert!(checked_duration_ms("REQUEST_TIMEOUT_MS", u64::MAX, 100, 86_400_000).is_err());
 }
 
 #[test]

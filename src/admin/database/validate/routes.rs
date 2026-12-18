@@ -19,41 +19,6 @@ pub(super) fn validate_route(
     record
         .route_retry_until_success()
         .map_err(|_| "A route record in the backup is invalid.")?;
-    // A restored combo must be routable as written: an unknown strategy would
-    // silently degrade to priority order at the gateway, and an unparsable or
-    // empty protocol list would make the combo unreachable with no signal.
-    // Reject both here, matching what the save path accepts.
-    let strategy = record
-        .text("strategy")
-        .map_err(|_| "A route record in the backup is invalid.")?;
-    if !matches!(
-        strategy.trim(),
-        "priority" | "round_robin" | "weighted" | "lowest_cost" | "lowest_latency"
-    ) {
-        return Err("The backup contains a route with an unknown strategy.");
-    }
-    let accepted: Vec<String> = serde_json::from_str(
-        record
-            .text("accepted_protocols")
-            .map_err(|_| "A route record in the backup is invalid.")?,
-    )
-    .map_err(|_| "A route record in the backup has an invalid protocol list.")?;
-    if accepted.is_empty()
-        || accepted
-            .iter()
-            .any(|value| value.parse::<crate::protocol::Protocol>().is_err())
-    {
-        return Err("The backup contains a route with an invalid protocol list.");
-    }
-    let name = record
-        .text("name")
-        .map_err(|_| "A route record in the backup is invalid.")?;
-    if name.trim().is_empty()
-        || name.len() > 256
-        || name.bytes().any(|byte| byte.is_ascii_control())
-    {
-        return Err("The backup contains a route with an invalid name.");
-    }
     Ok(())
 }
 pub(super) fn validate_route_target(

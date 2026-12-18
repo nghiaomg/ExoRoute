@@ -20,7 +20,6 @@ pub(crate) mod request_logs;
 #[cfg(test)]
 mod tests;
 
-pub(crate) mod api_key_spend_backfill;
 pub(crate) mod api_keys;
 pub mod fields;
 pub(crate) mod keys;
@@ -149,7 +148,6 @@ async fn connect_inner(path: &Path, _for_test: bool) -> Result<Database, Storage
     crate::infra::storage::load_request_log_dictionary(&database).await;
     bootstrap::initialize_storage(&database).await?;
     request_logs::repair_request_log_indexes(&database).await?;
-    api_key_spend_backfill::reconcile_api_key_lifetime_spend(&database).await?;
     bootstrap::recover_abandoned_stream_runs(&database).await?;
     Ok(database)
 }

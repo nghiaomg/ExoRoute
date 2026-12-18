@@ -34,7 +34,10 @@ pub(in crate::gateway::streaming) fn handle_chat_frame(
     shared::text_branch(frame, state, config, output)?;
     if let Some(delta) = extract_chat_stream_tool_delta(&frame.value) {
         state.saw_output = true;
-        if client_stream_encoder(config.client_protocol).is_some_and(|e| e.is_chat_client()) {
+        if client_stream_encoder(config.client_protocol)
+            .expect("every client protocol registers a stream encoder")
+            .is_chat_client()
+        {
             shared::ensure_plain_start(state, config, output);
             output.push(Bytes::from(encode_chat_stream_tool_delta(
                 &state.upstream_id,

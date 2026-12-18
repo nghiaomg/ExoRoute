@@ -14,44 +14,22 @@
   type Segment = { label: string; value: number; color: string };
   type Bar = { point: TrendPoint; segments: Segment[]; total: number; label: string };
 
-  // Stack order is bottom-to-top, busiest model at the base so the stack
-  // reads as its total height first and the dominant model anchors it. When
-  // the snapshot carries per-model layers, every metric stacks by model.
-  // Latency layers are request-weighted contributions (summed duration /
-  // bucket requests), so the segments still sum to the bucket mean instead
-  // of summing per-model means, which would lie. Snapshots without layers
-  // (older rows, empty scan) keep the aggregate stacks: success/error and
-  // input/output; latency then falls back to one average bar.
-  // Fixed categorical palette for model layers; the last slot folds every
-  // remaining model into one muted segment so the stack depth stays bounded.
-  const MODEL_COLORS = ['var(--accent)', 'var(--info)', 'var(--chart-good)', 'var(--chart-warning)', '#7c3aed', '#0d9488', '#db2777', '#65a30d'];
-  function modelSegments(point: TrendPoint, values: number[]): Segment[] {
-    const labels = point.byModel?.labels ?? [];
-    return values.map((value, i) => ({
-      label: labels[i] ? labels[i] : tr('Other models'),
-      value,
-      color: i < MODEL_COLORS.length ? MODEL_COLORS[i] : 'var(--muted)',
-    }));
-  }
+  // Stack order is bottom-to-top: successes stay under failures so a bucket
+  // reads as its total height first, and input tokens sit under output tokens
+  // matching the Input/Output order of the token donut below. Latency has one
+  // series, so it renders as single bars in the accent color.
   const bars = $derived<Bar[]>(points.map((point) => {
-    // Latency contributions are weighted by requests: each layer draws
-    // duration_sum / bucket_requests, so the stack sums to the bucket mean.
-    const latencyValues = point.byModel && point.requests > 0
-      ? point.byModel.latencyNumerator.map((num) => num / point.requests)
-      : [];
-    const segments: Segment[] = point.byModel && (metric !== 'latency' || latencyValues.length > 0)
-      ? modelSegments(point, metric === 'requests' ? point.byModel.requests : metric === 'tokens' ? point.byModel.tokens : latencyValues)
-        : metric === 'requests'
-          ? [
-              { label: tr('Successful'), value: point.successes, color: 'var(--chart-good)' },
-              { label: tr('Errors'), value: point.failures, color: 'var(--chart-critical)' },
-            ]
-          : metric === 'tokens'
-            ? [
-                { label: tr('Input tokens'), value: point.inputTokens, color: 'var(--accent)' },
-                { label: tr('Output tokens'), value: point.outputTokens, color: 'var(--info)' },
-              ]
-            : [{ label: tr('Average latency'), value: point.latencyMs, color: 'var(--accent)' }];
+    const segments: Segment[] = metric === 'requests'
+      ? [
+          { label: tr('Successful'), value: point.successes, color: 'var(--chart-good)' },
+          { label: tr('Errors'), value: point.failures, color: 'var(--chart-critical)' },
+        ]
+      : metric === 'tokens'
+        ? [
+            { label: tr('Input tokens'), value: point.inputTokens, color: 'var(--accent)' },
+            { label: tr('Output tokens'), value: point.outputTokens, color: 'var(--info)' },
+          ]
+        : [{ label: tr('Latency'), value: point.latencyMs, color: 'var(--accent)' }];
     return { point, segments, total: segments.reduce((sum, s) => sum + s.value, 0), label: point.label };
   }));
   const totals = $derived(bars.map((bar) => bar.total));
@@ -80,10 +58,6 @@
     hover = Math.max(0, Math.min(bars.length - 1, Math.round(t * (bars.length - 1))));
   }
   function unit(m: 'requests' | 'tokens' | 'latency'): string { return m === 'latency' ? 'ms' : m === 'tokens' ? tr('Tokens') : tr('requests'); }
-  function visibleSegments(bar: Bar): Segment[] {
-    const positive = bar.segments.filter((seg) => seg.value > 0);
-    return positive.length > 0 ? positive : bar.segments;
-  }
   function segmentText(barIdx: number, seg: Segment): string {
     const bar = bars[barIdx];
     return `${bar.label}: ${seg.label} ${formatCount(seg.value, locale)} ${unit(metric)}`;
@@ -113,7 +87,7 @@
     {#if legend.length > 1}
       <ul class="chart-legend">{#each legend as seg (seg.label)}<li><i style={`background:${seg.color}`}></i><span>{seg.label}</span></li>{/each}</ul>
     {/if}
-    <div class="chart-foot"><span>{bars[0].label}</span><span class="hover-readout">{#if active}{active.label} · {#each visibleSegments(active) as seg, si (si)}{#if si > 0} + {/if}{seg.label} <strong>{formatCount(seg.value, locale)} {unit(metric)}</strong>{/each} = <strong>{formatCount(active.total, locale)} {unit(metric)}</strong>{/if}</span><span>{bars[bars.length - 1].label}</span></div>
+    <div class="chart-foot"><span>{bars[0].label}</span><span class="hover-readout">{#if active}{active.label} · {#each active.segments as seg, si (si)}{#if si > 0} + {/if}{seg.label} <strong>{formatCount(seg.value, locale)} {unit(metric)}</strong>{/each} = <strong>{formatCount(active.total, locale)} {unit(metric)}</strong>{/if}</span><span>{bars[bars.length - 1].label}</span></div>
   {/if}
 </section>
 <style>

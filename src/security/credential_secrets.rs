@@ -59,10 +59,6 @@ impl SecretContext {
         Self::new("provider_api_keys", record_id, "secret")
     }
 
-    pub fn webhook_url() -> Self {
-        Self::new("integrations", "webhooks", "url")
-    }
-
     fn aad(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(
             AAD_DOMAIN.len() + 12 + self.table.len() + self.record_id.len() + self.field.len(),

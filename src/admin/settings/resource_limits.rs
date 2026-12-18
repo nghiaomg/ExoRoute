@@ -43,40 +43,10 @@ pub(crate) async fn get_gateway_resource_limits(
     )))
 }
 
-/// Whether a limits change removes a concurrency cap (transition into any
-/// unlimited dimension). Keeping an already-unlimited dimension does not
-/// demand another proof.
-fn introduces_unlimited(next: GatewayResourceLimits, saved: GatewayResourceLimits) -> bool {
-    (next.provider_max_concurrency == 0 && saved.provider_max_concurrency != 0)
-        || (next.gateway_body_processing_concurrency == 0
-            && saved.gateway_body_processing_concurrency != 0)
-        || (next.sse_frame_limit_bytes == 0 && saved.sse_frame_limit_bytes != 0)
-        || (next.sse_buffer_limit_bytes == 0 && saved.sse_buffer_limit_bytes != 0)
-}
-
 pub(crate) async fn update_gateway_resource_limits(
     State(state): State<crate::state::SettingsService>,
-    request: axum::http::Request<axum::body::Body>,
+    Json(input): Json<GatewayResourceLimitsInput>,
 ) -> ApiResult {
-    let step_up_context = request
-        .extensions()
-        .get::<crate::state::AdminRequestContext>()
-        .cloned();
-    let headers = request.headers().clone();
-    let input: GatewayResourceLimitsInput =
-        match axum::body::to_bytes(request.into_body(), 64 * 1024)
-            .await
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        {
-            Some(value) => value,
-            None => {
-                return Err(fail(
-                    StatusCode::BAD_REQUEST,
-                    "gateway resource limits payload is invalid",
-                ));
-            }
-        };
     let update_guard = state
         .runtime
         .gateway_resource_limits_update_lock
@@ -107,15 +77,6 @@ pub(crate) async fn update_gateway_resource_limits(
             StatusCode::BAD_REQUEST,
             "Confirm unlimited per-provider concurrency before saving.",
         ));
-    }
-    if introduces_unlimited(limits, saved) {
-        super::super::sessions::require_step_up(
-            &state.admin,
-            &headers,
-            step_up_context.as_ref(),
-            crate::state::AdminStepUpScope::ResourceLimits,
-        )
-        .await?;
     }
     state
         .spawn_gateway_resource_limits_update(limits, update_guard)

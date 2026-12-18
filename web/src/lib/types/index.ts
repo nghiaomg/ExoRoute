@@ -46,7 +46,6 @@ export type {
   ModelTestTarget,
   ModelTestResult,
   ModelTestResponse,
-  OpenRouterProviderRouting,
   ProviderModelCatalog,
   ProviderModelRoutingEntry,
   ProviderModelRoutingPage,
@@ -90,9 +89,6 @@ export type {
   GatewayApiKeyPage,
   GatewayApiKeyScopeInput,
   Overview,
-  OverviewProviderRow,
-  OverviewComboName,
-  DashboardPayload,
   UpstreamLiveSnapshot,
 } from './statistics';
 export type {

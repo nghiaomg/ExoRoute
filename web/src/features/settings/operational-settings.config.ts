@@ -82,7 +82,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       httpStatus: '504 Gateway Timeout',
       errorCode: 'request_timeout',
       defaultVal: '300000 ms',
-      safeRange: '100 ms–4 hours',
+      safeRange: '100 ms–24 hours',
     },
     stream_idle_timeout_ms: {
       titleKey: 'Stream idle timeout',
@@ -91,7 +91,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       httpStatus: '504 Gateway Timeout',
       errorCode: 'stream_idle_timeout',
       defaultVal: '120000 ms',
-      safeRange: '100 ms–10 minutes',
+      safeRange: '100 ms–1 hour',
     },
     circuit_breaker_enabled: {
       titleKey: 'Circuit breaker',
@@ -145,7 +145,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       httpStatus: '429 Too Many Requests',
       errorCode: 'admin_rate_limit_exceeded',
       defaultVal: '300 requests',
-      safeRange: '20–4294967295 requests',
+      safeRange: '1–4294967295 requests',
     },
     admin_api_window_seconds: {
       titleKey: 'Authenticated admin API window',
@@ -163,7 +163,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       httpStatus: '429 Too Many Requests',
       errorCode: 'rate_limit_exceeded',
       defaultVal: '5000 tokens',
-      safeRange: '1–1000000 tokens',
+      safeRange: '1–4294967295 tokens',
     },
     gateway_key_refill_tokens: {
       titleKey: 'Gateway API key refill amount',
@@ -181,7 +181,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       httpStatus: '429 Too Many Requests',
       errorCode: 'rate_limit_interval_starved',
       defaultVal: '1 ms',
-      safeRange: '1–14400000 ms',
+      safeRange: '1–86400000 ms',
     },
     request_log_retention_days: {
       titleKey: 'Request log retention',
@@ -210,9 +210,9 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     return Number.isSafeInteger(draft.connect_timeout_ms)
       && draft.connect_timeout_ms >= 100 && draft.connect_timeout_ms <= 120_000
       && Number.isSafeInteger(draft.request_timeout_ms)
-      && draft.request_timeout_ms >= 100 && draft.request_timeout_ms <= 14_400_000
+      && draft.request_timeout_ms >= 100 && draft.request_timeout_ms <= 86_400_000
       && Number.isSafeInteger(draft.stream_idle_timeout_ms)
-      && draft.stream_idle_timeout_ms >= 100 && draft.stream_idle_timeout_ms <= 600_000
+      && draft.stream_idle_timeout_ms >= 100 && draft.stream_idle_timeout_ms <= 3_600_000
       && Number.isSafeInteger(draft.circuit_breaker_threshold)
       && draft.circuit_breaker_threshold >= 1 && draft.circuit_breaker_threshold <= 100
       && Number.isSafeInteger(draft.circuit_breaker_cooldown_seconds)
@@ -222,16 +222,15 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       && Number.isSafeInteger(draft.upstream_response_limit_mib)
       && draft.upstream_response_limit_mib >= 1 && draft.upstream_response_limit_mib <= 16
       && Number.isSafeInteger(draft.admin_api_max_requests)
-      && draft.admin_api_max_requests >= 20 && draft.admin_api_max_requests <= 4_294_967_295
+      && draft.admin_api_max_requests >= 1 && draft.admin_api_max_requests <= 4_294_967_295
       && Number.isSafeInteger(draft.admin_api_window_seconds)
       && draft.admin_api_window_seconds >= 1 && draft.admin_api_window_seconds <= 86_400
       && Number.isSafeInteger(draft.gateway_key_capacity)
-      && draft.gateway_key_capacity >= 1 && draft.gateway_key_capacity <= 1_000_000
+      && draft.gateway_key_capacity >= 1 && draft.gateway_key_capacity <= 4_294_967_295
       && Number.isSafeInteger(draft.gateway_key_refill_tokens)
       && draft.gateway_key_refill_tokens >= 1 && draft.gateway_key_refill_tokens <= 4_294_967_295
       && Number.isSafeInteger(draft.gateway_key_refill_interval_ms)
       && draft.gateway_key_refill_interval_ms >= 1 && draft.gateway_key_refill_interval_ms <= 86_400_000
-      && draft.gateway_key_refill_tokens * 1000 <= draft.gateway_key_refill_interval_ms * 100_000
       && Number.isSafeInteger(draft.request_log_retention_days)
       && draft.request_log_retention_days >= 1 && draft.request_log_retention_days <= 365
       && Number.isSafeInteger(draft.request_log_max_rows)
@@ -277,8 +276,8 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
   /** Numeric fields rendered above the circuit-breaker checkbox. */
   export const coreTimeoutFields: CoreNumericField[] = [
     { key: 'connect_timeout_ms', id: 'operational-connect-timeout', labelKey: 'Upstream connect timeout', min: 100, max: 120_000, unit: 'ms', hintKey: 'Allowed range: 100–120000 ms. Default: 10000 ms.' },
-    { key: 'request_timeout_ms', id: 'operational-request-timeout', labelKey: 'Upstream request timeout', min: 100, max: 14_400_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–4 hours. Default: 300000 ms.' },
-    { key: 'stream_idle_timeout_ms', id: 'operational-stream-timeout', labelKey: 'Stream idle timeout', min: 100, max: 600_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–10 minutes. Default: 120000 ms.' },
+    { key: 'request_timeout_ms', id: 'operational-request-timeout', labelKey: 'Upstream request timeout', min: 100, max: 86_400_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–24 hours. Default: 300000 ms.' },
+    { key: 'stream_idle_timeout_ms', id: 'operational-stream-timeout', labelKey: 'Stream idle timeout', min: 100, max: 3_600_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–1 hour. Default: 120000 ms.' },
   ];
 
   /** Numeric fields rendered below the circuit-breaker checkbox. */
@@ -287,9 +286,9 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     { key: 'circuit_breaker_cooldown_seconds', id: 'operational-circuit-cooldown', labelKey: 'Circuit breaker cooldown', min: 1, max: 86_400, unitKey: 'seconds' },
     { key: 'gateway_max_in_flight', id: 'operational-gateway-in-flight', labelKey: 'Total concurrent gateway requests', min: 0, max: 64, unitKey: 'requests', hintKey: 'Choose 1–64, or 0 for unlimited. Default: 64.' },
     { key: 'upstream_response_limit_mib', id: 'operational-response-limit', labelKey: 'Upstream response limit', min: 1, max: 16, unit: 'MiB', hintKey: 'Allowed range: 1–16 MiB. The hard ceiling remains 16 MiB.' },
-    { key: 'admin_api_max_requests', id: 'operational-admin-api-limit', labelKey: 'Authenticated admin API requests', min: 20, max: 4_294_967_295, unitKey: 'requests' },
+    { key: 'admin_api_max_requests', id: 'operational-admin-api-limit', labelKey: 'Authenticated admin API requests', min: 1, max: 4_294_967_295, unitKey: 'requests' },
     { key: 'admin_api_window_seconds', id: 'operational-admin-api-window', labelKey: 'Authenticated admin API window', min: 1, max: 86_400, unitKey: 'seconds', hintKey: 'Login and authentication-failure throttles remain fixed.' },
-    { key: 'gateway_key_capacity', id: 'operational-gateway-burst', labelKey: 'Gateway API key token capacity', min: 1, max: 1_000_000, unitKey: 'tokens' },
+    { key: 'gateway_key_capacity', id: 'operational-gateway-burst', labelKey: 'Gateway API key token capacity', min: 1, max: 4_294_967_295, unitKey: 'tokens' },
     { key: 'gateway_key_refill_tokens', id: 'operational-gateway-refill-tokens', labelKey: 'Gateway API key refill amount', min: 1, max: 4_294_967_295, unitKey: 'tokens' },
     { key: 'gateway_key_refill_interval_ms', id: 'operational-gateway-refill-interval', labelKey: 'Gateway API key refill interval', min: 1, max: 86_400_000, unit: 'ms', hintKey: 'Refill amount and interval define the token-bucket refill rate.' },
     { key: 'request_log_retention_days', id: 'operational-log-retention', labelKey: 'Request log retention', min: 1, max: 365, unitKey: 'days' },

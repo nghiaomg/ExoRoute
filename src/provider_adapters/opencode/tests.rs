@@ -2,7 +2,6 @@ use super::*;
 use crate::provider_adapters::{
     OPENCODE_GO_ADAPTER_ID, OPENCODE_ZEN_ADAPTER_ID, UpstreamAuthContext, UpstreamProtocol,
 };
-use crate::state::AppState;
 use http::{HeaderMap, HeaderValue};
 use serde_json::json;
 

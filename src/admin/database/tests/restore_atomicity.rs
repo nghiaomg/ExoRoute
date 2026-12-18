@@ -1,6 +1,5 @@
 use super::support::*;
 use super::*;
-use crate::infra::db::providers::provider_deletion_index_key;
 
 #[test]
 fn backup_restore_rebuilds_secondary_indexes_from_primary_records() {
@@ -26,7 +25,7 @@ fn backup_restore_rebuilds_secondary_indexes_from_primary_records() {
 
     rebuild_backup_secondary_indexes(&mut entries).expect("rebuild indexes");
 
-    let token_index = crate::infra::db::stores::api_key_token_index_key(&token_hash);
+    let token_index = super::api_keys::api_key_token_index_key(&token_hash);
     assert!(entries.iter().any(|entry| {
         entry.table == Table::ApiKeyTokenIndex
             && entry.key == token_index
@@ -56,8 +55,8 @@ fn backup_restore_rebuilds_pending_provider_deletion_marker() {
         .with("enabled", Field::Bool(false))
         .with("deleting", Field::Bool(true))
         .with("deletion_phase", Field::Text("models".to_owned()));
-    let expected_key =
-        provider_deletion_index_key("provider-1").expect("valid provider deletion index key");
+    let expected_key = super::providers::provider_deletion_index_key("provider-1")
+        .expect("valid provider deletion index key");
     let mut entries = vec![
         SnapshotEntry {
             table: Table::Providers,
@@ -295,7 +294,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
         })
         .await
         .expect("seed auth state");
-    crate::state::SettingsService::from_app_state(&state)
+    state
         .save_output_styles(
             vec![crate::support::output_styles::OutputStyleSelection {
                 id: crate::support::output_styles::OutputStyleId::LessCode,
@@ -321,7 +320,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
     fs::write(&backup_path, archive).expect("write backup");
     let cleanup = TempDirectory(temporary_directory);
 
-    crate::state::SettingsService::from_app_state(&state)
+    state
         .save_output_styles(
             vec![crate::support::output_styles::OutputStyleSelection {
                 id: crate::support::output_styles::OutputStyleId::TerseProse,

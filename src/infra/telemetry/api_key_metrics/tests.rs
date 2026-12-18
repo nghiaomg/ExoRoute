@@ -65,7 +65,6 @@ mod api_key_model_metrics_tests {
             .await
             .expect("model metrics");
         let opencode = rows
-            .rows
             .iter()
             .find(|row| row.model == "iceman" && row.provider.as_deref() == Some("opencode-go"))
             .expect("OpenCode row");
@@ -76,14 +75,13 @@ mod api_key_model_metrics_tests {
         assert_eq!(opencode.cache_write_tokens, 4);
 
         let unassigned = rows
-            .rows
             .iter()
             .find(|row| row.model == "same-model" && row.provider.is_none())
             .expect("unassigned provider row");
         assert_eq!(unassigned.requests, 1);
         assert_eq!(unassigned.cache_read_tokens, 2);
         assert_eq!(unassigned.cache_write_tokens, 0);
-        assert!(rows.rows.iter().all(|row| row.input_tokens < 1000));
+        assert!(rows.iter().all(|row| row.input_tokens < 1000));
     }
 }
 

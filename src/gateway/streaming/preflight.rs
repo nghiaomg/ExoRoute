@@ -103,7 +103,7 @@ pub(crate) fn preflight_frame(
         event_type
     };
     let extractor = crate::protocol::stream_frame_extractor(upstream_protocol)
-        .ok_or_else(|| "no stream extractor registered for upstream protocol".to_owned())?;
+        .expect("every upstream protocol registers an extractor");
     if extractor.observes_typed_events() {
         responses_accumulator.observe(response_event_type, &value, max_response_bytes)?;
     }

@@ -343,7 +343,7 @@ fn tool_use_chunks(
         if let Some(input) = tool.get("input") {
             let arguments = match input {
                 Value::String(text) => text.clone(),
-                other => serde_json::to_string(other).unwrap_or_else(|_| "{}".to_owned()),
+                other => serde_json::to_string(other).unwrap_or_default(),
             };
             if !arguments.is_empty() {
                 state.chunk_index += 1;
@@ -543,7 +543,7 @@ fn collect_tool_calls(payload: Option<&Value>, out: &mut Vec<Value>) {
         let input = tool.get("input").cloned().unwrap_or_else(|| json!({}));
         let arguments = match input {
             Value::String(text) => text,
-            other => serde_json::to_string(&other).unwrap_or_else(|_| "{}".to_owned()),
+            other => serde_json::to_string(&other).unwrap_or_default(),
         };
         out.push(json!({
             "id": id,

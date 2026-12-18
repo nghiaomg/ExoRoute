@@ -1,6 +1,5 @@
 use super::*;
 use crate::infra::storage::Record;
-use crate::infra::storage::Table;
 use crate::provider_adapters::ANTIGRAVITY_ADAPTER_ID;
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider};
 
@@ -38,9 +37,10 @@ async fn reconnecting_the_same_google_account_updates_one_credential() {
 
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
-    let state = crate::provider_adapters::AdapterServices::from_app_state(
-        &crate::state::AppState::new(config, database.db.clone()),
-    );
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
 
     save_account(
         &state,

@@ -7,8 +7,6 @@ export function createResourceLimitsStore(getTr: () => Translate) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
   const tr: Translate = translate;
     let limits = $state<GatewayResourceLimits | null>(null);
-    let stepUpOpen = $state(false);
-    let pendingStepUp: { values: GatewayResourceLimitValues; expectedSaved: GatewayResourceLimitValues; confirm: boolean } | null = null;
     let draft = $state<GatewayResourceLimitValues>({
       gateway_body_limit_mib: 16,
       gateway_body_processing_concurrency: 4,
@@ -50,12 +48,11 @@ export function createResourceLimitsStore(getTr: () => Translate) {
         || (draft.gateway_body_processing_concurrency >= 1
           && draft.gateway_body_processing_concurrency <= 8))
       && Number.isSafeInteger(draft.sse_frame_limit_kib)
-      && (draft.sse_frame_limit_kib === 0 || (draft.sse_frame_limit_kib >= 64 && draft.sse_frame_limit_kib <= 16_384))
+      && (draft.sse_frame_limit_kib === 0 || draft.sse_frame_limit_kib >= 64)
       && Number.isSafeInteger(draft.sse_buffer_limit_kib)
       && (draft.sse_buffer_limit_kib === 0
-        || (draft.sse_buffer_limit_kib <= 65_536
-          && (draft.sse_frame_limit_kib === 0
-            || draft.sse_buffer_limit_kib >= draft.sse_frame_limit_kib)))
+        || (draft.sse_frame_limit_kib !== 0
+          && draft.sse_buffer_limit_kib >= draft.sse_frame_limit_kib))
       && Number.isSafeInteger(draft.provider_max_concurrency)
       && draft.provider_max_concurrency >= 0
       && draft.provider_max_concurrency <= 32
@@ -107,19 +104,14 @@ export function createResourceLimitsStore(getTr: () => Translate) {
       }
     }
 
-    function introducesUnlimited(next: GatewayResourceLimitValues, saved: GatewayResourceLimitValues): boolean {
-      return (next.provider_max_concurrency === 0 && saved.provider_max_concurrency !== 0)
-        || (next.gateway_body_processing_concurrency === 0 && saved.gateway_body_processing_concurrency !== 0)
-        || (next.sse_frame_limit_kib === 0 && saved.sse_frame_limit_kib !== 0)
-        || (next.sse_buffer_limit_kib === 0 && saved.sse_buffer_limit_kib !== 0);
-    }
-
-    function isReauthError(error: unknown): boolean {
-      return error instanceof ApiError && (error.code === 'admin_reauth_required' || error.status === 403);
-    }
-
-    async function submitDraft(requestedValues: GatewayResourceLimitValues, expectedSaved: GatewayResourceLimitValues, confirmUnlimitedProviderConcurrency: boolean, stepUpToken?: string): Promise<void> {
-      busy = 'saving'; errorMessage = ''; successMessage = ''; reloadConflict = false;
+    async function applyDraft(confirmUnlimitedProviderConcurrency: boolean): Promise<void> {
+      if (busy || !draftIsValid || !hasChanges || !limits) return;
+      const requestedValues = { ...draft };
+      const expectedSaved = { ...limits.saved };
+      busy = 'saving';
+      errorMessage = '';
+      successMessage = '';
+      reloadConflict = false;
       try {
         const result = await settingsApi.updateGatewayResourceLimits(
           requestedValues,
@@ -127,7 +119,6 @@ export function createResourceLimitsStore(getTr: () => Translate) {
           confirmUnlimitedProviderConcurrency
             || (requestedValues.provider_max_concurrency === 0
               && expectedSaved.provider_max_concurrency === 0),
-          stepUpToken,
         );
         if (!active) return;
         limits = result;
@@ -135,11 +126,6 @@ export function createResourceLimitsStore(getTr: () => Translate) {
         successMessage = translate('Gateway settings saved and applied immediately.');
       } catch (error) {
         if (!active) return;
-        if (isReauthError(error) && !stepUpToken) {
-          pendingStepUp = { values: requestedValues, expectedSaved, confirm: confirmUnlimitedProviderConcurrency };
-          stepUpOpen = true;
-          return;
-        }
         if (error instanceof ApiError && error.status === 0) {
           try {
             const latest = await settingsApi.gatewayResourceLimits();
@@ -164,28 +150,6 @@ export function createResourceLimitsStore(getTr: () => Translate) {
         if (active) busy = '';
       }
     }
-
-    async function applyDraft(confirmUnlimitedProviderConcurrency: boolean): Promise<void> {
-      if (busy || !draftIsValid || !hasChanges || !limits) return;
-      const requestedValues = { ...draft };
-      const expectedSaved = { ...limits.saved };
-      if (introducesUnlimited(requestedValues, expectedSaved)) {
-        pendingStepUp = { values: requestedValues, expectedSaved, confirm: confirmUnlimitedProviderConcurrency };
-        stepUpOpen = true;
-        return;
-      }
-      await submitDraft(requestedValues, expectedSaved, confirmUnlimitedProviderConcurrency);
-    }
-
-    async function runStepUpAuthorized(_operation: string, proof: string): Promise<void> {
-      const pending = pendingStepUp;
-      pendingStepUp = null;
-      stepUpOpen = false;
-      if (!pending) return;
-      await submitDraft(pending.values, pending.expectedSaved, pending.confirm, proof);
-    }
-
-    function cancelStepUp(): void { pendingStepUp = null; stepUpOpen = false; }
 
     function save(event: SubmitEvent): void {
       event.preventDefault();
@@ -245,7 +209,7 @@ export function createResourceLimitsStore(getTr: () => Translate) {
   function mount() { void load(); return () => dispose(); }
   function dispose() { active = false; requestGeneration += 1; }
   function setRefreshToken(token: number) { if (token > observedRefreshToken) { observedRefreshToken = token; void load(); } }
-  return { mount, dispose, setRefreshToken, load, save, confirmUnlimitedProcessing, confirmUnlimitedProviderConcurrency, cancelUnlimitedWarnings, runStepUpAuthorized, cancelStepUp, sameLimitValues, get stepUpOpen() { return stepUpOpen; }, set stepUpOpen(value: typeof stepUpOpen) { stepUpOpen = value; }, get limits() { return limits; }, set limits(value: typeof limits) { limits = value; }, get draft() { return draft; }, set draft(value: typeof draft) { draft = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get successMessage() { return successMessage; }, set successMessage(value: typeof successMessage) { successMessage = value; }, get reloadConflict() { return reloadConflict; }, set reloadConflict(value: typeof reloadConflict) { reloadConflict = value; }, get unlimitedWarningOpen() { return unlimitedWarningOpen; }, set unlimitedWarningOpen(value: typeof unlimitedWarningOpen) { unlimitedWarningOpen = value; }, get unlimitedProviderWarningOpen() { return unlimitedProviderWarningOpen; }, set unlimitedProviderWarningOpen(value: typeof unlimitedProviderWarningOpen) { unlimitedProviderWarningOpen = value; }, get continuityHelpOpen() { return continuityHelpOpen; }, set continuityHelpOpen(value: typeof continuityHelpOpen) { continuityHelpOpen = value; }, get pendingUnlimitedBodyWarning() { return pendingUnlimitedBodyWarning; }, set pendingUnlimitedBodyWarning(value: typeof pendingUnlimitedBodyWarning) { pendingUnlimitedBodyWarning = value; }, get bodyProcessingItems() { return bodyProcessingItems; }, get draftIsValid() { return draftIsValid; }, get hasChanges() { return hasChanges; } };
+  return { mount, dispose, setRefreshToken, load, save, confirmUnlimitedProcessing, confirmUnlimitedProviderConcurrency, cancelUnlimitedWarnings, sameLimitValues, get limits() { return limits; }, set limits(value: typeof limits) { limits = value; }, get draft() { return draft; }, set draft(value: typeof draft) { draft = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get successMessage() { return successMessage; }, set successMessage(value: typeof successMessage) { successMessage = value; }, get reloadConflict() { return reloadConflict; }, set reloadConflict(value: typeof reloadConflict) { reloadConflict = value; }, get unlimitedWarningOpen() { return unlimitedWarningOpen; }, set unlimitedWarningOpen(value: typeof unlimitedWarningOpen) { unlimitedWarningOpen = value; }, get unlimitedProviderWarningOpen() { return unlimitedProviderWarningOpen; }, set unlimitedProviderWarningOpen(value: typeof unlimitedProviderWarningOpen) { unlimitedProviderWarningOpen = value; }, get continuityHelpOpen() { return continuityHelpOpen; }, set continuityHelpOpen(value: typeof continuityHelpOpen) { continuityHelpOpen = value; }, get pendingUnlimitedBodyWarning() { return pendingUnlimitedBodyWarning; }, set pendingUnlimitedBodyWarning(value: typeof pendingUnlimitedBodyWarning) { pendingUnlimitedBodyWarning = value; }, get bodyProcessingItems() { return bodyProcessingItems; }, get draftIsValid() { return draftIsValid; }, get hasChanges() { return hasChanges; } };
 }
 
 export type ResourceLimitsStore = ReturnType<typeof createResourceLimitsStore>;

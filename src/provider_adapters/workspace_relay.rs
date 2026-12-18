@@ -76,12 +76,11 @@ async fn prepare_workspace_request<A: ProviderAdapter + ?Sized>(
         .config
         .connect_timeout
         .min(Duration::from_secs(3));
-    // Non-streaming turns use the operator's configured request timeout
-    // (validated and bounded at load). A hard 30s cap here made the relay's
-    // own max_tokens allowance (128k) unusable: long generations were
-    // guaranteed to time out in one-shot mode. Streaming turns use the
-    // egress layer's stream profile instead of this value.
-    let request_timeout = request.services.config.request_timeout;
+    let request_timeout = request
+        .services
+        .config
+        .request_timeout
+        .min(Duration::from_secs(30));
     let user_agent = concat!("ExoRoute/", env!("CARGO_PKG_VERSION"));
     let (endpoint, client) = match proxy {
         Some(proxy) => egress::provider_client_with_proxy(

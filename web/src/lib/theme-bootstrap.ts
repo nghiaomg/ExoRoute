@@ -1,4 +1,4 @@
-const THEME_ATTRIBUTE_IDS = 'light,dark';
+const THEME_ATTRIBUTE_IDS = 'light,dark,tokyo-night,catppuccin,linear,cyber-neon,minimal-light,claude-light,claude-dark';
 
 /**
  * Theme IDs used by the first-paint bootstrap in `index.html`. The inline

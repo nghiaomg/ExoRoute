@@ -68,7 +68,6 @@ pub struct Telemetry {
     sender: mpsc::Sender<TelemetryMessage>,
     counters: Arc<DropCounters>,
     drop_state_lock: Arc<AsyncMutex<()>>,
-    db: Database,
 }
 
 #[derive(Default)]
@@ -163,7 +162,7 @@ impl Telemetry {
         let counters = Arc::new(DropCounters::default());
         let drop_state_lock = Arc::new(AsyncMutex::new(()));
         tokio::spawn(telemetry_writer(
-            db.clone(),
+            db,
             receiver,
             counters.clone(),
             drop_state_lock.clone(),
@@ -172,7 +171,6 @@ impl Telemetry {
             sender,
             counters,
             drop_state_lock,
-            db,
         }
     }
 
@@ -287,43 +285,6 @@ impl Telemetry {
         self.flush_within(budget.saturating_sub(SHUTDOWN_FLUSH_HEADROOM))
             .await
             .map_err(|error| format!("{error} ({SHUTDOWN_POLICY})."))
-    }
-
-    /// Flushes with the caller's own bounded budget. Used by the budget
-    /// guard release task, which must confirm commit before freeing the
-    /// per-key lock.
-    pub(crate) async fn flush_within_budget(&self, budget: Duration) -> Result<(), String> {
-        self.flush_within(budget).await
-    }
-
-    /// Stamps the durable fail-closed marker on one API key after its cost
-    /// commit could not be confirmed. `api_key_lifetime_spent` then returns
-    /// `None` (the gate answers 503) until the startup reconciliation pass
-    /// re-derives the total and clears the marker.
-    pub(crate) async fn mark_budget_commit_failed(&self, key_id: &str) {
-        // The marker write is independent of the (possibly stuck) telemetry
-        // queue: go straight to LMDB through the same handle the writer
-        // uses, so a dead writer cannot also block the fail-closed stamp.
-        let db = self.db.clone();
-        let key_id = key_id.to_owned();
-        let closure_key_id = key_id.clone();
-        if let Err(error) = db
-            .write(move |transaction| {
-                let Some(mut record) =
-                    transaction.get::<Record>(Table::ApiKeys, &closure_key_id)?
-                else {
-                    return Ok(());
-                };
-                record.insert(
-                    db::fields::api_key_fields::SPENT_COST_COMMIT_FAILED,
-                    Field::Bool(true),
-                );
-                transaction.put(Table::ApiKeys, &closure_key_id, &record)
-            })
-            .await
-        {
-            tracing::error!(%error, %key_id, "could not stamp the budget commit-failed marker");
-        }
     }
 
     fn enqueue(&self, message: TelemetryMessage, kind: DropKind) {

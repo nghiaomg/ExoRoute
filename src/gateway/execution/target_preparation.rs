@@ -1,7 +1,6 @@
 use super::*;
-use crate::infra::db::fields::provider_model_fields as pmf;
-use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
-use crate::provider_adapters::{GatewayAttemptAdapter, OpenRouterProviderRouting};
+use crate::infra::db::stores::ProviderReadStore;
+use crate::provider_adapters::GatewayAttemptAdapter;
 use crate::state::{CircuitProbePermit, DynamicSemaphorePermit};
 use provider::{Provider, decode_provider};
 
@@ -80,7 +79,6 @@ pub(super) async fn prepare_target<'a>(
 ) -> Result<AttemptContext<'a>, TargetPreparationError> {
     let state = &scope.state;
     let provider_id = target.provider_id.clone();
-    let lookup_model = target.model.clone();
     let provider_data = match state
         .db()
         .read(move |transaction| {
@@ -98,21 +96,7 @@ pub(super) async fn prepare_target<'a>(
             } else {
                 None
             };
-            let provider_routing = if let Some(record) = provider.as_ref() {
-                if record.text("adapter_id")? == crate::provider_adapters::OPENROUTER_ADAPTER_ID {
-                    match transaction.provider_model_record(&provider_id, &lookup_model)? {
-                        Some(model_record) => model_record
-                            .optional_text(pmf::OPENROUTER_PROVIDER_ROUTING)?
-                            .map(str::to_owned),
-                        None => None,
-                    }
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
-            Ok((provider, proxy_group, provider_routing))
+            Ok((provider, proxy_group))
         })
         .await
     {
@@ -126,7 +110,6 @@ pub(super) async fn prepare_target<'a>(
         )));
     };
     let proxy_group = provider_data.1;
-    let provider_routing = provider_data.2;
     let provider = match decode_provider(&provider_record, state.config().master_key.as_ref()) {
         Ok(provider) => provider,
         Err(error) => return Err(TargetPreparationError::Skip(error)),
@@ -233,20 +216,6 @@ pub(super) async fn prepare_target<'a>(
             provider.id,
             upstream_protocol.as_str()
         )));
-    }
-    if let Some(text) = provider_routing.as_deref() {
-        let routing = OpenRouterProviderRouting::parse_stored(text).map_err(|error| {
-            TargetPreparationError::Skip(format!(
-                "provider '{}' model '{}' has invalid OpenRouter provider routing: {error}",
-                provider.id, target.model
-            ))
-        })?;
-        routing.apply(&mut upstream_body).map_err(|error| {
-            TargetPreparationError::Skip(format!(
-                "provider '{}' could not apply OpenRouter provider routing: {error}",
-                provider.id
-            ))
-        })?;
     }
     if let Err(error) = provider_adapters::prepare_request_body(
         &provider.adapter_id,
@@ -415,12 +384,7 @@ pub(super) async fn prepare_target<'a>(
         .then(|| provider.proxy_id.clone())
         .flatten();
     let attempt_adapter = provider_adapters::gateway_attempt_adapter(&provider.adapter_id)
-        .ok_or_else(|| {
-            TargetPreparationError::Skip(format!(
-                "provider '{}' has no registered gateway adapter",
-                provider.id
-            ))
-        })?;
+        .expect("adapter resolved above");
     Ok(AttemptContext {
         scope,
         proxy_id,

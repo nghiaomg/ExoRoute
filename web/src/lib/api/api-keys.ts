@@ -129,22 +129,19 @@ export const apiKeyApi = {
       `/api-keys/${encodeURIComponent(id)}/statistics?range=${range}`,
       signal ? { signal } : {},
     ),
-  createApiKey: (name: string, scope?: ApiKeyExtendedScopeInput, stepUpToken?: string) =>
+  createApiKey: (name: string, scope?: ApiKeyExtendedScopeInput) =>
     request<GatewayApiKey & { key: string; warning: string }>('/api-keys', {
       method: 'POST',
       body: JSON.stringify(scope ? { name, ...scope } : { name }),
-      ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}),
     }),
   /** Both scope lists are sent together; the backend rejects a partial update. */
   updateApiKey: (
     id: string,
     input: { name?: string; enabled?: boolean } & Partial<ApiKeyExtendedScopeInput>,
-    stepUpToken?: string,
   ) =>
     request<GatewayApiKey>(`/api-keys/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify(input),
-      ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}),
     }),
   exportApiKey: async (id: string, format: ApiKeyExportFormat, range: ApiKeyExportRange): Promise<Blob> => {
     const params = new URLSearchParams({ format, range });
@@ -163,33 +160,11 @@ export const apiKeyApi = {
     if (!response.ok) throw new Error(`Export failed with status ${response.status}`);
     return response.blob();
   },
-  exportApiKeyWithStatus: async (id: string, format: ApiKeyExportFormat, range: ApiKeyExportRange, cursor?: string): Promise<{ blob: Blob; truncated: boolean; nextCursor: string | null }> => {
-    const params = new URLSearchParams({ format, range });
-    if (cursor) params.set('cursor', cursor);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TRANSFER_API_REQUEST_TIMEOUT_MS);
-    let response: Response;
-    try {
-      response = await fetch(`/api/v1/admin/api-keys/${encodeURIComponent(id)}/export?${params.toString()}`, {
-        credentials: 'same-origin',
-        signal: controller.signal,
-        headers: { Authorization: `Bearer ${getAdminAccessToken()}` },
-      });
-    } finally {
-      clearTimeout(timer);
-    }
-    if (!response.ok) throw new Error(`Export failed with status ${response.status}`);
-    return {
-      blob: await response.blob(),
-      truncated: response.headers.get('x-exoroute-export-truncated') === 'true',
-      nextCursor: response.headers.get('x-exoroute-export-cursor'),
-    };
-  },
   /** Replaces the secret without changing the key id or scope. */
-  rotateApiKey: (id: string, stepUpToken?: string) =>
+  rotateApiKey: (id: string) =>
     request<GatewayApiKey & { key: string; token?: string }>(
       `/api-keys/${encodeURIComponent(id)}/rotate`,
-      { method: 'POST', ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}) },
+      { method: 'POST' },
     ),
-  deleteApiKey: (id: string, stepUpToken?: string) => request<void>(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE', ...(stepUpToken ? { headers: { 'x-exoroute-step-up': stepUpToken } } : {}) }),
+  deleteApiKey: (id: string) => request<void>(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

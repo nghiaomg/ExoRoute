@@ -2,7 +2,6 @@ use super::support::{retry_execution_settings, seed_http_provider, spawn_upstrea
 use super::*;
 use crate::config::provider_catalog::{ModelPricingConfig, estimate_cost_micro_usd};
 use crate::protocol::Usage;
-use crate::state::AppState;
 use crate::support::test_support::{TestDatabase, seed_route};
 use axum::{Router, routing::post};
 

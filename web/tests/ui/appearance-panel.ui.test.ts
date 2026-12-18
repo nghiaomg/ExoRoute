@@ -7,7 +7,7 @@ import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
-function renderAppearance(themePreference: 'system' | 'light' | 'dark' = 'system') {
+function renderAppearance(themePreference: 'system' | 'light' | 'dark' | 'tokyo-night' = 'system') {
   const onThemeChange = vi.fn();
   const onThemePreferenceChange = vi.fn();
   const result = render(AppearancePanel, {
@@ -30,7 +30,7 @@ describe('appearance theme radio group', () => {
     const radios = within(group).getAllByRole('radio');
     const selected = screen.getByRole('radio', { name: 'System theme' });
 
-    expect(radios).toHaveLength(3);
+    expect(radios).toHaveLength(10);
     expect(selected.getAttribute('aria-checked')).toBe('true');
     expect(selected.getAttribute('tabindex')).toBe('0');
     expect(radios.filter((radio) => radio.getAttribute('tabindex') === '0')).toEqual([selected]);
@@ -58,11 +58,11 @@ describe('appearance theme radio group', () => {
     expect(onThemePreferenceChange).toHaveBeenLastCalledWith('system');
 
     await fireEvent.keyDown(system, { key: 'End' });
-    const classicDark = screen.getByRole('radio', { name: 'Classic Dark' });
-    expect(document.activeElement).toBe(classicDark);
-    expect(classicDark.getAttribute('aria-checked')).toBe('false');
-    expect(classicDark.getAttribute('tabindex')).toBe('0');
-    expect(onThemeChange).toHaveBeenLastCalledWith('dark');
+    const claudeDark = screen.getByRole('radio', { name: /Claude Dark/ });
+    expect(document.activeElement).toBe(claudeDark);
+    expect(claudeDark.getAttribute('aria-checked')).toBe('false');
+    expect(claudeDark.getAttribute('tabindex')).toBe('0');
+    expect(onThemeChange).toHaveBeenLastCalledWith('claude-dark');
   });
 
   test('pointer selection routes System and explicit themes through their respective callbacks', async () => {
@@ -71,8 +71,8 @@ describe('appearance theme radio group', () => {
     await fireEvent.click(screen.getByRole('radio', { name: 'System theme' }));
     expect(onThemePreferenceChange).toHaveBeenCalledWith('system');
 
-    await fireEvent.click(screen.getByRole('radio', { name: 'Classic Light' }));
-    expect(onThemeChange).toHaveBeenCalledWith('light');
+    await fireEvent.click(screen.getByRole('radio', { name: 'Tokyo Night' }));
+    expect(onThemeChange).toHaveBeenCalledWith('tokyo-night');
   });
 
   test('reduced-motion preference disables theme-card transitions and hover transform', () => {

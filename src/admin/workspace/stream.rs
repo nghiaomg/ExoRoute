@@ -37,6 +37,10 @@ pub(super) const MAX_UPSTREAM_FRAME_BYTES: usize = 256 * 1024;
 /// Cap on the accumulated assistant reply for one streamed turn.
 pub(super) const MAX_STREAMED_REPLY_BYTES: usize = 1024 * 1024;
 
+/// Liveness bound for one streamed turn: a stream that sends nothing for this
+/// long ends with a timeout error instead of holding the connection.
+pub(super) const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
+
 /// Hard ceiling for one streamed turn regardless of frame progress. Generous
 /// for long generations; the bound protects sockets, not throughput.
 pub(super) const STREAM_TOTAL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
@@ -69,17 +73,11 @@ pub(super) fn response_supports_streaming(response: &reqwest::Response, adapter_
 pub(crate) async fn stream_workspace_chat(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,
-    context: Option<axum::Extension<crate::state::AdminRequestContext>>,
     Json(input): Json<Value>,
 ) -> Result<
     Sse<impl futures_util::Stream<Item = Result<Event, std::convert::Infallible>>>,
     (StatusCode, Json<Value>),
 > {
-    let permit = super::acquire_chat_permit(&state)?;
-    let family_id = context
-        .as_ref()
-        .map(|c| c.0.family_id.clone())
-        .unwrap_or_else(|| "unknown".to_owned());
     let (provider_id, model) = parse_chat_target_ids(&input)?;
     let text = parse_chat_text_input(&input)?;
     let attachments = parse_chat_attachments(&input)?;
@@ -95,13 +93,6 @@ pub(crate) async fn stream_workspace_chat(
     .await?;
     let credential = resolve_turn_credential(&state, &gates, &turn).await?;
     let auth = credential.as_turn_auth();
-    let audit = super::ChatTurnAudit::new(
-        family_id,
-        turn.provider_id.clone(),
-        turn.model.clone(),
-        true,
-    );
-    let audit_usage = audit.usage_handle();
 
     let response = provider_adapters::relay_workspace_inference_stream(
         &turn.adapter_id,
@@ -182,28 +173,11 @@ pub(crate) async fn stream_workspace_chat(
 
     let (outgoing, receiver) = tokio::sync::mpsc::channel::<StreamFrame>(STREAM_CHANNEL_CAPACITY);
     let upstream_protocol = turn.upstream_protocol;
-    // The reader task owns the upstream body, admission permit, and audit
-    // guard. When the dashboard disconnects the bridge below is dropped, the
-    // guard aborts this task, and the dropped response closes the provider
-    // connection. The permit and audit are released only when the pump
-    // finishes or is aborted, so a long stream remains attributable and
-    // still counts against chat concurrency.
-    let idle_timeout = gates
-        .runtime
-        .operational_settings()
-        .settings
-        .stream_idle_timeout;
+    // The reader task owns the upstream body. When the dashboard disconnects
+    // the bridge below is dropped, the guard aborts this task, and the
+    // dropped response closes the provider connection.
     let reader = tokio::task::spawn(async move {
-        let _permit = permit;
-        let _audit = audit;
-        pump_upstream_stream(
-            response,
-            upstream_protocol,
-            outgoing,
-            audit_usage,
-            idle_timeout,
-        )
-        .await;
+        pump_upstream_stream(response, upstream_protocol, outgoing).await;
     });
 
     let keep_alive = KeepAlive::new()
@@ -261,18 +235,11 @@ impl PumpState {
 /// Reads the upstream body incrementally and forwards canonical deltas on
 /// `outgoing`. Returns when the upstream ends, a bound fires, or the channel
 /// closes (dashboard disconnected); dropping `response` with the task releases
-/// the provider connection either way. Provider-reported usage is copied into
-/// the audit cells as soon as it arrives so aborting the task does not lose
-/// the last observed counters; reply content is never retained for audit.
+/// the provider connection either way.
 async fn pump_upstream_stream(
     response: reqwest::Response,
     protocol: UpstreamProtocol,
     outgoing: tokio::sync::mpsc::Sender<StreamFrame>,
-    audit_usage: (
-        std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-        std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-    ),
-    idle_timeout: Duration,
 ) {
     let started = crate::state::clock::shared_tokio_now();
     let mut state = PumpState {
@@ -287,7 +254,7 @@ async fn pump_upstream_stream(
     };
     let mut chunks = response.bytes_stream();
     let mut buffer: Vec<u8> = Vec::new();
-    let idle = tokio::time::sleep(idle_timeout);
+    let idle = tokio::time::sleep(STREAM_IDLE_TIMEOUT);
     tokio::pin!(idle);
     let mut failure: Option<String> = None;
 
@@ -306,7 +273,7 @@ async fn pump_upstream_stream(
                 break;
             }
             chunk = chunks.next() => {
-                idle.as_mut().reset(crate::state::clock::shared_tokio_deadline_after(idle_timeout));
+                idle.as_mut().reset(crate::state::clock::shared_tokio_deadline_after(STREAM_IDLE_TIMEOUT));
                 let Some(chunk) = chunk else { break };
                 let chunk = match chunk {
                     Ok(chunk) => chunk,
@@ -319,7 +286,7 @@ async fn pump_upstream_stream(
                     }
                 };
                 buffer.extend_from_slice(&chunk);
-                match drain_frames(&mut buffer, &mut state, &outgoing, &audit_usage).await {
+                match drain_frames(&mut buffer, &mut state, &outgoing).await {
                     Ok(()) => {}
                     Err(message) => {
                         failure = Some(message);
@@ -358,10 +325,6 @@ async fn drain_frames(
     buffer: &mut Vec<u8>,
     state: &mut PumpState,
     outgoing: &tokio::sync::mpsc::Sender<StreamFrame>,
-    audit_usage: &(
-        std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-        std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-    ),
 ) -> Result<(), String> {
     while let Some(position) = buffer.iter().position(|byte| *byte == b'\n') {
         let line: Vec<u8> = buffer.drain(..=position).collect();
@@ -410,17 +373,9 @@ async fn drain_frames(
                 }
                 if input_tokens.is_some() {
                     state.input_tokens = input_tokens;
-                    *audit_usage
-                        .0
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner()) = input_tokens;
                 }
                 if output_tokens.is_some() {
                     state.output_tokens = output_tokens;
-                    *audit_usage
-                        .1
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner()) = output_tokens;
                 }
             }
             Some(UpstreamDelta::Terminal {
@@ -438,17 +393,9 @@ async fn drain_frames(
                 }
                 if input_tokens.is_some() {
                     state.input_tokens = input_tokens;
-                    *audit_usage
-                        .0
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner()) = input_tokens;
                 }
                 if output_tokens.is_some() {
                     state.output_tokens = output_tokens;
-                    *audit_usage
-                        .1
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner()) = output_tokens;
                 }
             }
             None => {}

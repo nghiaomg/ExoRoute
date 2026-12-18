@@ -233,7 +233,7 @@ pub(super) fn encode_google_tool_call_events(
     let mut events = Vec::with_capacity(tool_calls.len().saturating_mul(4));
     let mut response_output = Vec::with_capacity(tool_calls.len());
     let encoder = client_stream_encoder(client_protocol)
-        .ok_or_else(|| "no stream encoder registered for client protocol".to_owned())?;
+        .expect("every client protocol registers a stream encoder");
     for (index, call) in tool_calls.iter().enumerate() {
         let arguments = serde_json::to_string(&call.arguments)
             .map_err(|_| "Google streamed function arguments could not be encoded".to_owned())?;

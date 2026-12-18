@@ -13,7 +13,7 @@
   --line: #e9eaf0;
   --paper: #fff;
 
-  /* Accent tokens. Every theme recolors the dashboard by overriding
+  /* Accent palette tokens. Every theme recolors the dashboard by overriding
      these (plus the surface tokens in the dark block below); semantic status
      colors such as --chart-good and --chart-critical stay fixed. */
   --accent: #f97316;
@@ -47,8 +47,8 @@
   --scrollbar-thumb: #cbcfdc;
   --scrollbar-thumb-hover: #81879b;
   /* Brand gradient — the single highlight treatment for the whole product.
-     Defined once here and deliberately NOT overridden by any
-     theme block in tokens.css, so switching theme changes
+     Defined once here and deliberately NOT overridden by any palette or
+     dark block in palettes.css / tokens.css, so switching theme changes
      surfaces and accent text but never this gradient. Apply it only to
      things that must stand out: primary actions at rest, the active
      navigation item, emphasized hover states, and highlighted words.
@@ -62,11 +62,11 @@
   --brand-orange: var(--accent);
 
   /* Chart tokens. Every data mark uses one hue: rank and length carry the
-     magnitude, so a chart never needs a categorical set and a series can
+     magnitude, so a chart never needs a categorical palette and a series can
      never be misread by swapping colours when a filter changes the row order.
      The accent clears the lightness band, the chroma floor and 3:1 contrast
      against both chart surfaces (#fff light, #0c0e16 dark) under the dataviz
-     validator. Status colours are the reserved fixed steps and are
+     palette validator. Status colours are the reserved fixed steps and are
      only ever used as a redundant dot beside a written label, never as the
      only thing distinguishing two marks. */
   --chart-series: var(--accent-strong);

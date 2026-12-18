@@ -1,9 +1,9 @@
 use crate::config::{GatewayResourceLimits, OperationalSettings, UpstreamSettings};
 use crate::support::output_styles::{self, OutputStyleLevel, OutputStyleSelection};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::time::Duration;
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::admin) struct OperationalSettingsInput {
     connect_timeout_ms: u64,
@@ -79,7 +79,7 @@ impl OperationalSettingsInput {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct UpstreamSettingsInput {
     server_retry_max_attempts: u64,
@@ -262,7 +262,7 @@ pub(in crate::admin) struct ResetOutputStylesInput {
     pub(super) expected_revision: i64,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::admin) struct GatewayResourceLimitsInput {
     pub(super) gateway_body_limit_mib: u64,
@@ -280,7 +280,7 @@ pub(in crate::admin) struct GatewayResourceLimitsInput {
     pub(super) expected_saved: Option<GatewayResourceLimitValuesInput>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::admin) struct GatewayResourceLimitValuesInput {
     gateway_body_limit_mib: u64,

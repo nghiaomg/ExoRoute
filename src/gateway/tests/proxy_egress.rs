@@ -11,7 +11,6 @@
 
 use super::support::*;
 use super::*;
-use crate::state::AppState;
 use std::sync::Arc;
 
 /// Serves one JSON completion and counts calls, so a test can prove the

@@ -1,5 +1,4 @@
 use super::*;
-pub(super) mod routing;
 use std::time::Duration;
 
 pub(super) struct OpenRouterAdapter;

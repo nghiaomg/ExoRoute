@@ -173,10 +173,6 @@ fn history_fields(
         "series".to_owned(),
         serde_json::json!({
             "points": scan.series,
-            "models": scan.series_models,
-            "model_labels": scan.series_model_labels,
-            "model_tokens": scan.series_model_tokens,
-            "model_latency_ms_num": scan.series_model_latency_num,
             "bucket_seconds": series.bucket_seconds,
             "truncated": scan.scan_truncated,
         }),

@@ -49,6 +49,7 @@ function parseRequestLogValue(value: unknown, fallbackCreatedAtMs: number): Requ
     request_id: optionalString(value.request_id, 128) ?? undefined,
     route_alias: optionalString(value.route_alias, 256) ?? undefined,
     provider_id: optionalString(value.provider_id, 256) ?? undefined,
+    provider_credential_id: optionalString(value.provider_credential_id, 256),
     api_key_id: optionalString(value.api_key_id, 128),
     api_key_name: optionalString(value.api_key_name, 256),
     model,

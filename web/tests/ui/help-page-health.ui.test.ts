@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardHelpPage from '../../src/features/help/DashboardHelpPage.svelte';
-import { apiKeyApi, overviewApi, providerApi, settingsApi, statisticsApi } from '../../src/lib/api';
+import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayApiKey, Provider } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
@@ -47,7 +47,6 @@ function setupApi(providers: Provider[], keys: GatewayApiKey[]): void {
   vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
   vi.spyOn(settingsApi, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
   vi.spyOn(providerApi, 'providers').mockResolvedValue(providers);
-  vi.spyOn(apiKeyApi, 'apiKeys').mockResolvedValue({ api_keys: keys, next_cursor: null } as never);
 }
 
 function renderPage() {

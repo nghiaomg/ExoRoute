@@ -1,8 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 import { cyclingComboIds, flattenedTargetCount } from '../src/features/combos/references';
-import { buildComboTargets } from '../src/features/combos/combos.targets';
-import type { TargetDraft } from '../src/features/combos/combos.store.svelte';
 import type { ComboTarget, GatewayCombo } from '../src/lib/types';
 
 function providerTarget(model: string): ComboTarget {
@@ -78,34 +76,4 @@ test('cyclingComboIds blocks nothing while creating a combo', () => {
   const existing = combo('existing', [nestedTarget('other')]);
 
   assert.equal(cyclingComboIds([existing], undefined).size, 0);
-});
-
-function draft(partial: Partial<TargetDraft>): TargetDraft {
-  return {
-    key: 1,
-    kind: 'provider',
-    providerId: '',
-    model: '',
-    comboId: '',
-    enabled: true,
-    weight: 100,
-    ...partial,
-  };
-}
-
-test('buildComboTargets never attaches weight to a nested combo target', () => {
-  // The backend rejects a weight on a nested-combo target outright; attaching
-  // one under the weighted strategy would make such a combo unsavable.
-  const targets = buildComboTargets(
-    [
-      draft({ key: 1, kind: 'provider', providerId: 'openai', model: 'gpt-4o', weight: 250 }),
-      draft({ key: 2, kind: 'combo', comboId: 'child', weight: 250 }),
-    ],
-    'weighted',
-  );
-
-  assert.equal(targets.length, 2);
-  assert.equal((targets[0] as { weight?: number }).weight, 250);
-  assert.equal('weight' in targets[1], false);
-  assert.equal((targets[1] as { combo_id?: string }).combo_id, 'child');
 });

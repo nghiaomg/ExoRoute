@@ -61,7 +61,10 @@ pub(crate) fn messages_stream_ensure_block(
         text: String::new(),
         arguments: String::new(),
     });
-    if client_stream_encoder(client_protocol).is_some_and(|e| e.tracks_open_message_blocks()) {
+    if client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .tracks_open_message_blocks()
+    {
         open_message_blocks.push(output_index);
     }
     Ok(blocks.len().saturating_sub(1))
@@ -122,9 +125,10 @@ pub(crate) fn encode_messages_stream_block_start(
     }
 
     let mut events = Vec::with_capacity(2);
-    let encoder = client_stream_encoder(client_protocol)
-        .ok_or_else(|| "no stream encoder registered for client protocol".to_owned())?;
-    if let Some(frame) = encoder.messages_block_start(block, response_id, model, content_block) {
+    if let Some(frame) = client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .messages_block_start(block, response_id, model, content_block)
+    {
         events.push(frame);
     }
     Ok((
@@ -220,7 +224,7 @@ pub(crate) fn encode_messages_stream_delta(
                 .ok_or_else(|| "Anthropic text delta has no text".to_owned())?;
             append_messages_stream_text(block, text, context.response_limit)?;
             let encoder = client_stream_encoder(context.client_protocol)
-                .ok_or_else(|| "no stream encoder registered for client protocol".to_owned())?;
+                .expect("every client protocol registers a stream encoder");
             if let Some(frame) = encoder.messages_text_delta(block, text) {
                 events.push(frame);
             } else if !text.is_empty() {
@@ -239,10 +243,9 @@ pub(crate) fn encode_messages_stream_delta(
                 .and_then(Value::as_str)
                 .ok_or_else(|| "Anthropic thinking delta has no thinking text".to_owned())?;
             append_messages_stream_text(block, text, context.response_limit)?;
-            let encoder = client_stream_encoder(context.client_protocol)
-                .ok_or_else(|| "no stream encoder registered for client protocol".to_owned())?;
-            if let Some(frame) =
-                encoder.messages_thinking_delta(block, text, context.response_id, context.model)
+            if let Some(frame) = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder")
+                .messages_thinking_delta(block, text, context.response_id, context.model)
             {
                 events.push(frame);
             }
@@ -253,9 +256,10 @@ pub(crate) fn encode_messages_stream_delta(
                 .get("signature")
                 .and_then(Value::as_str)
                 .ok_or_else(|| "Anthropic signature delta has no signature".to_owned())?;
-            let encoder = client_stream_encoder(context.client_protocol)
-                .ok_or_else(|| "no stream encoder registered for client protocol".to_owned())?;
-            if let Some(frame) = encoder.messages_signature_delta(block, signature) {
+            if let Some(frame) = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder")
+                .messages_signature_delta(block, signature)
+            {
                 events.push(frame);
             }
             !signature.is_empty()
@@ -269,10 +273,9 @@ pub(crate) fn encode_messages_stream_delta(
                 return Err("Anthropic input JSON delta references a non-tool block".to_owned());
             }
             append_messages_stream_arguments(block, arguments, context.response_limit)?;
-            let encoder = client_stream_encoder(context.client_protocol)
-                .ok_or_else(|| "no stream encoder registered for client protocol".to_owned())?;
-            if let Some(frame) =
-                encoder.messages_tool_delta(block, arguments, context.response_id, context.model)
+            if let Some(frame) = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder")
+                .messages_tool_delta(block, arguments, context.response_id, context.model)
             {
                 events.push(frame);
             }
@@ -303,7 +306,9 @@ pub(crate) fn encode_messages_stream_block_stop(
     let output_index = block.output_index;
     open_message_blocks.retain(|index| *index != output_index);
     let _ = (response_id, model);
-    client_stream_encoder(client_protocol).map_or_else(Vec::new, |e| e.messages_block_stop(block))
+    client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .messages_block_stop(block)
 }
 
 pub(crate) fn messages_response_output(blocks: &[MessagesStreamBlock]) -> Vec<Value> {

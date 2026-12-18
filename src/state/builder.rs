@@ -57,9 +57,6 @@ impl AppStateBuilder {
         self
     }
     pub fn build(self) -> AppState {
-        // Invariant: `build()` is only callable after `config(..)` and
-        // `db(..)` setters ran (see `AppState::builder` defaults). Startup
-        // wiring always sets both; external input cannot reach this path.
         let config = self.config.expect("AppStateBuilder requires config");
         let db = self.db.expect("AppStateBuilder requires db");
         let operational = self

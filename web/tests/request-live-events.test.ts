@@ -88,36 +88,3 @@ test('applyRequestLiveEvent updates cached_tokens on live row', () => {
   assert.equal(updated.cached_tokens, 4000);
   assert.equal(updated.cache_input_tokens, 4000);
 });
-
-test('applyRequestLiveEvent caps pendingFinished at 50 with FIFO eviction', () => {
-  const filters: RequestLogFilters = { api_key_id: '', model: '', provider_id: '', status: '' };
-  let state = createRequestLiveState();
-  for (let i = 0; i < 120; i += 1) {
-    state = applyRequestLiveEvent(state, {
-      type: 'started',
-      request: {
-        live: true,
-        live_id: `live-${i}`,
-        request_id: `req-${i}`,
-        model: 'gpt-4o',
-        created_at: new Date(1_700_000_000_000 + i).toISOString(),
-        started_at_ms: 1_700_000_000_000 + i,
-      },
-    }, filters).state;
-    state = applyRequestLiveEvent(state, {
-      type: 'finished',
-      live_id: `live-${i}`,
-      finished_at_ms: 1_700_000_001_000 + i,
-      request: {
-        id: `log-${i}`,
-        request_id: `req-${i}`,
-        model: 'gpt-4o',
-        status: 200,
-        created_at: new Date(1_700_000_001_000 + i).toISOString(),
-      },
-    }, filters).state;
-  }
-  assert.equal(state.pendingFinished.size, 50, 'buffer never exceeds the cap');
-  assert.ok(!state.pendingFinished.has('log-0'), 'oldest entries evict first');
-  assert.ok(state.pendingFinished.has('log-119'), 'newest entry is retained');
-});

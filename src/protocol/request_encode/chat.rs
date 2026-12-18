@@ -40,7 +40,7 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
     }
     if let Some(choice) = &request.tool_choice {
         result["tool_choice"] = super::request_encoder(Protocol::ChatCompletions)
-            .ok_or_else(|| "no request encoder registered for protocol".to_owned())?
+            .expect("registered in ENCODERS")
             .encode_tool_choice(choice)?;
     }
     Ok(result)

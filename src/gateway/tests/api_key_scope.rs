@@ -69,7 +69,6 @@ fn settings(scope: Option<ApiKeyScope>) -> GatewayExecutionSettings {
         },
         api_key_id: Some("scoped-key".to_owned()),
         api_key_scope: scope.map(Arc::new),
-        api_key_budget_guard: None,
         analytics: None,
         stream_continuity_retry: false,
     }
@@ -271,14 +270,10 @@ async fn model_rules_match_exact_names_and_prefixes() {
             .with_state(calls.clone()),
     )
     .await;
-    // The upstream model must also match the rule: since upstream-model
-    // enforcement landed, both `cod*` (prefix) and `coding` (exact) only
-    // reach a target whose own model name is exactly `coding` (the unit
-    // test `cheap_alias_...` pins the deny side).
     let (_database, state) = scoped_harness(
         address,
         address,
-        &[("provider-a", "coding", "chat_completions", 0)],
+        &[("provider-a", "model-a", "chat_completions", 0)],
     )
     .await;
 
@@ -310,12 +305,10 @@ async fn streaming_requests_are_scoped_before_any_upstream_call() {
             .with_state(calls.clone()),
     )
     .await;
-    // Same upstream-model note as `model_rules_match_exact_names_and_prefixes`:
-    // the seeded target model must itself match `cod*`.
     let (_database, state) = scoped_harness(
         address,
         address,
-        &[("provider-a", "coding-model", "chat_completions", 0)],
+        &[("provider-a", "model-a", "chat_completions", 0)],
     )
     .await;
 

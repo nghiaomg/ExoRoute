@@ -1,4 +1,4 @@
-import type { Collection, Provider, ProviderApiKeyAuthStartResult, ProviderApiKeyAuthStatus, ProviderAuthCompletionResult, ProviderAuthPollResult, ProviderAuthStartResult, ProviderAuthStatus, ProviderCreateResult, ProviderCustomHeaderInput, ProviderKey, ProviderKeyCreateResult, ProviderKeyPage, ProviderKeyStrategyInput, ProviderKeyStrategyResult, ProviderModelCatalog, ProviderModelImportResult, ProviderModelRoutingPage, OpenRouterProviderRouting, ProviderPreset, ProviderThinkingSettingsInput, ProviderThinkingSettingsResult, ProviderUpdateResult, UpstreamProtocol } from '../types';
+import type { Collection, Provider, ProviderApiKeyAuthStartResult, ProviderApiKeyAuthStatus, ProviderAuthCompletionResult, ProviderAuthPollResult, ProviderAuthStartResult, ProviderAuthStatus, ProviderCreateResult, ProviderCustomHeaderInput, ProviderKey, ProviderKeyCreateResult, ProviderKeyPage, ProviderKeyStrategyInput, ProviderKeyStrategyResult, ProviderModelCatalog, ProviderModelImportResult, ProviderModelRoutingPage, ProviderPreset, ProviderThinkingSettingsInput, ProviderThinkingSettingsResult, ProviderUpdateResult, UpstreamProtocol } from '../types';
 import { LONG_API_REQUEST_TIMEOUT_MS, collection, request } from './core';
 
 export interface ProviderPresetsReloadResult {
@@ -73,10 +73,6 @@ deleteProviderModel: (id: string, model: string) => request<{ ok: boolean; model
   method: 'DELETE',
   body: JSON.stringify({ model }),
 }),
-updateProviderModelProviderRouting: (id: string, model: string, providerRouting: OpenRouterProviderRouting | null) => request<{ ok?: boolean }>(
-  `/providers/${encodeURIComponent(id)}/models/provider-routing`,
-  { method: 'PUT', body: JSON.stringify({ model, provider_routing: providerRouting }) },
-),
 createProviderKey: (id: string, name: string | undefined, api_key: string) => request<ProviderKeyCreateResult>(`/providers/${encodeURIComponent(id)}/keys`, { method: 'POST', body: JSON.stringify({ name, api_key }) }),
 updateProviderKey: (id: string, keyId: string, input: { name?: string; enabled?: boolean }) => request<{ ok: boolean; id: string; name: string; enabled: boolean }>(`/providers/${encodeURIComponent(id)}/keys/${encodeURIComponent(keyId)}`, { method: 'PUT', body: JSON.stringify(input) }),
 swapProviderKeyOrder: (id: string, keyId: string, swapWith: string) => request<{ ok: boolean; id: string; swapped_with: string }>(`/providers/${encodeURIComponent(id)}/keys/${encodeURIComponent(keyId)}/order`, { method: 'PUT', body: JSON.stringify({ swap_with: swapWith }) }),

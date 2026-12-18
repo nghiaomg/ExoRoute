@@ -74,11 +74,17 @@ impl DiscoveryAdapter for CompatAdapter {
     }
 }
 
-pub use crate::provider_adapters::ids::{
-    DEEPINFRA_ADAPTER_ID, GITHUB_MODELS_ADAPTER_ID, HYPERBOLIC_ADAPTER_ID, LM_STUDIO_ADAPTER_ID,
-    MINIMAX_ADAPTER_ID, MOONSHOT_ADAPTER_ID, NOVITA_ADAPTER_ID, OLLAMA_ADAPTER_ID,
-    SAMBANOVA_ADAPTER_ID, VLLM_ADAPTER_ID, ZHIPU_ADAPTER_ID,
-};
+pub const MOONSHOT_ADAPTER_ID: &str = "moonshot";
+pub const ZHIPU_ADAPTER_ID: &str = "zhipu";
+pub const MINIMAX_ADAPTER_ID: &str = "minimax";
+pub const SAMBANOVA_ADAPTER_ID: &str = "sambanova";
+pub const HYPERBOLIC_ADAPTER_ID: &str = "hyperbolic";
+pub const DEEPINFRA_ADAPTER_ID: &str = "deepinfra";
+pub const NOVITA_ADAPTER_ID: &str = "novita";
+pub const GITHUB_MODELS_ADAPTER_ID: &str = "github_models";
+pub const OLLAMA_ADAPTER_ID: &str = "ollama";
+pub const LM_STUDIO_ADAPTER_ID: &str = "lm_studio";
+pub const VLLM_ADAPTER_ID: &str = "vllm";
 
 pub(super) static MOONSHOT_ADAPTER: CompatAdapter = CompatAdapter {
     adapter_id: MOONSHOT_ADAPTER_ID,

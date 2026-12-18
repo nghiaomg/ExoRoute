@@ -5,7 +5,7 @@ import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 
 export type BackupOperation = '' | 'export' | 'import';
-export type AuthorizedOperation = 'export' | 'import' | 'delete-logs' | 'operational-settings' | 'resource-limits' | 'api-key-management';
+export type AuthorizedOperation = 'export' | 'import' | 'delete-logs';
 export const MAX_DATABASE_BYTES = 512 * 1024 * 1024;
 
 export interface DatabaseBackupOptions {
@@ -43,8 +43,8 @@ export function createDatabaseBackupStore(getTr: () => Translate, options: Datab
   function requestImport(): void { if (!databaseFile || busy) return; errorMessage = ''; successMessage = ''; importDialogOpen = true; }
   async function importDatabase(): Promise<void> { if (!databaseFile || busy) return; importDialogOpen = false; errorMessage = ''; successMessage = ''; stepUpOperation = 'import'; }
 
-  async function runAuthorizedOperation(operation: string, proof: string): Promise<void> {
-    busy = operation === 'export' || operation === 'import' ? operation : '';
+  async function runAuthorizedOperation(operation: AuthorizedOperation, proof: string): Promise<void> {
+    busy = operation === 'delete-logs' ? '' : operation;
     try {
       stepUpOperation = '';
       if (operation === 'export') {

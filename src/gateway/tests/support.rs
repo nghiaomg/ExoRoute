@@ -1,5 +1,4 @@
 use super::*;
-pub(super) use crate::state::AppState;
 
 pub(super) use crate::support::mock_upstream::{
     spawn_upstream, sse_response, unfinished_sse_response,
@@ -393,7 +392,6 @@ pub(super) fn retry_execution_settings() -> GatewayExecutionSettings {
         },
         api_key_id: None,
         api_key_scope: None,
-        api_key_budget_guard: None,
         analytics: None,
         stream_continuity_retry: false,
     }

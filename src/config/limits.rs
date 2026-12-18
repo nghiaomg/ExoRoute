@@ -12,14 +12,6 @@ pub const MAX_ROUTE_TARGETS: usize = 32;
 /// time and at request time.
 pub const MAX_COMBO_NESTING_DEPTH: usize = 8;
 
-/// Restarts a `retry_until_success` combo may make for one client request.
-///
-/// The name promises persistence, not infinity: without a ceiling a single
-/// request whose targets always fail would keep re-dispatching (and re-billing)
-/// upstream attempts forever. The gateway also applies the ordinary server
-/// retry deadline, so this is a second, independent brake.
-pub const MAX_RETRY_UNTIL_SUCCESS_RESTARTS: usize = 8;
-
 /// Endpoints a proxy may declare, and proxy endpoints one gateway request may
 /// try once nested proxy references are flattened.
 ///
@@ -65,11 +57,6 @@ impl GatewayResourceLimits {
     pub const MIN_STREAM_CONTINUITY_MAX_CONCURRENCY: usize = 1;
     pub const DEFAULT_STREAM_CONTINUITY_MAX_CONCURRENCY: usize = 16;
     pub const MAX_STREAM_CONTINUITY_MAX_CONCURRENCY: usize = 64;
-    /// Hard ceilings for finite SSE limits. A frame or buffer larger than
-    /// these cannot be produced by a real provider event and only buys RAM
-    /// exhaustion when multiplied by concurrent streams.
-    pub const MAX_SSE_FRAME_LIMIT_BYTES: usize = 16 * MIB;
-    pub const MAX_SSE_BUFFER_LIMIT_BYTES: usize = 64 * MIB;
 
     pub fn validate(self) -> Result<(), &'static str> {
         if !(Self::MIN_GATEWAY_BODY_LIMIT_BYTES..=Self::DEFAULT_GATEWAY_BODY_LIMIT_BYTES)
@@ -86,20 +73,15 @@ impl GatewayResourceLimits {
             return Err("gateway body processing concurrency must be unlimited or between 1 and 8");
         }
         if self.sse_frame_limit_bytes != Self::UNLIMITED_SSE_FRAME_LIMIT_BYTES
-            && (self.sse_frame_limit_bytes < Self::MIN_SSE_FRAME_LIMIT_BYTES
-                || self.sse_frame_limit_bytes > Self::MAX_SSE_FRAME_LIMIT_BYTES)
+            && self.sse_frame_limit_bytes < Self::MIN_SSE_FRAME_LIMIT_BYTES
         {
-            return Err("SSE frame limit must be 0 (unlimited) or between 64 KiB and 16 MiB");
+            return Err("SSE frame limit must be 0 (unlimited) or at least 64 KiB");
         }
-        if self.sse_buffer_limit_bytes != Self::UNLIMITED_SSE_BUFFER_LIMIT_BYTES
-            && self.sse_buffer_limit_bytes > Self::MAX_SSE_BUFFER_LIMIT_BYTES
+        if self.sse_frame_limit_bytes == Self::UNLIMITED_SSE_FRAME_LIMIT_BYTES
+            && self.sse_buffer_limit_bytes != Self::UNLIMITED_SSE_BUFFER_LIMIT_BYTES
         {
-            return Err("SSE buffer limit must be 0 (unlimited) or at most 64 MiB");
+            return Err("SSE buffer limit must be 0 (unlimited) when the frame limit is unlimited");
         }
-        // A finite buffer with an unlimited frame is the safe configuration:
-        // individual frames may be large, but total buffered bytes per stream
-        // stay bounded. Only the buffer-vs-frame ordering below applies when
-        // both are finite.
         if self.sse_buffer_limit_bytes != Self::UNLIMITED_SSE_BUFFER_LIMIT_BYTES
             && self.sse_frame_limit_bytes != Self::UNLIMITED_SSE_FRAME_LIMIT_BYTES
             && self.sse_buffer_limit_bytes < self.sse_frame_limit_bytes
@@ -182,27 +164,13 @@ mod gateway_resource_limits_tests {
     }
 
     #[test]
-    fn allows_finite_buffer_with_unlimited_frame_and_rejects_oversized_finite_limits() {
-        let safe = GatewayResourceLimits {
+    fn requires_unlimited_sse_buffer_when_frame_limit_is_unlimited() {
+        let limits = GatewayResourceLimits {
             sse_frame_limit_bytes: GatewayResourceLimits::UNLIMITED_SSE_FRAME_LIMIT_BYTES,
             sse_buffer_limit_bytes: 2 * 1024 * 1024,
             ..GatewayResourceLimits::default()
         };
-        assert!(safe.validate().is_ok());
-
-        let oversized_frame = GatewayResourceLimits {
-            sse_frame_limit_bytes: GatewayResourceLimits::MAX_SSE_FRAME_LIMIT_BYTES + 1024,
-            sse_buffer_limit_bytes: GatewayResourceLimits::MAX_SSE_BUFFER_LIMIT_BYTES,
-            ..GatewayResourceLimits::default()
-        };
-        assert!(oversized_frame.validate().is_err());
-
-        let oversized_buffer = GatewayResourceLimits {
-            sse_frame_limit_bytes: GatewayResourceLimits::UNLIMITED_SSE_FRAME_LIMIT_BYTES,
-            sse_buffer_limit_bytes: GatewayResourceLimits::MAX_SSE_BUFFER_LIMIT_BYTES + 1024,
-            ..GatewayResourceLimits::default()
-        };
-        assert!(oversized_buffer.validate().is_err());
+        assert!(limits.validate().is_err());
     }
 
     #[test]

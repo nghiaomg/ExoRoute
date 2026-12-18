@@ -66,7 +66,7 @@ export function createSettingsStore(getTr: () => Translate) {
       deleteLogsStepUpOpen = true;
     }
 
-    async function runDeleteLogsAuthorized(_operation: string, proof: string) {
+    async function runDeleteLogsAuthorized(_operation: 'export' | 'import' | 'delete-logs', proof: string) {
       try {
         const result = await settingsApi.deleteRequestLogs(proof);
         showDashboardToast(translate('Deleted {count} request logs', { count: result.deleted_count }));

@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import OverviewTrendChart from '../../src/features/overview/OverviewTrendChart.svelte';
 import { statisticsFixture } from './support/statistics';
-import { trendPoints } from '../../src/features/overview/overview.data';
 import type { RequestStatistics, Translate } from '../../src/lib/types';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -91,65 +90,9 @@ describe('OverviewTrendChart', () => {
     expect(container.querySelector('.trend-svg .line')).toBeNull();
   });
 
-
-  test('requests and tokens stack by model when the snapshot carries layers', async () => {
-    const stats = statisticsFixture({
-      series: {
-        points: [
-          { start: '2026-11-07 00:00:00', requests: 10, successes: 9, failures: 1, input_tokens: 100, output_tokens: 50, average_latency_ms: 100, cost_micro_usd: null, cost_reported_micro_usd: 0, cost_events: 0, missing_cost_events: 0 },
-          { start: '2026-11-07 01:00:00', requests: 20, successes: 18, failures: 2, input_tokens: 200, output_tokens: 100, average_latency_ms: 110, cost_micro_usd: null, cost_reported_micro_usd: 0, cost_events: 0, missing_cost_events: 0 },
-        ],
-        models: [[8, 12], [2, 6], [0, 2]],
-        model_labels: ['openai/gpt-5', 'anthropic/claude', ''],
-        model_tokens: [[120, 180], [30, 90], [0, 30]],
-        model_latency_ms_num: [[800, 1320], [200, 660], [0, 220]],
-        bucket_seconds: 3600,
-        truncated: false,
-      },
-    });
-    const { container } = renderChart(stats);
-    // Three model layers per bucket, busiest first, folded remainder last.
-    expect(container.querySelectorAll('.segment').length).toBe(6);
-    const legend = container.querySelector('.chart-legend')!.textContent;
-    expect(legend).toContain('openai/gpt-5');
-    expect(legend).toContain('anthropic/claude');
-    expect(legend).toContain('Other models');
-    expect(legend).not.toContain('Successful');
-    await fireEvent.click(screen.getByRole('button', { name: 'Tokens' }));
-    expect(container.querySelectorAll('.segment').length).toBe(6);
-    await fireEvent.click(screen.getByRole('button', { name: 'Latency' }));
-    // Latency stacks too, as request-weighted contributions: three layers
-    // per bucket summing back to the bucket mean (100 and 110 ms).
-    expect(container.querySelectorAll('.segment').length).toBe(6);
-    expect(container.querySelector('.chart-legend')!.textContent).toContain('openai/gpt-5');
-    const latencySegments = [...container.querySelectorAll('.segment')].map((s) => Number(s.getAttribute('height')));
-    const firstMeanHeight = latencySegments[0] + latencySegments[1] + latencySegments[2];
-    const secondMeanHeight = latencySegments[3] + latencySegments[4] + latencySegments[5];
-    expect(firstMeanHeight).toBeLessThan(secondMeanHeight);
-    expect(firstMeanHeight / secondMeanHeight).toBeCloseTo(100 / 110, 5);
-  });
   test('empty series shows the empty state', () => {
     const { container } = renderChart(statisticsFixture());
     expect(container.querySelector('.chart-empty')!.textContent).toContain('No data in this window');
     expect(container.querySelector('.trend-svg')).toBeNull();
-  });
-
-  test.each([
-    ['1d', 24],
-    ['7d', 7],
-    ['30d', 30],
-  ] as const)('range %s renders one column per backend bucket (%s columns)', (range, count) => {
-    const requests = Array.from({ length: count }, (_v, i) => i + 1);
-    const points = trendPoints(statsWithSeries(requests), 'requests');
-    expect(points).toHaveLength(count);
-    expect(points.map((point) => point.requests)).toEqual(requests);
-    expect(points[0].requests).toBe(1);
-    expect(points[count - 1].requests).toBe(count);
-    void range;
-  });
-
-  test('24 hourly buckets stay 24 columns instead of folding to 12', () => {
-    const points = trendPoints(statsWithSeries(Array.from({ length: 24 }, (_v, i) => i + 1)), 'requests');
-    expect(points).toHaveLength(24);
   });
 });

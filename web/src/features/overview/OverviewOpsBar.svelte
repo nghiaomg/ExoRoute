@@ -67,7 +67,9 @@
     label={tr('Time range')}
     options={RANGES.map((o) => ({
       value: o.key,
-      label: o.key,
+      label: o.key === 'CUSTOM' ? tr('Custom') : o.key,
+      disabled: o.apiRange === null,
+      hint: o.apiRange === null ? tr('Unavailable') : undefined,
     }))}
     onChange={(value: string) => onRangeChange(value as RangeKey)}
   />

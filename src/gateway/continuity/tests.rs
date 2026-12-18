@@ -178,7 +178,6 @@ async fn explicit_cancel_stops_the_worker_and_releases_its_slot() {
             operational_settings: state.operational_settings().settings,
             api_key_id: "owner".to_owned(),
             api_key_scope: std::sync::Arc::new(ApiKeyScope::default()),
-            api_key_budget_guard: None,
             analytics: None,
         }),
     )
@@ -667,10 +666,7 @@ async fn shared_journal_coalesces_across_streams_and_isolates_a_bad_op() {
     create_run(state.db(), "shared-b", "owner")
         .await
         .expect("run b");
-    let journal =
-        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state)
-            .continuity_journal()
-            .clone();
+    let journal = state.continuity_journal().clone();
     let upstream = UpstreamSettings::default();
 
     let mut workers = Vec::new();

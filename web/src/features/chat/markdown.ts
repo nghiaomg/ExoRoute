@@ -69,12 +69,8 @@ function renderEmphasis(text: string): string {
 }
 
 /** Renders one full reply to safe HTML for {@linkcode ChatConversation}. */
-const MAX_MARKDOWN_CHARS = 200_000;
-const MAX_MARKDOWN_LINE_CHARS = 10_000;
-
 export function renderMarkdown(source: string): string {
-  const bounded = source.length > MAX_MARKDOWN_CHARS ? source.slice(0, MAX_MARKDOWN_CHARS) : source;
-  const lines = bounded.split(/\r\n|\r|\n/).map((line) => (line.length > MAX_MARKDOWN_LINE_CHARS ? line.slice(0, MAX_MARKDOWN_LINE_CHARS) : line));
+  const lines = source.split(/\r\n|\r|\n/);
   const blocks: string[] = [];
   let paragraph: string[] = [];
   let listItems: { ordered: boolean; items: string[] } | null = null;

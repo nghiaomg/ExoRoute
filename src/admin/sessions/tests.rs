@@ -647,7 +647,7 @@ async fn admin_api_quota_is_shared_across_access_tokens_of_one_family() {
     let mut record = state.operational_settings();
     record.settings.admin_api_max_requests = 2;
     record.settings.admin_api_window = StdDuration::from_secs(60);
-    crate::state::SettingsService::from_app_state(&state).apply_operational_settings(record);
+    state.apply_operational_settings(record);
 
     let family_a = "family-a".to_owned();
     let family_b = "family-b".to_owned();

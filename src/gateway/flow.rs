@@ -19,7 +19,6 @@ pub(in crate::gateway) async fn gateway_json_request(
         operational_settings: context.operational_settings,
         api_key_id: Some(context.api_key_id.clone()),
         api_key_scope: Some(context.api_key_scope.clone()),
-        api_key_budget_guard: context.api_key_budget_guard.clone(),
         analytics: context.analytics.clone(),
         stream_continuity_retry: false,
     };
@@ -281,7 +280,7 @@ pub(in crate::gateway) async fn handle_request_inner_with_adapter_base_url_overr
     client_protocol: Protocol,
     adapter_base_url_override: Option<&str>,
 ) -> Response {
-    let resource_limits = state.runtime.gateway_resource_limits();
+    let resource_limits = state.gateway_resource_limits();
     let operational_settings = state.operational_settings().settings;
     handle_request_inner_with_adapter_base_url_override_and_limits(
         state,
@@ -294,7 +293,6 @@ pub(in crate::gateway) async fn handle_request_inner_with_adapter_base_url_overr
             operational_settings,
             api_key_id: None,
             api_key_scope: None,
-            api_key_budget_guard: None,
             analytics: None,
             stream_continuity_retry: false,
         },
@@ -334,33 +332,6 @@ async fn execute_with_server_retries_policy(
 ) -> Response {
     let mut attempt = 0;
     let mut shutdown = state.shutdown_receiver();
-    let continuity_deadline = if execution_settings.stream_continuity_retry {
-        Some(
-            tokio::time::Instant::now()
-                + execution_settings
-                    .operational_settings
-                    .upstream
-                    .continuity_request_timeout,
-        )
-    } else {
-        None
-    };
-    // A retry-until-success combo used to restart its target list without any
-    // bound: one request whose targets keep failing re-dispatched (and could
-    // re-bill) upstream attempts indefinitely. Give the whole restart loop the
-    // same finite deadline as ordinary server retries, plus an independent
-    // restart ceiling, and return the last failure once either is spent.
-    let retry_deadline = if retry_until_success_combo {
-        Some(
-            tokio::time::Instant::now()
-                + retry_policy::server_retry_deadline(
-                    execution_settings.operational_settings.request_timeout,
-                    execution_settings.operational_settings.upstream,
-                ),
-        )
-    } else {
-        None
-    };
     if retry_until_success_combo && *shutdown.borrow() {
         return gateway_error(StatusCode::SERVICE_UNAVAILABLE, "gateway is shutting down");
     }
@@ -384,26 +355,11 @@ async fn execute_with_server_retries_policy(
             target_rotation_offset,
         );
         let response = if retry_until_success_combo {
-            match retry_deadline {
-                Some(deadline) => tokio::select! {
-                    response = request => response,
-                    _ = shutdown.changed() => {
-                        return gateway_error(StatusCode::SERVICE_UNAVAILABLE, "gateway is shutting down");
-                    }
-                    _ = tokio::time::sleep_until(deadline) => {
-                        return gateway_error_for(
-                            client_protocol,
-                            StatusCode::GATEWAY_TIMEOUT,
-                            "Upstream request timed out. The gateway did not receive a complete response in time.",
-                        );
-                    }
-                },
-                None => tokio::select! {
-                    response = request => response,
-                    _ = shutdown.changed() => {
-                        return gateway_error(StatusCode::SERVICE_UNAVAILABLE, "gateway is shutting down");
-                    }
-                },
+            tokio::select! {
+                response = request => response,
+                _ = shutdown.changed() => {
+                    return gateway_error(StatusCode::SERVICE_UNAVAILABLE, "gateway is shutting down");
+                }
             }
         } else {
             request.await
@@ -419,16 +375,6 @@ async fn execute_with_server_retries_policy(
             {
                 return response;
             }
-            if attempt >= crate::config::MAX_RETRY_UNTIL_SUCCESS_RESTARTS
-                || retry_deadline.is_some_and(|deadline| tokio::time::Instant::now() >= deadline)
-            {
-                tracing::warn!(
-                    status = response.status().as_u16(),
-                    restarts = attempt,
-                    "combo restart budget exhausted; returning the last failure"
-                );
-                return response;
-            }
             let retry_after = response
                 .headers()
                 .get(header::RETRY_AFTER)
@@ -440,25 +386,11 @@ async fn execute_with_server_retries_policy(
                 retry_after,
                 execution_settings.operational_settings.upstream,
             );
-            // Do not sleep past the deadline only to start another cycle that
-            // the budget check would reject anyway.
-            if retry_deadline.is_some_and(|deadline| {
-                tokio::time::Instant::now()
-                    .checked_add(delay)
-                    .is_some_and(|wake| wake >= deadline)
-            }) {
-                tracing::warn!(
-                    status = response.status().as_u16(),
-                    restarts = attempt,
-                    "combo restart deadline reached; returning the last failure"
-                );
-                return response;
-            }
             tracing::warn!(
                 status = response.status().as_u16(),
                 retry_number = attempt.saturating_add(1),
                 delay_ms = delay.as_millis() as u64,
-                "combo targets exhausted; restarting combo within its retry budget"
+                "combo targets exhausted; restarting combo until success"
             );
             drop(response);
             tokio::select! {
@@ -473,13 +405,6 @@ async fn execute_with_server_retries_policy(
         if execution_settings.stream_continuity_retry {
             if !is_retryable(response.status()) {
                 return response;
-            }
-            if continuity_deadline.is_some_and(|deadline| tokio::time::Instant::now() >= deadline) {
-                return gateway_error_for(
-                    client_protocol,
-                    StatusCode::GATEWAY_TIMEOUT,
-                    "Upstream request timed out. The gateway did not receive a complete response in time.",
-                );
             }
             let retry_after = response
                 .headers()
@@ -497,7 +422,7 @@ async fn execute_with_server_retries_policy(
                 retry_number = attempt.saturating_add(1),
                 target_rotation_offset = attempt,
                 delay_ms = delay.as_millis() as u64,
-                "stream continuity upstream failure; retrying within overall deadline"
+                "stream continuity upstream failure; retrying indefinitely"
             );
             drop(response);
             tokio::time::sleep(delay).await;
@@ -526,7 +451,6 @@ async fn execute_with_server_retries_policy(
 }
 
 #[cfg(test)]
-// Test-only helper: the generic adapter is a static registry entry.
 pub(in crate::gateway) fn endpoint_url(
     base_url: &str,
     protocol: Protocol,

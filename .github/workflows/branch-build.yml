@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: branch-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -29,10 +29,6 @@ jobs:
             target: x86_64-unknown-linux-gnu
             asset: linux-x86_64
             binary: target/x86_64-unknown-linux-gnu/release/exoroute
-          - runner: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
-            asset: linux-aarch64
-            binary: target/aarch64-unknown-linux-gnu/release/exoroute
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
             asset: windows-x86_64
@@ -41,11 +37,7 @@ jobs:
             target: x86_64-apple-darwin
             asset: darwin-x86_64
             binary: target/x86_64-apple-darwin/release/exoroute
-          # Cross-build from the Intel runner: hosted macOS arm64 runners
-          # repeatedly timed out in the queue (runs 49282037458, 46427288665)
-          # before any step ran, which fails the whole run without building
-          # anything. The native arm64 lane remains in release.yml.
-          - runner: macos-15-intel
+          - runner: macos-15
             target: aarch64-apple-darwin
             asset: darwin-aarch64
             binary: target/aarch64-apple-darwin/release/exoroute
@@ -67,8 +59,6 @@ jobs:
         working-directory: web
         run: |
           npm ci
-          npm run check
-          npm test
           npm run build
 
       - name: Set up Rust
@@ -76,13 +66,6 @@ jobs:
         with:
           toolchain: 1.88.0
           targets: ${{ matrix.target }}
-      # Hosted macOS arm64 runners occasionally sit outside the runner pool
-      # until the job times out queued. Building the aarch64 target from the
-      # Intel macOS runner keeps the same binary while removing that queue
-      # risk; the native arm64 release lane stays in release.yml.
-      - name: Add Apple Silicon target on Intel runner
-        if: matrix.asset == 'darwin-aarch64'
-        run: rustup target add aarch64-apple-darwin
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6

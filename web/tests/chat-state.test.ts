@@ -1,15 +1,43 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { MAX_CHAT_ATTACHMENTS, MAX_HISTORY_CHARS, MAX_HISTORY_TURNS, THINKING_MODES } from '../src/features/chat/chat.limits';
-import { branchFromEdit, contextBeforeFinalUserTurn, continueInstruction, dropTrailingAssistantTurns } from '../src/features/chat/chat.branching';
-import { conversationToJson, conversationToMarkdown } from '../src/features/chat/chat.export';
-import { buildChatHistory, historyPressure, sessionTokens } from '../src/features/chat/chat.history';
-import { defaultModelId, loadLastModelId, modelDisplayName, modelProviderPrefix, saveLastModelId, splitModelId } from '../src/features/chat/chat.models';
-import { estimateSessionCost, loadPriceTable, savePriceTable } from '../src/features/chat/chat.prices';
-import { findPromptByName, loadPrompts, makePrompt, parseSlashSave, parseSlashUse, savePrompts } from '../src/features/chat/chat.prompts';
-import { createDeltaBuffer, emptyCompareColumn, streamingAssistantMessage } from '../src/features/chat/chat.streaming';
-import { raceWithDeadline } from '../src/features/chat/chat.deadline';
-import { emptyDraft, parseGenerationOptions, totalAttachmentBytes, validateDraft } from '../src/features/chat/chat.draft';
+import {
+  MAX_CHAT_ATTACHMENTS,
+  MAX_HISTORY_CHARS,
+  MAX_HISTORY_TURNS,
+  THINKING_MODES,
+  branchFromEdit,
+  buildChatHistory,
+  contextBeforeFinalUserTurn,
+  continueInstruction,
+  conversationToJson,
+  conversationToMarkdown,
+  createDeltaBuffer,
+  defaultModelId,
+  dropTrailingAssistantTurns,
+  emptyCompareColumn,
+  emptyDraft,
+  estimateSessionCost,
+  findPromptByName,
+  historyPressure,
+  loadLastModelId,
+  loadPriceTable,
+  loadPrompts,
+  makePrompt,
+  modelDisplayName,
+  modelProviderPrefix,
+  parseGenerationOptions,
+  parseSlashSave,
+  parseSlashUse,
+  raceWithDeadline,
+  saveLastModelId,
+  savePrompts,
+  savePriceTable,
+  sessionTokens,
+  splitModelId,
+  streamingAssistantMessage,
+  totalAttachmentBytes,
+  validateDraft,
+} from '../src/features/chat/chat.state';
 import {
   countCodeBlocks,
   escapeHtml,

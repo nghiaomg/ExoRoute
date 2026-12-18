@@ -221,17 +221,12 @@ pub(super) async fn prepare_gateway_request(
 
 /// Applies the authenticated key's access scope to the candidate targets.
 ///
-/// Two model checks run, and both must pass:
-/// - the client-facing name (route alias or imported `provider/model`
-///   string) must satisfy the model rules, preserving today's contract for
-///   direct calls; and
-/// - every target that survives must also be allowed by its upstream model
-///   name (`Target.model`), so a cheap alias cannot reach an expensive
-///   upstream model the key was never granted.
-///
-/// Provider rules then drop targets on disallowed providers. If no target
-/// survives either filter the request is denied before dispatch. A key
-/// without a scope passes through unchanged.
+/// Model rules are matched against the client-requested model (a route alias or
+/// an imported `provider/model` name), and provider rules drop targets the key
+/// may not use. Model rules intentionally restrict the client-facing name only:
+/// which upstream model an allowed alias maps to stays an operator decision,
+/// while the provider rules bound where the request can land. A key without a
+/// scope passes through unchanged.
 fn apply_api_key_scope(
     scope: Option<&ApiKeyScope>,
     requested_model: &str,
@@ -246,17 +241,10 @@ fn apply_api_key_scope(
             message: format!("this API key is not allowed to use model '{requested_model}'"),
         });
     }
-    if scope.allowed_provider_ids().is_empty() && scope.stored_model_rules().is_empty() {
+    if scope.allowed_provider_ids().is_empty() {
         return Ok(());
     }
-    // Upstream model enforcement only bites when model rules exist: an
-    // empty rule list means "any model", which the alias check above has
-    // already accepted vacuously.
-    let enforce_upstream = !scope.stored_model_rules().is_empty();
-    targets.retain(|target| {
-        scope.allows_provider(&target.provider_id)
-            && (!enforce_upstream || scope.allows_model(&target.model))
-    });
+    targets.retain(|target| scope.allows_provider(&target.provider_id));
     if targets.is_empty() {
         return Err(GatewayRequestPreparationError::Client {
             status: StatusCode::FORBIDDEN,
@@ -374,18 +362,9 @@ async fn resolve_gateway_targets(
     // advance the shared gate. Priority order always uses the offset.
     // An unbounded retry cycle must restart with the same first configured
     // target; advancing round-robin state here would skip the combo's start.
-    //
-    // The cursor is keyed by the resolved route id, not the raw alias: the
-    // admin side clears state with the route id, and an alias-keyed entry
-    // would never match, leaving orphaned entries after renames.
     if strategy == "round_robin" && !retry_until_success {
         let mut indexes = state.gates.round_robin.lock().await;
-        let key = if route_id.is_empty() {
-            route_alias.to_owned()
-        } else {
-            route_id.clone()
-        };
-        let current = indexes.entry(key).or_insert(0);
+        let current = indexes.entry(route_alias.to_owned()).or_insert(0);
         let rotate_by = *current % targets.len();
         targets.rotate_left(rotate_by);
         *current = current.wrapping_add(1);
@@ -489,38 +468,21 @@ pub(super) async fn load_stored_route(
             &mut flattened,
         )?;
         let weights = {
-            // Weights are keyed by provider+model, so collect them from the
-            // whole flattened tree: a target reached through a nested combo
-            // carries the weight configured on that combo's own row.
-            let mut map = std::collections::HashMap::new();
-            let mut seen = std::collections::HashSet::new();
-            let mut stack = vec![route_id.clone()];
-            seen.insert(route_id.clone());
-            while let Some(current) = stack.pop() {
-                let rows = transaction.route_targets(&current, MAX_ROUTE_TARGETS)?;
-                for (_, record) in rows {
-                    if let Ok(child) = record.optional_text(rtf::COMBO_ID) {
-                        if let Some(child) = child {
-                            if seen.insert(child.to_owned()) {
-                                stack.push(child.to_owned());
-                            }
-                            continue;
-                        }
-                    }
-                    let Ok(provider_id) = record.text(rtf::PROVIDER_ID) else {
-                        continue;
-                    };
-                    let Ok(model) = record.text(rtf::MODEL) else {
-                        continue;
-                    };
-                    let weight = record
-                        .optional_integer(rtf::WEIGHT)?
-                        .and_then(|value| u32::try_from(value).ok())
-                        .filter(|value| *value > 0)
-                        .unwrap_or(100);
-                    map.entry(format!("{provider_id}\u{0}{model}"))
-                        .or_insert(weight);
-                }
+            let rows = transaction.route_targets(&route_id, MAX_ROUTE_TARGETS)?;
+            let mut map = std::collections::HashMap::with_capacity(rows.len());
+            for (_, record) in rows {
+                let Ok(provider_id) = record.text(rtf::PROVIDER_ID) else {
+                    continue;
+                };
+                let Ok(model) = record.text(rtf::MODEL) else {
+                    continue;
+                };
+                let weight = record
+                    .optional_integer(rtf::WEIGHT)?
+                    .and_then(|value| u32::try_from(value).ok())
+                    .filter(|value| *value > 0)
+                    .unwrap_or(100);
+                map.insert(format!("{provider_id}\u{0}{model}"), weight);
             }
             map
         };
@@ -640,25 +602,6 @@ fn flatten_route_targets(
             continue;
         }
         out.retry_until_success |= nested.route_retry_until_success()?;
-        // The parent combo's strategy governs the flattened list; a nested
-        // combo's own strategy is not applied on top of it. Warn so a child
-        // configured with e.g. weighted routing under a priority parent is
-        // not mistaken for effective.
-        if let Ok(child_strategy) = nested.text(rf::STRATEGY) {
-            if let Some(parent) = transaction.route_record(route_id)? {
-                if let Ok(parent_strategy) = parent.text(rf::STRATEGY) {
-                    if child_strategy != parent_strategy {
-                        tracing::debug!(
-                            combo = %combo_id,
-                            referenced_by = %route_id,
-                            child_strategy,
-                            parent_strategy,
-                            "nested combo strategy differs from its parent; the parent strategy governs routing"
-                        );
-                    }
-                }
-            }
-        }
         path.push(combo_id.clone());
         flatten_route_targets(transaction, &combo_id, client_protocol, path, out)?;
         path.pop();
@@ -813,42 +756,15 @@ mod tests {
     #[test]
     fn model_rules_reject_requests_before_target_selection() {
         let scope = api_key_scope(&[], &["gpt-4*"]);
-        // The upstream model also matches the rule, so the request passes
-        // both the alias check and the upstream-model check.
-        let mut allowed = vec![provider_target("provider-a", "gpt-4o")];
+        let mut allowed = vec![provider_target("provider-a", "model-a")];
         apply_api_key_scope(Some(&scope), "gpt-4o", &mut allowed).expect("prefix rule allows");
-        let mut denied = vec![provider_target("provider-a", "gpt-4o")];
+        let mut denied = vec![provider_target("provider-a", "model-a")];
         let (status, message) = scope_error(
             apply_api_key_scope(Some(&scope), "claude-3-5-sonnet", &mut denied)
                 .expect_err("model rule denies"),
         );
         assert_eq!(status, StatusCode::FORBIDDEN);
         assert!(message.contains("claude-3-5-sonnet"), "{message}");
-    }
-
-    #[test]
-    fn cheap_alias_cannot_reach_an_ungranted_upstream_model() {
-        // The client-facing alias matches the rule, but the combo target's
-        // real upstream model does not. The target must be filtered out and
-        // the request denied rather than dispatched to the expensive model.
-        let scope = api_key_scope(&[], &["cheap-*"]);
-        let mut targets = vec![
-            provider_target("provider-a", "cheap-model"),
-            provider_target("provider-b", "expensive-model"),
-        ];
-        apply_api_key_scope(Some(&scope), "cheap-alias", &mut targets)
-            .expect("one granted target survives");
-        assert_eq!(targets.len(), 1);
-        assert_eq!(targets[0].model, "cheap-model");
-
-        let scope = api_key_scope(&[], &["cheap-*"]);
-        let mut targets = vec![provider_target("provider-b", "expensive-model")];
-        let (status, message) = scope_error(
-            apply_api_key_scope(Some(&scope), "cheap-alias", &mut targets)
-                .expect_err("no granted upstream remains"),
-        );
-        assert_eq!(status, StatusCode::FORBIDDEN);
-        assert!(message.contains("cheap-alias"), "{message}");
     }
 
     #[test]

@@ -23,11 +23,5 @@ pub(crate) async fn delete_request_logs(
         .clear_request_history()
         .await
         .map_err(internal_message)?;
-    // `clear_request_history` also resets usage windows, provider usage
-    // meters, and statistics (see telemetry::maintenance). The response
-    // names that full scope so clients do not understate the deletion.
-    Ok(Json(json!({
-        "deleted_count": deleted,
-        "scope": ["request_logs", "usage", "provider_usage_meters", "statistics"],
-    })))
+    Ok(Json(json!({"deleted_count":deleted})))
 }

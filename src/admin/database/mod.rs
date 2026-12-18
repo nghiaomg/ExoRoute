@@ -50,8 +50,6 @@ pub(super) struct RestoredRuntimeSettings {
     gateway_resource_limits: GatewayResourceLimits,
     operational_settings: OperationalSettingsRecord,
     output_styles: Option<OutputStylesSnapshot>,
-    /// Budget-alert marker keys from the backup; restore drops them pre-commit.
-    budget_alert_keys: std::collections::HashSet<String>,
 }
 
 enum BackupExportError {
@@ -112,74 +110,6 @@ fn normalize_provider_defaults(entries: &mut [SnapshotEntry]) -> Result<(), &'st
     Ok(())
 }
 
-/// Encrypt legacy plaintext webhook URLs in export snapshots so a backup
-/// never carries a Discord/Telegram token in clear JSON. Encrypted records
-/// keep their ciphertext untouched; legacy records without a usable master
-/// key are redacted to the masked placeholder rather than exported raw.
-fn normalize_webhook_secrets(
-    entries: &mut [SnapshotEntry],
-    master_key: Option<&[u8; 32]>,
-) -> Result<(), &'static str> {
-    use crate::infra::db::webhooks::{MASKED_URL, WebhookSettings};
-    use crate::security::{SecretContext, encrypt_secret};
-    for entry in entries.iter_mut().filter(|entry| {
-        entry.table == Table::Integrations && entry.key == crate::infra::db::webhooks::SETTINGS_KEY
-    }) {
-        let mut record: Record = bincode::deserialize(&entry.value)
-            .map_err(|_| "A webhook record in the backup is invalid.")?;
-        if record
-            .optional_bytes("url_secret")
-            .map_err(|_| "A webhook record in the backup is invalid.")?
-            .is_some()
-        {
-            continue;
-        }
-        let raw = record
-            .optional_text("settings")
-            .map_err(|_| "A webhook record in the backup is invalid.")?
-            .ok_or("A webhook record in the backup is invalid.")?;
-        if raw.len() > 64 * 1024 {
-            return Err("A webhook record in the backup is invalid.");
-        }
-        let mut settings: WebhookSettings =
-            serde_json::from_str(raw).map_err(|_| "A webhook record in the backup is invalid.")?;
-        let legacy_url = settings
-            .url
-            .strip_prefix("legacy-plaintext:")
-            .map(str::to_owned)
-            .filter(|value| !value.is_empty() && value != MASKED_URL)
-            .or_else(|| {
-                if settings.url.is_empty() || settings.url == MASKED_URL {
-                    None
-                } else {
-                    Some(settings.url.clone())
-                }
-            });
-        let Some(legacy_url) = legacy_url else {
-            continue;
-        };
-        match encrypt_secret(master_key, &SecretContext::webhook_url(), &legacy_url) {
-            Ok(Some(ciphertext)) => {
-                settings.url = format!("legacy-plaintext:{MASKED_URL}");
-                let payload = serde_json::to_string(&settings)
-                    .map_err(|_| "A webhook record in the backup is invalid.")?;
-                record.insert("settings", Field::Text(payload));
-                record.insert("url_secret", Field::Bytes(ciphertext));
-            }
-            _ => {
-                // No usable master key: redact instead of exporting plaintext.
-                settings.url = format!("legacy-plaintext:{MASKED_URL}");
-                let payload = serde_json::to_string(&settings)
-                    .map_err(|_| "A webhook record in the backup is invalid.")?;
-                record.insert("settings", Field::Text(payload));
-            }
-        }
-        entry.value = bincode::serialize(&record)
-            .map_err(|_| "A webhook record in the backup is invalid.")?;
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod provider_default_tests {
     use super::*;
@@ -198,7 +128,7 @@ mod provider_default_tests {
             .with("adapter_id", Field::Text("generic".to_owned()))
             .with(
                 "key_strategy",
-                Field::Text(crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN.to_owned()),
+                Field::Text(crate::admin::providers::KEY_STRATEGY_ROUND_ROBIN.to_owned()),
             );
         let mut entries = [
             ("legacy-nim", legacy),
@@ -264,7 +194,7 @@ mod provider_default_tests {
                 .expect("generic provider")
                 .text("key_strategy")
                 .expect("stored key strategy"),
-            crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN
+            crate::admin::providers::KEY_STRATEGY_ROUND_ROBIN
         );
     }
 }

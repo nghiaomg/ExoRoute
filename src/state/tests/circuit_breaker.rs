@@ -35,16 +35,12 @@ async fn antigravity_quota_breaker_blocks_after_three_strikes_and_clears() {
     let state = new_test_state().await;
     assert!(
         !state
-            .providers
-            .provider_usage
             .antigravity_quota_is_blocked("antigravity", "account-1", "gemini-3.7-flash")
             .await
     );
 
     for _ in 0..2 {
         state
-            .providers
-            .provider_usage
             .record_antigravity_quota_rejection(
                 "antigravity",
                 "account-1",
@@ -54,40 +50,28 @@ async fn antigravity_quota_breaker_blocks_after_three_strikes_and_clears() {
             .await;
         assert!(
             !state
-                .providers
-                .provider_usage
                 .antigravity_quota_is_blocked("antigravity", "account-1", "gemini-3.7-flash")
                 .await
         );
     }
     state
-        .providers
-        .provider_usage
         .record_antigravity_quota_rejection("antigravity", "account-1", "gemini-3.7-flash", None)
         .await;
     assert!(
         state
-            .providers
-            .provider_usage
             .antigravity_quota_is_blocked("antigravity", "account-1", "gemini-3.7-flash")
             .await
     );
 
     state
-        .providers
-        .provider_usage
         .clear_antigravity_quota_breaker("antigravity", "account-1", "gemini-3.7-flash")
         .await;
     assert!(
         !state
-            .providers
-            .provider_usage
             .antigravity_quota_is_blocked("antigravity", "account-1", "gemini-3.7-flash")
             .await
     );
     state
-        .providers
-        .provider_usage
         .record_antigravity_quota_rejection(
             "antigravity",
             "account-1",
@@ -97,23 +81,17 @@ async fn antigravity_quota_breaker_blocks_after_three_strikes_and_clears() {
         .await;
     assert!(
         state
-            .providers
-            .provider_usage
             .antigravity_quota_is_blocked("antigravity", "account-1", "gemini-3.7-flash")
             .await
     );
     assert!(
         !state
-            .providers
-            .provider_usage
             .antigravity_quota_is_blocked("antigravity", "account-1", "claude-sonnet-4-6")
             .await
     );
     state.clear_provider_runtime_state("antigravity").await;
     assert!(
         !state
-            .providers
-            .provider_usage
             .antigravity_quota_is_blocked("antigravity", "account-1", "gemini-3.7-flash")
             .await
     );
@@ -133,13 +111,11 @@ async fn circuit_reconfiguration_preserves_failures_and_retimes_open_circuits() 
         circuit_breaker_cooldown: Duration::from_secs(20),
         ..state.operational_settings().settings
     };
-    crate::state::SettingsService::from_app_state(&state).apply_operational_settings(
-        OperationalSettingsRecord {
-            settings: lowered_threshold,
-            revision: 1,
-            overridden: true,
-        },
-    );
+    state.apply_operational_settings(OperationalSettingsRecord {
+        settings: lowered_threshold,
+        revision: 1,
+        overridden: true,
+    });
     {
         let breakers = state
             .gates
@@ -169,13 +145,11 @@ async fn circuit_reconfiguration_preserves_failures_and_retimes_open_circuits() 
         circuit_breaker_cooldown: Duration::from_secs(60),
         ..lowered_threshold
     };
-    crate::state::SettingsService::from_app_state(&state).apply_operational_settings(
-        OperationalSettingsRecord {
-            settings: longer_cooldown,
-            revision: 2,
-            overridden: true,
-        },
-    );
+    state.apply_operational_settings(OperationalSettingsRecord {
+        settings: longer_cooldown,
+        revision: 2,
+        overridden: true,
+    });
     let breakers = state
         .gates
         .circuit_breakers

@@ -49,7 +49,8 @@ describe('provider preset onboarding', () => {
     const createProvider = vi.spyOn(providerApi, 'createProvider').mockResolvedValue({ ok: true, id: 'openai', key_tests: [] });
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     renderPage();
-    await fireEvent.click(await screen.findByRole('button', { name: /Open OpenAI details/ }));
+    await fireEvent.click(await screen.findByRole('button', { name: /Create OpenAI/ }));
+    resolveConfirm(true);
     expect(screen.queryByRole('button', { name: 'Add provider' })).toBeNull();
     expect((await screen.findByTestId('provider-detail')).getAttribute('data-provider-id')).toBe('openai');
     expect(createProvider).toHaveBeenCalledWith(expect.objectContaining({ adapter_id: 'openai', base_url: 'https://api.openai.com/v1', api_keys: [] }));
@@ -61,7 +62,7 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset, vertexPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider');
     renderPage();
-    await fireEvent.click(await screen.findByRole('button', { name: /Open Google Vertex AI details/ }));
+    await fireEvent.click(await screen.findByRole('button', { name: /Set up Google Vertex AI/ }));
     const dialog = document.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).toBeTruthy();
     expect(within(dialog).getByRole('heading', { name: 'Google Vertex AI' })).toBeTruthy();

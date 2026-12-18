@@ -24,7 +24,6 @@ async fn chat(state: AppState, body: Value) -> axum::response::Response {
     send_workspace_chat(
         AxumState(state.admin.clone()),
         AxumState(state.gates.clone()),
-        None,
         Json(body),
     )
     .await
@@ -362,69 +361,6 @@ async fn workspace_chat_rejects_unsupported_document_kinds_for_images() {
 }
 
 #[tokio::test]
-async fn workspace_chat_rejects_attachment_bytes_that_disagree_with_media_type() {
-    let database = TestDatabase::open().await;
-    let state = seed_chat_provider(&database, "127.0.0.1:1".parse().unwrap()).await;
-    // base64("hello") labelled PNG: decodes fine but magic bytes disagree.
-    let response = chat(
-        state.clone(),
-        json!({
-            "provider_id": "provider",
-            "model": "sample-model",
-            "message": "describe",
-            "attachments": [{
-                "kind": "image",
-                "media_type": "image/png",
-                "data": "aGVsbG8=",
-            }],
-        }),
-    )
-    .await;
-    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-    // A real PNG signature passes validation and reaches the upstream stage
-    // (which then fails against the dead loopback port, not with 400).
-    let response = chat(
-        state,
-        json!({
-            "provider_id": "provider",
-            "model": "sample-model",
-            "message": "describe",
-            "attachments": [{
-                "kind": "image",
-                "media_type": "image/png",
-                "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
-            }],
-        }),
-    )
-    .await;
-    assert_ne!(response.status(), StatusCode::BAD_REQUEST);
-}
-
-#[tokio::test]
-async fn workspace_chat_admission_rejects_when_permits_are_exhausted() {
-    let database = TestDatabase::open().await;
-    let state = seed_chat_provider(&database, "127.0.0.1:1".parse().unwrap()).await;
-    // Hold every permit, then a new turn must fail fast with 429.
-    let mut permits = Vec::new();
-    while let Ok(permit) = state
-        .admin
-        .admin_workspace_chat_in_flight
-        .clone()
-        .try_acquire_owned()
-    {
-        permits.push(permit);
-    }
-    assert!(!permits.is_empty());
-    let response = chat(state.clone(), workspace_input()).await;
-    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
-    drop(permits);
-    // After release, admission works again (the dead upstream then fails,
-    // but not with the admission 429).
-    let response = chat(state, workspace_input()).await;
-    assert_ne!(response.status(), StatusCode::TOO_MANY_REQUESTS);
-}
-
-#[tokio::test]
 async fn workspace_chat_replays_history_and_generation_options() {
     let database = TestDatabase::open().await;
     let model = "sample-model";
@@ -571,7 +507,6 @@ async fn stream_chat(state: AppState, body: Value) -> axum::response::Response {
     match super::stream::stream_workspace_chat(
         AxumState(state.admin.clone()),
         AxumState(state.gates.clone()),
-        None,
         Json(body),
     )
     .await

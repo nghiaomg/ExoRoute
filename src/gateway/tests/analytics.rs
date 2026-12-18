@@ -1,4 +1,3 @@
-use super::support::AppState;
 use super::*;
 
 #[tokio::test]

@@ -54,30 +54,6 @@ mod resource_limit_tests {
     use super::*;
     use crate::{state::AppState, support::test_support::TestDatabase};
 
-    fn limits_request(input: GatewayResourceLimitsInput) -> axum::http::Request<axum::body::Body> {
-        axum::http::Request::builder()
-            .method("PUT")
-            .uri("/api/v1/admin/settings/resource-limits")
-            .header("content-type", "application/json")
-            .body(axum::body::Body::from(
-                serde_json::to_vec(&input).expect("encode limits input"),
-            ))
-            .expect("build limits request")
-    }
-
-    fn operational_request(
-        input: OperationalSettingsInput,
-    ) -> axum::http::Request<axum::body::Body> {
-        axum::http::Request::builder()
-            .method("PUT")
-            .uri("/api/v1/admin/settings/operational")
-            .header("content-type", "application/json")
-            .body(axum::body::Body::from(
-                serde_json::to_vec(&input).expect("encode operational input"),
-            ))
-            .expect("build operational request")
-    }
-
     fn resource_limits_input(
         provider_max_concurrency: u64,
         confirm_unlimited_provider_concurrency: bool,
@@ -103,7 +79,7 @@ mod resource_limit_tests {
 
         let response = update_gateway_resource_limits(
             State(crate::state::SettingsService::from_app_state(&state)),
-            limits_request(resource_limits_input(
+            Json(resource_limits_input(
                 GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY as u64,
                 false,
                 16,
@@ -120,35 +96,17 @@ mod resource_limit_tests {
             GatewayResourceLimits::DEFAULT_PROVIDER_MAX_CONCURRENCY
         );
 
-        // Unlimited transition now also needs step-up; issue a proof first.
-        {
-            let proof = state
-                .admin
-                .issue_admin_step_up_proof(
-                    "test-family".into(),
-                    crate::state::AdminStepUpScope::ResourceLimits,
-                )
-                .await
-                .expect("issue resource step-up proof");
-            let mut req = limits_request(resource_limits_input(
+        update_gateway_resource_limits(
+            State(crate::state::SettingsService::from_app_state(&state)),
+            Json(resource_limits_input(
                 GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY as u64,
                 true,
                 16,
-            ));
-            req.extensions_mut()
-                .insert(crate::state::AdminRequestContext {
-                    family_id: "test-family".into(),
-                });
-            req.headers_mut()
-                .insert("x-exoroute-step-up", proof.parse().expect("proof header"));
-            update_gateway_resource_limits(
-                State(crate::state::SettingsService::from_app_state(&state)),
-                req,
-            )
-            .await
-            .map(|_| ())
-            .expect("confirmed unlimited setting is saved and applied");
-        }
+            )),
+        )
+        .await
+        .map(|_| ())
+        .expect("confirmed unlimited setting is saved and applied");
         assert_eq!(
             crate::infra::db::load_gateway_resource_limits(state.db())
                 .await
@@ -157,16 +115,13 @@ mod resource_limit_tests {
             GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY
         );
         assert_eq!(
-            state
-                .runtime()
-                .gateway_resource_limits()
-                .provider_max_concurrency,
+            state.gateway_resource_limits().provider_max_concurrency,
             GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY
         );
 
         update_gateway_resource_limits(
             State(crate::state::SettingsService::from_app_state(&state)),
-            limits_request(resource_limits_input(
+            Json(resource_limits_input(
                 GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY as u64,
                 false,
                 15,
@@ -176,10 +131,7 @@ mod resource_limit_tests {
         .map(|_| ())
         .expect("unrelated saves do not repeatedly require unlimited confirmation");
         assert_eq!(
-            state
-                .runtime()
-                .gateway_resource_limits()
-                .gateway_body_limit_bytes,
+            state.gateway_resource_limits().gateway_body_limit_bytes,
             15 * 1024 * 1024
         );
 
@@ -204,14 +156,13 @@ mod resource_limit_tests {
         input.stream_continuity_max_concurrency = Some(64);
         update_gateway_resource_limits(
             State(crate::state::SettingsService::from_app_state(&state)),
-            limits_request(input),
+            Json(input),
         )
         .await
         .map(|_| ())
         .expect("finite continuity capacity is accepted");
         assert_eq!(
             state
-                .runtime()
                 .gateway_resource_limits()
                 .stream_continuity_max_concurrency,
             64
@@ -240,7 +191,7 @@ mod resource_limit_tests {
         invalid.stream_continuity_max_concurrency = Some(0);
         let (status, _) = update_gateway_resource_limits(
             State(crate::state::SettingsService::from_app_state(&state)),
-            limits_request(invalid),
+            Json(invalid),
         )
         .await
         .expect_err("zero continuity capacity must be rejected");
@@ -252,99 +203,6 @@ mod resource_limit_tests {
                 .stream_continuity_max_concurrency,
             64
         );
-    }
-
-    #[tokio::test]
-    async fn operational_lockout_transition_requires_step_up_proof() {
-        let database = TestDatabase::open().await;
-        let state = AppState::new(database.config(), database.db.clone());
-        let snapshot = state.runtime().operational_settings();
-        let payload = json!({
-            "connect_timeout_ms": snapshot.settings.connect_timeout.as_millis(),
-            "request_timeout_ms": snapshot.settings.request_timeout.as_millis(),
-            "stream_idle_timeout_ms": snapshot.settings.stream_idle_timeout.as_millis(),
-            "circuit_breaker_enabled": snapshot.settings.circuit_breaker_enabled,
-            "circuit_breaker_threshold": snapshot.settings.circuit_breaker_threshold,
-            "circuit_breaker_cooldown_seconds": snapshot.settings.circuit_breaker_cooldown.as_secs(),
-            "gateway_max_in_flight": 0,
-            "confirm_unlimited": true,
-            "upstream_response_limit_mib": snapshot.settings.upstream_response_limit_bytes / (1024 * 1024),
-            "admin_api_max_requests": 30,
-            "admin_api_window_seconds": snapshot.settings.admin_api_window.as_secs(),
-            "gateway_key_capacity": snapshot.settings.gateway_key_capacity,
-            "gateway_key_refill_tokens": snapshot.settings.gateway_key_refill_tokens,
-            "gateway_key_refill_interval_ms": snapshot.settings.gateway_key_refill_interval.as_millis(),
-            "request_log_retention_days": snapshot.settings.request_log_retention_days,
-            "request_log_max_rows": snapshot.settings.request_log_max_rows,
-            "expected_revision": snapshot.revision
-        });
-        let input: OperationalSettingsInput =
-            serde_json::from_value(payload.clone()).expect("operational payload");
-        let (status, body) = update_operational_settings(
-            State(crate::state::SettingsService::from_app_state(&state)),
-            operational_request(input),
-        )
-        .await
-        .expect_err("risky transition without proof must fail");
-        assert_eq!(status, StatusCode::FORBIDDEN);
-        assert_eq!(body.0["error"]["code"], "admin_reauth_required");
-        assert_eq!(
-            state.runtime().operational_settings().revision,
-            snapshot.revision
-        );
-
-        // With a valid one-use proof the same payload applies; replay fails.
-        let proof = state
-            .admin
-            .issue_admin_step_up_proof(
-                "test-family".into(),
-                crate::state::AdminStepUpScope::OperationalSettings,
-            )
-            .await
-            .expect("issue operational proof");
-        let input2: OperationalSettingsInput =
-            serde_json::from_value(payload).expect("operational payload 2");
-        let mut req = operational_request(input2);
-        req.extensions_mut()
-            .insert(crate::state::AdminRequestContext {
-                family_id: "test-family".into(),
-            });
-        req.headers_mut()
-            .insert("x-exoroute-step-up", proof.parse().expect("proof header"));
-        update_operational_settings(
-            State(crate::state::SettingsService::from_app_state(&state)),
-            req,
-        )
-        .await
-        .map(|_| ())
-        .expect("risky transition with proof applies");
-        assert_eq!(
-            state.runtime().operational_settings().revision,
-            snapshot.revision + 1
-        );
-        assert_eq!(
-            state
-                .runtime()
-                .operational_settings()
-                .settings
-                .gateway_max_in_flight,
-            0
-        );
-    }
-
-    #[test]
-    fn operational_validate_rejects_self_lockout_quota_and_unbounded_key_bucket() {
-        let base = crate::config::OperationalSettings::default();
-        let mut low = base;
-        low.admin_api_max_requests = 1;
-        assert!(low.validate().is_err());
-        let mut huge_bucket = base;
-        huge_bucket.gateway_key_capacity = u32::MAX;
-        assert!(huge_bucket.validate().is_err());
-        let mut fast_refill = base;
-        fast_refill.gateway_key_refill_tokens = 1_000_000;
-        fast_refill.gateway_key_refill_interval = std::time::Duration::from_millis(1);
-        assert!(fast_refill.validate().is_err());
     }
 }
 
@@ -488,7 +346,7 @@ mod output_styles_settings_tests {
         writer_barrier.wait();
         let request_state = state.clone();
         let request = tokio::spawn(async move {
-            crate::state::SettingsService::from_app_state(&request_state)
+            request_state
                 .save_output_styles(
                     vec![OutputStyleSelection {
                         id: output_style_support::OutputStyleId::Ponytail,

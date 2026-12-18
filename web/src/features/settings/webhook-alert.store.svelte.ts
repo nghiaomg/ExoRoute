@@ -28,7 +28,6 @@ function cloneSettings(settings: WebhookSettings): WebhookSettings {
     url: settings.url,
     telegram_chat_id: settings.telegram_chat_id,
     events: { ...settings.events },
-    revision: settings.revision,
   };
 }
 

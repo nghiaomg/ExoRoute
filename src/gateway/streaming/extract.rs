@@ -27,7 +27,8 @@ pub(crate) fn extract_stream_finish(
     // Responses terminal classification stays gateway-side: it needs the
     // terminal-state machine in `errors`. The extractor capability selects
     // that path without naming the protocol here.
-    let extractor = crate::protocol::stream_frame_extractor(protocol)?;
+    let extractor = crate::protocol::stream_frame_extractor(protocol)
+        .expect("every upstream protocol registers an extractor");
     if extractor.observes_typed_events() {
         return responses_stream_finish(event, value);
     }

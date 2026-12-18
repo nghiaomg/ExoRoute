@@ -77,7 +77,6 @@ use command_code::{
     parse_rfc3339_epoch, test_command_code_api_key,
 };
 pub use ids::*;
-pub(crate) use openrouter::routing::OpenRouterProviderRouting;
 #[cfg(test)]
 use presets::all_presets;
 pub(crate) use registry::local_transport_client;

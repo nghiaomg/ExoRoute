@@ -31,10 +31,6 @@ pub(crate) const MAX_HISTORY_PROVIDER_ROWS: usize = 64;
 pub(crate) const MAX_HISTORY_ROUTE_ROWS: usize = 256;
 /// Distinct status codes kept after grouping.
 pub(crate) const MAX_HISTORY_STATUS_ROWS: usize = 32;
-/// Models kept as separate stacked layers in the trend series; the rest is
-/// folded into one trailing "Other" layer so the chart stays readable and
-/// the payload stays bounded no matter how many distinct models exist.
-pub(crate) const MAX_SERIES_MODEL_LAYERS: usize = 8;
 
 /// Exclusive upper bounds, in milliseconds, of the latency histogram. The final
 /// bucket is open-ended, so there is one more bucket than there are bounds.
@@ -57,15 +53,13 @@ pub(crate) fn history_cutoff(window_minutes: i64) -> i64 {
     unix_seconds().saturating_sub(window_minutes.max(0).saturating_mul(60))
 }
 
-/// Picks one chart column per calendar unit of the selected range: hourly
-/// for a day (24 columns), daily for a week (7 columns) and daily for a
-/// month (30 columns). The frontend mirrors this bucketing, so a bucket
-/// must never be wider than the range's unit.
+/// Picks a bucket width that keeps the chart readable at every supported range:
+/// hourly for a day, six-hourly for a week, daily for a month.
 pub(crate) fn series_spec(window_minutes: i64) -> SeriesSpec {
     let (bucket_seconds, bucket_count) = if window_minutes <= 24 * 60 {
         (3_600, 24)
     } else if window_minutes <= 7 * 24 * 60 {
-        (86_400, 7)
+        (21_600, 28)
     } else {
         (86_400, 30)
     };
@@ -105,22 +99,6 @@ impl GroupCounts {
         if let Some(cost) = row.cost_micro_usd {
             self.cost_micro_usd = self.cost_micro_usd.saturating_add(cost);
             self.cost_events = self.cost_events.saturating_add(1);
-        }
-    }
-
-    fn added(&self, other: &GroupCounts) -> GroupCounts {
-        GroupCounts {
-            requests: self.requests.saturating_add(other.requests),
-            successes: self.successes.saturating_add(other.successes),
-            input_tokens: self.input_tokens.saturating_add(other.input_tokens),
-            output_tokens: self.output_tokens.saturating_add(other.output_tokens),
-            cached_tokens: self.cached_tokens.saturating_add(other.cached_tokens),
-            cache_input_tokens: self
-                .cache_input_tokens
-                .saturating_add(other.cache_input_tokens),
-            duration_ms: self.duration_ms.saturating_add(other.duration_ms),
-            cost_micro_usd: self.cost_micro_usd.saturating_add(other.cost_micro_usd),
-            cost_events: self.cost_events.saturating_add(other.cost_events),
         }
     }
 
@@ -192,17 +170,6 @@ pub(crate) struct HistoryScan {
     pub(crate) statuses: Vec<serde_json::Value>,
     pub(crate) statuses_truncated: bool,
     pub(crate) series: Vec<serde_json::Value>,
-    /// Per-model layers aligned with `series` buckets (same order/length):
-    /// `series_models[i][b]` is model layer `i`'s count in bucket `b`.
-    pub(crate) series_models: Vec<Vec<i64>>,
-    /// Layer labels parallel to `series_models`; the last entry is "Other"
-    /// whenever more than `MAX_SERIES_MODEL_LAYERS` models were folded.
-    pub(crate) series_model_labels: Vec<String>,
-    /// Per-model total-token (input+output) counts, same shape as `series_models`.
-    pub(crate) series_model_tokens: Vec<Vec<i64>>,
-    /// Per-model summed duration (ms); latency is the weighted mean of these
-    /// over requests, never a sum, so the chart divides by requests itself.
-    pub(crate) series_model_latency_num: Vec<Vec<i64>>,
     pub(crate) latency: serde_json::Value,
     pub(crate) cost: serde_json::Value,
     /// Retained log rows this scan covered, after the API-key filter.
@@ -228,9 +195,6 @@ pub(crate) fn scan_history(
     let mut providers = BTreeMap::<Option<String>, GroupCounts>::new();
     let mut statuses = BTreeMap::<i64, GroupCounts>::new();
     let mut buckets = vec![GroupCounts::default(); series.bucket_count];
-    // (model, provider-or-empty) -> per-bucket counts for the stacked trend.
-    let mut model_buckets = BTreeMap::<(String, String), Vec<GroupCounts>>::new();
-    let mut model_series_incomplete = false;
     let mut latency_buckets = [0_i64; LATENCY_BUCKET_BOUNDS_MS.len() + 1];
     let mut totals = GroupCounts::default();
     let mut logged_requests = 0_i64;
@@ -311,20 +275,6 @@ pub(crate) fn scan_history(
             }
             if let Some(index) = series_index(created_at, series) {
                 buckets[index].add(&row);
-                if !row.model.is_empty() {
-                    let key = (row.model.clone(), row.provider.clone().unwrap_or_default());
-                    if let Some(layer) = model_buckets.get_mut(&key) {
-                        if let Some(cell) = layer.get_mut(index) {
-                            cell.add(&row);
-                        }
-                    } else if model_buckets.len() < MAX_HISTORY_MODEL_ROWS {
-                        let mut layer = vec![GroupCounts::default(); series.bucket_count];
-                        layer[index].add(&row);
-                        model_buckets.insert(key, layer);
-                    } else {
-                        model_series_incomplete = true;
-                    }
-                }
             }
             let bucket = latency_bucket(row.duration_ms);
             latency_buckets[bucket] = latency_buckets[bucket].saturating_add(1);
@@ -446,78 +396,6 @@ pub(crate) fn scan_history(
         })
         .collect::<Vec<_>>();
 
-    // Rank model layers by their share of the whole window so the busiest
-    // models keep their own colour; anything past the layer cap folds into
-    // one trailing "Other" layer whose buckets are the element-wise sum of
-    // the folded models. Token/latency layers reuse the same ranking: the
-    // chart switches metric without reordering the stack.
-    let mut ranked_models: Vec<((String, String), Vec<GroupCounts>)> =
-        model_buckets.into_iter().collect();
-    ranked_models.sort_by(|left, right| {
-        let left_total: i64 = left.1.iter().map(|c| c.requests).sum();
-        let right_total: i64 = right.1.iter().map(|c| c.requests).sum();
-        right_total
-            .cmp(&left_total)
-            .then_with(|| left.0.cmp(&right.0))
-    });
-    let folded = ranked_models.len() > MAX_SERIES_MODEL_LAYERS;
-    let (kept_models, folded_models) =
-        ranked_models.split_at(ranked_models.len().min(MAX_SERIES_MODEL_LAYERS));
-    let mut series_model_labels: Vec<String> = kept_models
-        .iter()
-        .map(|((model, provider), _)| {
-            if provider.is_empty() {
-                model.clone()
-            } else {
-                format!("{model} ({provider})")
-            }
-        })
-        .collect();
-    let mut series_model_other: Vec<GroupCounts> =
-        vec![GroupCounts::default(); series.bucket_count];
-    for (_, layer) in folded_models {
-        for (index, cell) in layer.iter().enumerate() {
-            if let Some(target) = series_model_other.get_mut(index) {
-                *target = target.added(cell);
-            }
-        }
-    }
-    let has_other = folded || model_series_incomplete;
-    if has_other {
-        series_model_labels.push(String::new());
-    }
-    let series_models: Vec<Vec<i64>> = kept_models
-        .iter()
-        .map(|(_, layer)| layer.iter().map(|c| c.requests).collect())
-        .chain(std::iter::from_fn(|| {
-            has_other.then(|| series_model_other.iter().map(|c| c.requests).collect())
-        }))
-        .collect();
-    let series_model_tokens: Vec<Vec<i64>> = kept_models
-        .iter()
-        .map(|(_, layer)| {
-            layer
-                .iter()
-                .map(|c| c.input_tokens.saturating_add(c.output_tokens))
-                .collect()
-        })
-        .chain(std::iter::from_fn(|| {
-            has_other.then(|| {
-                series_model_other
-                    .iter()
-                    .map(|c| c.input_tokens.saturating_add(c.output_tokens))
-                    .collect()
-            })
-        }))
-        .collect();
-    let series_model_latency_num: Vec<Vec<i64>> = kept_models
-        .iter()
-        .map(|(_, layer)| layer.iter().map(|c| c.duration_ms).collect())
-        .chain(std::iter::from_fn(|| {
-            has_other.then(|| series_model_other.iter().map(|c| c.duration_ms).collect())
-        }))
-        .collect();
-
     let mut cost = serde_json::json!({ "requests": totals.requests });
     for (name, field) in totals.cost_fields() {
         cost[name] = field;
@@ -534,10 +412,6 @@ pub(crate) fn scan_history(
         statuses,
         statuses_truncated: statuses_cut || scan_truncated,
         series: series_rows,
-        series_models,
-        series_model_labels,
-        series_model_tokens,
-        series_model_latency_num,
         latency: latency_summary(&latency_buckets, &totals),
         cost,
         logged_requests,

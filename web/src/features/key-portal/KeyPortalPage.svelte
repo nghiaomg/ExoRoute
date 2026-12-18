@@ -4,7 +4,6 @@
   import type { KeyPortalSession } from '../../lib/api/keyPortal';
   import { formatUtcTimestamp } from '../../lib/format-utc';
   import { formatCostMicroUsd, formatCount, type Translate } from '../../lib/format';
-  import { formatUsd } from '../../lib/api/api-keys';
   import type { Locale } from '../../lib/i18n';
   import { createKeyPortalStore, KEY_PORTAL_RANGES } from './key-portal.store.svelte';
 
@@ -37,8 +36,6 @@
       {/if}
       {#each session.key.allowed_providers ?? [] as provider (provider)}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{provider}</span>{/each}
       {#each session.key.allowed_models ?? [] as model (model)}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{model}</span>{/each}
-      {#if session.key.max_cost_micro_usd != null}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs tabular-nums text-muted">{formatUsd(session.key.spent_cost_micro_usd ?? 0, locale)} / {formatUsd(session.key.max_cost_micro_usd, locale)}</span>{/if}
-      {#if session.key.expires_at}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{tr('Expires')} {session.key.expires_at.slice(0, 10)}</span>{/if}
     </div>
   </div>
   <div class="heading-actions">

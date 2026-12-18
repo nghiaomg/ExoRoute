@@ -115,11 +115,11 @@ test('appearance and theme strings have localized translations in every non-Engl
     'Pick the dashboard color theme. The choice is saved in this browser only.',
     'The default light dashboard with warm orange accents.',
     'Flat minimal dark on one #181818 plane with the signature orange accent.',
-
-
-
-
-
+    'Cool Tokyo-night blues for long developer sessions.',
+    'Soft dark pastels that stay easy on the eyes.',
+    'Quiet greys with a single indigo accent.',
+    'High-energy neon glow on deep space black.',
+    'A clean light theme for bright rooms and screenshots.',
     'System theme',
     'Follow your operating system appearance setting.',
     'Currently dark',

@@ -7,7 +7,6 @@
   import Input from '../../components/ui/Input.svelte';
   import SelectOptions from '../../components/ui/SelectOptions.svelte';
   import ContinuityGuideDialog from './ContinuityGuideDialog.svelte';
-  import DatabaseStepUpDialog from './DatabaseStepUpDialog.svelte';
   import { type Translate } from '../../lib/format';
   import { createResourceLimitsStore } from './resource-limits.store.svelte';
 
@@ -157,12 +156,4 @@
   open={store.continuityHelpOpen}
   onClose={() => { store.continuityHelpOpen = false; }}
   continuityCapacity={store.limits?.active.stream_continuity_max_concurrency ?? 16}
-/>
-
-<DatabaseStepUpDialog
-  open={store.stepUpOpen}
-  operation="resource-limits"
-  {tr}
-  onClose={store.cancelStepUp}
-  onAuthorized={store.runStepUpAuthorized}
 />

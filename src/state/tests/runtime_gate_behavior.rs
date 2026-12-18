@@ -9,10 +9,7 @@ async fn proxy_traffic_totals_accumulate_and_snapshot_only_existing_ids() {
     state.record_proxy_traffic("proxy-a", 50, 10, 1000).await;
     state.record_proxy_traffic("proxy-b", 999, 999, 1).await;
 
-    let (stats, truncated) = state
-        .gates
-        .proxy_traffic_snapshot(&["proxy-a".to_owned()])
-        .await;
+    let (stats, truncated) = state.proxy_traffic_snapshot(&["proxy-a".to_owned()]).await;
     let totals = stats.get("proxy-a").expect("known proxy stats");
     assert!(!truncated);
     assert_eq!(totals.received_bytes, 150);
@@ -24,7 +21,6 @@ async fn proxy_traffic_totals_accumulate_and_snapshot_only_existing_ids() {
     state.clear_proxy_runtime_state("proxy-a").await;
     assert!(
         state
-            .gates
             .proxy_traffic_snapshot(&["proxy-a".to_owned()])
             .await
             .0
@@ -37,10 +33,7 @@ async fn provider_bulkheads_are_bounded_independently() {
     let database = TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
 
-    let max_concurrency = state
-        .runtime
-        .gateway_resource_limits()
-        .provider_max_concurrency;
+    let max_concurrency = state.gateway_resource_limits().provider_max_concurrency;
     let mut held = Vec::with_capacity(max_concurrency);
     for _ in 0..max_concurrency {
         held.push(state.try_provider_permit("busy").await.unwrap());
@@ -60,18 +53,13 @@ async fn provider_concurrency_changes_to_unlimited_immediately_and_keeps_active_
         .await
         .expect("initial provider permit");
 
-    crate::state::SettingsService::from_app_state(&state).apply_gateway_resource_limits(
-        GatewayResourceLimits {
-            provider_max_concurrency: GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY,
-            ..state.runtime.gateway_resource_limits()
-        },
-    );
+    state.apply_gateway_resource_limits(GatewayResourceLimits {
+        provider_max_concurrency: GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY,
+        ..state.gateway_resource_limits()
+    });
 
     assert_eq!(
-        state
-            .runtime
-            .gateway_resource_limits()
-            .provider_max_concurrency,
+        state.gateway_resource_limits().provider_max_concurrency,
         GatewayResourceLimits::UNLIMITED_PROVIDER_MAX_CONCURRENCY
     );
     let mut additional = Vec::with_capacity(64);
@@ -84,12 +72,10 @@ async fn provider_concurrency_changes_to_unlimited_immediately_and_keeps_active_
         );
     }
 
-    crate::state::SettingsService::from_app_state(&state).apply_gateway_resource_limits(
-        GatewayResourceLimits {
-            provider_max_concurrency: 1,
-            ..state.runtime.gateway_resource_limits()
-        },
-    );
+    state.apply_gateway_resource_limits(GatewayResourceLimits {
+        provider_max_concurrency: 1,
+        ..state.gateway_resource_limits()
+    });
     assert!(state.try_provider_permit("provider").await.is_none());
     drop((active, additional));
     assert!(state.try_provider_permit("provider").await.is_some());
@@ -164,13 +150,11 @@ async fn global_gateway_limit_changes_keep_active_permits_and_unlimited_is_cance
         gateway_max_in_flight: 1,
         ..state.operational_settings().settings
     };
-    crate::state::SettingsService::from_app_state(&state).apply_operational_settings(
-        OperationalSettingsRecord {
-            settings: reduced,
-            revision: 1,
-            overridden: true,
-        },
-    );
+    state.apply_operational_settings(OperationalSettingsRecord {
+        settings: reduced,
+        revision: 1,
+        overridden: true,
+    });
     assert_eq!(state.gates.gateway_in_flight.active_count(), 2);
     assert!(state.gates.gateway_in_flight.try_acquire_owned().is_none());
     drop(first);
@@ -182,13 +166,11 @@ async fn global_gateway_limit_changes_keep_active_permits_and_unlimited_is_cance
         gateway_max_in_flight: 0,
         ..reduced
     };
-    crate::state::SettingsService::from_app_state(&state).apply_operational_settings(
-        OperationalSettingsRecord {
-            settings: unlimited,
-            revision: 2,
-            overridden: true,
-        },
-    );
+    state.apply_operational_settings(OperationalSettingsRecord {
+        settings: unlimited,
+        revision: 2,
+        overridden: true,
+    });
     let permits = (0..66)
         .map(|_| {
             state
@@ -284,9 +266,9 @@ async fn applying_resource_limits_updates_all_runtime_gates_without_revoking_act
         stream_continuity_max_concurrency: 2,
         ..GatewayResourceLimits::default()
     };
-    crate::state::SettingsService::from_app_state(&state).apply_gateway_resource_limits(updated);
+    state.apply_gateway_resource_limits(updated);
 
-    assert_eq!(state.runtime.gateway_resource_limits(), updated);
+    assert_eq!(state.gateway_resource_limits(), updated);
     assert!(
         state
             .gates
@@ -337,13 +319,11 @@ async fn applying_resource_limits_updates_all_runtime_gates_without_revoking_act
             .is_some()
     );
 
-    crate::state::SettingsService::from_app_state(&state).apply_gateway_resource_limits(
-        GatewayResourceLimits {
-            gateway_body_processing_concurrency:
-                GatewayResourceLimits::UNLIMITED_GATEWAY_BODY_PROCESSING_CONCURRENCY,
-            ..updated
-        },
-    );
+    state.apply_gateway_resource_limits(GatewayResourceLimits {
+        gateway_body_processing_concurrency:
+            GatewayResourceLimits::UNLIMITED_GATEWAY_BODY_PROCESSING_CONCURRENCY,
+        ..updated
+    });
     let unlimited_body_slots = (0..64)
         .map(|_| {
             state
@@ -371,7 +351,7 @@ async fn resource_limit_save_publishes_after_the_request_handle_is_dropped() {
     let updated = GatewayResourceLimits {
         gateway_body_processing_concurrency: 3,
         provider_max_concurrency: 7,
-        ..state.runtime.gateway_resource_limits()
+        ..state.gateway_resource_limits()
     };
     let guard = state
         .runtime
@@ -379,8 +359,7 @@ async fn resource_limit_save_publishes_after_the_request_handle_is_dropped() {
         .clone()
         .lock_owned()
         .await;
-    let request_waiter = crate::state::SettingsService::from_app_state(&state)
-        .spawn_gateway_resource_limits_update(updated, guard);
+    let request_waiter = state.spawn_gateway_resource_limits_update(updated, guard);
     drop(request_waiter);
 
     tokio::time::timeout(Duration::from_secs(5), async {
@@ -388,7 +367,7 @@ async fn resource_limit_save_publishes_after_the_request_handle_is_dropped() {
             let saved = crate::infra::db::load_gateway_resource_limits(state.db())
                 .await
                 .expect("load persisted resource limits");
-            if saved == updated && state.runtime.gateway_resource_limits() == updated {
+            if saved == updated && state.gateway_resource_limits() == updated {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(10)).await;

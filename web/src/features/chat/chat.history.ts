@@ -28,7 +28,7 @@ export function buildChatHistory(conversation: ChatConversationMessage[]): ChatH
   for (let index = conversation.length - 1; index >= 0; index -= 1) {
     const message = conversation[index];
     const text = message.text.trim();
-    if (message.error || message.stopped || !text) {
+    if (message.error || !text) {
       continue;
     }
     if (selected.length >= MAX_HISTORY_TURNS || characters + text.length > MAX_HISTORY_CHARS) {

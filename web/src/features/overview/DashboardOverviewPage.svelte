@@ -39,7 +39,7 @@
   <section class="overview-kpis" aria-label={tr('Loading')}>{#each Array(8) as _, i (i)}<StatsCard skeleton />{/each}</section>
 {:else}
   {#if store.partial && !store.noticeDismissed}<OverviewNotice {tr} message={store.noticeMessage} onRefresh={() => void store.load(true)} onDismiss={() => (store.noticeDismissed = true)} />{/if}
-  {#if (store.providerRows.length === 0 || store.stats.total_requests === 0) && !store.quickstartDismissed}
+  {#if (store.providers.length === 0 || store.stats.total_requests === 0) && !store.quickstartDismissed}
     <OverviewQuickstart {tr} providers={store.overview.provider_count} combos={store.overview.combo_count} requests={store.stats.total_requests} endpoint={store.endpoint} {onNavigate} onDismiss={() => (store.quickstartDismissed = true)} />
   {/if}
   <section class="overview-kpis core-kpis" aria-label={tr('Gateway overview')}>

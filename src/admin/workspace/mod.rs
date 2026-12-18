@@ -10,16 +10,6 @@
 //!
 //! Handlers live here; target preparation, credential resolution, and the
 //! model picker listing live in `target.rs`.
-//!
-//! Admission control: both relay handlers acquire one permit from the
-//! bounded `admin_workspace_chat_in_flight` semaphore before any provider
-//! work and hold it until the turn finishes (streaming: until the SSE
-//! bridge ends). A full semaphore fails fast with 429 instead of queueing
-//! unbounded inference work; the dashboard parses that as a normal chat
-//! error. Every admitted turn also leaves one structured audit line through
-//! `tracing` (provider, model, duration, token usage, session family) —
-//! metadata only, never message content or credentials — so a chat turn is
-//! always attributable even though it writes nothing to LMDB.
 
 use super::*;
 use crate::protocol::ContentBlock;
@@ -36,140 +26,10 @@ pub(crate) use proxy_selection::{ProxyEgressError, resolve_provider_proxy_egress
 pub(crate) use stream::stream_workspace_chat;
 use target::{prepare_chat_turn, resolve_turn_credential, workspace_model_options};
 
-/// Router body limit for the chat POSTs only: attachments are inlined as
-/// base64, so these routes need more headroom than the default 2 MiB admin
-/// body limit. Applied per-route in `router.rs`; every other admin route
-/// keeps the axum default.
+/// Router body limit for the chat POST: attachments are inlined as base64, so
+/// the route needs more headroom than the default 2 MiB admin body limit while
+/// staying an order of magnitude below the gateway's 16 MiB request ceiling.
 pub(crate) const MAX_WORKSPACE_CHAT_BODY_BYTES: usize = 16 * 1024 * 1024;
-
-/// Fail-fast admission permit for one chat turn. Returns 429 with a
-/// `Retry-After` hint when the configured concurrency is exhausted instead
-/// of queueing inference work behind a saturated upstream.
-pub(super) fn acquire_chat_permit(
-    state: &crate::state::AdminRuntime,
-) -> Result<tokio::sync::OwnedSemaphorePermit, (StatusCode, Json<Value>)> {
-    state
-        .admin_workspace_chat_in_flight
-        .clone()
-        .try_acquire_owned()
-        .map_err(|_| {
-            fail(
-                StatusCode::TOO_MANY_REQUESTS,
-                "workspace chat is busy; wait for the current replies to finish",
-            )
-        })
-}
-
-/// One structured audit line per admitted chat turn: metadata only (no
-/// message text, no reasoning, no credentials), so provider spend through
-/// the dashboard remains attributable to a session family.
-pub(super) fn audit_chat_turn(
-    family_id: &str,
-    provider_id: &str,
-    model: &str,
-    streaming: bool,
-    duration_ms: i64,
-    input_tokens: Option<u64>,
-    output_tokens: Option<u64>,
-) {
-    tracing::info!(
-        family_id,
-        provider_id,
-        model,
-        streaming,
-        duration_ms,
-        input_tokens,
-        output_tokens,
-        "workspace chat turn"
-    );
-}
-
-/// Fail-safe audit sink for a turn that may exit through error paths,
-/// decode failures, client cancellation, or task abort.
-///
-/// The guard is created only after target preparation succeeds and before
-/// the upstream relay is called. Dropping it — on every normal or early
-/// return — emits exactly one metadata-only line. Callers update the usage
-/// cells as soon as the provider reports them; an aborted stream therefore
-/// retains the last usage actually observed instead of silently discarding
-/// the whole turn.
-pub(super) struct ChatTurnAudit {
-    family_id: String,
-    provider_id: String,
-    model: String,
-    streaming: bool,
-    started: std::time::Instant,
-    input_tokens: std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-    output_tokens: std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-}
-
-impl ChatTurnAudit {
-    pub(super) fn new(
-        family_id: impl Into<String>,
-        provider_id: impl Into<String>,
-        model: impl Into<String>,
-        streaming: bool,
-    ) -> Self {
-        Self {
-            family_id: family_id.into(),
-            provider_id: provider_id.into(),
-            model: model.into(),
-            streaming,
-            started: std::time::Instant::now(),
-            input_tokens: std::sync::Arc::new(std::sync::Mutex::new(None)),
-            output_tokens: std::sync::Arc::new(std::sync::Mutex::new(None)),
-        }
-    }
-
-    pub(super) fn record_usage(&self, input_tokens: Option<u64>, output_tokens: Option<u64>) {
-        if let Some(tokens) = input_tokens {
-            *self
-                .input_tokens
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(tokens);
-        }
-        if let Some(tokens) = output_tokens {
-            *self
-                .output_tokens
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(tokens);
-        }
-    }
-
-    pub(super) fn usage_handle(
-        &self,
-    ) -> (
-        std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-        std::sync::Arc<std::sync::Mutex<Option<u64>>>,
-    ) {
-        (self.input_tokens.clone(), self.output_tokens.clone())
-    }
-}
-
-impl Drop for ChatTurnAudit {
-    fn drop(&mut self) {
-        let input_tokens = self
-            .input_tokens
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .to_owned();
-        let output_tokens = self
-            .output_tokens
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .to_owned();
-        let duration_ms = self.started.elapsed().as_millis() as i64;
-        audit_chat_turn(
-            &self.family_id,
-            &self.provider_id,
-            &self.model,
-            self.streaming,
-            duration_ms,
-            input_tokens,
-            output_tokens,
-        );
-    }
-}
 
 /// Relays one dashboard chat message to the selected provider model and
 /// returns the decoded assistant reply. This handler persists nothing: no
@@ -178,11 +38,8 @@ impl Drop for ChatTurnAudit {
 pub(crate) async fn send_workspace_chat(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,
-    context: Option<axum::Extension<crate::state::AdminRequestContext>>,
     Json(input): Json<Value>,
 ) -> ApiResult {
-    // Held for the whole turn; dropped when this future completes.
-    let _permit = acquire_chat_permit(&state)?;
     let (provider_id, model) = parse_chat_target_ids(&input)?;
     let text = parse_chat_text_input(&input)?;
     let attachments = parse_chat_attachments(&input)?;
@@ -198,15 +55,6 @@ pub(crate) async fn send_workspace_chat(
     .await?;
     let credential = resolve_turn_credential(&state, &gates, &turn).await?;
     let auth = credential.as_turn_auth();
-    let audit = ChatTurnAudit::new(
-        context
-            .as_ref()
-            .map(|c| c.0.family_id.clone())
-            .unwrap_or_else(|| "unknown".to_owned()),
-        turn.provider_id.clone(),
-        model.clone(),
-        false,
-    );
     let started = shared_now_instant();
     let outcome = provider_adapters::relay_workspace_inference(
         &turn.adapter_id,
@@ -281,10 +129,6 @@ pub(crate) async fn send_workspace_chat(
         })
         .collect::<Vec<_>>()
         .join("\n");
-    audit.record_usage(
-        decoded.usage.as_ref().map(|usage| usage.input_tokens),
-        decoded.usage.as_ref().map(|usage| usage.output_tokens),
-    );
     Ok(Json(json!({
         "reply": reply,
         "reasoning": if reasoning.is_empty() { None } else { Some(reasoning) },

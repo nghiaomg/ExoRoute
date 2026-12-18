@@ -25,10 +25,6 @@ pub(crate) type AdapterFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + '
 pub(crate) type LocalTransportFn =
     for<'a> fn(LocalTransportRequest<'a>) -> AdapterFuture<'a, Result<reqwest::Response, String>>;
 
-/// Adapter-owned local transport function pointer.
-pub(crate) type LocalTransportFn =
-    fn(LocalTransportRequest<'_>) -> AdapterFuture<'_, Result<reqwest::Response, String>>;
-
 /// Typed adapter failure. [`AdapterError::Unsupported`] is the typed form of
 /// "this adapter does not implement that capability" (L-10): callers can
 /// branch on it without string matching, and the payload still carries a
