@@ -90,14 +90,14 @@ export interface ProviderKey {
 export interface ProviderUsageQuota {
   id: string;
   label: string;
-  /** Deprecated consumed percentage. Use remaining_percent for quota UI. */
+  
   used_percent: number;
-  /** 0 means quota exhausted; 100 means the full quota remains. */
+  
   remaining_percent: number;
   used_amount?: number | null;
   limit_amount?: number | null;
   unit?: string | null;
-  /** Unix timestamp in seconds. */
+  
   reset_at?: number | null;
   window_seconds?: number | null;
   uncapped?: boolean;
@@ -145,7 +145,7 @@ export interface ProviderUsageAccount {
       missing_cost_events: number;
     }>;
   } | null;
-  /** Unix timestamp in milliseconds. */
+  
   fetched_at_ms?: number | null;
   message?: string | null;
 }
@@ -206,12 +206,12 @@ export interface ProviderKeyStrategyResult {
 export interface ProviderAuthStartResult {
   flow_id: string;
   authorization_url: string;
-  /** Present when the adapter signs in with a device code. */
+  
   method?: 'authorization_code' | 'device_code';
-  /** The code the operator approves in the provider's own page. */
+  
   user_code?: string;
   expires_in?: number;
-  /** How often the dashboard may poll the device authorization. */
+  
   interval?: number;
 }
 
@@ -266,9 +266,9 @@ export interface ProviderQuotaResult {
   window_seconds: number;
   requests_last_60_seconds: number;
   target_rpm: number;
-  /** 0 means the local target is exhausted; 100 means it is full. */
+  
   remaining_percent: number;
-  /** Deprecated consumed percentage. Use remaining_percent for quota UI. */
+  
   used_percent: number;
   coverage_seconds: number;
   sampled_at_ms: number;

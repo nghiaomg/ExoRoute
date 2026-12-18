@@ -1,4 +1,4 @@
-/** Panel measurement for SelectSearch: pure bounds math over DOM rects. */
+
 export interface PanelBounds { left: number; top: number; right: number; bottom: number }
 export interface PanelPlacement { dropUp: boolean; maxHeight: number; width: number; anchorRight: boolean }
 export const PANEL_MAX_HEIGHT = 240;

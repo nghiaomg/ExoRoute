@@ -104,7 +104,6 @@ export function createHelpStore(getTr: () => Translate, getLocale: () => Locale)
     ];
     const selectedProtocolInfo = $derived(protocols.find((p) => p.path === selectedProtocol) ?? null);
 
-
     async function copyValue(value: string, message: string): Promise<void> {
       try {
         if (!(await copyText(value))) throw new Error('clipboard unavailable');

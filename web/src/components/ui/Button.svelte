@@ -13,9 +13,6 @@
     children?: Snippet;
   }
 
-  // No implicit type: HEAD contract renders no type attribute unless the
-  // caller passes one, so buttons inside <form> submit natively. Callers
-  // that must not submit pass type="button" explicitly.
   let { variant = 'custom', size = 'default', type, class: className = '', stateClasses = {}, children, ...attributes }: Props = $props();
 </script>
 

@@ -1,17 +1,9 @@
-//! Pure selectors for the Overview control center. All figures derive from
-//! existing dashboard API payloads; no synthetic or hardcoded traffic data.
+
 
 import type { GatewayCombo, Provider, ProviderQuotaResult, RequestLog, RequestStatistics } from '../../lib/types';
 
-/** Time ranges offered by the overview filter, in display order. */
 export type RangeKey = '1H' | '24H' | '7D' | '30D' | '90D' | 'CUSTOM';
 
-/**
- * Only 1d/7d/30d have real rollup data: `range_window` in
- * `src/admin/statistics.rs` accepts those three values and telemetry retains
- * minute history for 31 days. The other options stay visible but disabled so
- * the dashboard never shows fabricated numbers for an unsupported window.
- */
 export const RANGES: ReadonlyArray<{
   key: RangeKey;
   apiRange: '1d' | '7d' | '30d' | null;
@@ -33,12 +25,6 @@ export type ProviderHealth = {
   invalidKeys: number;
 };
 
-/**
- * Provider health uses configuration flags and quota snapshots, never mocks.
- * Quotas are keyed by provider id: the caller only fetches a bounded subset of
- * enabled providers, so positional lookup would attribute another provider's
- * quota to this one whenever the list is filtered or truncated.
- */
 export function providerHealth(providers: Provider[], quotas: Map<string, ProviderQuotaResult>): ProviderHealth {
   const health: ProviderHealth = { total: providers.length, active: 0, degraded: 0, disabled: 0, invalidKeys: 0 };
   providers.forEach((provider) => {
@@ -69,7 +55,6 @@ function shareOf(requests: number, total: number): number {
   return total > 0 ? Math.round((requests / total) * 1000) / 10 : 0;
 }
 
-/** Ranked combo traffic: alias groups from statistics, matched to configured combos. */
 export function comboTraffic(stats: RequestStatistics, combos: GatewayCombo[]): TrafficRow[] {
   const total = stats.route_breakdown.reduce((sum, row) => sum + row.requests, 0);
   const byId = new Map(combos.map((combo) => [combo.id, combo.name]));
@@ -77,8 +62,7 @@ export function comboTraffic(stats: RequestStatistics, combos: GatewayCombo[]): 
     .sort((a, b) => b.requests - a.requests)
     .slice(0, 5)
     .map((row, index) => ({
-      // Rank index keeps the key unique when the backend reports repeated
-      // aliases (same model served by different providers).
+
       id: `${row.route_alias}:${index}`,
       label: byId.get(row.route_alias) ?? row.route_alias,
       requests: row.requests,
@@ -88,16 +72,13 @@ export function comboTraffic(stats: RequestStatistics, combos: GatewayCombo[]): 
     }));
 }
 
-/** Ranked model traffic uses the backend model breakdown when available. */
 export function modelTraffic(stats: RequestStatistics): TrafficRow[] {
   const total = stats.model_breakdown.reduce((sum, row) => sum + row.requests, 0);
   return [...stats.model_breakdown]
     .sort((a, b) => b.requests - a.requests)
     .slice(0, 5)
     .map((row, index) => ({
-      // The backend splits one model into a row per serving provider, so the
-      // model name alone is not a unique Svelte key; qualify it with provider
-      // and rank to avoid each_key_duplicate crashes on the overview page.
+
       id: `${row.model}:${row.provider ?? ''}:${index}`,
       label: row.model,
       requests: row.requests,
@@ -122,13 +103,6 @@ export function statusGroups(stats: RequestStatistics | null): StatusGroups {
   return groups;
 }
 
-/**
- * One trend bucket with every field a chart mode needs. The tokens total
- * stays input+output for callers that only want the combined figure, while
- * inputTokens/outputTokens and successes/failures feed the stacked
- * segments. The split comes from the same backend series point, never from
- * a second estimate.
- */
 export type TrendPoint = {
   label: string;
   requests: number;
@@ -140,7 +114,6 @@ export type TrendPoint = {
   outputTokens: number;
 };
 
-/** Buckets real backend series points into at most 12 columns for the chart. */
 export function trendPoints(stats: RequestStatistics, metric: 'requests' | 'tokens' | 'latency'): TrendPoint[] {
   const points = stats.series.points;
   if (!points.length) return [];

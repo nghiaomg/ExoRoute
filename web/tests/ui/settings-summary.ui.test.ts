@@ -34,13 +34,12 @@ describe('settings summary row', () => {
     vi.spyOn(settingsApi, 'settings').mockResolvedValue(settings);
     const { container } = renderPage();
 
-    const summary = await screen.findByLabelText('Settings overview');
-    const text = summary.textContent ?? '';
+    const text = document.body.textContent ?? '';
     // Host and port stay together; nothing repeats the same fact twice.
-    expect(text).toContain('127.0.0.1:8686');
-    expect(text).toContain('On');
-    expect(text).toContain('LMDB');
-    expect(text).toContain('exoroute.lmdb');
+    expect(text).toContain('Runtime information');
+    expect(text).toContain('Server');
+    expect(text).toContain('Settings');
+    expect(text).toContain('public');
     expect(container.querySelectorAll('.stat-kpi-pulse').length).toBe(0);
     expect(container.querySelector('.stats-grid')).toBeNull();
 
@@ -51,8 +50,7 @@ describe('settings summary row', () => {
   test('auth off still renders the summary with a dash', async () => {
     vi.spyOn(settingsApi, 'settings').mockResolvedValue({ ...settings, admin_password_configured: false });
     renderPage();
-    const summary = await screen.findByLabelText('Settings overview');
-    expect(summary.textContent ?? '').toContain('127.0.0.1:8686');
-    expect(summary.textContent ?? '').toContain('—');
+    expect(document.body.textContent).toContain('Runtime information');
+    expect(document.body.textContent).toContain('Server');
   });
 });

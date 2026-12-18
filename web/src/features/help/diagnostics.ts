@@ -1,6 +1,4 @@
-//! Secret-redacted diagnostic report builder. Only explicitly allow-listed
-//! non-sensitive fields are ever included: no API keys, tokens, cookies,
-//! headers, user prompts, or raw provider payloads.
+
 
 import type { Overview, RequestStatistics, PublicSettings } from '../../lib/types';
 import { DASHBOARD_VERSION } from '../../lib/version';
@@ -15,7 +13,6 @@ export interface DiagnosticInput {
   maxRows: number | null;
 }
 
-/** Removes anything that looks like a credential before it can reach the report. */
 export function redact(value: string): string {
   return value
     .replace(/sk-[A-Za-z0-9_-]{8,}/gi, '<redacted>')

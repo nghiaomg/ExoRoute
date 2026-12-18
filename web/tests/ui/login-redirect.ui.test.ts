@@ -177,7 +177,7 @@ describe('the documentation exit control from an article', () => {
 
     render(App, {});
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Overview' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Overview' }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/docs'));
   });

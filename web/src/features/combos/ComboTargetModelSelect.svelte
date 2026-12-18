@@ -41,18 +41,3 @@
   display={{ placeholder: providerId ? tr('Search saved models') : (disabledPlaceholder || tr('Choose a provider first.')), disabled: !providerId, ariaLabel: tr('Target model'), clearable: false, noOptionsText: store.noOptionsText }} />
 </div>
 
-<style>
-  /* Keep the compact combo-row face of the former Ark combobox input while
-     rendering through the shared SelectSearch control. */
-  .combo-picker :global(input),
-  .combo-picker :global(button[aria-haspopup='listbox']) {
-    height: 32px;
-    min-height: 32px;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-inline-start: 10px;
-    padding-inline-end: 32px;
-    border-radius: 7px;
-    font-size: 12px;
-  }
-</style>

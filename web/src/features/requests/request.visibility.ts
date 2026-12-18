@@ -1,15 +1,7 @@
 import { storageGet, storageRemove, storageSet, storageSetBestEffort } from '../../lib/storage';
-/// Display-only column hiding for the routed requests table.
-///
-/// This is a UI preference only: hidden columns never change what the page
-/// fetches, exports, filters, or streams. The state shape mirrors
-/// `request.mask.ts`, but the semantics differ (true = hidden here, while
-/// true = value-masked there), so the two stay in separate modules with
-/// separate storage keys and `request.mask.ts` is untouched.
 
 export type HideableRequestColumn = 'provider' | 'key' | 'combo';
 
-/// True means the column (or, for `combo`, the combo chip) is hidden.
 export interface HiddenRequestColumns {
   provider: boolean;
   key: boolean;
@@ -51,8 +43,7 @@ export function loadHiddenColumns(): HiddenRequestColumns {
     const raw = storageGet(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_HIDDEN_COLUMNS };
     const parsed: unknown = JSON.parse(raw);
-    // Stored garbage (wrong shape, wrong types) falls back to the defaults
-    // instead of hiding columns the user never asked to hide.
+
     if (!isHiddenColumnsState(parsed)) return { ...DEFAULT_HIDDEN_COLUMNS };
     return { provider: parsed.provider, key: parsed.key, combo: parsed.combo };
   } catch {
@@ -65,7 +56,7 @@ export function saveHiddenColumns(state: HiddenRequestColumns): void {
   try {
     storageSetBestEffort(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Best-effort persistence: storageSetBestEffort records the failure.
+
   }
 }
 

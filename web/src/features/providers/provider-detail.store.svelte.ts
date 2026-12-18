@@ -15,7 +15,6 @@ export function createProviderDetailStore(getTr: () => Translate, getProvider: (
     let combos = $state<GatewayCombo[]>([]);
     let providerStats = $state<ProviderBreakdown | null>(null);
 
-
     const isOAuthProvider = $derived(provider()?.capabilities?.oauth_accounts === true);
     const isFreebuff = $derived(provider()?.id === 'freebuff' || provider()?.adapter_id === 'freebuff');
     const authPanel = $derived(resolveAuthPanel(provider()?.capabilities?.auth_panel));
@@ -27,13 +26,12 @@ export function createProviderDetailStore(getTr: () => Translate, getProvider: (
     });
     const showModelRouting = $derived(provider()?.capabilities?.model_protocol_routing === true && !isOpencode);
 
-
     async function loadContext(): Promise<void> {
       try {
         const [comboList, statistics] = await Promise.all([comboApi.combos().catch(() => []), statisticsApi.statistics('1d').catch(() => null)]);
         combos = comboList;
         providerStats = statistics?.providers.rows.find((row) => row.provider === provider().id) ?? null;
-      } catch { /* telemetry is optional on this page */ }
+      } catch {  }
     }
     async function toggleProvider(enabled: boolean): Promise<void> {
       await providerApi.updateProvider(provider().id, { enabled });

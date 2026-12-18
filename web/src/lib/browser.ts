@@ -1,4 +1,4 @@
-/** Small browser helpers so leaf components do not reach for globals directly. */
+
 export function openPopup(url: string, name: string, features: string): Window | null {
   if (typeof window === 'undefined') return null;
   try {

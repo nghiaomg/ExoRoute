@@ -48,7 +48,7 @@ describe('proxy live check', () => {
     render(DashboardProxiesPage, { props: { tr, locale: 'en' } });
     await screen.findByText('Residential');
 
-    expect(screen.queryByText('Live: 2')).toBeNull();
+    expect(screen.queryByText('Live · 2')).toBeNull();
     expect(screen.queryByText('Proxy unavailable: 1')).toBeNull();
 
     let resolveCheck: ((response: ProxyCheckResponse) => void) | undefined;
@@ -63,7 +63,7 @@ describe('proxy live check', () => {
     expect(checkProxy).toHaveBeenCalledWith('proxy-check');
 
     resolveCheck?.(checkResponse);
-    expect(await screen.findByText('Live: 2')).toBeTruthy();
+    expect(await screen.findByText('Live · 2')).toBeTruthy();
     expect(screen.getByText('Proxy unavailable: 1')).toBeTruthy();
 
     const idle = screen.getByRole('button', { name: 'Check live' }) as HTMLButtonElement;
@@ -80,7 +80,7 @@ describe('proxy live check', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Check live' }));
     expect(await screen.findByRole('button', { name: 'Check live' })).toBeTruthy();
-    expect(screen.queryByText('Live: 2')).toBeNull();
+    expect(screen.queryByText('Live · 2')).toBeNull();
     expect(screen.queryByText('Proxy unavailable: 1')).toBeNull();
   });
 });

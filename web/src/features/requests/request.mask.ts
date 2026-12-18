@@ -77,19 +77,10 @@ export function saveMaskedColumns(state: MaskedColumnsState): void {
     };
     storageSetBestEffort(STORAGE_KEY, JSON.stringify(normalized));
   } catch {
-    // Best-effort persistence: storageSetBestEffort records the failure.
+
   }
 }
 
-/**
- * Masks a text value with asterisks up to a maximum of 3 characters ('***').
- * For example:
- * - "a" -> "*"
- * - "ab" -> "**"
- * - "abc" -> "***"
- * - "my-custom-combo" -> "***"
- * - null/undefined/empty -> "—"
- */
 export function maskTextValue(value: string | null | undefined): string {
   if (!value) return '—';
   const trimmed = value.trim();

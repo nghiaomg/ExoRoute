@@ -1,15 +1,6 @@
 import type { ChatConversationMessage } from '../../lib/types';
 import { nextId } from './chat.ids';
 
-/* ------------------------------------------------------------------ */
-/* Streaming buffers                                                   */
-/* ------------------------------------------------------------------ */
-
-/**
- * Batches streaming deltas into one UI update per animation frame so a
- * fast token stream never triggers a Svelte re-render per token. Falls back
- * to a 16 ms timer where `requestAnimationFrame` is unavailable (tests).
- */
 export function createDeltaBuffer(
   apply: (text: string, reasoning: string) => void,
 ): { push: (text: string, reasoning: string) => void; flush: () => void } {
@@ -41,12 +32,10 @@ export function createDeltaBuffer(
   };
 }
 
-/** A fresh, empty assistant turn a stream fills in. */
 export function streamingAssistantMessage(): ChatConversationMessage {
   return { id: nextId(), role: 'assistant', text: '' };
 }
 
-/** One parallel-compare column: its own model, stream state, and text. */
 export interface CompareColumn {
   modelId: string;
   text: string;

@@ -2,46 +2,30 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-const component = readFileSync(
-  resolve(process.cwd(), 'src/features/overview/OverviewRequests.svelte'),
-  'utf8',
-);
+const component = readFileSync(resolve(process.cwd(), 'src/features/overview/OverviewRequests.svelte'), 'utf8');
 
-describe('overview recent requests layout (M86)', () => {
-  test('uses fixed CSS grid columns for row alignment', () => {
-    expect(component).toContain('grid-template-columns: 48px minmax(0, 1fr) auto 116px 72px');
-    expect(component).toContain('align-items: center');
-    expect(component).toContain('gap: 8px');
+describe('overview recent requests layout', () => {
+  test('uses a table layout for row alignment', () => {
+    expect(component).toContain('<table>');
+    expect(component).toContain('class="table-wrap"');
   });
-
-  test('centers status badge in 44x24 pill with tabular-nums', () => {
-    expect(component).toContain('display: inline-flex');
-    expect(component).toContain('align-items: center');
-    expect(component).toContain('justify-content: center');
-    expect(component).toContain('width: 44px');
-    expect(component).toContain('height: 24px');
-    expect(component).toContain('border-radius: var(--radius-sm, 6px)');
-    expect(component).toContain('font-variant-numeric: tabular-nums');
+  test('renders status badges with tabular numbers', () => {
+    expect(component).toContain('class="code code--{outcome(request)}');
+    expect(component).toContain('code--{outcome(request)}');
   });
-
-  test('right-aligns tabular token and latency cells with nowrap', () => {
-    expect(component).toContain('text-align: end');
-    expect(component).toContain('white-space: nowrap');
-    expect(component).toContain('tabular-nums');
+  test('renders token and latency cells with tabular numbers', () => {
+    expect(component).toContain('class="num"');
+    expect(component).toContain('const latency');
   });
-
-  test('flat 8px radius filter controls', () => {
-    expect(component).toContain('border-radius: var(--radius-md, 8px)');
-    expect(component).toContain('height: 32px');
-  });
-
-  test('contains cache hit, view all and filter by model', () => {
-    expect(component).toContain('Cache hit');
-    expect(component).toContain('View all');
+  test('offers status filters and model search', () => {
+    expect(component).toContain('class="seg"');
     expect(component).toContain('Filter by model');
   });
-
-  test('zero important overrides', () => {
+  test('offers view-all navigation', () => {
+    expect(component).toContain('View all');
+  });
+  test('uses theme tokens instead of important overrides', () => {
     expect(component).not.toContain('!important');
+    expect(component).toContain('class="seg"');
   });
 });

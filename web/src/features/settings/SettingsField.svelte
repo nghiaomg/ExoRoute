@@ -23,7 +23,7 @@
     disabled = false,
   }: {
     tr: Translate;
-    /** Field config plus already-localized title/unit/hint. */
+    
     field: SettingsFieldSpec;
     value?: number;
     onHelp?: (help: ConfigHelp) => void;

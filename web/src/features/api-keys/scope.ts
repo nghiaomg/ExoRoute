@@ -1,14 +1,11 @@
 import type { Translate } from '../../lib/format';
 import type { Provider } from '../../lib/types';
 
-/** Mirror of Rust MAX_ALLOWED_MODEL_RULES / MAX_SCOPE_ENTRY_BYTES. */
 export const MAX_MODEL_RULES = 64;
 export const MAX_MODEL_RULE_BYTES = 128;
 
-/** Options an add-picker renders before the operator narrows the search. */
 export const MAX_VISIBLE_SCOPE_PROVIDERS = 30;
 
-/** Splits the model-rule editor into trimmed, non-empty rules. */
 export function parseModelRules(text: string): string[] {
   return text
     .split('\n')
@@ -16,12 +13,10 @@ export function parseModelRules(text: string): string[] {
     .filter((rule) => rule.length > 0);
 }
 
-/** Renders stored rules back into the editor, one rule per line. */
 export function modelRulesText(rules: string[] | null | undefined): string {
   return (rules ?? []).join('\n');
 }
 
-/** Validates editor text like Rust ModelRule::parse; returns '' when valid. */
 export function validateModelRules(text: string, tr: Translate): string {
   const rules = parseModelRules(text);
   if (rules.length > MAX_MODEL_RULES) {
@@ -52,10 +47,6 @@ export interface AddableScopeProviders {
   truncated: boolean;
 }
 
-/**
- * Providers the scope picker may still add: those the key does not allow yet,
- * narrowed by a search term and bounded to keep the dropdown small.
- */
 export function addableScopeProviders(
   providers: Array<Pick<Provider, 'id' | 'name'>>,
   selectedProviderIds: string[],
@@ -76,7 +67,6 @@ export function addableScopeProviders(
   };
 }
 
-/** Adds or removes one provider from the scope without creating duplicates. */
 export function toggleProviderScope(
   selected: string[],
   providerId: string,

@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const ar: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1862,7 +1861,7 @@ export const ar: Catalog = {
   "Paste the Kiro refresh token first.": "الصق رمز تحديث Kiro أولاً.",
   "Kiro login imported; the account is connected.": "تم استيراد تسجيل دخول Kiro؛ الحساب متصل.",
   "Could not import the Kiro login.": "تعذر استيراد تسجيل دخول Kiro.",
-  // Help Center page.
+
   "Diagnostics copied": "تم نسخ معلومات التشخيص",
   "Add an upstream and at least one API key.": "أضف مزودًا أوليًا ومفتاح API واحدًا على الأقل.",
   "Group models behind one name with failover.": "اجمع النماذج خلف اسم واحد مع التحويل التلقائي عند الفشل.",
@@ -1903,7 +1902,7 @@ export const ar: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "فشلت جميع الأهداف أو رفضت الطلب. تعرض صفحة Requests حالة المصدر لكل محاولة.",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "لا يحتوي المسار على هدف ممكّن، أو أن التخزين مشغول، أو أن البوابة قيد الإيقاف.",
   "The request exceeded the total deadline across attempts and retries.": "تجاوز الطلب الموعد النهائي الإجمالي عبر جميع المحاولات وإعادة المحاولات.",
-  // Help Center page.
+
   "Copy failed": "تعذر النسخ",
   "View requests": "عرض الطلبات",
   "Quickstart": "البدء السريع",
@@ -1929,9 +1928,9 @@ export const ar: Catalog = {
   "Can I use a different protocol upstream?": "هل يمكنني استخدام بروتوكول مختلف لدى المصدر؟",
   "Why did a request return 429?": "لماذا أعاد أحد الطلبات الرمز 429؟",
   "How do I back up my configuration?": "كيف أنسخ إعداداتي احتياطيًا؟",
-  // Help Center page.
+
   "Try in Chat": "جرّب في الدردشة",
-  // Arabic — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "نافذة 24 ساعة",
   "2xx responses": "استجابات 2xx",
   "2xx success": "نجاح 2xx",
@@ -2325,7 +2324,7 @@ export const ar: Catalog = {
   "{range} window": "نافذة {range}",
   "{reporting} reporting, {missing} missing keys": "{reporting} يبلّغون، {missing} مفاتيح مفقودة",
   "{text} ▌[stopped]": "{text} ▌[توقف]",
-  // Arabic — parity catch-up (2026-11-10).
+
   "Retry until success": "إعادة المحاولة حتى النجاح",
   'Remove target {number}': 'الهدف {number} إزالة',
   'Target {number} enabled': 'लक्ष्य {number} सक्षम',
@@ -2475,7 +2474,6 @@ export const ar: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "تم تقصير سجل الاستخدام لأن ذاكرة إحصاءات التشغيل بلغت حدها.",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "تشمل العدادات بايتات حمولة التطبيق فقط، ولا تشمل زيادة TLS أو بروتوكول الشبكة. تُصفّر مجاميع التشغيل عند إعادة تشغيل البوابة. يُحسب متوسط السرعة من مدد الطلبات مجتمعة، وليس سرعة الاتصال المباشرة.",
 
-  // Overview control center
   'Time range': 'النطاق الزمني',
   'Copy endpoint': 'نسخ نقطة النهاية',
   'Last updated {time}': 'آخر تحديث {time}',
@@ -2511,7 +2509,6 @@ export const ar: Catalog = {
   'Gateway operations': 'عمليات البوابة',
   'P95 {value} ms': 'P95 {value} مللي ثانية',
 
-  // API key governance
   'Key prefix': 'البادئة الرئيسية',
   'Stale': 'لا معنى له',
   'Idle keys': 'مفاتيح الخمول',
@@ -2579,7 +2576,6 @@ export const ar: Catalog = {
   'Erroring keys': 'مفاتيح الخطأ',
   'Stale keys': 'المفاتيح التي لا معنى لها',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'دليل الإعداد السريع',
   'Connect an AI provider': 'توصيل مزود الذكاء الاصطناعي',
   'Create an API key or routing combo': 'إنشاء مفتاح API أو مجموعة التوجيه',
@@ -2608,7 +2604,6 @@ export const ar: Catalog = {
   'Request volume and outcomes': 'حجم الطلب والنتائج',
   'Traffic overview': 'نظرة عامة على حركة المرور',
 
-  // Provider detail workspace
   'Test connection': 'اختبار الاتصال',
   'Prefix': 'البادئة',
   'Routed ID': 'معرف موجه',
@@ -2643,7 +2638,6 @@ export const ar: Catalog = {
   'Test a model to verify connection': 'اختبار النموذج للتحقق من الاتصال',
   'Add a key to start sending requests': 'إضافة مفتاح لبدء إرسال الطلبات',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'عنوان URL الأساسي المتوافق مع OpenAI',
   'Anthropic SDK base URL': 'عنوان URL الأساسي لـ SDK الإنساني',
   'Anthropic clients append /v1/messages automatically.': 'يقوم العملاء الأنثروبيون بإلحاق /v1/messages تلقائيًا.',
@@ -2678,7 +2672,6 @@ export const ar: Catalog = {
   'Health checks': 'الفحوصات الصحية',
   'Diagnostic report': 'التقرير التشخيصي',
 
-  // API keys clarity overhaul
   'Model scope': 'نطاق النموذج',
   'Usage': 'الاستخدام',
   'Key name & prefix': 'اسم المفتاح والبادئة',
@@ -2700,7 +2693,6 @@ export const ar: Catalog = {
   'Operational status': 'الحالة التشغيلية',
   'Time range applies to all sections': 'ينطبق النطاق الزمني على جميع الأقسام',
 
-  // Overview analytics v2
   'Traffic & token trend': 'اتجاه حركة المرور والرمز المميز',
   'Token & cache distribution': 'توزيع الرموز وذاكرة التخزين المؤقت',
   'HTTP status distribution': 'توزيع حالة HTTP',
@@ -2775,7 +2767,6 @@ export const ar: Catalog = {
   'View Proxies': 'عرض الخوادم الوكيلة',
   '{enabled} enabled · {endpoints} endpoints': '{enabled} مُفعّل · {endpoints} نقطة نهاية',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': 'تعذر تحميل الإحصائيات الأساسية. حاول ثانية.',
   'Usage and statistics for this API key.': 'الاستخدام والإحصائيات لمفتاح API هذا.',
   '24h': '24 ساعة',
@@ -2799,7 +2790,6 @@ export const ar: Catalog = {
   'Could not rotate API key. Try again.': 'تعذر تدوير مفتاح API. حاول ثانية.',
   'Rotating…': 'التدوير…',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': 'يختار التوجيه المرجح الأهداف بما يتناسب مع وزنها.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'التكلفة الأقل ترسل كل طلب إلى الهدف الصحي الأرخص.',
   'Lowest Latency sends each request to the fastest healthy target.': 'يرسل أقل زمن استجابة كل طلب إلى أسرع هدف صحي.',
@@ -2837,7 +2827,7 @@ export const ar: Catalog = {
   'Copy combo ID': 'نسخ معرف التحرير والسرد',
   'Copied "{name}"': 'تم نسخ "{name}"',
   'Duplicate combo': 'التحرير والسرد المكرر',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': 'الصفحة غير موجودة',
   'The address {path} does not exist.': 'العنوان {path} غير موجود.',
   'Back to overview': 'عودة إلى النظرة العامة',
@@ -3128,4 +3118,15 @@ export const ar: Catalog = {
   "Export CSV for {name}": "تصدير CSV لـ {name}",
   "Export JSON for {name}": "تصدير JSON لـ {name}",
   "Near-black dark with electric blue primary and violet accents.": "سمة داكنة شبه سوداء مع أزرق كهربائي كلون أساسي ولمسات بنفسجية.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
+  "Show or hide columns": "Show or hide columns",
+  "Columns": "Columns",
+  "Spend / cap": "Spend / cap",
+  "Proxy unavailable: {count}": "Proxy unavailable: {count}",
 };

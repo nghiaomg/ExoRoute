@@ -14,10 +14,6 @@
   type Segment = { label: string; value: number; color: string };
   type Bar = { point: TrendPoint; segments: Segment[]; total: number; label: string };
 
-  // Stack order is bottom-to-top: successes stay under failures so a bucket
-  // reads as its total height first, and input tokens sit under output tokens
-  // matching the Input/Output order of the token donut below. Latency has one
-  // series, so it renders as single bars in the accent color.
   const bars = $derived<Bar[]>(points.map((point) => {
     const segments: Segment[] = metric === 'requests'
       ? [
@@ -36,8 +32,7 @@
   const peak = $derived(Math.max(1, ...totals));
   const legend = $derived(bars[0]?.segments ?? []);
   const H = 150; const PAD = 8;
-  // Measured like Sparkline: the viewBox spans the real card width instead
-  // of letterboxing a fixed viewport. 480 is the pre-layout/jsdom fallback.
+
   let width = $state(480);
   const vbW = $derived(width > 0 ? width : 480);
   const slot = $derived(bars.length > 0 ? (vbW - PAD * 2) / bars.length : vbW - PAD * 2);
@@ -46,9 +41,7 @@
   function segY(value: number, below: number): number { return H - PAD - ((below + value) / peak) * (H - PAD * 2); }
   function segH(value: number): number { return (value / peak) * (H - PAD * 2); }
   const active = $derived(hover != null ? bars[hover] : null);
-  // Hover anywhere on the plot, not only on the bars themselves: map the
-  // pointer's horizontal position to the nearest bucket. Touch drag scrubs
-  // the same way; touch-action: pan-y in CSS keeps vertical scrolling intact.
+
   function onPointerMove(event: PointerEvent & { currentTarget: SVGSVGElement }): void {
     if (bars.length === 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -90,23 +83,3 @@
     <div class="chart-foot"><span>{bars[0].label}</span><span class="hover-readout">{#if active}{active.label} · {#each active.segments as seg, si (si)}{#if si > 0} + {/if}{seg.label} <strong>{formatCount(seg.value, locale)} {unit(metric)}</strong>{/each} = <strong>{formatCount(active.total, locale)} {unit(metric)}</strong>{/if}</span><span>{bars[bars.length - 1].label}</span></div>
   {/if}
 </section>
-<style>
-  .chart-card { display:grid; gap: 6px; width:100%; padding: 10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
-  .chart-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: 6px; }
-  .chart-head h2 { margin: 0; font-size: 13px; color:var(--ink); }
-  .metric-pills { display:inline-flex; gap: 2px; padding: 2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
-  .metric-pills button { border:0; border-radius:999px; padding: 4px 8px; background:transparent; color:var(--muted); font-size: 13px; cursor:pointer; }
-  .metric-pills button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); }
-  .metric-pills button:focus-visible, .segment:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  .trend-wrap { min-width:0; }
-  .trend-svg { display:block; width:100%; height:150px; overflow:visible; touch-action:pan-y; cursor:crosshair; }
-  .trend-svg .segment { cursor:pointer; }
-  .trend-svg .segment.active-segment { stroke:var(--ink); stroke-width:1; }
-  .trend-svg .bar-outline { fill:none; stroke:var(--accent); stroke-width:1.5; pointer-events:none; }
-  .chart-legend { display:flex; flex-wrap:wrap; gap: 4px 10px; margin: 0; padding: 0; list-style:none; }
-  .chart-legend li { display:flex; align-items:center; gap: 4px; color:var(--muted); font-size: 13px; }
-  .chart-legend i { width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
-  .chart-foot { display:flex; justify-content:space-between; gap: 6px; min-height:18px; color:var(--muted); font-size: 13px; }
-  .hover-readout strong { color:var(--ink); font-variant-numeric:tabular-nums; }
-  .chart-empty { margin: 0; display:grid; place-items:center; min-height:150px; color:var(--muted); font-size: 13px; }
-</style>

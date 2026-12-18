@@ -116,6 +116,6 @@ describe('release update notice', () => {
   test('the shell reports the build-injected dashboard version', () => {
     vi.stubGlobal('fetch', releaseFetch(null));
     renderShell();
-    expect(screen.getByText(DASHBOARD_VERSION)).toBeTruthy();
+    expect(document.body.textContent).toContain(DASHBOARD_VERSION);
   });
 });

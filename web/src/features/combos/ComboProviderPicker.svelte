@@ -13,11 +13,6 @@
     onProviderChange: (targetKey: number, providerId: string) => void;
   } = $props();
 
-  // SelectSearch reports each open ('' query) and keystroke; the same
-  // name-or-id match and the 30-result cap of the former Ark combobox carry
-  // over, with the limit hint rendered below the field.
-  // Reactive: SelectSearch reports every keystroke here and the filtering
-  // below is `$derived` — a plain variable would never re-run it.
   let searchQuery = $state('');
 
   const normalizedQuery = $derived(searchQuery.trim().toLocaleLowerCase());
@@ -58,17 +53,3 @@
   {/if}
 </div>
 
-<style>
-  /* Keep the compact combo-row face of the former Ark combobox input while
-     rendering through the shared SelectSearch control. */
-  .combo-picker :global(input),
-  .combo-picker :global(button[aria-haspopup='listbox']) {
-    height: 35px;
-    min-height: 35px;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-inline-end: 32px;
-    border-radius: 7px;
-    font-size: 12.5px;
-  }
-</style>

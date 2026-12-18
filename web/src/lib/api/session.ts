@@ -23,7 +23,7 @@ function removeLegacyAdminTokens(): void {
     sessionStorage.removeItem(ADMIN_SESSION_STORAGE);
     sessionStorage.removeItem(LEGACY_ADMIN_KEY_STORAGE);
   } catch {
-    // Storage may be unavailable in private browsing.
+
   }
 }
 
@@ -36,7 +36,7 @@ function broadcastAuthInvalidation(): void {
       channel.close();
     }
   } catch {
-    // Local authentication state is still cleared if cross-tab messaging is unavailable.
+
   }
 }
 
@@ -60,7 +60,7 @@ function initializeClientAuthState(): void {
       }
     };
   } catch {
-    // BroadcastChannel is an optional cross-tab enhancement.
+
   }
 }
 export interface AdminAccessResult {
@@ -183,7 +183,7 @@ export function refreshAdminAccessToken(): Promise<RefreshOutcome> {
 
 export interface AdminSessionRestoreResult {
   authenticated: boolean;
-  /** The refresh attempt failed transiently; the admin is not necessarily signed out. */
+  
   unavailable: boolean;
   mustChangePassword: boolean;
   error?: ApiError;

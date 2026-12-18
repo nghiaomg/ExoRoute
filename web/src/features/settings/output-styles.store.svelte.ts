@@ -36,8 +36,6 @@ export function createOutputStylesStore(getTr: () => Translate) {
       return (styleLevels as string[]).includes(value);
     }
 
-    // The shared select speaks strings; a level the catalog does not define is
-    // dropped rather than written into the draft as an unsupported value.
     function selectLevel(id: OutputStyleId, level: string): void {
       if (isOutputStyleLevel(level)) setLevel(id, level);
     }
@@ -55,8 +53,6 @@ export function createOutputStylesStore(getTr: () => Translate) {
     const selectedStyles = $derived(catalog.flatMap((item) => { const level = draft[item.id]; return level ? [{ id: item.id, level }] : []; }));
     const styleLevelItems = $derived(styleLevels.map((level) => ({ label: translate(level[0].toUpperCase() + level.slice(1)), value: level })));
     const hasChanges = $derived(snapshot !== null && !sameSelections(selectedStyles, snapshot.styles));
-
-    // Refresh is driven by setRefreshToken() from the panel mount/effect.
 
     function sameSelections(left: OutputStyleSelection[], right: OutputStyleSelection[]): boolean {
       return left.length === right.length
@@ -153,7 +149,7 @@ export function createOutputStylesStore(getTr: () => Translate) {
             try {
               snapshot = await settingsApi.outputStyles();
             } catch {
-              // Keep the draft and conflict state so the user can retry loading.
+
             }
           }
         }

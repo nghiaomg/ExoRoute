@@ -24,7 +24,7 @@
     actions,
   }: {
     providers: ComboProviderOption[];
-    /** Combos this row may nest; the caller excludes the edited combo and its descendants. */
+    
     combos: GatewayCombo[];
     selection: ComboTargetSelection;
     tr: Translate;
@@ -37,11 +37,6 @@
   const comboId = $derived(selection.comboId);
   const targetKey = $derived(selection.targetKey);
 
-  // One searchable field replaces the former kind select plus provider select:
-  // picking a provider makes the row a provider target, picking a combo entry
-  // (hinted "combo") makes it a nested-combo target.
-  // Reactive: SelectSearch reports every keystroke here and the filtering
-  // below is `$derived` — a plain variable would never re-run it.
   let searchQuery = $state('');
 
   interface TargetItem {
@@ -62,8 +57,7 @@
       value: `${PROVIDER_PREFIX}${provider.id}`,
       keywords: provider.id,
     })));
-  // Keep a disabled provider that the row already references visible, so the
-  // selection never displays as an empty field after a provider is disabled.
+
   const disabledSelectedItem = $derived(kind === 'provider' && providerId && providers.some((provider) => provider.id === providerId && !provider.enabled)
     ? [{
         label: `${providers.find((provider) => provider.id === providerId)?.name ?? providerId} (${tr('disabled')})`,
@@ -118,18 +112,3 @@
   {/if}
 </div>
 
-<style>
-  /* Keep the compact combo-row face of the neighbouring pickers while
-     rendering through the shared SelectSearch control. */
-  .combo-picker :global(input),
-  .combo-picker :global(button[aria-haspopup='listbox']) {
-    height: 32px;
-    min-height: 32px;
-    padding-top: 0;
-    padding-bottom: 0;
-    padding-inline-start: 10px;
-    padding-inline-end: 32px;
-    border-radius: 7px;
-    font-size: 12px;
-  }
-</style>

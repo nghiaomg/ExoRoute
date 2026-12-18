@@ -147,7 +147,7 @@ export function parseRequestLiveEvent(eventName: string, data: string): RequestL
       return { type: 'capacity', truncated: value.truncated, limit, active_count: activeCount };
     }
   } catch {
-    // Ignore malformed or unrelated events and keep the stream alive.
+
   }
   return null;
 }

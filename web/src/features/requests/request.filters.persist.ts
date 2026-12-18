@@ -1,16 +1,6 @@
 import { storageGet, storageRemove, storageSet, storageSetBestEffort } from '../../lib/storage';
 import type { RequestLogFilters } from '../../lib/types';
 
-/**
- * Persistence for the Requests page filter set.
- *
- * Only the four public filter fields are stored — identifiers and the status
- * enum the table already sends as query parameters; never keys, credentials
- * or session data. Follows the same guarded load/save shape as
- * request.mask.ts (masked columns) so behavior around corrupt storage is
- * identical: fail back to the empty set and never throw.
- */
-
 const STORAGE_KEY = 'exoroute:requests:active_filters';
 const MAX_FILTER_CHARS = 256;
 
@@ -61,6 +51,6 @@ export function saveSavedRequestFilters(filters: RequestLogFilters): void {
       }),
     );
   } catch {
-    // Best-effort persistence: storageSetBestEffort records the failure.
+
   }
 }

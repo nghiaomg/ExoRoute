@@ -2028,7 +2028,7 @@ export const en = {
   "Paste the Kiro refresh token first.": "Paste the Kiro refresh token first.",
   "Kiro login imported; the account is connected.": "Kiro login imported; the account is connected.",
   "Could not import the Kiro login.": "Could not import the Kiro login.",
-  // English source strings — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "24h window",
   "2xx responses": "2xx responses",
   "2xx success": "2xx success",
@@ -2487,7 +2487,7 @@ export const en = {
   "{range} window": "{range} window",
   "{reporting} reporting, {missing} missing keys": "{reporting} reporting, {missing} missing keys",
   "{text} ▌[stopped]": "{text} ▌[stopped]",
-  // Help Center page.
+
   "Diagnostics copied": "Diagnostics copied",
   "Add an upstream and at least one API key.": "Add an upstream and at least one API key.",
   "Group models behind one name with failover.": "Group models behind one name with failover.",
@@ -2541,7 +2541,6 @@ export const en = {
   'Proxy usage history was shortened because the runtime stats cache reached its limit.': 'Proxy usage history was shortened because the runtime stats cache reached its limit.',
   'Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.': 'Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.',
 
-  // Overview control center
   'Time range': 'Time range',
   'Copy endpoint': 'Copy endpoint',
   'Last updated {time}': 'Last updated {time}',
@@ -2576,7 +2575,6 @@ export const en = {
   'Gateway operations': 'Gateway operations',
   'P95 {value} ms': 'P95 {value} ms',
 
-  // API key governance
   'Key prefix': 'Key prefix',
   'Stale': 'Stale',
   'Idle keys': 'Idle keys',
@@ -2644,7 +2642,6 @@ export const en = {
   'Erroring keys': 'Erroring keys',
   'Stale keys': 'Stale keys',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'Quickstart setup guide',
   'Connect an AI provider': 'Connect an AI provider',
   'Create an API key or routing combo': 'Create an API key or routing combo',
@@ -2673,7 +2670,6 @@ export const en = {
   'Request volume and outcomes': 'Request volume and outcomes',
   'Traffic overview': 'Traffic overview',
 
-  // Provider detail workspace
   'Test connection': 'Test connection',
   'Prefix': 'Prefix',
   'Routed ID': 'Routed ID',
@@ -2708,7 +2704,6 @@ export const en = {
   'Test a model to verify connection': 'Test a model to verify connection',
   'Add a key to start sending requests': 'Add a key to start sending requests',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'OpenAI compatible base URL',
   'Anthropic SDK base URL': 'Anthropic SDK base URL',
   'Anthropic clients append /v1/messages automatically.': 'Anthropic clients append /v1/messages automatically.',
@@ -2743,7 +2738,6 @@ export const en = {
   'Health checks': 'Health checks',
   'Diagnostic report': 'Diagnostic report',
 
-  // API keys clarity overhaul
   'Model scope': 'Model scope',
   'Usage': 'Usage',
   'Key name & prefix': 'Key name & prefix',
@@ -2765,7 +2759,6 @@ export const en = {
   'Operational status': 'Operational status',
   'Time range applies to all sections': 'Time range applies to all sections',
 
-  // Overview analytics v2
   'Traffic & token trend': 'Traffic & token trend',
   'Token & cache distribution': 'Token & cache distribution',
   'HTTP status distribution': 'HTTP status distribution',
@@ -2784,7 +2777,6 @@ export const en = {
   'Latency trend': 'Latency trend',
   'Token trend': 'Token trend',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': 'Could not load key statistics. Try again.',
   'Usage and statistics for this API key.': 'Usage and statistics for this API key.',
   '24h': '24h',
@@ -2808,7 +2800,6 @@ export const en = {
   'Could not rotate API key. Try again.': 'Could not rotate API key. Try again.',
   'Rotating…': 'Rotating…',
 
-  // Combo smart routing and webhook alerting.
   'Weighted routing picks targets in proportion to their weight.': 'Weighted routing picks targets in proportion to their weight.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Lowest Cost sends each request to the cheapest healthy target.',
   'Lowest Latency sends each request to the fastest healthy target.': 'Lowest Latency sends each request to the fastest healthy target.',
@@ -2844,11 +2835,10 @@ export const en = {
   'Send test alert': 'Send test alert',
   'The test uses the saved webhook configuration.': 'The test uses the saved webhook configuration.',
 
-  // Combo card actions.
   'Copy combo ID': 'Copy combo ID',
   'Copied "{name}"': 'Copied "{name}"',
   'Duplicate combo': 'Duplicate combo',
-  // Server error messages (src/admin/errors.rs) — keys are the English messages.
+
   'The database is busy. Retry this request shortly.': 'The database is busy. Retry this request shortly.',
   'The database has reached its configured storage capacity.': 'The database has reached its configured storage capacity.',
   'Database storage is temporarily unavailable. Retry this request shortly.': 'Database storage is temporarily unavailable. Retry this request shortly.',
@@ -2869,7 +2859,6 @@ export const en = {
   '{count} valid endpoints will create individual proxy groups..one': '{count} valid endpoint will create an individual proxy group.',
   '{count} valid endpoints will create individual proxy groups..other': '{count} valid endpoints will create individual proxy groups.',
 
-  // Documentation and shared-shell strings.
   'Search documentation…': 'Search documentation…',
   'No matching documentation sections': 'No matching documentation sections',
   'All themes': 'All themes',
@@ -3119,4 +3108,15 @@ export const en = {
   "Export CSV for {name}": "Export CSV for {name}",
   "Export JSON for {name}": "Export JSON for {name}",
   "Near-black dark with electric blue primary and violet accents.": "Near-black dark with electric blue primary and violet accents.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
+  "Show or hide columns": "Show or hide columns",
+  "Columns": "Columns",
+  "Spend / cap": "Spend / cap",
+  "Proxy unavailable: {count}": "Proxy unavailable: {count}",
 } as const;

@@ -18,7 +18,6 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
   let search = $state('');
   let statusFilter = $state('all');
 
-  // Keys dialog
   let keysOpen = $state(false);
   let keysProvider = $state<Provider | null>(null);
   let keys = $state<ProviderKey[]>([]);
@@ -26,16 +25,12 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
   let newKey = $state('');
   let keyBusy = $state(false);
 
-  // Delete dialog
   let deleteOpen = $state(false);
   let deleteTarget = $state<Provider | null>(null);
   let deleteBusy = $state(false);
 
-  // Provider detail page: a full-page view addressed by ?id= so a reload or a
-  // shared link reopens the same provider.
   let detailProviderId = $state<string | null>(null);
 
-  // Test-all dialog
   let testOpen = $state(false);
   let testRows = $state<{ id: string; name: string; state: 'pending' | 'testing' | 'ok' | 'fail'; detail: string }[]>([]);
   let testRunning = $state(false);
@@ -55,14 +50,12 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
   const totalKeys = $derived(providers.reduce((sum, p) => sum + (p.api_key_count ?? 0), 0));
   const totalModels = $derived(providers.reduce((sum, p) => sum + (p.model_count ?? 0), 0));
 
-  /** The detail page mirrors the live provider record so edits, key changes,
-      and toggles are reflected without reopening it. */
+  
   const detailLive = $derived.by(() => {
     const id = detailProviderId;
     return id ? providers.find((p) => p.id === id) ?? null : null;
   });
 
-  // presetCategory is re-exported from providers.catalog (pure helper).
   function providerType(provider: Provider): string {
     return presets.find((p) => p.adapter_id === provider.adapter_id || p.id === provider.adapter_id)?.name ?? provider.adapter_id;
   }
@@ -142,8 +135,6 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
     }
   }
 
-
-
   async function handleReloadProviderPresets(): Promise<void> {
     if (reloadingPresets) return;
     reloadingPresets = true;
@@ -158,7 +149,6 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       reloadingPresets = false;
     }
   }
-
 
   async function toggleProvider(provider: Provider): Promise<void> {
     const next = !provider.enabled;
@@ -223,7 +213,7 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
     deleteOpen = true;
   }
 
-  /** Opens the full-page provider detail view and records it in the URL. */
+  
   async function finishPresetSetup(providerId: string): Promise<void> {
     const providerRows = await load();
     const provider = providerRows?.find((item) => item.id === providerId);
@@ -237,7 +227,7 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       url.searchParams.set('id', provider.id);
       window.history.pushState(null, '', url);
     } catch {
-      // Ignore in sandboxed contexts.
+
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -249,11 +239,11 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       url.searchParams.delete('id');
       window.history.pushState(null, '', url);
     } catch {
-      // Ignore in sandboxed contexts.
+
     }
   }
 
-  /** Keeps the detail view in sync with ?id= after reload, back, or forward. */
+  
   function syncDetailFromUrl(): void {
     try {
       const requested = new URL(window.location.href).searchParams.get('id');
@@ -263,7 +253,7 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
     }
   }
 
-  /** Runs an action from the detail page and leaves it so the target dialog is visible. */
+  
   function closeDetailThen(action: (provider: Provider) => void): void {
     const provider = detailLive;
     closeDetail();
@@ -294,7 +284,7 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       try {
         const res = await providerApi.importProviderModels(p.id);
         imported += res.models?.length ?? 0;
-      } catch { /* per-provider failure is non-fatal */ }
+      } catch {  }
     }
     showDashboardToast(translate('Model sync complete — {count} refreshed', { count: imported || translate('catalog') }));
     await load();
@@ -338,7 +328,6 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
     if (diff < 86_400_000) return translate('{count}h ago', { count: Math.floor(diff / 3_600_000) });
     return translate('{count}d ago', { count: Math.floor(diff / 86_400_000) });
   }
-
 
   function dispose() { generation += 1; }
   function mount() { syncDetailFromUrl(); const popHandler = () => syncDetailFromUrl(); window.addEventListener('popstate', popHandler); void load(); return () => window.removeEventListener('popstate', popHandler); }

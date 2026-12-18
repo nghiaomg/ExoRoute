@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trung tâm trợ giúp · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+      var d = localStorage.getItem('exoroute-density');
+      if (d === 'compact' || d === 'comfortable') document.documentElement.dataset.density = d;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .gateway-card { padding: 20px; display: grid; gap: 14px; }
+  .gateway-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .gateway-head h2 { font-size: 15px; font-weight: 600; }
+  .gateway-head p { width: 100%; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; margin: 0; }
+  .gateway-url-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .gateway-url-row .copy-field { flex: 1 1 320px; }
+  .protocol-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 900px) { .protocol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .protocol-grid { grid-template-columns: 1fr; } }
+  .protocol-tile { display: grid; gap: 5px; padding: 10px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); text-align: left; cursor: pointer; min-width: 0; }
+  .protocol-tile:hover { border-color: var(--rule-strong); background: var(--hover); }
+  .protocol-tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
+  .protocol-tile .row { gap: 6px; min-width: 0; }
+  .protocol-tile code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px var(--mono); color: var(--ink); }
+  .method-tag { flex: none; padding: 1px 5px; border-radius: 4px; font: 700 10px var(--mono); background: var(--accent-tint); color: var(--accent); }
+  .method-tag.is-get { background: var(--ok-bg); color: var(--ok); }
+  .protocol-detail { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); padding: 12px; display: grid; gap: 8px; }
+  .protocol-detail h3 { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+  .protocol-detail pre { margin: 0; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); overflow-x: auto; font: 11.5px/1.6 var(--mono); }
+  .help-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 1000px) { .help-grid { grid-template-columns: 1fr; } }
+  .help-search { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); min-width: min(280px, 100%); flex: 1 1 240px; max-width: 420px; }
+  .help-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 13px; color: var(--ink); }
+  .help-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+  .help-search svg { width: 15px; height: 15px; flex: none; color: var(--ink-2); }
+  .help-clear { border: 0; background: transparent; color: var(--ink-2); font-size: 14px; padding: 0 4px; }
+  .topic-list { display: grid; gap: 8px; }
+  .topic-item { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .topic-item.open { border-color: var(--rule-strong); }
+  .topic-q { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 0; background: transparent; text-align: left; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .topic-q:hover { background: var(--hover); }
+  .topic-q .chev { flex: none; width: 18px; height: 18px; color: var(--ink-2); transition: transform 150ms ease; }
+  .topic-item.open .chev { transform: rotate(180deg); }
+  .topic-a { padding: 0 14px 13px; display: grid; gap: 8px; }
+  .topic-a p { color: var(--ink-2); font-size: 12.5px; line-height: 1.6; }
+  .code-row { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .code-row + .code-row { margin-top: 8px; }
+  .code-row-head { display: flex; align-items: center; gap: 10px; padding: 10px 13px; cursor: pointer; width: 100%; border: 0; background: transparent; text-align: left; }
+  .code-row-head:hover { background: var(--hover); }
+  .code-row-head strong { font-size: 13px; font-weight: 600; font-family: var(--mono); }
+  .code-row-head .reason { color: var(--ink-2); font-size: 12px; }
+  .code-row-body { padding: 0 13px 12px; color: var(--ink-2); font-size: 12.5px; line-height: 1.55; }
+  .code-row-body[hidden] { display: none; }
+  .health-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12.5px; }
+  .health-item:hover { border-color: var(--rule-strong); background: var(--hover); }
+  .health-item strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .health-item span { color: var(--ink-2); }
+  .health-list { display: grid; gap: 8px; }
+  .quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .quick-link { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12.5px; font-weight: 500; }
+  .quick-link:hover { border-color: var(--rule-strong); background: var(--hover); }
+  .quick-link small { display: block; color: var(--ink-2); font-size: 11px; font-weight: 400; margin-top: 1px; }
+  .stat-mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 900px) { .stat-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat-mini > div { padding: 12px 13px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); display: grid; gap: 3px; }
+  .stat-mini span { color: var(--ink-2); font-size: 11px; }
+  .stat-mini strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .diag-pre { max-height: 340px; overflow: auto; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body data-page="help">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng"></aside>
+  <button class="side-overlay" id="sideOverlay" type="button" aria-label="Đóng điều hướng"></button>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Trung tâm trợ giúp</h1>
+          <p class="lede">Hướng dẫn, xử lý sự cố và trạng thái hệ thống của gateway ExoRoute.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="diagBtn">Sao chép chẩn đoán</button>
+          <a class="btn btn--solid" href="docs.html">Mở tài liệu</a>
+        </div>
+      </div>
+
+      <section class="surface gateway-card" aria-label="Endpoint gateway">
+        <div class="gateway-head">
+          <h2>Endpoint gateway</h2>
+          <span class="status status--ok" id="gatewayStatus">Đang chạy</span>
+          <p>Trỏ bất kỳ ứng dụng tương thích OpenAI hoặc Anthropic tới địa chỉ này, sau đó dùng đúng đường dẫn giao thức. Khóa nhà cung cấp chỉ nằm trong tab Nhà cung cấp, không gửi từ ứng dụng khách.</p>
+        </div>
+        <div class="gateway-url-row">
+          <div class="copy-field">
+            <code id="gatewayUrlText">http://127.0.0.1:8686/v1</code>
+            <button class="btn btn--sm" type="button" id="copyEndpointBtn" data-copy="http://127.0.0.1:8686/v1" data-copied-label="Đã sao chép">Sao chép</button>
+          </div>
+          <button class="btn" type="button" id="pingBtn">Kiểm tra endpoint</button>
+        </div>
+        <div class="protocol-grid" id="protocolGrid"></div>
+        <div class="protocol-detail" id="protocolDetail" hidden></div>
+      </section>
+
+      <div class="stat-mini" id="statMini" aria-label="Thông tin hệ thống"></div>
+
+      <div class="help-grid">
+        <section class="panel" aria-labelledby="help-reference-title">
+          <div class="sec-head">
+            <div>
+              <h2 id="help-reference-title">Xử lý sự cố</h2>
+              <p id="helpMatchText">Câu hỏi thường gặp và các mã trạng thái gateway có thể trả về.</p>
+            </div>
+            <div class="row row--wrap" style="align-items:center">
+              <div class="seg" id="helpTypeSeg" role="group" aria-label="Lọc loại nội dung">
+                <button type="button" data-type="all" aria-pressed="true">Tất cả</button>
+                <button type="button" data-type="faq" aria-pressed="false">Câu hỏi</button>
+                <button type="button" data-type="codes" aria-pressed="false">Mã lỗi</button>
+              </div>
+              <label class="help-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="helpSearch" placeholder="Tìm câu hỏi và mã trạng thái…" aria-label="Tìm nội dung trợ giúp" autocomplete="off" />
+                <button class="help-clear" type="button" id="helpClear" aria-label="Xoá tìm kiếm" hidden>×</button>
+              </label>
+            </div>
+          </div>
+
+          <div class="stack" style="gap:22px">
+            <div id="faqSection">
+              <div class="sec-head" style="margin-bottom:10px">
+                <h3>Câu hỏi thường gặp</h3>
+                <span class="badge badge--off" id="faqCount">6 câu hỏi</span>
+              </div>
+              <div class="topic-list" id="faqList"></div>
+              <div class="empty-state" id="faqEmpty" hidden>
+                <strong>Không có câu hỏi nào khớp</strong>
+                <p>Thử từ khóa khác như “failover”, “429” hoặc “sao lưu”.</p>
+              </div>
+            </div>
+
+            <div id="codesSection">
+              <div class="sec-head" style="margin-bottom:10px">
+                <h3>Mã trạng thái gateway</h3>
+                <span class="badge badge--off" id="codesCount">7 mã</span>
+              </div>
+              <div id="codesList"></div>
+              <div class="empty-state" id="codesEmpty" hidden>
+                <strong>Không có mã lỗi nào khớp</strong>
+                <p>Xoá bộ lọc để xem toàn bộ mã trạng thái.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="stack" style="gap:18px">
+          <section class="surface" aria-labelledby="health-title" style="padding:18px">
+            <div class="sec-head" style="margin-bottom:12px">
+              <div>
+                <h2 id="health-title" style="font-size:15px">Sức khỏe cấu hình</h2>
+                <p>Kiểm tra nhanh vài điểm dễ bỏ sót.</p>
+              </div>
+              <span class="badge" id="healthBadge">Đang kiểm tra…</span>
+            </div>
+            <div class="health-list" id="healthList"></div>
+          </section>
+
+          <section class="surface" aria-labelledby="diag-title" style="padding:18px">
+            <div class="sec-head" style="margin-bottom:12px">
+              <div>
+                <h2 id="diag-title" style="font-size:15px">Chẩn đoán nhanh</h2>
+                <p>Báo cáo chỉ chứa trường an toàn, không có khóa hay nội dung yêu cầu.</p>
+              </div>
+            </div>
+            <div class="row row--wrap">
+              <button class="btn btn--sm btn--solid" type="button" id="diagCopyBtn">Sao chép báo cáo</button>
+              <button class="btn btn--sm" type="button" id="diagPreviewBtn">Xem trước</button>
+              <button class="btn btn--sm btn--ghost" type="button" id="diagDownloadBtn">Tải .txt</button>
+            </div>
+          </section>
+
+          <section class="surface" aria-labelledby="links-title" style="padding:18px">
+            <div class="sec-head" style="margin-bottom:12px">
+              <div>
+                <h2 id="links-title" style="font-size:15px">Đi tới nhanh</h2>
+                <p>Những trang thường dùng khi gỡ lỗi.</p>
+              </div>
+            </div>
+            <div class="quick-links">
+              <a class="quick-link" href="providers.html"><span><strong>Nhà cung cấp</strong><small>Khóa, model, kiểm thử</small></span></a>
+              <a class="quick-link" href="combos.html"><span><strong>Combo</strong><small>Thứ tự dự phòng</small></span></a>
+              <a class="quick-link" href="requests.html"><span><strong>Yêu cầu</strong><small>Log, lỗi, độ trễ</small></span></a>
+              <a class="quick-link" href="api-keys.html"><span><strong>API keys</strong><small>Phạm vi và hạn mức</small></span></a>
+              <a class="quick-link" href="settings.html#database"><span><strong>Sao lưu</strong><small>Xuất / nhập dữ liệu</small></span></a>
+              <a class="quick-link" href="quota.html"><span><strong>Hạn mức</strong><small>Theo dõi tài khoản</small></span></a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog class="modal modal--wide" id="diagDialog" aria-labelledby="diag-dialog-title">
+  <div class="modal-head">
+    <div>
+      <h2 id="diag-dialog-title">Báo cáo chẩn đoán</h2>
+      <p>Đã lược bỏ khóa, token, cookie và nội dung yêu cầu trước khi hiển thị.</p>
+    </div>
+    <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+  </div>
+  <div class="modal-body">
+    <pre class="diag-pre" id="diagText"></pre>
+  </div>
+  <div class="modal-actions">
+    <button class="btn" type="button" data-close-modal>Đóng</button>
+    <button class="btn" type="button" id="diagDownloadBtn2">Tải .txt</button>
+    <button class="btn btn--solid" type="button" id="diagCopyBtn2">Sao chép báo cáo</button>
+  </div>
+</dialog>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var ER = window.ER, ERData = window.ERData, $ = ER.$, $$ = ER.$$;
+  var TOPICS = [
+    { id: 'failover', title: 'Chuyển dự phòng giữa các nhà cung cấp hoạt động thế nào?', body: 'Combo thử lần lượt các đích theo thứ tự ưu tiên. Lỗi thượng nguồn có thể thử lại (429, 5xx, timeout) sẽ chuyển sang đích kế tiếp, còn HTTP 400 và 413 kết thúc ngay combo kiểu thử-lại-tới-khi-thành-công.', keywords: 'failover combo priority retry target rotation chuyen du phong uu tien', target: 'combos', targetLabel: 'Combo' },
+    { id: 'keys', title: 'Khóa API nhà cung cấp có được lưu an toàn không?', body: 'Khóa nhà cung cấp nằm trong môi trường LMDB cục bộ tại ~/.exoroute, được mã hóa bằng khóa chính của bạn. Sau khi tạo, khóa không bao giờ trả lại cho trình duyệt và luôn được che trong bảng điều khiển.', keywords: 'api key secret encryption lmdb storage security ma hoa khoa bao mat', target: 'providers', targetLabel: 'Nhà cung cấp' },
+    { id: 'quota', title: 'Điều gì xảy ra khi hạn mức nhà cung cấp cạn?', body: 'Nhà cung cấp lỗi liên tục sẽ bị đánh dấu không khỏe trong một khoảng thời gian chờ, combo chuyển sang đích khỏe mạnh khác, và yêu cầu kế tiếp sau thời gian chờ sẽ thử lại nhà cung cấp đó.', keywords: 'quota exhausted breaker circuit cooldown unhealthy han muc can kiet cau dao', target: 'quota', targetLabel: 'Hạn mức' },
+    { id: 'protocol', title: 'Tôi có thể dùng giao thức khác với thượng nguồn không?', body: 'Có. ExoRoute dịch giữa Chat Completions, Responses và Anthropic Messages, nên ứng dụng khách và nhà cung cấp thượng nguồn có thể nói hai giao thức khác nhau.', keywords: 'protocol translate openai anthropic responses messages compatible giao thuc dich', target: 'providers', targetLabel: 'Nhà cung cấp' },
+    { id: 'rate-limit', title: 'Vì sao một yêu cầu trả về 429?', body: 'Hoặc khóa gateway đã dùng hết hạn mức tốc độ, hoặc mọi đích trong combo đều bị giới hạn tốc độ ở thượng nguồn. Hãy tôn trọng header Retry-After, rồi xem trang Yêu cầu để biết các đích đã thử.', keywords: '429 rate limit retry-after throttle gateway key gioi han toc do', target: 'requests', targetLabel: 'Yêu cầu' },
+    { id: 'backup', title: 'Làm sao sao lưu cấu hình?', body: 'Xuất tệp lưu trữ từ Cài đặt → Cơ sở dữ liệu (cần xác thực lại mật khẩu). Hãy giữ EXOROUTE_MASTER_KEY riêng biệt: bản khôi phục cần khóa này để giải mã bí mật nhà cung cấp.', keywords: 'backup export import lmdb restore master key sao luu khoi phuc', target: 'settings', targetLabel: 'Cài đặt' }
+  ];
+  var CODES = [
+    { status: 401, reason: 'Unauthorized', detail: 'Khóa gateway ExoRoute bị thiếu hoặc không hợp lệ. Hãy tạo khóa mới ở trang API keys.', keywords: 'auth authentication key invalid missing xac thuc khoa' },
+    { status: 403, reason: 'Forbidden', detail: 'Khóa hợp lệ nhưng phạm vi nhà cung cấp hoặc model của nó chặn yêu cầu này.', keywords: 'scope provider model restriction blocked pham vi chan' },
+    { status: 404, reason: 'Not found', detail: 'Không có combo hoặc model nhà cung cấp nào đang bật khớp với tên model được yêu cầu.', keywords: 'model route alias missing unknown khong tim thay' },
+    { status: 429, reason: 'Too many requests', detail: 'Khóa đã hết hạn mức tốc độ, hoặc mọi đích đều bị giới hạn tốc độ thượng nguồn. Hãy tôn trọng Retry-After.', keywords: 'rate limit quota retry-after throttled gioi han toc do' },
+    { status: 502, reason: 'Bad Gateway', detail: 'Mọi đích đều thất bại hoặc từ chối yêu cầu. Trang Yêu cầu hiển thị mã thượng nguồn cho từng lần thử.', keywords: 'upstream provider failed rejected attempt that bai thuong nguon' },
+    { status: 503, reason: 'Service Unavailable', detail: 'Tuyến không có đích nào đang bật, bộ lưu trữ đang bận, hoặc gateway đang tắt dần.', keywords: 'storage busy disabled shutting down khong kha dung' },
+    { status: 504, reason: 'Gateway Timeout', detail: 'Yêu cầu vượt quá thời hạn tổng cộng qua các lần thử và thử lại.', keywords: 'timeout deadline slow expired het thoi gian' }
+  ];
+  var PROTOCOLS = [
+    { method: 'POST', path: '/v1/chat/completions', label: 'Chat Completions', auth: 'Authorization: Bearer exo_live_...\nContent-Type: application/json', curl: 'curl http://127.0.0.1:8686/v1/chat/completions \\\n  -H "Authorization: Bearer exo_live_..." \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"smart-default","messages":[{"role":"user","content":"Xin chào"}]}\'' },
+    { method: 'POST', path: '/v1/responses', label: 'Responses', auth: 'Authorization: Bearer exo_live_...\nContent-Type: application/json', curl: 'curl http://127.0.0.1:8686/v1/responses \\\n  -H "Authorization: Bearer exo_live_..." \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"smart-default","input":"Xin chào"}\'' },
+    { method: 'POST', path: '/v1/messages', label: 'Anthropic Messages', auth: 'x-api-key: exo_live_...\nanthropic-version: 2023-06-01\nContent-Type: application/json', curl: 'curl http://127.0.0.1:8686/v1/messages \\\n  -H "x-api-key: exo_live_..." \\\n  -H "anthropic-version: 2023-06-01" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"smart-default","max_tokens":512,"messages":[{"role":"user","content":"Xin chào"}]}\'' },
+    { method: 'GET', path: '/v1/models', label: 'Models', auth: 'Authorization: Bearer exo_live_...', curl: 'curl http://127.0.0.1:8686/v1/models \\\n  -H "Authorization: Bearer exo_live_..."' }
+  ];
+
+  function endpointBase() {
+    var g = ERData.state.settings.general || {};
+    return 'http://' + (g.gatewayHost || '127.0.0.1') + ':' + (g.gatewayPort || 8686) + '/v1';
+  }
+  function fold(v) { return ER.fold(String(v == null ? '' : v)); }
+  function recentStats() {
+    var reqs = ERData.requests();
+    var cutoff = Date.now() - 24 * 3600 * 1000;
+    var recent = reqs.filter(function (r) { return r.ts >= cutoff; });
+    var ok = recent.filter(function (r) { return r.status === 200; });
+    var avg = recent.length ? recent.reduce(function (s, r) { return s + (r.latencyMs || 0); }, 0) / recent.length : 0;
+    return {
+      total: recent.length,
+      success: recent.length ? (ok.length / recent.length) * 100 : 100,
+      avgLatency: Math.round(avg),
+      allCount: reqs.length
+    };
+  }
+  function renderOverview() {
+    var url = endpointBase();
+    $('#gatewayUrlText').textContent = url;
+    $('#copyEndpointBtn').setAttribute('data-copy', url);
+    var reqs = ERData.requests();
+    var stats = recentStats();
+    var providers = ERData.state.providers || [];
+    var combos = ERData.state.combos || [];
+    var activeKeys = (ERData.state.apiKeys || []).filter(function (k) { return k.enabled && (!k.expiresAt || k.expiresAt > Date.now()); });
+    $('#statMini').innerHTML =
+      '<div><span>Phiên bản gateway</span><strong>v0.1.4</strong></div>' +
+      '<div><span>Nhà cung cấp / Combo</span><strong>' + ER.fmt.num(providers.length) + ' / ' + ER.fmt.num(combos.length) + '</strong></div>' +
+      '<div><span>Tỷ lệ thành công 24 giờ</span><strong>' + ER.fmt.dec(stats.success, 1) + '%</strong></div>' +
+      '<div><span>Độ trễ trung bình 24 giờ</span><strong>' + ER.fmt.ms(stats.avgLatency) + '</strong></div>';
+
+    var keyless = providers.filter(function (p) { return p.status === 'active' && (!p.keys || p.keys.length === 0); }).length;
+    var ok = keyless === 0 && activeKeys.length > 0;
+    var badge = $('#healthBadge');
+    badge.textContent = ok ? 'Đạt kiểm tra' : 'Cần chú ý';
+    badge.className = 'badge ' + (ok ? 'badge--ok' : 'badge--warn');
+    $('#healthList').innerHTML =
+      '<a class="health-item" href="providers.html"><span>Nhà cung cấp thiếu khóa API</span><strong>' + keyless + '</strong><span>Nhà cung cấp →</span></a>' +
+      '<a class="health-item" href="api-keys.html"><span>API key đang hoạt động</span><strong>' + activeKeys.length + '</strong><span>API keys →</span></a>' +
+      '<a class="health-item" href="requests.html"><span>Tỷ lệ lỗi 24 giờ</span><strong>' + ER.fmt.dec(100 - stats.success, 1) + '%</strong><span>Yêu cầu →</span></a>';
+
+    var sel = $('#protocolGrid').querySelector('[aria-pressed="true"]');
+    renderProtocolDetail(sel ? sel.getAttribute('data-idx') : null);
+    return { stats: stats, provCount: providers.length, comboCount: combos.length, reqCount: reqs.length };
+  }
+
+  var selectedProtocolIdx = null;
+  function renderProtocolDetail(idx) {
+    var box = $('#protocolDetail');
+    if (idx == null || !PROTOCOLS[idx]) { box.hidden = true; box.innerHTML = ''; return; }
+    var p = PROTOCOLS[idx];
+    var url = endpointBase() + p.path;
+    box.hidden = false;
+    box.innerHTML = '<div class="row row--wrap row--between"><h3><span class="method-tag' + (p.method === 'GET' ? ' is-get' : '') + '">' + p.method + '</span> ' + ER.esc(url) + '</h3>' +
+      '<div class="row gap-8"><button class="btn btn--sm" type="button" data-copy="' + ER.esc(url) + '" data-copied-label="Đã sao chép">Sao chép URL</button>' +
+      '<button class="btn btn--sm" type="button" data-copy="' + ER.esc(p.curl) + '" data-copied-label="Đã sao chép">Sao chép curl</button></div></div>' +
+      '<pre>' + ER.esc(p.auth) + '</pre>' +
+      '<pre>' + ER.esc(p.curl) + '</pre>';
+  }
+  function renderProtocols() {
+    $('#protocolGrid').innerHTML = PROTOCOLS.map(function (p, idx) {
+      return '<button class="protocol-tile" type="button" data-idx="' + idx + '" aria-pressed="' + String(idx === selectedProtocolIdx) + '">' +
+        '<span class="row"><span class="method-tag' + (p.method === 'GET' ? ' is-get' : '') + '">' + p.method + '</span>' +
+        '<code>' + ER.esc(p.path) + '</code></span><span class="small muted">' + ER.esc(p.label) + '</span></button>';
+    }).join('');
+    renderProtocolDetail(selectedProtocolIdx);
+  }
+  $('#protocolGrid').addEventListener('click', function (ev) {
+    var tile = ev.target.closest('.protocol-tile');
+    if (!tile) return;
+    var idx = Number(tile.getAttribute('data-idx'));
+    selectedProtocolIdx = selectedProtocolIdx === idx ? null : idx;
+    renderProtocols();
+  });
+  $('#pingBtn').addEventListener('click', function () {
+    var btn = $('#pingBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = 'Đang kiểm tra…';
+    $('#gatewayStatus').textContent = 'Đang kiểm tra…';
+    $('#gatewayStatus').className = 'status status--warn';
+    setTimeout(function () {
+      var ms = 8 + Math.floor(Math.random() * 18);
+      btn.disabled = false;
+      btn.textContent = 'Kiểm tra lại · ' + ms + ' ms';
+      $('#gatewayStatus').textContent = 'Đang chạy';
+      $('#gatewayStatus').className = 'status status--ok';
+      ER.toast('Gateway phản hồi bình thường trong ' + ms + ' ms.', 'ok', 'Endpoint khả dụng');
+    }, 620);
+  });
+
+  /* ── Help search / FAQ / status codes ─────────────────────────────── */
+  var openFaq = {};
+  var openCodes = {};
+  var helpType = 'all';
+  function hayTopic(t) { return fold(t.title + ' ' + t.body + ' ' + t.keywords + ' ' + (t.targetLabel || '')); }
+  function hayCode(c) { return fold(c.status + ' ' + c.reason + ' ' + c.detail + ' ' + c.keywords); }
+  function targetHref(target) {
+    if (target === 'api-keys') return 'api-keys.html';
+    return (target || 'overview') + '.html';
+  }
+  function renderHelp() {
+    var input = $('#helpSearch');
+    var q = fold(input.value.trim());
+    $('#helpClear').hidden = !input.value;
+    var faq = TOPICS.filter(function (t) {
+      return (helpType === 'all' || helpType === 'faq') && (!q || hayTopic(t).indexOf(q) >= 0);
+    });
+    var codes = CODES.filter(function (c) {
+      return (helpType === 'all' || helpType === 'codes') && (!q || hayCode(c).indexOf(q) >= 0);
+    });
+    var showFaq = helpType !== 'codes';
+    var showCodes = helpType !== 'faq';
+    $('#faqSection').hidden = !showFaq;
+    $('#codesSection').hidden = !showCodes;
+    $('#faqCount').textContent = faq.length + ' / ' + TOPICS.length + ' câu hỏi';
+    $('#codesCount').textContent = codes.length + ' / ' + CODES.length + ' mã';
+    $('#faqEmpty').hidden = !(showFaq && faq.length === 0);
+    $('#codesEmpty').hidden = !(showCodes && codes.length === 0);
+    $('#helpMatchText').textContent = (q || helpType !== 'all')
+      ? 'Tìm thấy ' + (faq.length + codes.length) + ' / ' + (TOPICS.length + CODES.length) + ' mục phù hợp.'
+      : 'Câu hỏi thường gặp và các mã trạng thái gateway có thể trả về.';
+    if (q && faq.length === 1) openFaq[faq[0].id] = true;
+    if (q && codes.length === 1 && helpType !== 'faq') openCodes[codes[0].status] = true;
+    $('#faqList').innerHTML = faq.map(function (t) {
+      var isOpen = !!openFaq[t.id];
+      return '<div class="topic-item' + (isOpen ? ' open' : '') + '" data-faq-item="' + t.id + '">' +
+        '<button class="topic-q" type="button" data-faq-toggle="' + t.id + '" aria-expanded="' + isOpen + '" aria-controls="faq-body-' + t.id + '">' +
+        '<span>' + ER.esc(t.title) + '</span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
+        '<div class="topic-a" id="faq-body-' + t.id + '"' + (isOpen ? '' : ' hidden') + '>' +
+        '<p>' + ER.esc(t.body) + '</p>' +
+        (t.target ? '<div><a class="text-link" href="' + targetHref(t.target) + '">Mở trang ' + ER.esc(t.targetLabel || t.target) + ' →</a></div>' : '') +
+        '</div></div>';
+    }).join('');
+    $('#codesList').innerHTML = codes.map(function (c) {
+      var isOpen = !!openCodes[c.status];
+      return '<div class="code-row">' +
+        '<button class="code-row-head" type="button" data-code-toggle="' + c.status + '" aria-expanded="' + isOpen + '">' +
+        '<span class="code ' + ER.statusCodeClass(c.status) + '">' + c.status + '</span>' +
+        '<strong>' + ER.esc(c.reason) + '</strong><span class="spacer"></span>' +
+        '<span class="small muted">' + (isOpen ? 'Ẩn chi tiết' : 'Chi tiết') + '</span></button>' +
+        '<div class="code-row-body"' + (isOpen ? '' : ' hidden') + '>' + ER.esc(c.detail) + '</div></div>';
+    }).join('');
+  }
+  $('#helpSearch').addEventListener('input', renderHelp);
+  $('#helpClear').addEventListener('click', function () {
+    $('#helpSearch').value = '';
+    renderHelp();
+    $('#helpSearch').focus();
+  });
+  $('#helpTypeSeg').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-type]');
+    if (!btn) return;
+    helpType = btn.getAttribute('data-type');
+    $$('#helpTypeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+    renderHelp();
+  });
+  $('#faqList').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-faq-toggle]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-faq-toggle');
+    openFaq[id] = !openFaq[id];
+    renderHelp();
+  });
+  $('#codesList').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-code-toggle]');
+    if (!btn) return;
+    var code = Number(btn.getAttribute('data-code-toggle'));
+    openCodes[code] = !openCodes[code];
+    renderHelp();
+  });
+
+  /* ── Diagnostics ──────────────────────────────────────────────────── */
+  function redact(value) {
+    return String(value)
+      .replace(/sk-[A-Za-z0-9_-]{8,}/gi, '<redacted>')
+      .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '<redacted>')
+      .replace(/(Authorization|x-api-key|api[_-]?key|token|secret|password)=[^\s,&]+/gi, '$1=<redacted>')
+      .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{6,}/gi, 'Bearer <redacted>');
+  }
+  function buildReport() {
+    var info = renderOverview();
+    var g = ERData.state.settings.general || {};
+    var lines = [
+      '# Báo cáo chẩn đoán ExoRoute',
+      '- Phiên bản: 0.1.4',
+      '- Endpoint gateway: ' + endpointBase(),
+      '- Trạng thái gateway: ' + ($('#gatewayStatus').textContent || 'Đang chạy'),
+      '- Nhà cung cấp: ' + info.provCount + ' · Combo: ' + info.comboCount,
+      '- Yêu cầu trong log: ' + info.reqCount,
+      '- Tỷ lệ thành công 24h: ' + ER.fmt.dec(info.stats.success, 1) + '%',
+      '- Độ trễ trung bình 24h: ' + info.stats.avgLatency + ' ms',
+      '- Lưu trữ: LMDB (~/.exoroute/exoroute.lmdb)',
+      '- Lưu nhật ký: ' + (g.requestLogRetentionDays || '?') + ' ngày · ' + (g.requestLogMaxRows || '?') + ' dòng tối đa',
+      '> Không có bí mật nào trong báo cáo này.'
+    ];
+    return redact(lines.join('\n'));
+  }
+  function copyReport() {
+    ER.copy(buildReport(), { okTitle: 'Đã sao chép chẩn đoán' });
+  }
+  function downloadReport() {
+    var d = new Date();
+    var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' +
+      String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+    if (ER.download('exoroute-diagnostics-' + stamp + '.txt', buildReport(), 'text/plain')) {
+      ER.toast('Đã tải báo cáo chẩn đoán.', 'ok');
+    }
+  }
+  $('#diagCopyBtn').addEventListener('click', copyReport);
+  $('#diagCopyBtn2').addEventListener('click', copyReport);
+  $('#diagDownloadBtn').addEventListener('click', downloadReport);
+  $('#diagDownloadBtn2').addEventListener('click', downloadReport);
+  $('#diagBtn').addEventListener('click', function () {
+    $('#diagText').textContent = buildReport();
+    ER.openModal($('#diagDialog'));
+  });
+  $('#diagPreviewBtn').addEventListener('click', function () {
+    $('#diagText').textContent = buildReport();
+    ER.openModal($('#diagDialog'));
+  });
+
+  /* ── Init ─────────────────────────────────────────────────────────── */
+  renderProtocols();
+  renderHelp();
+  renderOverview();
+})();
+</script>
+</body>
+</html>

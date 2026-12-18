@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const id: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1870,7 +1869,7 @@ export const id: Catalog = {
   "Paste the Kiro refresh token first.": "Tempel token penyegaran Kiro terlebih dahulu.",
   "Kiro login imported; the account is connected.": "Login Kiro diimpor; akun terhubung.",
   "Could not import the Kiro login.": "Tidak dapat mengimpor login Kiro.",
-  // Help Center page.
+
   "Diagnostics copied": "Diagnostik disalin",
   "Add an upstream and at least one API key.": "Tambahkan penyedia upstream dan setidaknya satu kunci API.",
   "Group models behind one name with failover.": "Kelompokkan model di balik satu nama dengan failover.",
@@ -1911,7 +1910,7 @@ export const id: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "Semua target gagal atau menolak permintaan. Halaman Requests menampilkan status upstream per percobaan.",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "Rute tidak memiliki target aktif, penyimpanan sibuk, atau gateway sedang dimatikan.",
   "The request exceeded the total deadline across attempts and retries.": "Permintaan melebihi tenggat total di seluruh percobaan dan percobaan ulang.",
-  // Help Center page.
+
   "Copy failed": "Gagal menyalin",
   "View requests": "Lihat permintaan",
   "Quickstart": "Mulai cepat",
@@ -1937,9 +1936,9 @@ export const id: Catalog = {
   "Can I use a different protocol upstream?": "Bisakah saya memakai protokol berbeda di upstream?",
   "Why did a request return 429?": "Mengapa permintaan mengembalikan 429?",
   "How do I back up my configuration?": "Bagaimana cara mencadangkan konfigurasi saya?",
-  // Help Center page.
+
   "Try in Chat": "Coba di Chat",
-  // Indonesian — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "jendela 24 jam",
   "2xx responses": "respons 2xx",
   "2xx success": "2xx sukses",
@@ -2333,7 +2332,7 @@ export const id: Catalog = {
   "{range} window": "jendela {range}",
   "{reporting} reporting, {missing} missing keys": "{reporting} melaporkan, {missing} tanpa kunci",
   "{text} ▌[stopped]": "{text} ▌[berhenti]",
-  // Indonesian — parity catch-up (2026-11-10).
+
   "Retry until success": "Coba ulang hingga berhasil",
   'Remove target {number}': 'Hapus target {number}',
   'Target {number} enabled': 'Target {number} aktif',
@@ -2481,7 +2480,6 @@ export const id: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "Riwayat penggunaan dipersingkat karena cache statistik runtime mencapai batasnya.",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "Penghitungan hanya mencakup byte payload aplikasi, bukan overhead TLS atau protokol jaringan. Total runtime direset saat gateway dimulai ulang. Kecepatan rata-rata dihitung dari durasi gabungan permintaan, bukan kecepatan koneksi langsung.",
 
-  // Overview control center
   'Time range': 'Rentang waktu',
   'Copy endpoint': 'Salin titik akhir',
   'Last updated {time}': 'Terakhir diperbarui {time}',
@@ -2517,7 +2515,6 @@ export const id: Catalog = {
   'Gateway operations': 'Operasi gerbang',
   'P95 {value} ms': 'P95 {value} ms',
 
-  // API key governance
   'Key prefix': 'Awalan kunci',
   'Stale': 'Basi',
   'Idle keys': 'Kunci menganggur',
@@ -2585,7 +2582,6 @@ export const id: Catalog = {
   'Erroring keys': 'Kunci salah',
   'Stale keys': 'Kunci basi',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'Panduan pengaturan mulai cepat',
   'Connect an AI provider': 'Hubungkan penyedia AI',
   'Create an API key or routing combo': 'Buat kunci API atau kombo perutean',
@@ -2614,7 +2610,6 @@ export const id: Catalog = {
   'Request volume and outcomes': 'Volume permintaan dan hasil',
   'Traffic overview': 'Ikhtisar lalu lintas',
 
-  // Provider detail workspace
   'Test connection': 'Uji koneksi',
   'Prefix': 'Awalan',
   'Routed ID': 'ID yang Dirutekan',
@@ -2649,7 +2644,6 @@ export const id: Catalog = {
   'Test a model to verify connection': 'Uji model untuk memverifikasi koneksi',
   'Add a key to start sending requests': 'Tambahkan kunci untuk mulai mengirim permintaan',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'URL dasar yang kompatibel dengan OpenAI',
   'Anthropic SDK base URL': 'URL dasar SDK Antropis',
   'Anthropic clients append /v1/messages automatically.': 'Klien antropik menambahkan /v1/messages secara otomatis.',
@@ -2684,7 +2678,6 @@ export const id: Catalog = {
   'Health checks': 'Pemeriksaan kesehatan',
   'Diagnostic report': 'Laporan diagnostik',
 
-  // API keys clarity overhaul
   'Model scope': 'Cakupan model',
   'Usage': 'Penggunaan',
   'Key name & prefix': 'Nama kunci & awalan',
@@ -2706,7 +2699,6 @@ export const id: Catalog = {
   'Operational status': 'Status operasional',
   'Time range applies to all sections': 'Rentang waktu berlaku untuk semua bagian',
 
-  // Overview analytics v2
   'Traffic & token trend': 'Tren lalu lintas & token',
   'Token & cache distribution': 'Distribusi token & cache',
   'HTTP status distribution': 'Distribusi status HTTP',
@@ -2776,7 +2768,6 @@ export const id: Catalog = {
   'View Proxies': 'Lihat proxy',
   '{enabled} enabled · {endpoints} endpoints': '{enabled} aktif · {endpoints} endpoint',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': 'Tidak dapat memuat statistik utama. Coba lagi.',
   'Usage and statistics for this API key.': 'Penggunaan dan statistik untuk kunci API ini.',
   '24h': '24 jam',
@@ -2800,7 +2791,6 @@ export const id: Catalog = {
   'Could not rotate API key. Try again.': 'Tidak dapat memutar kunci API. Coba lagi.',
   'Rotating…': 'Memutar…',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': 'Perutean berbobot memilih target secara proporsional dengan bobotnya.',
   'Lowest Cost sends each request to the cheapest healthy target.': 'Biaya Terendah mengirimkan setiap permintaan ke target sehat termurah.',
   'Lowest Latency sends each request to the fastest healthy target.': 'Latensi Terendah mengirimkan setiap permintaan ke target sehat tercepat.',
@@ -2838,7 +2828,7 @@ export const id: Catalog = {
   'Copy combo ID': 'Salin ID kombo',
   'Copied "{name}"': 'Menyalin "{name}"',
   'Duplicate combo': 'Kombo duplikat',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': 'Halaman tidak ditemukan',
   'The address {path} does not exist.': 'Alamat {path} tidak ada.',
   'Back to overview': 'Kembali ke ikhtisar',
@@ -3127,4 +3117,15 @@ export const id: Catalog = {
   "Export CSV for {name}": "Ekspor CSV untuk {name}",
   "Export JSON for {name}": "Ekspor JSON untuk {name}",
   "Near-black dark with electric blue primary and violet accents.": "Gelap hampir hitam dengan biru elektrik sebagai warna utama dan aksen violet.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
+  "Show or hide columns": "Show or hide columns",
+  "Columns": "Columns",
+  "Spend / cap": "Spend / cap",
+  "Proxy unavailable: {count}": "Proxy unavailable: {count}",
 };

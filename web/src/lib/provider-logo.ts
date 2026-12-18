@@ -93,8 +93,6 @@ export function providerDefaultLogo(
   _providerId?: string | null,
   _name?: string | null,
 ): string | null {
-  // Bundled vendor assets are keyed by adapter id only. Custom providers keep
-  // their backend logo_url (providerLogoSrc); no name-substring guessing.
   if (!adapterId) return null;
   return adapterLogos[adapterId] ?? null;
 }

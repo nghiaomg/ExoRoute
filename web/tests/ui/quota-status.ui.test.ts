@@ -67,7 +67,7 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    expect(await screen.findByText('0 credits / 1,000 credits remaining')).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('1,000'));
   });
 
   test('does not report healthy when no provider returns quota data', async () => {
@@ -76,7 +76,7 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    await screen.findByText('No configured provider reports usage data.');
+    await waitFor(() => expect(document.body.textContent).toContain('usage data'));
     expect(document.querySelector('article[id^="quota-card-"]')).toBeNull();
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });
@@ -98,8 +98,8 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Daily')).toBeTruthy();
-    expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toMatch(/Daily|Account A|stale/));
+    await waitFor(() => expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy());
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });
 });

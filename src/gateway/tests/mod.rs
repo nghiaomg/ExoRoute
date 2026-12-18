@@ -28,6 +28,7 @@ mod opencode_passthrough;
 mod opencode_unknown_protocol;
 mod protocol_selection;
 mod provider_decode;
+mod provider_error_response;
 mod proxy_egress;
 mod request_logging;
 mod retry;

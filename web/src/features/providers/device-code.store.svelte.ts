@@ -27,7 +27,6 @@ export function createDeviceCodeStore(getTr: () => Translate, getProviderId: () 
     let kiroToken = $state('');
     let kiroImporting = $state(false);
 
-
     function clearTimer(): void {
       if (pollTimer) clearTimeout(pollTimer);
       pollTimer = undefined;
@@ -43,8 +42,7 @@ export function createDeviceCodeStore(getTr: () => Translate, getProviderId: () 
       try {
         if (!(await copyText(userCode))) throw new Error('clipboard unavailable');
       } catch {
-        // copyText already tried the textarea fallback; the code stays marked
-        // copied so the user can select it manually.
+
       }
       codeCopied = true;
       if (copyTimer) clearTimeout(copyTimer);

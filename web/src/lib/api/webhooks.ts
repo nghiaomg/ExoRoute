@@ -1,10 +1,5 @@
 import { request } from './core';
 
-/**
- * Alerting destination settings for the admin webhook endpoints. Field names
- * mirror the admin API wire format (snake_case), so no remapping is needed on
- * the write path; reads normalize a couple of legacy spellings.
- */
 export type WebhookProvider = 'generic' | 'discord' | 'telegram';
 export type WebhookEvent = 'circuit_breaker_open' | 'budget_threshold' | 'provider_auth_error';
 export type WebhookEventMap = Record<WebhookEvent, boolean>;
@@ -13,7 +8,7 @@ export interface WebhookSettings {
   enabled: boolean;
   provider: WebhookProvider;
   url: string;
-  /** Only used by the Telegram provider. */
+  
   telegram_chat_id: string;
   events: WebhookEventMap;
 }
@@ -21,7 +16,7 @@ export interface WebhookSettings {
 export interface WebhookTestResult {
   ok: boolean;
   status_code?: number;
-  /** Optional human-readable detail for servers that provide one. */
+  
   message?: string;
 }
 
@@ -48,7 +43,6 @@ type WebhookWire = {
   events?: unknown;
 };
 
-/** Accept both an event map and an array of enabled event names. */
 function normalizeEvents(raw: unknown): WebhookEventMap {
   const events = { circuit_breaker_open: false, budget_threshold: false, provider_auth_error: false };
   if (Array.isArray(raw)) {
@@ -58,7 +52,7 @@ function normalizeEvents(raw: unknown): WebhookEventMap {
   } else if (raw && typeof raw === 'object') {
     const map = raw as Record<string, unknown>;
     for (const name of WEBHOOK_EVENTS) events[name] = map[name] === true;
-    // Tolerate the longer legacy name used by early drafts of the settings UI.
+
     if (map.budget_threshold !== true && map.key_budget_threshold === true) events.budget_threshold = true;
   }
   return events;
@@ -88,11 +82,11 @@ function payload(settings: WebhookSettings) {
 
 export const webhookApi = {
   webhooks: async () => normalizeSettings(await request<WebhookWire>('/webhooks')),
-  /** PUT acknowledges with `{ ok: true }`; keep the submitted values as the UI state. */
+  
   updateWebhooks: async (settings: WebhookSettings): Promise<WebhookSettings> => {
     await request<{ ok: boolean }>('/webhooks', { method: 'PUT', body: JSON.stringify(payload(settings)) });
     return settings;
   },
-  /** The server tests its saved configuration, so Save first when changing it. */
+  
   testWebhook: () => request<WebhookTestResult>('/webhooks/test', { method: 'POST' }),
 };

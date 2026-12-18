@@ -26,10 +26,6 @@ export function createModelRoutingStore(getTr: () => Translate, getProvider: () 
     let loadedProviderId = '';
     let controller: AbortController | undefined;
 
-    // Adapters that route per model (OpenCode Go/Zen among them) own a default
-    // mapping, but a model the mapping does not know cannot be sent anywhere:
-    // the gateway refuses the request and asks for this override. The panel must
-    // therefore stay available for every adapter that routes per model.
     const supportsModelRouting = $derived(provider()?.capabilities?.model_protocol_routing === true);
     const selectorOptions = $derived([
       { label: translate('Use default mapping'), value: '' },

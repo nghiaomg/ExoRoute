@@ -3,8 +3,7 @@
 
   type InputEventHandler = NonNullable<HTMLInputAttributes['oninput']>;
   type ChangeEventHandler = NonNullable<HTMLInputAttributes['onchange']>;
-  /* Kept for source compatibility: former Ark-backed variants (combobox,
-     password, field) now render through the same native branch. */
+  
   type InputVariant = 'native' | 'combobox' | 'password' | 'field';
 
   interface Props extends Omit<HTMLInputAttributes, 'type' | 'value' | 'checked' | 'class' | 'oninput' | 'onchange'> {
@@ -15,7 +14,7 @@
     class?: string;
     element?: HTMLInputElement | null;
     variant?: InputVariant;
-    /** Skip the sketch control skin — for inputs nested in a styled container. */
+    
     bare?: boolean;
     oninput?: InputEventHandler;
     onchange?: ChangeEventHandler;
@@ -51,8 +50,7 @@
     onchange?.(event);
   }
 
-  /* Shared text control: control radius, standard 36px height, unified
-     focus outline. checkbox/radio/file/range/hidden stay bare. */
+  
   const controlClass =
     'h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!';
 </script>

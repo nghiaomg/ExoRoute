@@ -1,16 +1,31 @@
 use super::MAX_PROVIDER_ERROR_BODY_BYTES;
 use crate::provider_adapters;
-use crate::security::provider_errors::sanitize_provider_error_body;
+use crate::security::provider_errors::{
+    provider_error_client_message, sanitize_provider_error_body,
+};
 use axum::http::StatusCode;
+
+pub(super) struct ProviderErrorDetail {
+    pub(super) log_detail: String,
+    pub(super) client_message: String,
+}
 
 pub(super) async fn read_provider_error_detail(
     response: reqwest::Response,
     response_limit_bytes: usize,
-) -> String {
+    status: StatusCode,
+) -> ProviderErrorDetail {
     let max_bytes = response_limit_bytes.min(MAX_PROVIDER_ERROR_BODY_BYTES);
+    let fallback = format!("HTTP {status}");
     match provider_adapters::read_limited_response(response, max_bytes).await {
-        Ok(body) => sanitize_provider_error_body(&body),
-        Err(error) => format!("provider error body unavailable: {error}"),
+        Ok(body) => ProviderErrorDetail {
+            client_message: provider_error_client_message(&body, &fallback),
+            log_detail: sanitize_provider_error_body(&body),
+        },
+        Err(error) => ProviderErrorDetail {
+            client_message: fallback,
+            log_detail: format!("provider error body unavailable: {error}"),
+        },
     }
 }
 

@@ -74,12 +74,6 @@
     return direction === -1 ? index > 0 || hasPreviousPage : index < keys.length - 1 || hasNextPage;
   }
 
-  // Drag-and-drop reordering, mirroring combo targets: the row is the draggable
-  // (so the drag image is the whole row), but a drag may only start after the
-  // pointer went down on the grip handle, so renaming keeps working. Rows move
-  // live under the pointer; on dragend the parent persists the new order in one
-  // reorder call. The handle also reorders with the arrow keys. Dragging only
-  // reorders within the visible page.
   let dragId = $state('');
   let dragArmedId = $state('');
   let dragStartIndex = -1;

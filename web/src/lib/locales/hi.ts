@@ -2,7 +2,6 @@ import type { TranslationKey } from '../i18n';
 
 type Catalog = Partial<Record<TranslationKey, string>>;
 
-
 export const hi: Catalog = {
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
@@ -1862,7 +1861,7 @@ export const hi: Catalog = {
   "Paste the Kiro refresh token first.": "पहले Kiro रीफ़्रेश टोकन पेस्ट करें।",
   "Kiro login imported; the account is connected.": "Kiro लॉगिन आयात किया गया; खाता कनेक्ट है।",
   "Could not import the Kiro login.": "Kiro लॉगिन आयात नहीं किया जा सका।",
-  // Help Center page.
+
   "Diagnostics copied": "डायग्नोस्टिक्स कॉपी हो गए",
   "Add an upstream and at least one API key.": "एक अपस्ट्रीम प्रदाता और कम से कम एक API कुंजी जोड़ें।",
   "Group models behind one name with failover.": "कई मॉडलों को एक नाम के पीछे फ़ेलओवर के साथ समूहित करें।",
@@ -1903,7 +1902,7 @@ export const hi: Catalog = {
   "Every target failed or rejected the request. The Requests page shows the upstream status per attempt.": "सभी लक्ष्य विफल हुए या अनुरोध अस्वीकार कर दिया। Requests पृष्ठ प्रत्येक प्रयास का अपस्ट्रीम स्थिति दिखाता है।",
   "The route has no enabled target, storage is busy, or the gateway is shutting down.": "मार्ग में कोई सक्षम लक्ष्य नहीं है, भंडारण व्यस्त है, या गेटवे बंद हो रहा है।",
   "The request exceeded the total deadline across attempts and retries.": "अनुरोध सभी प्रयासों और पुनः-प्रयासों के कुल समय-सीमा से अधिक हो गया।",
-  // Help Center page.
+
   "Copy failed": "कॉपी नहीं हो सका",
   "View requests": "अनुरोध देखें",
   "Quickstart": "त्वरित शुरुआत",
@@ -1929,9 +1928,9 @@ export const hi: Catalog = {
   "Can I use a different protocol upstream?": "क्या मैं अपस्ट्रीम में अलग प्रोटोकॉल उपयोग कर सकता हूँ?",
   "Why did a request return 429?": "किसी अनुरोध ने 429 क्यों लौटाया?",
   "How do I back up my configuration?": "मैं अपना कॉन्फ़िगरेशन कैसे बैकअप करूँ?",
-  // Help Center page.
+
   "Try in Chat": "चैट में आज़माएँ",
-  // Hindi — dashboard pages i18n sweep (2026-11-10).
+
   "24h window": "24 घंटे की अवधि",
   "2xx responses": "2xx प्रतिक्रियाएँ",
   "2xx success": "2xx सफलता",
@@ -2325,7 +2324,7 @@ export const hi: Catalog = {
   "{range} window": "{range} अवधि",
   "{reporting} reporting, {missing} missing keys": "{reporting} रिपोर्ट कर रहे, {missing} कुंजियाँ अनुपस्थित",
   "{text} ▌[stopped]": "{text} ▌[रुका]",
-  // Hindi — parity catch-up (2026-11-10).
+
   "Retry until success": "सफलता तक पुनः प्रयास करें",
   'Remove target {number}': 'लक्ष्य {number} हटाएं',
   'Target {number} enabled': 'लक्ष्य {number} सक्षम',
@@ -2475,7 +2474,6 @@ export const hi: Catalog = {
   "Proxy usage history was shortened because the runtime stats cache reached its limit.": "रनटाइम आँकड़ा कैश की सीमा पूरी होने के कारण उपयोग इतिहास छोटा किया गया।",
   "Traffic counts include application payload bytes only, not TLS or network protocol overhead. Runtime totals reset when the gateway restarts. Average speed uses combined request durations; it is not live link speed.": "गणना में केवल एप्लिकेशन पेलोड बाइट शामिल हैं, TLS या नेटवर्क प्रोटोकॉल का अतिरिक्त डेटा नहीं। गेटवे रीस्टार्ट होने पर रनटाइम कुल रीसेट हो जाता है। औसत गति संयुक्त अनुरोध अवधि से निकाली जाती है; यह लाइव लिंक गति नहीं है।",
 
-  // Overview control center
   'Time range': 'समय सीमा',
   'Copy endpoint': 'समापनबिंदु की प्रतिलिपि बनाएँ',
   'Last updated {time}': 'अंतिम अद्यतन {time}',
@@ -2511,7 +2509,6 @@ export const hi: Catalog = {
   'Gateway operations': 'गेटवे संचालन',
   'P95 {value} ms': 'पी95 {value} एमएस',
 
-  // API key governance
   'Key prefix': 'कुंजी उपसर्ग',
   'Stale': 'बासी',
   'Idle keys': 'निष्क्रिय कुंजियाँ',
@@ -2579,7 +2576,6 @@ export const hi: Catalog = {
   'Erroring keys': 'त्रुटिपूर्ण कुंजियाँ',
   'Stale keys': 'बासी कुंजियाँ',
 
-  // Overview redesign 0.2
   'Quickstart setup guide': 'क्विकस्टार्ट सेटअप गाइड',
   'Connect an AI provider': 'एक एआई प्रदाता कनेक्ट करें',
   'Create an API key or routing combo': 'एक एपीआई कुंजी या रूटिंग कॉम्बो बनाएं',
@@ -2608,7 +2604,6 @@ export const hi: Catalog = {
   'Request volume and outcomes': 'अनुरोध की मात्रा और परिणाम',
   'Traffic overview': 'यातायात सिंहावलोकन',
 
-  // Provider detail workspace
   'Test connection': 'कनेक्शन का परीक्षण करें',
   'Prefix': 'उपसर्ग',
   'Routed ID': 'रूटेड आईडी',
@@ -2643,7 +2638,6 @@ export const hi: Catalog = {
   'Test a model to verify connection': 'कनेक्शन सत्यापित करने के लिए मॉडल का परीक्षण करें',
   'Add a key to start sending requests': 'अनुरोध भेजना शुरू करने के लिए एक कुंजी जोड़ें',
 
-  // Help center diagnostics
   'OpenAI compatible base URL': 'ओपनएआई संगत आधार यूआरएल',
   'Anthropic SDK base URL': 'एंथ्रोपिक एसडीके बेस यूआरएल',
   'Anthropic clients append /v1/messages automatically.': 'एंथ्रोपिक क्लाइंट स्वचालित रूप से /v1/संदेश जोड़ते हैं।',
@@ -2678,7 +2672,6 @@ export const hi: Catalog = {
   'Health checks': 'स्वास्थ्य जांच',
   'Diagnostic report': 'डायग्नोस्टिक रिपोर्ट',
 
-  // API keys clarity overhaul
   'Model scope': 'मॉडल दायरा',
   'Usage': 'उपयोग',
   'Key name & prefix': 'कुंजी नाम और उपसर्ग',
@@ -2700,7 +2693,6 @@ export const hi: Catalog = {
   'Operational status': 'परिचालन स्थिति',
   'Time range applies to all sections': 'समय सीमा सभी अनुभागों पर लागू होती है',
 
-  // Overview analytics v2
   'Traffic & token trend': 'ट्रैफ़िक और टोकन प्रवृत्ति',
   'Token & cache distribution': 'टोकन और कैश वितरण',
   'HTTP status distribution': 'HTTP स्थिति वितरण',
@@ -2775,7 +2767,6 @@ export const hi: Catalog = {
   'View Proxies': 'प्रॉक्सी देखें',
   '{enabled} enabled · {endpoints} endpoints': '{enabled} सक्रिय · {endpoints} समापन बिंदु',
 
-  // Key portal, key-based sign-in, and API key rotation.
   'Could not load key statistics. Try again.': 'मुख्य आँकड़े लोड नहीं हो सके। पुनः प्रयास करें।',
   'Usage and statistics for this API key.': 'इस एपीआई कुंजी के लिए उपयोग और आँकड़े।',
   '24h': '24 घंटे',
@@ -2799,7 +2790,6 @@ export const hi: Catalog = {
   'Could not rotate API key. Try again.': 'एपीआई कुंजी को घुमाया नहीं जा सका। पुनः प्रयास करें।',
   'Rotating…': 'घूम रहा है...',
 
-  // Keys mirrored from the English catalog.
   'Weighted routing picks targets in proportion to their weight.': 'भारित रूटिंग लक्ष्य को उनके वजन के अनुपात में चुनता है।',
   'Lowest Cost sends each request to the cheapest healthy target.': 'न्यूनतम लागत प्रत्येक अनुरोध को सबसे सस्ते स्वस्थ लक्ष्य तक भेजती है।',
   'Lowest Latency sends each request to the fastest healthy target.': 'न्यूनतम विलंबता प्रत्येक अनुरोध को सबसे तेज़ स्वस्थ लक्ष्य पर भेजती है।',
@@ -2837,7 +2827,7 @@ export const hi: Catalog = {
   'Copy combo ID': 'कॉम्बो आईडी कॉपी करें',
   'Copied "{name}"': 'कॉपी किया गया "{name}"',
   'Duplicate combo': 'डुप्लिकेट कॉम्बो',
-  // Added for catalog parity (internal_error/server messages and plural forms).
+
   'Page not found': 'पृष्ठ नहीं मिला',
   'The address {path} does not exist.': 'पता {path} मौजूद नहीं है।',
   'Back to overview': 'अवलोकन पर वापस',
@@ -3128,4 +3118,15 @@ export const hi: Catalog = {
   "Export CSV for {name}": "{name} के लिए CSV निर्यात करें",
   "Export JSON for {name}": "{name} के लिए JSON निर्यात करें",
   "Near-black dark with electric blue primary and violet accents.": "लगभग काले डार्क थीम में इलेक्ट्रिक ब्लू प्राथमिक और वायलेट एक्सेंट।",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
+  "Show or hide columns": "Show or hide columns",
+  "Columns": "Columns",
+  "Spend / cap": "Spend / cap",
+  "Proxy unavailable: {count}": "Proxy unavailable: {count}",
 };

@@ -94,10 +94,3 @@
   <Checkbox checked={endpoint.enabled} label={tr('Enable this endpoint')} onCheckedChange={(checked) => update({ enabled: checked === true })} />
 </section>
 
-<style>
-  .proxy-mode-track { display:inline-flex; align-items:center; gap: 3px; align-self:flex-start; padding: 3px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); }
-  .proxy-mode-segment { display:inline-flex; min-height:29px; align-items:center; gap: 4px; padding: 4px 8px; border:1px solid transparent !important; border-radius:8px; background:transparent !important; color:var(--muted); font-size:var(--text-xs, 12px); cursor:pointer; transition:background-color .15s ease, color .15s ease, border-color .15s ease; }
-  .proxy-mode-segment:hover { color:var(--ink); }
-  .proxy-mode-segment[data-active='true'] { border-color:transparent !important; background:var(--brand-gradient) !important; color:var(--brand-on-gradient,#fff); font-weight:600; }
-  .proxy-mode-segment:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-</style>

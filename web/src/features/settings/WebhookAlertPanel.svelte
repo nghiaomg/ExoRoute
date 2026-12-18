@@ -22,16 +22,16 @@
 </script>
 
 {#if store.loading}
-  <section class="course-card surface flex flex-col" aria-busy="true">
-    <div class="card-title-row"><h2>{tr('Alerting & webhooks')}</h2></div>
+  <section class="panel surface flex flex-col" aria-busy="true">
+    <div class="card-head"><h2>{tr('Alerting & webhooks')}</h2></div>
     <div class="resource-limits-state" aria-live="polite"><LoaderCircle size={15} class="spin" />{tr('Loading…')}</div>
   </section>
 {:else}
-  <section class="course-card surface flex flex-col" aria-labelledby="webhook-alert-heading">
-    <div class="card-title-row">
+  <section class="panel surface flex flex-col" aria-labelledby="webhook-alert-heading">
+    <div class="card-head">
       <h2 id="webhook-alert-heading" class="flex items-center gap-2"><BellRing size={15} aria-hidden="true" />{tr('Alerting & webhooks')}</h2>
     </div>
-    <p class="card-subtitle">{tr('Send gateway alerts to a JSON endpoint, Discord, or Telegram.')}</p>
+    <p class="card-sub">{tr('Send gateway alerts to a JSON endpoint, Discord, or Telegram.')}</p>
 
     {#if store.errorMessage}
       <div class="resource-limits-error" role="alert">

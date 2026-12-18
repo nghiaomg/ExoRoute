@@ -9,6 +9,7 @@ use super::*;
 pub(super) struct TargetLoopFailures {
     pub(super) last_status: StatusCode,
     pub(super) last_error: String,
+    pub(super) client_error: Option<String>,
     pub(super) upstream_retry_after: Option<HeaderValue>,
     pub(super) translation_failed: bool,
     pub(super) request_encodable: bool,
@@ -25,6 +26,7 @@ impl TargetLoopFailures {
         Self {
             last_status: StatusCode::BAD_GATEWAY,
             last_error: "all route targets failed".to_owned(),
+            client_error: None,
             upstream_retry_after: None,
             translation_failed: false,
             request_encodable: false,

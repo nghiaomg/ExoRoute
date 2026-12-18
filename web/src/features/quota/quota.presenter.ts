@@ -1,6 +1,4 @@
-//! Pure presentation helpers for the quota board: provider classification,
-//! tone/bar styling, and per-account quota labels. Moved out of
-//! `quota.store.svelte.ts` so the store keeps only state and fetching.
+
 
 import { formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
@@ -22,8 +20,7 @@ export function createQuotaPresenter(translate: Translate, locale: Locale) {
       || /^https?:\/\/(127\.|localhost|0\.0\.0\.0|\[::1\])/.test(provider.base_url);
   }
 
-  /** Mirrors the admin usage gate: adapters without any usage capability
-      reject the usage endpoints, so their cards stay off the board. */
+  
   function exposesUsage(provider: Provider): boolean {
     const caps = provider.capabilities;
     return !!caps && (caps.usage_limits || caps.api_key_usage || caps.local_usage_meter === true);
@@ -115,7 +112,7 @@ export function createQuotaPresenter(translate: Translate, locale: Locale) {
       const maxUsed = quotas.length ? Math.max(...quotas.map((q) => q.used_percent)) : null;
       return { account, quotas, maxUsed, needsAttention: accountNeedsAttention(account, maxUsed) };
     });
-    // Neediest first: attention rows, then highest usage, then name.
+
     return mapped.sort((a, b) => {
       if (a.needsAttention !== b.needsAttention) return a.needsAttention ? -1 : 1;
       if ((b.maxUsed ?? -1) !== (a.maxUsed ?? -1)) return (b.maxUsed ?? -1) - (a.maxUsed ?? -1);

@@ -1,6 +1,4 @@
-//! Pure target-draft helpers for the combo editor. Moved out of
-//! combos.store.svelte.ts so the store keeps only reactive state,
-//! fetching, and dialog lifecycle.
+
 
 import { normalizeWeight, WEIGHT_DEFAULT } from '../../lib/api';
 import type { TargetDraft } from './combos.store.svelte';

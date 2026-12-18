@@ -37,7 +37,6 @@ export function createCodexOAuthStore(getTr: () => Translate, getProviderId: () 
     const dashboardUsesRemoteHost = typeof window !== 'undefined'
       && !['localhost', '127.0.0.1', '::1'].includes(window.location.hostname.replace(/^\[|\]$/g, '').toLowerCase());
 
-
     function clearTimer(): void {
       if (pollTimer) clearTimeout(pollTimer);
       pollTimer = undefined;

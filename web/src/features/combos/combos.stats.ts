@@ -1,5 +1,4 @@
-//! Pure combo statistics derivations. Moved out of
-//! combos.store.svelte.ts; no reactive state lives here.
+
 
 import type { GatewayCombo, RouteBreakdown } from '../../lib/types';
 

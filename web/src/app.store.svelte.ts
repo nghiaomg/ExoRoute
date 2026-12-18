@@ -15,11 +15,6 @@ import { applyThemePreference, getStoredThemePreference, isThemePreference, reso
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 
-/**
- * Root application store: owns session bootstrap, routing, theme/locale
- * preferences, gateway status, and lazy feature loading so App.svelte stays
- * a pure composition of the login, docs, and dashboard screens.
- */
 export function createAppStore() {
   let locale = $state<Locale>('en');
   let themePreference = $state<ThemePreference>('system');

@@ -1,15 +1,5 @@
 import { writable } from 'svelte/store';
 
-/**
- * Shared helpers for dashboard features.
- * Toast mirrors the static prototype toast; the pending request search
- * carries the topbar query into the Requests page.
- *
- * Toasts are a small queue: a new message never silently overwrites one the
- * user has not seen yet. Errors stay longer and are announced assertively;
- * every toast can be dismissed manually and pauses while hovered/focused.
- */
-
 export type DashboardToastTone = 'info' | 'success' | 'error';
 
 export interface DashboardToast {
@@ -38,7 +28,7 @@ function presentNextToast(): void {
   dashboardToast.set({ id: toastSeq, message: next.message, tone: next.tone });
   const duration = next.ms ?? (next.tone === 'error' ? ERROR_TOAST_MS : DEFAULT_TOAST_MS);
   if (toastTimer) clearTimeout(toastTimer);
-  // A zero duration means stay until dismissed (sticky).
+
   toastTimer = duration > 0 ? setTimeout(dismissDashboardToast, duration) : undefined;
 }
 
@@ -48,7 +38,6 @@ export function showDashboardToast(message: string, ms = DEFAULT_TOAST_MS, tone:
   if (wasIdle) presentNextToast();
 }
 
-/** Error variant: assertive announcement and a longer, dismissible lifetime. */
 export function showDashboardErrorToast(message: string): void {
   showDashboardToast(message, ERROR_TOAST_MS, 'error');
 }
@@ -60,7 +49,6 @@ export function dismissDashboardToast(): void {
   presentNextToast();
 }
 
-/** Pause auto-dismiss while the pointer or focus is on the toast. */
 export function pauseDashboardToast(): void {
   toastPaused = true;
   if (toastTimer) {
@@ -69,7 +57,6 @@ export function pauseDashboardToast(): void {
   }
 }
 
-/** Resume auto-dismiss after the toast was hovered or focused. */
 export function resumeDashboardToast(): void {
   if (!toastPaused) return;
   toastPaused = false;
@@ -84,11 +71,8 @@ export function resumeDashboardToast(): void {
 
 let openDialogCount = 0;
 
-/** Reactive dialog-open count so effects re-run when a dialog opens after a
- *  toast was already shown. Plain counters never trigger re-renders. */
 export const openDialogCountStore = writable(0);
 
-/** Track modal dialogs so the toast can move above the top layer while one is open. */
 export function noteDialogOpened(): void {
   openDialogCount += 1;
   openDialogCountStore.set(openDialogCount);
@@ -103,9 +87,6 @@ export function hasOpenDialog(): boolean {
   return openDialogCount > 0;
 }
 
-/** Promise-based native-dialog confirm. Replaces `window.confirm`, which is
- *  blocked/ugly in some embeds and cannot be styled or made top-layer.
- *  The caller renders `<ConfirmDialog>` once at the app root. */
 let confirmResolver: ((value: boolean) => void) | null = null;
 export const confirmRequest = writable<{ message: string; confirmLabel: string; cancelLabel: string } | null>(null);
 
@@ -124,10 +105,8 @@ export function resolveConfirm(value: boolean): void {
   resolve?.(value);
 }
 
-/** Query submitted in the topbar search; consumed by the Requests page. */
 export const pendingRequestSearch = writable<string | null>(null);
 
-/** API-key id submitted from a key page; consumed by the Requests page. */
 export const pendingRequestApiKeyId = writable<string | null>(null);
 
 export function submitTopSearch(query: string): void {
@@ -135,16 +114,11 @@ export function submitTopSearch(query: string): void {
   if (q) pendingRequestSearch.set(q);
 }
 
-/** Filter requests by the exact API-key id (never by its display name, which
- *  need not be unique). */
 export function submitTopSearchByApiKeyId(apiKeyId: string): void {
   const id = apiKeyId.trim();
   if (id) pendingRequestApiKeyId.set(id);
 }
 
-/** Guards consulted before in-app navigation leaves the current page.
- *  They may be async: a guard returns a promise to ask first, and navigation
- *  awaits every guard before committing. */
 type NavigationGuard = () => boolean | Promise<boolean>;
 const navigationGuards = new Set<NavigationGuard>();
 

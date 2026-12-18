@@ -9,7 +9,7 @@
   const SIZE = 120; const STROKE = 16; const R = (SIZE - STROKE) / 2; const C = 2 * Math.PI * R;
   type Slice = { label: string; value: number; color: string; text: string };
   function total(s: Slice[]): number { return s.reduce((sum, x) => sum + x.value, 0); }
-  /** Backend `cache_ratio` is already a 0–100 percentage; never scale it again. */
+  
   function cachePercent(value: number): string {
     const bounded = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
     return `${Math.round(bounded * 10) / 10}%`;
@@ -68,16 +68,3 @@
     <ul class="mini-legend">{#each providerSlices as slice (slice.label)}<li><i style={`background:${slice.color}`}></i><span>{slice.label}</span><strong>{formatCount(slice.value, locale)}</strong></li>{/each}</ul>
   </div></article>
 </section>
-<style>
-  .chart-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: 8px; }
-  .mini-card { display:grid; gap: 6px; padding: 10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
-  .mini-card h3 { margin: 0; font-size: 13px; color:var(--ink); }
-  .mini-body { display:flex; align-items:center; gap: 8px; min-width:0; }
-  .donut { width:110px; height:110px; flex:0 0 110px; }
-  .mini-legend { display:grid; gap: 4px; margin: 0; padding: 0; list-style:none; min-width:0; flex:1; }
-  .mini-legend li { display:flex; align-items:center; gap: 4px; min-width:0; color:var(--muted); font-size: 13px; }
-  .mini-legend i { width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
-  .mini-legend span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .mini-legend strong { color:var(--ink); font-variant-numeric:tabular-nums; }
-  @media (max-width:1100px){ .chart-grid { grid-template-columns:1fr; } }
-</style>

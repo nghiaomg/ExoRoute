@@ -1,9 +1,7 @@
 import type { ComboProviderOption, GatewayCombo } from '../../lib/types';
 
-/** Mirrors `MAX_ROUTE_TARGETS` in src/config/limits.rs (TypeScript cannot import it). */
 export const MAX_COMBO_TARGETS = 32;
 
-/** Whether a target row names a provider or nests another combo. */
 export type ComboTargetKind = 'provider' | 'combo';
 
 export interface ComboTargetDraft {
@@ -20,7 +18,7 @@ export interface ComboTargetView {
   index: number;
   count: number;
   providers: ComboProviderOption[];
-  /** Combos this row may nest: the loaded combos minus the ones that would close a reference cycle. */
+  
   combos: GatewayCombo[];
 }
 

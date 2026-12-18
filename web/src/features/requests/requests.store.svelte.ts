@@ -83,7 +83,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
       const result = await statisticsApi.statistics(STATS_RANGE[range], controller.signal);
       if (requestGeneration === statsGeneration && range === rangeFilter) stats = result;
     } catch {
-      // Keep last good snapshot.
+
     } finally {
       if (statsAbort === controller) statsAbort = null;
     }

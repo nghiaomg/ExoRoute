@@ -15,7 +15,7 @@
   interface Props {
     label?: string;
     value?: string;
-    /** Native input attributes grouped as one object so callers pass a single attrs bag. */
+    
     input?: PasswordInputAttrs;
     visibilityToggleLabel?: string;
     class?: string;
@@ -44,9 +44,7 @@
   const maxlength = $derived(input.maxlength);
 
   const uid = Math.random().toString(36).slice(2, 10);
-  // Derived so helper/error appearing later (validation on blur, server
-  // errors) rewires aria-describedby instead of sticking to the mount-time
-  // snapshot.
+
   const helperId = 'field-' + uid + '-hint';
   const errorId = 'field-' + uid + '-error';
   const describedBy = $derived([helperText ? helperId : undefined, errorText ? errorId : undefined].filter(Boolean).join(' ') || undefined);

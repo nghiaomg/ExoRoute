@@ -94,9 +94,9 @@
         <store.activeFeature tr={store.tr} onConnectionChange={store.handleConnectionChange}></store.activeFeature>
       {/if}
     {:else if store.featureLoadError === store.currentPage}
-      <section class="course-card surface" role="alert">
-        <div class="card-title-row"><h2>{store.tr('Could not load this page.')}</h2></div>
-        <p class="card-subtitle">{store.tr('Check the server, then try again.')}</p>
+      <section class="panel surface" role="alert">
+        <div class="card-head"><h2>{store.tr('Could not load this page.')}</h2></div>
+        <p class="card-sub">{store.tr('Check the server, then try again.')}</p>
         <div class="modal-actions" style="padding-top: 10px">
           <Button class="page-action primary" type="button" onclick={store.refreshCurrentPage}>{store.tr('Retry')}</Button>
           <Button class="page-action" type="button" onclick={store.reloadDashboard}>{store.tr('Reload page')}</Button>

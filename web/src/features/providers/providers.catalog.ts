@@ -1,6 +1,4 @@
-//! Pure provider-catalog grouping helpers. Moved out of
-//! providers.store.svelte.ts so the store keeps only reactive state
-//! and fetching; these helpers are deterministic transforms.
+
 
 import type { Provider, ProviderPreset } from '../../lib/types';
 

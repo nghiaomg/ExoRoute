@@ -15,8 +15,7 @@ export function createSettingsStore(getTr: () => Translate) {
     let settings = $state<PublicSettings>({});
     let loading = $state(true);
     let error = $state('');
-    // Bumped after a database import so mounted panels reload values that may
-    // have been replaced by the restored backup.
+
     let panelRefreshToken = $state(0);
 
     let pwOpen = $state(false);
@@ -41,7 +40,7 @@ export function createSettingsStore(getTr: () => Translate) {
       try {
         window.history.replaceState(null, '', `#${tab}`);
       } catch {
-        // Ignore in sandboxed contexts
+
       }
     }
 
@@ -74,7 +73,6 @@ export function createSettingsStore(getTr: () => Translate) {
         showDashboardToast(localizedError(cause, 'Could not delete request logs.', tr));
       }
     }
-
 
     const host = $derived(String(settings.host ?? '127.0.0.1'));
     const port = $derived(String(settings.port ?? '—'));

@@ -1,6 +1,4 @@
-//! Pure chat parameter clamping and persistence parsing. Moved out of
-//! chat.store.svelte.ts so the store keeps only reactive session and
-//! streaming state.
+
 
 export const CHAT_PARAMETERS_KEY = 'exoroute:chat:parameters';
 export const CHAT_MAX_TOKENS_LIMIT = 131072;

@@ -19,12 +19,12 @@
   onDestroy(() => { unmount(); });
 </script>
 
-<div class="page-heading">
-  <div class="heading-copy">
+<div class="page-head">
+  <div>
     <h1>{tr('Help Center')}</h1>
-    <p>{tr('Guides, troubleshooting, and system status for your ExoRoute gateway.')}</p>
+    <p class="lede">{tr('Guides, troubleshooting, and system status for your ExoRoute gateway.')}</p>
   </div>
-  <div class="heading-actions">
+  <div class="actions">
     <Button class="action-button" type="button" onclick={store.copyDiagnostics}>
       <span class="button-icon"><svg class="icon"><use href="#i-clipboard" /></svg></span>
       <span class="button-label">{tr('Copy diagnostics')}</span>
@@ -34,7 +34,7 @@
 
 {#if store.loadError}<p class="form-error" role="alert">{store.loadError}</p>{/if}
 
-<div class="page-surface max-nav:max-h-none! max-nav:overflow-visible! max-nav:content-start!">
+<div class="stack">
   <section class="surface flex gap-[12px] p-4 ps-[14px] pe-[14px] max-[760px]:flex-col max-[760px]:gap-3 max-[760px]:p-4" aria-label={tr('Gateway endpoint')}>
     <div class="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-db-accent-tint text-accent [&_.icon]:size-5!"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></div>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5 [&>p]:m-0 [&>p]:text-muted [&>p]:text-[12.5px] [&>p]:leading-[1.5]">
@@ -128,11 +128,11 @@
   </section>
 
   <div class="grid grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] gap-[12px] items-start max-[1100px]:grid-cols-1">
-    <section class="course-card surface flex flex-col max-[760px]:[&_.card-title-row]:flex-col! max-[760px]:[&_.card-title-row]:items-start!" aria-labelledby="help-reference-heading">
+    <section class="panel surface flex flex-col max-[760px]:[&_.card-head]:flex-col! max-[760px]:[&_.card-head]:items-start!" aria-labelledby="help-reference-heading">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
           <h2 id="help-reference-heading" class="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-ink text-section-title font-semibold tracking-normal">{tr('Troubleshooting')}</h2>
-          <p class="card-subtitle whitespace-normal!">
+          <p class="card-sub whitespace-normal!">
             {store.query
               ? tr('{count} of {total} topics match your search.', { count: store.matchCount, total: store.topics.length + store.codes.length })
               : tr('Common questions, then the status codes the gateway can return.')}
@@ -210,8 +210,8 @@
     </section>
 
     <div class="flex flex-col gap-[12px]">
-      <section class="course-card surface flex flex-col gap-0.5">
-        <div class="card-title-row"><h2>{tr('Common tasks')}</h2></div>
+      <section class="panel surface flex flex-col gap-0.5">
+        <div class="card-head"><h2>{tr('Common tasks')}</h2></div>
         <div class="mt-1.5 mb-0 flex flex-col gap-1">
           {#each store.guides as guide (guide.title)}
             <Button class="group/hlink flex min-w-0 items-center gap-2.5 rounded-xl! border-0! bg-transparent! p-2.5 text-ink! text-left cursor-pointer font-inherit no-underline transition-colors duration-150 hover:bg-db-tint-strong! focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-db-accent-ring [&>span:nth-child(2)]:flex [&>span:nth-child(2)]:min-w-0 [&>span:nth-child(2)]:flex-1 [&>span:nth-child(2)]:flex-col [&>span:nth-child(2)]:gap-px [&_.help-arrow]:text-muted! [&_.help-arrow]:transition-[color,transform] [&_.help-arrow]:duration-150 hover:[&_.help-arrow]:text-accent! hover:[&_.help-arrow]:translate-x-1" type="button" onclick={() => onNavigate(guide.page)}>
@@ -223,8 +223,8 @@
         </div>
       </section>
 
-      <section class="course-card surface flex flex-col gap-0.5">
-        <div class="card-title-row"><h2>{tr('Documentation')}</h2></div>
+      <section class="panel surface flex flex-col gap-0.5">
+        <div class="card-head"><h2>{tr('Documentation')}</h2></div>
         <div class="mt-1.5 mb-0 flex flex-col gap-1">
           {#each store.docsLinks as link (link.title)}
             <a class="group/hlink flex min-w-0 items-center gap-2.5 rounded-xl border-0 bg-transparent p-2.5 text-ink text-left no-underline transition-colors duration-150 hover:bg-db-tint-strong [&>span:nth-child(2)]:flex [&>span:nth-child(2)]:min-w-0 [&>span:nth-child(2)]:flex-1 [&>span:nth-child(2)]:flex-col [&>span:nth-child(2)]:gap-px [&_.help-arrow]:text-muted [&_.help-arrow]:transition-[color,transform] [&_.help-arrow]:duration-150 hover:[&_.help-arrow]:text-accent hover:[&_.help-arrow]:translate-x-1" href={link.href}>
@@ -237,8 +237,8 @@
       </section>
 
       <a class="surface help-docs-shortcut" href="/docs"><svg class="icon"><use href="#i-book" /></svg><span><strong>{tr('Documentation')}</strong><small>{tr('API reference and guides')}</small></span><svg class="icon help-arrow"><use href="#i-arrow-right" /></svg></a>
-      <section class="course-card surface flex flex-col gap-0.5 [&_.page-action]:self-start">
-        <div class="card-title-row"><h2>{tr('System info')}</h2></div>
+      <section class="panel surface flex flex-col gap-0.5 [&_.page-action]:self-start">
+        <div class="card-head"><h2>{tr('System info')}</h2></div>
         <dl class="mt-1.5 mb-2.5 flex flex-col gap-[6px] [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:rounded-[10px] [&>div]:bg-db-tint-strong [&>div]:px-[8px] [&>div]:py-2 [&>div]:text-[12.5px] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:overflow-hidden [&_dd]:text-ink [&_dd]:font-mono [&_dd]:text-[11.5px] [&_dd]:font-semibold [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap">
           <div><dt>{tr('Version')}</dt><dd>{DASHBOARD_VERSION}</dd></div>
           <div><dt>{tr('Endpoint')}</dt><dd>{store.endpointBase}</dd></div>
@@ -254,26 +254,3 @@
   </div>
 <DiagnosticPreview {tr} report={store.report} open={store.previewOpen} onClose={() => (store.previewOpen = false)} />
 </div>
-<style>
-
-  .help-health { display:grid; gap: 8px; padding: 12px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-  .help-health-head { display:flex; align-items:center; justify-content:space-between; gap: 6px; }
-  .help-health-head h2 { margin: 0; font-size: 13px; color:var(--ink); }
-  .help-health-badge { padding: 3px 8px; border:1px solid var(--accent-strong); border-radius:999px; color:var(--accent-strong); font-size: 11px; }
-  .help-health-badge.ok { border-color:var(--chart-good); color:var(--chart-good); }
-  .help-health-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: 6px; }
-  .help-health-items button { display:grid; gap: 3px; padding: 8px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
-  .help-health-items button span:first-child { color:var(--muted); }
-  .help-health-items button strong { font-size: 13px; font-variant-numeric:tabular-nums; }
-  .help-health-items button span:last-child { color:var(--accent); }
-  .help-protocol-detail { display:grid; gap: 4px; margin-top: 8px; padding: 8px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface-sunken); font-size: 12px; overflow-wrap:anywhere; }
-  .help-protocol-detail pre { margin: 0; font:11px var(--font-mono); color:var(--muted); white-space:pre-wrap; }
-  .help-protocol-hint { margin: 6px 0 0; color:var(--muted); font-size: 11px; }
-  @media (max-width:900px){ .help-health-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (max-width:560px){ .help-health-items { grid-template-columns:1fr; } }
-
-
-  .help-docs-shortcut { display:flex; align-items:center; gap: 8px; padding: 8px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; }
-  .help-docs-shortcut span { display:grid; gap: 2px; }
-  .help-docs-shortcut small { color:var(--muted); font-size: 11px; }
-</style>

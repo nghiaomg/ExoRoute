@@ -74,8 +74,7 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
           const quotaTargets = rows.filter((p) => p.enabled && p.capabilities?.local_quota_tracking === true).slice(0, 12);
           const results = await Promise.allSettled(quotaTargets.map((p) => quotaApi.providerQuota(p.id)));
           if (requestGeneration === generation) {
-            // Key by the id we requested, not by position in the unfiltered list:
-            // disabled providers and the >12 cut-off must never inherit a quota.
+
             const byId = new Map<string, ProviderQuotaResult>();
             results.forEach((result, index) => {
               if (result.status === 'fulfilled') byId.set(quotaTargets[index].id, result.value);

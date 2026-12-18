@@ -17,7 +17,7 @@ export function createProviderCreateStore(getTr: () => Translate, getPresets: ()
     let wasOpen = false;
     const REQUIRED_MARK = ' *';
 
-    /** Inline validation for required fields; runs before any API call. */
+    
     function validateFields(): boolean {
       const errors: { name?: string; baseUrl?: string } = {};
       if (!name.trim()) errors.name = translate('provider name is required');

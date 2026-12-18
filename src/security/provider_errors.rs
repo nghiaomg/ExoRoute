@@ -34,6 +34,19 @@ pub(crate) fn provider_failure_message(summary: &str, body: &Value) -> String {
     }
 }
 
+pub(crate) fn provider_error_client_message(body: &[u8], fallback: &str) -> String {
+    let sanitized = sanitize_provider_error_body(body);
+    let detail = sanitized.trim();
+    if detail.is_empty() {
+        return fallback.to_owned();
+    }
+    match serde_json::from_str::<Value>(detail) {
+        Ok(value) => provider_response_diagnostic(&value)
+            .unwrap_or_else(|| bounded_provider_diagnostic(detail)),
+        Err(_) => bounded_provider_diagnostic(detail),
+    }
+}
+
 /// The provider's own diagnostic from a decoded JSON body, redacted to one
 /// whitespace-normalized line and bounded; `None` when the payload reports no
 /// error of its own.
@@ -46,11 +59,15 @@ fn provider_response_diagnostic(body: &Value) -> Option<String> {
     if text.is_empty() {
         return None;
     }
+    Some(bounded_provider_diagnostic(text))
+}
+
+fn bounded_provider_diagnostic(text: &str) -> String {
     let mut bounded: String = text.chars().take(MAX_PROVIDER_DIAGNOSTIC_CHARS).collect();
     if text.chars().nth(MAX_PROVIDER_DIAGNOSTIC_CHARS).is_some() {
         bounded.push_str("...");
     }
-    Some(bounded)
+    bounded
 }
 
 /// The diagnostic a provider error field carries: a plain string, or the

@@ -38,6 +38,3 @@
   </div>
 </div>
 
-<style>
-  .provider-key-strategy { gap: 8px; }
-</style>
