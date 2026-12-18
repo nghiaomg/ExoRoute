@@ -3116,4 +3116,11 @@ export const zh: Catalog = {
   "Export CSV for {name}": "导出 {name} 的 CSV",
   "Export JSON for {name}": "导出 {name} 的 JSON",
   "Near-black dark with electric blue primary and violet accents.": "近乎纯黑的深色主题，电光蓝为主色，紫罗兰为点缀。",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 };

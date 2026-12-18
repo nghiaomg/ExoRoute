@@ -3108,4 +3108,11 @@ export const en = {
   "Export CSV for {name}": "Export CSV for {name}",
   "Export JSON for {name}": "Export JSON for {name}",
   "Near-black dark with electric blue primary and violet accents.": "Near-black dark with electric blue primary and violet accents.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 } as const;

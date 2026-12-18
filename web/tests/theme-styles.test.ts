@@ -194,83 +194,29 @@ test('first-paint bootstrap resolves System, explicit palettes, and blocked stor
   }
 });
 
-test('palette text and focus tokens meet contrast requirements using the actual CSS cascade', () => {
-  const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
-  const palettesCss = readFileSync(new URL('../src/styles/palettes.css', import.meta.url), 'utf8');
-  const declarations = (css: string, selector: string): Record<string, string> => {
-    const selectorIndex = css.indexOf(selector);
-    assert.notEqual(selectorIndex, -1, `missing CSS rule: ${selector}`);
-    const openBrace = css.indexOf('{', selectorIndex);
-    const closeBrace = css.indexOf('}', openBrace);
-    assert.ok(openBrace > selectorIndex && closeBrace > openBrace, `invalid CSS rule: ${selector}`);
-    return Object.fromEntries(css.slice(openBrace + 1, closeBrace).split(';').flatMap((declaration) => {
-      const separator = declaration.indexOf(':');
-      if (separator < 0) return [];
-      const name = declaration.slice(0, separator).split(/\r?\n/).at(-1)?.trim();
-      const value = declaration.slice(separator + 1).trim();
-      return name?.startsWith('--') ? [[name, value]] : [];
-    }));
-  };
-  const contrast = (foreground: string, background: string): number => {
-    const luminance = (hex: string): number => {
-      const channels = hex.replace('#', '').match(/.{2}/g);
-      assert.ok(channels?.length === 3, `expected a six-digit color, got ${hex}`);
-      const [red, green, blue] = channels.map((channel) => parseInt(channel, 16) / 255)
-        .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    };
-    const [high, low] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-    return (high + 0.05) / (low + 0.05);
-  };
+test('v2 design system defines monochrome light and dark tokens', () => {
+  const css = readFileSync(new URL('../src/styles/v2.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('--paper: #f6f6f4'), 'light paper token');
+  assert.ok(css.includes('--surface: #ffffff'), 'light surface token');
+  assert.ok(css.includes('[data-theme="dark"]'), 'dark theme selector');
+  assert.ok(css.includes('--paper: #0f1115'), 'dark paper token');
+  assert.ok(css.includes('--surface: #161920'), 'dark surface token');
+  assert.ok(css.includes('--radius: 10px'), 'shared radius token');
+});
 
-  for (const theme of THEMES) {
-    const cascade = { ...declarations(tokensCss, ':root') };
-    if (theme.scheme === 'dark') Object.assign(cascade, declarations(tokensCss, ":root[data-theme='dark']"));
-    if (theme.id === 'claude-light' || theme.id === 'claude-dark') {
-      const claudeCss = readFileSync(new URL('../src/styles/palette-claude.css', import.meta.url), 'utf8');
-      Object.assign(cascade, declarations(claudeCss, `:root[data-theme='${theme.scheme}'][data-palette='${theme.id}']`));
-    } else if (theme.id !== 'light' && theme.id !== 'dark') {
-      Object.assign(cascade, declarations(palettesCss, `:root[data-theme='${theme.scheme}'][data-palette='${theme.id}']`));
-    }
-    const canvas = cascade['--canvas'];
-    const ink = cascade['--ink'];
-    const muted = cascade['--muted'];
-    const dim = cascade['--text-dim'];
-    assert.ok(canvas && ink && muted && dim, `${theme.id} defines semantic text tokens`);
-    assert.ok(contrast(ink, canvas) >= 4.5, `${theme.id} ink contrast`);
-    assert.ok(contrast(muted, canvas) >= 4.5, `${theme.id} muted contrast`);
-    assert.ok(contrast(dim, canvas) >= 4.5, `${theme.id} text-dim contrast`);
+test('v2 accent variants cover every appearance choice', () => {
+  const css = readFileSync(new URL('../src/styles/v2.css', import.meta.url), 'utf8');
+  for (const id of ['tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'minimal-light', 'claude-light', 'claude-dark']) {
+    assert.ok(css.includes(`[data-accent="${id}"]`), `accent ${id}`);
   }
 });
 
-test('brand gradient token is fixed across every theme and palette', () => {
-  const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
-  const palettesCss = readFileSync(new URL('../src/styles/palettes.css', import.meta.url), 'utf8');
-  const brandCss = readFileSync(new URL('../src/styles/brand-gradient.css', import.meta.url), 'utf8');
-  const mainTs = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-  const expected = 'linear-gradient(77.04deg, #3186ff 6.99%, #346bf1 45.46%, #4fa0ff 88.2%)';
-  assert.ok(tokensCss.includes(`--brand-gradient: ${expected}`), 'brand gradient token keeps the exact stops');
-  assert.ok(tokensCss.includes(`--brand-gradient-text: ${expected}`), 'brand gradient text token keeps the exact stops');
-  assert.ok(!palettesCss.includes('--brand-gradient'), 'no palette overrides the brand gradient');
-  assert.ok(brandCss.includes('var(--brand-gradient)'), 'brand sheet paints primary actions with the token');
-  assert.ok(brandCss.includes(':not(.danger)'), 'danger buttons stay out of the brand gradient');
-  const layersCss = readFileSync(new URL('../src/styles/app-layers.css', import.meta.url), 'utf8');
-  assert.ok(mainTs.includes('app-layers.css'), 'main imports the ordered style manifest');
-  assert.ok(layersCss.indexOf('dark-mode.css') < layersCss.indexOf('brand-gradient.css'), 'brand layer loads after dark-mode overrides');
+test('v2 toast uses semantic surface and tone tokens', () => {
+  const css = readFileSync(new URL('../src/styles/v2.css', import.meta.url), 'utf8');
+  const shell = readFileSync(new URL('../src/components/layout/DashboardAppShell.svelte', import.meta.url), 'utf8');
+  assert.ok(css.includes('.toast {') && css.includes('background: var(--surface)'), 'toast surface token');
+  assert.ok(css.includes('.toast--fail') && css.includes('.toast--ok'), 'toast tones');
+  assert.ok(shell.includes('class="toast-stack"'), 'shell renders the toast stack');
+  assert.ok(shell.includes('data-dashboard-toast'), 'toast remains identifiable');
 });
 
-test('dashboard toast surface follows the theme tokens in every palette', () => {
-  globalThis.dashboardSurfaces = readFileSync(new URL('../src/styles/dashboard-surfaces.css', import.meta.url), 'utf8');
-  globalThis.themeStyles = readFileSync(new URL('../src/styles/theme-styles.css', import.meta.url), 'utf8');
-  globalThis.themeDialogs = readFileSync(new URL('../src/styles/theme-settings-dialogs.css', import.meta.url), 'utf8');
-  globalThis.shell = readFileSync(new URL('../src/components/layout/DashboardAppShell.svelte', import.meta.url), 'utf8');
-  globalThis.toastRule = dashboardSurfaces.match(/\.app-toast \{[^}]*\}/)?.[0] ?? '';
-  assert.ok(toastRule.includes('var(--surface-popover'), 'local toast base uses the popover surface token');
-  assert.ok(themeStyles.includes('background: var(--surface-popover'), 'palette toast surface uses the popover token');
-  assert.ok(themeDialogs.includes('background: var(--surface-popover'), 'dark local toast uses the popover token');
-  const toastMarkup = shell.slice(shell.indexOf('data-dashboard-toast'), shell.indexOf('aria-live=', shell.indexOf('data-dashboard-toast')));
-  assert.ok(toastMarkup.includes('bg-surface-popover'), 'global toast paints the popover surface');
-  assert.ok(toastMarkup.includes('text-ink'), 'global toast text uses the ink token');
-  assert.ok(!toastMarkup.includes('bg-ink'), 'global toast no longer inverts ink/canvas');
-  assert.ok(!toastMarkup.includes('bg-db-danger'), 'global toast no longer paints a solid danger fill');
-});

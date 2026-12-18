@@ -3117,4 +3117,11 @@ export const es: Catalog = {
   "Export CSV for {name}": "Exportar CSV de {name}",
   "Export JSON for {name}": "Exportar JSON de {name}",
   "Near-black dark with electric blue primary and violet accents.": "Oscuro casi negro con azul eléctrico como primario y acentos violeta.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 };

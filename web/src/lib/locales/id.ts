@@ -3117,4 +3117,11 @@ export const id: Catalog = {
   "Export CSV for {name}": "Ekspor CSV untuk {name}",
   "Export JSON for {name}": "Ekspor JSON untuk {name}",
   "Near-black dark with electric blue primary and violet accents.": "Gelap hampir hitam dengan biru elektrik sebagai warna utama dan aksen violet.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 };

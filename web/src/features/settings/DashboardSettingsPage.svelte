@@ -39,7 +39,7 @@
   }
 </script>
 
-<div class="page-head"><div><h1>{tr('Settings')}</h1><p class="lede">{tr('Runtime information and public gateway configuration.')}</p></div></div>
+<div class="settings-view page-head"><div><h1>{tr('Settings')}</h1><p class="lede">{tr('Runtime information and public gateway configuration.')}</p></div></div>
 <div class="tabs" role="tablist" aria-label={tr('Settings')}>{#each tabs as tab, index (tab.id)}<button id={`settings-tab-${tab.id}`} class="tab" type="button" role="tab" aria-selected={store.activeTab === tab.id} tabindex={store.activeTab === tab.id ? 0 : -1} onclick={() => store.selectTab(tab.id)} onkeydown={(event) => moveTabFocus(event, index)}><tab.icon size={14} />{tr(tab.label)}</button>{/each}</div>
 
 {#if store.error}<div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.error}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.loadPublicSettings()}>{tr('Retry')}</button></div>

@@ -3118,4 +3118,11 @@ export const ar: Catalog = {
   "Export CSV for {name}": "تصدير CSV لـ {name}",
   "Export JSON for {name}": "تصدير JSON لـ {name}",
   "Near-black dark with electric blue primary and violet accents.": "سمة داكنة شبه سوداء مع أزرق كهربائي كلون أساسي ولمسات بنفسجية.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 };

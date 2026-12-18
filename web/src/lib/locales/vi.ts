@@ -3112,4 +3112,11 @@ export const vi: Record<TranslationKey, string> = {
   "Export CSV for {name}": "Xuất CSV cho {name}",
   "Export JSON for {name}": "Xuất JSON cho {name}",
   "Near-black dark with electric blue primary and violet accents.": "Tối gần đen với xanh điện làm màu chính và điểm nhấn tím.",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 };

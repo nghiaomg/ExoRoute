@@ -741,3 +741,7 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .docs-card-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 900px) { .docs-card-grid--two { grid-template-columns: 1fr; } }
 .docs-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .appearance-theme-card { transition: none; }
+  .appearance-theme-card:hover { transform: none; }
+}

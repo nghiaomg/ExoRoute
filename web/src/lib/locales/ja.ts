@@ -3117,4 +3117,11 @@ export const ja: Catalog = {
   "Export CSV for {name}": "{name} の CSV をエクスポート",
   "Export JSON for {name}": "{name} の JSON をエクスポート",
   "Near-black dark with electric blue primary and violet accents.": "ほぼ黒のダークテーマ。エレクトリックブルーを主要色に、バイオレットをアクセントに。",
+  "Key portal": "Key portal",
+  "Updated at": "Updated at",
+  "Requests per bucket from gateway telemetry.": "Requests per bucket from gateway telemetry.",
+  "Peak": "Peak",
+  "Busiest models in the selected range.": "Busiest models in the selected range.",
+  "Latest gateway traffic.": "Latest gateway traffic.",
+  "No models saved yet": "No models saved yet",
 };

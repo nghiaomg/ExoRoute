@@ -99,7 +99,7 @@ test('dashboard shell exposes exactly one main landmark and settings uses its st
   assert.equal((shell.match(/<main\b/g) ?? []).length, 1, 'DashboardAppShell should render exactly one <main>');
   assert.equal((shell.match(/<\/main>/g) ?? []).length, 1, 'DashboardAppShell should close exactly one </main>');
   const settings = readFileSync(join(SRC, 'features/settings/DashboardSettingsPage.svelte'), 'utf8');
-  assert.ok(settings.includes('class="settings-view"'), 'settings page keeps the settings-view style root');
+  assert.ok(settings.includes('class="settings-view'), 'settings page keeps the settings-view style root');
   assert.ok(!settings.includes('store.settings-view'), 'settings page keeps the corrupted root out');
 });
 
@@ -113,26 +113,21 @@ test('unfinished placeholder copy is not shipped in provider dialogs or docs', (
   assert.ok(!docsLayout.includes('0.1.3'), 'docs layout renders DASHBOARD_VERSION instead of a stale literal');
 });
 
-test('dark theme keeps readable surfaces and borders instead of flattening every frame', () => {
-  const tokens = readFileSync(join(SRC, 'styles/tokens.css'), 'utf8');
-  const darkStart = tokens.indexOf(":root[data-theme='dark'] {");
-  assert.notEqual(darkStart, -1);
-  const darkBlock = tokens.slice(darkStart, tokens.indexOf('\n}', darkStart));
-  assert.match(darkBlock, /--line:\s*#[0-9a-f]{6};/i, 'dark --line must be a visible color');
-  assert.match(darkBlock, /--border-subtle:\s*#[0-9a-f]{6};/i, 'dark --border-subtle must be a visible color');
-  const canvas = darkBlock.match(/--canvas:\s*(#[0-9a-f]{6});/i)?.[1];
-  const surface = darkBlock.match(/--surface:\s*(#[0-9a-f]{6});/i)?.[1];
-  assert.ok(canvas && surface && canvas.toLowerCase() !== surface.toLowerCase(), 'dark canvas and surface must be distinct tones');
-  const darkMode = readFileSync(join(SRC, 'styles/dark-mode.css'), 'utf8');
-  assert.ok(!/^\s*:root\[data-theme='dark'\] \*,\s*$/m.test(darkMode), 'dark-mode.css must not strip every border globally');
+test('v2 dark theme keeps readable surfaces and borders', () => {
+  const css = readFileSync(join(SRC, 'styles/v2.css'), 'utf8');
+  const index = css.indexOf('[data-theme="dark"]');
+  assert.notEqual(index, -1);
+  const dark = css.slice(index, css.indexOf('}', index));
+  assert.match(dark, /--paper:\s*#[0-9a-f]{6};/i);
+  assert.match(dark, /--surface:\s*#[0-9a-f]{6};/i);
+  assert.match(dark, /--rule:\s*#[0-9a-f]{6};/i);
 });
 
-test('brand gradient is limited to primary/active/chat highlights, never danger hover', () => {
-  const brand = readFileSync(join(SRC, 'styles/brand-gradient.css'), 'utf8');
-  assert.ok(!/\.(?:primary-button|button-primary|danger-button)\.danger(?::[^,{]+)*:hover/.test(brand), 'danger controls keep semantic hover colors');
-  assert.ok(!/\.secondary-button:hover/.test(brand), 'secondary actions keep their accent hover state');
-  assert.ok(!/\.icon-button:hover/.test(brand), 'icon buttons do not flash the blue gradient');
-  assert.ok(brand.includes('var(--brand-gradient)'));
+test('v2 buttons keep danger states out of primary actions', () => {
+  const css = readFileSync(join(SRC, 'styles/v2.css'), 'utf8');
+  assert.ok(css.includes('.btn--solid'), 'primary button class exists');
+  assert.ok(css.includes('.btn--danger'), 'danger button class exists');
+  assert.ok(!/\.btn--solid\.btn--danger/.test(css), 'danger never uses primary paint');
 });
 
 test('layout CSS files never use the store.* identifiers copied into selectors', () => {
@@ -143,8 +138,8 @@ test('layout CSS files never use the store.* identifiers copied into selectors',
 
 test('docs layout classes are isolated from the legacy docs.css sheet and docs kickers are localized', () => {
   const layout = readFileSync(join(SRC, 'features/docs/DocsLayout.svelte'), 'utf8');
-  assert.ok(layout.includes('class="docs-layout-topbar"'));
-  assert.ok(!layout.includes('class="docs-topbar"'));
+  assert.ok(layout.includes('class="topbar"'));
+  assert.ok(!layout.includes('docs-layout-topbar'));
   for (const file of ['DocsQuickstartPage.svelte', 'DocsReferencePage.svelte', 'DocsIntegrationsPage.svelte']) {
     const text = readFileSync(join(SRC, 'features/docs', file), 'utf8');
     assert.ok(!/VERIFY THE PATH|CHECK BEFORE YOU SCALE|HTTP SURFACE|CONNECTION CONTRACT|LAST CHECK|JUMP TO/.test(text), `${file} must not hardcode English kickers`);

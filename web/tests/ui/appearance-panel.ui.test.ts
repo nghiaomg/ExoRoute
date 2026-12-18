@@ -76,11 +76,11 @@ describe('appearance theme radio group', () => {
   });
 
   test('reduced-motion preference disables theme-card transitions and hover transform', () => {
-    const css = readFileSync('src/features/settings/AppearancePanel.svelte', 'utf8');
+    const css = readFileSync('src/styles/v2.css', 'utf8');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     const reducedMotion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reducedMotion).toContain(':global(.appearance-theme-card) { transition: none; }');
-    expect(reducedMotion).toContain(':global(.appearance-theme-card:hover) { transform: none; }');
+    expect(reducedMotion).toContain('.appearance-theme-card { transition: none; }');
+    expect(reducedMotion).toContain('.appearance-theme-card:hover { transform: none; }');
   });
 
   test('each preview renders flat geometry from the theme catalog', () => {
