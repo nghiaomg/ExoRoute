@@ -128,11 +128,11 @@
   </section>
 
   <div class="grid grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] gap-[12px] items-start max-[1100px]:grid-cols-1">
-    <section class="course-card surface flex flex-col max-[760px]:[&_.card-title-row]:flex-col! max-[760px]:[&_.card-title-row]:items-start!" aria-labelledby="help-reference-heading">
+    <section class="panel surface flex flex-col max-[760px]:[&_.card-head]:flex-col! max-[760px]:[&_.card-head]:items-start!" aria-labelledby="help-reference-heading">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
           <h2 id="help-reference-heading" class="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-ink text-section-title font-semibold tracking-normal">{tr('Troubleshooting')}</h2>
-          <p class="card-subtitle whitespace-normal!">
+          <p class="card-sub whitespace-normal!">
             {store.query
               ? tr('{count} of {total} topics match your search.', { count: store.matchCount, total: store.topics.length + store.codes.length })
               : tr('Common questions, then the status codes the gateway can return.')}
@@ -210,8 +210,8 @@
     </section>
 
     <div class="flex flex-col gap-[12px]">
-      <section class="course-card surface flex flex-col gap-0.5">
-        <div class="card-title-row"><h2>{tr('Common tasks')}</h2></div>
+      <section class="panel surface flex flex-col gap-0.5">
+        <div class="card-head"><h2>{tr('Common tasks')}</h2></div>
         <div class="mt-1.5 mb-0 flex flex-col gap-1">
           {#each store.guides as guide (guide.title)}
             <Button class="group/hlink flex min-w-0 items-center gap-2.5 rounded-xl! border-0! bg-transparent! p-2.5 text-ink! text-left cursor-pointer font-inherit no-underline transition-colors duration-150 hover:bg-db-tint-strong! focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-db-accent-ring [&>span:nth-child(2)]:flex [&>span:nth-child(2)]:min-w-0 [&>span:nth-child(2)]:flex-1 [&>span:nth-child(2)]:flex-col [&>span:nth-child(2)]:gap-px [&_.help-arrow]:text-muted! [&_.help-arrow]:transition-[color,transform] [&_.help-arrow]:duration-150 hover:[&_.help-arrow]:text-accent! hover:[&_.help-arrow]:translate-x-1" type="button" onclick={() => onNavigate(guide.page)}>
@@ -223,8 +223,8 @@
         </div>
       </section>
 
-      <section class="course-card surface flex flex-col gap-0.5">
-        <div class="card-title-row"><h2>{tr('Documentation')}</h2></div>
+      <section class="panel surface flex flex-col gap-0.5">
+        <div class="card-head"><h2>{tr('Documentation')}</h2></div>
         <div class="mt-1.5 mb-0 flex flex-col gap-1">
           {#each store.docsLinks as link (link.title)}
             <a class="group/hlink flex min-w-0 items-center gap-2.5 rounded-xl border-0 bg-transparent p-2.5 text-ink text-left no-underline transition-colors duration-150 hover:bg-db-tint-strong [&>span:nth-child(2)]:flex [&>span:nth-child(2)]:min-w-0 [&>span:nth-child(2)]:flex-1 [&>span:nth-child(2)]:flex-col [&>span:nth-child(2)]:gap-px [&_.help-arrow]:text-muted [&_.help-arrow]:transition-[color,transform] [&_.help-arrow]:duration-150 hover:[&_.help-arrow]:text-accent hover:[&_.help-arrow]:translate-x-1" href={link.href}>
@@ -237,8 +237,8 @@
       </section>
 
       <a class="surface help-docs-shortcut" href="/docs"><svg class="icon"><use href="#i-book" /></svg><span><strong>{tr('Documentation')}</strong><small>{tr('API reference and guides')}</small></span><svg class="icon help-arrow"><use href="#i-arrow-right" /></svg></a>
-      <section class="course-card surface flex flex-col gap-0.5 [&_.page-action]:self-start">
-        <div class="card-title-row"><h2>{tr('System info')}</h2></div>
+      <section class="panel surface flex flex-col gap-0.5 [&_.page-action]:self-start">
+        <div class="card-head"><h2>{tr('System info')}</h2></div>
         <dl class="mt-1.5 mb-2.5 flex flex-col gap-[6px] [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:rounded-[10px] [&>div]:bg-db-tint-strong [&>div]:px-[8px] [&>div]:py-2 [&>div]:text-[12.5px] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:overflow-hidden [&_dd]:text-ink [&_dd]:font-mono [&_dd]:text-[11.5px] [&_dd]:font-semibold [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap">
           <div><dt>{tr('Version')}</dt><dd>{DASHBOARD_VERSION}</dd></div>
           <div><dt>{tr('Endpoint')}</dt><dd>{store.endpointBase}</dd></div>
