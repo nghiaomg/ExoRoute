@@ -7,8 +7,8 @@
 //! the narrow capability traits below, each with a default "unsupported"
 //! implementation so an adapter opts in by overriding exactly the methods
 //! it supports — and the typed outcome (for example
-//! [`AdapterError::Unsupported`]) replaces the old practice of returning a
-//! failed probe outcome with an error-shaped message (L-01, L-03, L-10).
+//! [`AdapterError::Unsupported`]) lets callers match an unsupported
+//! capability instead of parsing an error-shaped message (L-01, L-03, L-10).
 //!
 //! A caller that needs only discovery, say, names
 //! `&dyn DiscoveryAdapter` instead of the whole facade.
@@ -21,6 +21,9 @@ use std::{future::Future, pin::Pin, time::Duration};
 
 /// Boxed adapter future; the one alias every capability trait returns.
 pub(crate) type AdapterFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+/// Adapter-owned transport function; the future lives as long as the request.
+pub(crate) type LocalTransportFn =
+    for<'a> fn(LocalTransportRequest<'a>) -> AdapterFuture<'a, Result<reqwest::Response, String>>;
 
 /// Adapter-owned local transport function pointer.
 pub(crate) type LocalTransportFn =
@@ -28,8 +31,8 @@ pub(crate) type LocalTransportFn =
 
 /// Typed adapter failure. [`AdapterError::Unsupported`] is the typed form of
 /// "this adapter does not implement that capability" (L-10): callers can
-/// branch on it without string matching, while the payload keeps the same
-/// human-readable message the string form used to carry.
+/// branch on it without string matching, and the payload still carries a
+/// human-readable message they can surface as-is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AdapterError {
     Unsupported(&'static str),
@@ -103,9 +106,9 @@ pub struct LocalTransportRequest<'a> {
 
 /// What the gateway should do after an upstream auth rejection (L-07).
 /// [`RetryAction::Failover`] is the default: rotate to the next credential.
-/// [`RetryAction::RetrySameCredential`] re-sends once with a fresh session —
-/// the OpenCode behaviour that used to be hard-coded in the gateway send
-/// path behind an `adapter_id ==` check.
+/// [`RetryAction::RetrySameCredential`] re-sends once with a fresh session.
+/// The adapter decides this; the gateway send path must not special-case an
+/// `adapter_id`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RetryAction {
     #[default]

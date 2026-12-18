@@ -16,8 +16,8 @@ vi.mock('../../src/lib/auth-flow', () => ({
   createSessionRetryCountdown: () => ({ start: () => {}, stop: () => {} }),
 }));
 
-vi.mock('../../src/lib/feature-registry', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/lib/feature-registry')>();
+vi.mock('../../src/app/feature-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/app/feature-registry')>();
   return {
     ...actual,
     featureComponentLoader: (page: string) => () => loadFeature(page),

@@ -170,7 +170,7 @@ export type SnippetKind = 'curl' | 'openai' | 'anthropic';
 
 /** Quick-connect snippets always use the placeholder, never a stored secret. */
 export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string = GATEWAY_BASE_URL): string {
-  const url = baseUrl.replace(/\/$/, '');
+  const url = baseUrl.replace(/\/+$/, '');
   if (kind === 'curl') return [
     `curl ${url}/chat/completions \\`,
     `  -H "Authorization: Bearer ${KEY_PLACEHOLDER}" \\`,

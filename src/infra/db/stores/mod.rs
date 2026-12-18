@@ -12,14 +12,13 @@ pub(crate) mod provider;
 pub(crate) mod route;
 
 pub use access::{
-    API_KEY_COUNT, AdminAuthStore, AdminAuthStoreMut, ApiKeyStore, ENABLED_API_KEY_COUNT,
-    api_key_index_key, api_key_token_index_key,
+    AdminAuthStore, AdminAuthStoreMut, ApiKeyStore, api_key_index_key, api_key_token_index_key,
 };
 pub use provider::{
     ProviderKeyStoreMut, ProviderModelStore, ProviderReadStore, ProviderStore, ProviderStoreMut,
 };
 pub use route::{
-    COMBO_COUNT, RouteStore, RouteStoreMut, route_name_index_key, route_target_combo_index_key,
+    RouteStore, RouteStoreMut, route_name_index_key, route_target_combo_index_key,
     route_target_provider_index_key, route_target_provider_index_prefix,
 };
 

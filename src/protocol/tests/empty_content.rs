@@ -82,10 +82,9 @@ fn assert_messages_content_is_schema_valid(body: &Value) {
     }
 }
 
-/// A tool that produced no output used to reach a Chat Completions provider as
-/// `"content": [""]` — a bare empty string inside a content array. Strict
-/// upstream validators answer HTTP 400 naming `messages.N.content`, which is how
-/// `command-code` and `opencode-go` rejected the same conversation.
+/// A tool that produced no output must never reach a Chat Completions provider
+/// as `"content": [""]` — a bare empty string inside a content array. Strict
+/// upstream validators answer HTTP 400 naming `messages.N.content`.
 #[test]
 fn empty_tool_result_output_never_encodes_an_empty_content_part() {
     let input = json!({
@@ -140,10 +139,10 @@ fn empty_tool_result_output_never_encodes_an_empty_content_part() {
     );
 }
 
-/// A tool_result decoded inside an Anthropic user message used to reach a Chat
-/// Completions provider as `content: ["output"]` — a bare string inside the
+/// A tool_result decoded inside an Anthropic user message must never reach a
+/// Chat Completions provider as `content: ["output"]` — a bare string inside the
 /// content array, which strict OpenAI-family validators reject with an HTTP 400
-/// "invalid request error" (how `command-code` rejected this conversation).
+/// "invalid request error".
 #[test]
 fn non_empty_tool_results_encode_as_text_parts() {
     let input = json!({
@@ -191,7 +190,7 @@ fn non_empty_tool_results_encode_as_text_parts() {
 }
 
 /// A client that sends `content: ""` next to its tool calls, or a tool message
-/// with no text, used to encode `[{"type":"text","text":""}]` and `[]`.
+/// with no text, must not encode `[{"type":"text","text":""}]` or `[]`.
 #[test]
 fn empty_text_parts_are_dropped_from_encoded_content() {
     let input = json!({

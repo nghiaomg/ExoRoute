@@ -54,9 +54,9 @@
   }
 </script>
 
-<section class="overview-ops" aria-label={tr('Gateway operations')}>
+<section class="overview-ops overview-card" data-accent="blue" aria-label={tr('Gateway operations')}>
   <button type="button" class="ops-endpoint" onclick={copyEndpoint} title={endpoint} aria-label={tr('Copy endpoint')}>
-    <span class="ops-endpoint-label">{tr('Gateway endpoint')}</span>
+    <span class="ops-endpoint-label"><i class="ops-endpoint-state" class:busy={loading} aria-hidden="true"></i>{tr('Gateway endpoint')}</span>
     <code>{endpoint}</code>
     <svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg>
     <span class="ops-copied" class:show={copied}>{copied ? tr('Copied to clipboard') : ''}</span>

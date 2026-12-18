@@ -12,6 +12,7 @@
   import ProxyEndpointEditor from './ProxyEndpointEditor.svelte';
   import BulkProxyImportDialog from './BulkProxyImportDialog.svelte';
   import { createProxiesStore } from './proxies.store.svelte';
+  import './proxies-v2.css';
 
   let { tr }: { tr: Translate } = $props();
   const store = createProxiesStore(() => tr);
@@ -36,12 +37,12 @@
     {#each [0, 1, 2, 3] as index (index)}<StatsCard skeleton={{ height: 120 }} />{/each}
   </section>
 {:else}
-  <div class="page-surface">
+  <div class="page-surface proxies-page">
     <section class="stats-grid grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1" aria-label={tr('Proxy overview')}>
-      <StatsCard eyebrow={tr('Egress')} value={store.proxies.length} title={tr('Total proxies')} trend={tr('{count} endpoints configured', { count: store.endpointCount })} />
-      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} trend={tr('Serving live traffic')} />
-      <StatsCard eyebrow={tr('Routing')} value={store.endpointCount} title={tr('Endpoints')} trend={tr('Across {count} proxy groups', { count: store.proxies.length })} />
-      <StatsCard eyebrow={tr('Network')} value={store.providerCount} title={tr('Providers')} trend={tr('Assigned across proxy groups')} />
+      <StatsCard eyebrow={tr('Egress')} value={store.proxies.length} title={tr('Total proxies')} accent="blue" icon="i-wifi" />
+      <StatsCard eyebrow={tr('Network')} badge={{ tone: 'dot', text: String(store.enabledCount) }} value={store.enabledCount} title={tr('Enabled')} accent="green" icon="i-check" />
+      <StatsCard eyebrow={tr('Routing')} value={store.endpointCount} title={tr('Endpoints')} accent="violet" icon="i-layers" />
+      <StatsCard eyebrow={tr('Network')} value={store.providerCount} title={tr('Providers')} accent="purple" icon="i-server" />
     </section>
 
     <section class="course-card surface" aria-labelledby="proxies-heading">
@@ -63,13 +64,13 @@
       </div>
       <div class="mt-3 grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]">
     {#each store.filtered as proxy (proxy.id)}
-      <article class="grid content-start gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-sm">
+      <article class="proxy-card grid content-start gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-sm">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="grid h-10 w-10 flex-none place-items-center rounded-xl border border-db-accent-line bg-db-accent-tint text-accent"><GitBranch size={18} /></span>
           <div class="grid min-w-0 flex-1 gap-[3px]"><strong class="truncate text-label text-ink">{proxy.name}</strong><code class="truncate text-caption text-muted">{proxy.id}</code></div>
           <span class="status" class:complete={proxy.enabled} class:pending={!proxy.enabled}>{tr(proxy.enabled ? 'Enabled' : 'Disabled')}</span>
         </div>
-        <div class="flex flex-wrap gap-[7px] text-caption text-muted">
+        <div class="flex flex-wrap gap-[6px] text-caption text-muted">
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} endpoints', { count: proxy.endpoints.length })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr('{count} providers', { count: proxy.provider_count })}</span>
           <span class="rounded-full bg-surface-sunken px-2 py-1">{tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>
@@ -77,7 +78,7 @@
         </div>
         <div class="grid content-start gap-1.5">
           {#each proxy.endpoints.slice(0, 4) as endpoint (endpoint.priority)}
-            <div class="flex items-center justify-between gap-2 rounded-[9px] border border-line bg-surface px-2 py-[7px] text-caption text-muted">
+            <div class="flex items-center justify-between gap-2 rounded-[9px] border border-line bg-surface px-2 py-[6px] text-caption text-muted">
               <code class="min-w-0 truncate text-ink">{endpoint.ref_proxy_id ? `↳ ${store.options.find((option) => option.id === endpoint.ref_proxy_id)?.name ?? endpoint.ref_proxy_id}` : endpoint.url}</code>
               <span class="flex-none">{tr(endpoint.has_secret ? 'Auth' : 'No auth')}</span>
             </div>
@@ -94,7 +95,7 @@
   </div>
 {/if}
 
-<Dialog copy={{ title: tr(store.editingId ? 'Edit proxy' : 'Add proxy'), kicker: tr('Egress proxy'), closeLabel: tr('Close dialog') }}  bind:open={store.editDialog} variant='wide' class="proxy-edit-dialog" preventClose={store.saving} actions={{ onClose: () => { store.editDialog = false; } }}>
+<Dialog copy={{ title: tr(store.editingId ? 'Edit proxy' : 'Add proxy'), kicker: tr('Egress proxy'), closeLabel: tr('Close dialog') }}  bind:open={store.editDialog} variant='drawer' class="proxy-edit-dialog" preventClose={store.saving} actions={{ onClose: () => { store.editDialog = false; } }}>
   <form class="modal-form" onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
     <div class="grid items-start gap-4 min-[760px]:grid-cols-[minmax(0,290px)_minmax(0,1fr)]">
       <section class="grid content-start gap-3.5">
@@ -108,7 +109,7 @@
           <h3 class="m-0 text-label text-ink">{tr('Endpoints and groups')}</h3>
           <Button class="secondary-button compact" type="button" onclick={store.addEndpoint} disabled={store.draft.endpoints.length >= 64}><Plus size={14}/>{tr('Add endpoint')}</Button>
         </div>
-        <div class="grid max-h-[min(56vh,620px)] content-start gap-2.5 overflow-y-auto pr-1">
+        <div class="grid max-h-[min(56vh,620px)] content-start gap-2.5 overflow-y-auto pe-1">
           {#each store.draft.endpoints as endpoint, index (index)}
             <ProxyEndpointEditor
               {endpoint}

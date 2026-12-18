@@ -1,3 +1,6 @@
+#[cfg(test)]
+use crate::protocol::UpstreamProtocol;
+
 use super::*;
 #[cfg(test)]
 use crate::protocol::Protocol;

@@ -5,7 +5,7 @@ import { keyPortalApi, type KeyPortalSession } from './lib/api/keyPortal';
 import { applyLocale, applyThemePreferenceAndStore, dashboardPathFor, defaultGatewayAddress, gatewayAddressFrom, isApiKeyDetailRoute, toggledTheme } from './lib/app-router';
 import { syncWithLocation as syncLocationEffects, signedInDestinationFrom, startAuthBootstrap } from './features/auth/auth-bootstrap';
 import { isDashboardPage, loginRedirectTarget, loginReturnPage, pageTitleFor, shouldPushPath } from './app.routing';
-import { featureComponentLoader, pageTitle as registryPageTitle, pageUsesShell } from './lib/feature-registry';
+import { featureComponentLoader, pageTitle as registryPageTitle, pageUsesShell } from './app/feature-registry';
 import { getStoredLocale, t, type Locale } from './lib/i18n';
 import { reloadPage } from './lib/browser';
 import { currentPathname, currentSearch, pushPath, replacePath } from './lib/router';

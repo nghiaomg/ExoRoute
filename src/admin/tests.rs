@@ -6,13 +6,14 @@
 
 use super::{
     AppState, ProviderInput, list_provider_presets, normalized_provider_model_prefix,
-    normalized_provider_model_prefix_for_adapter, password_needs_change, provider_adapters,
-    providers, reload_provider_presets, validate_provider,
+    normalized_provider_model_prefix_for_adapter, provider_adapters, providers,
+    reload_provider_presets, validate_provider,
 };
 use super::{Argon2, Json, PasswordHasher, SaltString};
 use super::{MAX_ADMIN_PASSWORD_HASH_BYTES, is_supported_admin_password_hash};
 use super::{hash_admin_password, json};
 use crate::admin::providers::{parse_provider_model_page, provider_models_url};
+use crate::security::password_policy::password_needs_change;
 use crate::{
     infra::storage::{Record, Table},
     provider_adapters::auth::codex,

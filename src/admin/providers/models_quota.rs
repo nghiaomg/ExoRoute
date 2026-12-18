@@ -92,7 +92,6 @@ pub(crate) async fn provider_quota(
 
 pub(crate) async fn update_provider_quota_target(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Json(input): Json<ProviderQuotaTargetInput>,
 ) -> ApiResult {

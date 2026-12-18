@@ -56,3 +56,10 @@ pub fn apply_custom_headers(
     }
     Ok(request)
 }
+
+#[cfg(test)]
+pub fn retry_upstream_response_as_key_rejection(adapter_id: &str) -> bool {
+    adapter(adapter_id)
+        .map(|adapter| adapter.retry_upstream_response_as_key_rejection())
+        .unwrap_or(true)
+}

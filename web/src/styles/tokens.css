@@ -71,6 +71,23 @@
      only thing distinguishing two marks. */
   --chart-series: var(--accent-strong);
   --chart-series-soft: var(--accent);
+  /* Categorical chart steps: a bounded, theme-independent set for donuts and
+     small category breakdowns. Semantic status colors (--chart-good,
+     --chart-warning, --chart-critical) are reserved for status series. */
+  --chart-cat-1: var(--accent);
+  --chart-cat-2: var(--info);
+  --chart-cat-3: var(--accent-glow);
+  --chart-cat-4: var(--mint);
+  --chart-cat-5: var(--accent-soft);
+  --chart-cat-6: var(--text-dim);
+  /* Stats-card identity accents: fixed semantic hues, independent of the
+     active palette so a card keeps its meaning when the theme changes. */
+  --stat-accent-blue: #1677ff;
+  --stat-accent-green: #00c98d;
+  --stat-accent-violet: #8b5cf6;
+  --stat-accent-purple: #a855f7;
+  --stat-accent-amber: #f59e0b;
+  --stat-accent-red: #ef4444;
   --chart-good: #067d06;
   --good-text: #067d06;
   --chart-critical: #d03b3b;
@@ -95,23 +112,24 @@
   --font-heading: 'Plus Jakarta Sans', sans-serif;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-  /* One true scale: every step is a distinct size so tokens can act as a
-     hierarchy instead of aliases of the same value. */
+  /* Compact scale: 13px is the ceiling for dashboard text and 11px the
+     floor, so dense tables and labels stay legible without any oversized
+     heading or KPI number. */
   --text-2xs: 11px;
   --text-xs: 12px;
   --text-sm: 13px;
-  --text-base: 14px;
-  --text-md: 15px;
-  --text-lg: 16px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
-  --text-3xl: 28px;
-  --text-4xl: 32px;
+  --text-base: 13px;
+  --text-md: 13px;
+  --text-lg: 13px;
+  --text-xl: 13px;
+  --text-2xl: 13px;
+  --text-3xl: 13px;
+  --text-4xl: 13px;
   /* Responsive dashboard steps, derived from the scale above (the former
      --type-* system in the generated shell CSS now lives here only). */
-  --text-page-title: clamp(var(--text-xl), 1.9vw, var(--text-4xl));
-  --text-section-title: clamp(var(--text-lg), 1.35vw, var(--text-xl));
-  --text-kpi: clamp(var(--text-3xl), 2.35vw, var(--text-4xl));
+  --text-page-title: var(--text-sm);
+  --text-section-title: var(--text-sm);
+  --text-kpi: var(--text-sm);
   --text-label: clamp(var(--text-xs), 0.88vw, var(--text-sm));
   --text-dash-body: clamp(var(--text-xs), 0.82vw, var(--text-sm));
   --text-meta: clamp(var(--text-2xs), 0.72vw, var(--text-xs));
@@ -143,20 +161,20 @@
   --motion-duration: 150ms;
   --motion-easing: ease;
 
-  /* Spacing Scale */
+  /* Spacing Scale: one step per 13px type rhythm (4px micro grid). */
   --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 14px;
+  --space-6: 16px;
+  --space-8: 22px;
 
   /* Shell layout: the topbar and .content-wrap share one content column, so both
      keep identical left/right edges at every breakpoint. --content-max-width is
      the column's border box; --content-gutter is its horizontal padding. */
   --content-max-width: 1440px;
-  --content-gutter: 43px;
+  --content-gutter: 32px;
 
   /* Border Radii: one step per surface level — control 8px, card 10px,
      modal 16px, pill var(--radius-full). Legacy aliases resolve to the same steps. */
@@ -175,12 +193,12 @@
   --model-list-max-height: min(60vh, 560px);
 
   /* Control heights: 36px standard, 30px compact, 44px touch-only. */
-  --control-height: 36px;
-  --control-height-compact: 30px;
+  --control-height: 32px;
+  --control-height-compact: 28px;
   --control-height-touch: 44px;
 
-  /* The only backdrop blur in the app: sticky topbars. Everything else
-     is a flat surface color (detail cards, sheets, search boxes). */
+  /* Backdrop blur is reserved for sticky topbars only. Everything else is
+     a flat surface color (detail cards, sheets, search boxes). */
   --blur-surface: blur(10px);
 }
 
@@ -188,44 +206,49 @@
   color-scheme: dark;
   color: var(--ink);
   background: var(--canvas);
-  --ink: #f0f2f8;
-  --muted: #8e93aa;
-  --text-dim: #9aa0b6;
+  /* Near-black plane with canvas #050505, sidebar #080808, cards #0D0D0D,
+     hairline #202020, electric-blue primary, violet accent and teal success. */
+  --ink: #f5f5f5;
+  --muted: #888888;
+  --text-dim: #9a9a9a;
   --info: #818cf8;
-  /* Flat minimal dark: one plane. Canvas, card surface and shell share
-     #181818; separation comes from spacing and typography, never from a
-     visible border or shadow. Line and border-subtle stay transparent so
-     legacy frames paint nothing. Hover and raised keep one whisper step
-     for pointer feedback; popover and modal sit one step up so floating
-     layers stay readable without elevation. */
-  --line: transparent;
-  --border-subtle: transparent;
-  --canvas: #181818;
-  --surface: #181818;
-  --surface-hover: #202020;
-  --surface-raised: #212121;
-  --surface-sunken: #181818;
-  --surface-glass-base: #181818;
-  --surface-shell: #181818;
-  --surface-popover: #222222;
-  --surface-modal: #1e1e1e;
+  --line: #202020;
+  --border-subtle: #202020;
+  --canvas: #050505;
+  --surface: #0d0d0d;
+  --surface-hover: #151515;
+  --surface-raised: #121212;
+  --surface-sunken: #080808;
+  --surface-glass-base: #050505;
+  --surface-shell: #080808;
+  --surface-popover: #121212;
+  --surface-modal: #101010;
   --surface-backdrop: rgba(0, 0, 0, 0.72);
+  --accent: #1677ff;
+  --accent-strong: #4d94ff;
+  --accent-deep: #0a4fae;
+  --accent-soft: #8b5cf6;
+  --accent-glow: #a78bfa;
+  --accent-contrast: #050505;
+  --accent-text: #1677ff;
+  --accent-text-strong: #8b5cf6;
+  --violet: #8b5cf6;
+  --violet-dark: #6d3fd1;
+  --mint: #00c98d;
   --focus-ring: var(--accent-soft);
   --shadow-raised: none;
   --shadow-popover: none;
   --nb-shadow-sm: none;
   --nb-shadow-md: none;
   --nb-shadow-lg: none;
-  --scrollbar-thumb: #3a3a3a;
-  --scrollbar-thumb-hover: #545454;
-  --paper: #181818;
-  --chart-grid: rgba(255, 255, 255, 0.09);
-  --accent-text: #fb923c;
-  --accent-text-strong: #fdba74;
-  --good-text: #22c55e;
+  --scrollbar-thumb: #303030;
+  --scrollbar-thumb-hover: #4a4a4a;
+  --paper: #0d0d0d;
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --good-text: #00c98d;
   /* Status steps are re-derived per scheme so they keep contrast on dark
      surfaces instead of reusing the light-scheme hues verbatim. */
-  --chart-good: #22c55e;
+  --chart-good: #00c98d;
   --chart-critical: #f87171;
   --chart-warning: #fbbf24;
 }

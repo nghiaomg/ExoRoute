@@ -9,14 +9,32 @@ mod security;
 mod state;
 mod static_assets;
 mod support;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let cli = app::cli::parse(std::env::args_os().skip(1))?;
+    match cli.command {
+        app::cli::Command::Help => {
+            print!("{}", app::cli::USAGE);
+            return Ok(());
+        }
+        app::cli::Command::Version => {
+            println!("ExoRoute {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        app::cli::Command::Serve | app::cli::Command::Check => {}
+    }
+    app::cli::apply_environment(&cli);
+    if cli.detach && app::cli::spawn_detached(&cli)? {
+        return Ok(());
+    }
+
     // The default runtime drop waits for blocking workers without a deadline.
     // A bounded shutdown is required because LMDB/file work can outlive the
     // async request that started it.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
-    let result = runtime.block_on(app::async_main());
+    let result = runtime.block_on(app::async_main(cli.command));
     runtime.shutdown_timeout(app::RUNTIME_SHUTDOWN_TIMEOUT);
     result
 }

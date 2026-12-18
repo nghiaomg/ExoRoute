@@ -322,5 +322,5 @@ fn accumulate_key(
 }
 
 #[cfg(test)]
-#[path = "api_key_metrics/tests.rs"]
+#[path = "tests.rs"]
 mod tests;

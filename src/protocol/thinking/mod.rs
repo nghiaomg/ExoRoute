@@ -178,6 +178,8 @@ pub(crate) fn finalize_thinking_payload(
     Ok(())
 }
 
+#[cfg(test)]
+pub(crate) use parse::INTERNAL_THINKING_BLOCK_TYPE;
 pub(crate) use parse::{
     contains_thinking_block, internal_thinking_block, parse_reasoning_content,
     parse_responses_reasoning_item,

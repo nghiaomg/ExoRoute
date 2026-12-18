@@ -1,0 +1,204 @@
+/* Interaction vocabulary: one hover treatment per component family.
+   Every effect is a color, shadow, filter or a transform of at most 4px, so
+   hovering never shifts layout. Motion is disabled for reduced-motion users. */
+
+:root {
+  --hover-duration: 220ms;
+  --hover-easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --hover-lift: -4px;
+  --hover-border: #1677ff;
+  --hover-glow: 0 0 20px rgba(22, 119, 255, 0.15);
+  --hover-violet-glow: 0 0 20px rgba(139, 92, 246, 0.18);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Metric cards: lift 4px; StatsCard already paints its gradient border on
+     hover, the shadow completes the glow. */
+  .group\/stat,
+  .metric-card,
+  .summary-metric-card,
+  .quota-card {
+    transition:
+      transform var(--hover-duration) var(--hover-easing),
+      border-color var(--hover-duration) var(--hover-easing),
+      box-shadow var(--hover-duration) var(--hover-easing),
+      background-color var(--hover-duration) var(--hover-easing);
+  }
+  .group\/stat:hover,
+  .metric-card:hover,
+  .summary-metric-card:hover,
+  .quota-card:hover {
+    transform: translateY(var(--hover-lift));
+    border-color: var(--card-accent, var(--hover-border));
+    box-shadow:
+      0 8px 28px rgba(0, 0, 0, 0.4),
+      0 0 18px color-mix(in srgb, var(--card-accent, var(--hover-border)) 16%, transparent);
+  }
+  .stat-kpi-pulse {
+    transition: color var(--hover-duration) var(--hover-easing);
+  }
+  .group\/stat:hover .stat-kpi-pulse {
+    color: var(--card-accent, var(--accent-text));
+  }
+
+  /* Provider cards: the border follows the row's status. */
+  .providers-view article[data-status] {
+    transition:
+      transform var(--hover-duration) var(--hover-easing),
+      border-color var(--hover-duration) var(--hover-easing),
+      box-shadow var(--hover-duration) var(--hover-easing);
+  }
+  .providers-view article[data-status='enabled']:hover {
+    transform: translateY(-2px);
+    border-color: var(--chart-good);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--chart-good) 18%, transparent);
+  }
+  .providers-view article[data-status='disabled']:hover {
+    border-color: var(--muted);
+  }
+
+  /* Combo and model cards: a soft violet glow. */
+  article[data-strategy],
+  .combo-card,
+  .provider-model-card {
+    transition:
+      border-color var(--hover-duration) var(--hover-easing),
+      box-shadow var(--hover-duration) var(--hover-easing);
+  }
+  article[data-strategy]:hover,
+  .combo-card:hover,
+  .provider-model-card:hover {
+    border-color: color-mix(in srgb, #8b5cf6 55%, var(--line));
+    box-shadow: var(--hover-violet-glow);
+  }
+
+  /* Sidebar items: translucent accent wash and a brighter icon. */
+  aside.sidebar nav button {
+    transition:
+      background-color var(--hover-duration) var(--hover-easing),
+      color var(--hover-duration) var(--hover-easing);
+  }
+  aside.sidebar nav button:hover {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  aside.sidebar nav button:hover svg {
+    color: var(--accent-text);
+    filter: brightness(1.2);
+  }
+
+  /* Buttons: brighter fill and a 2% scale. */
+  .shared-button,
+  .primary-button,
+  .secondary-button,
+  .page-action,
+  .mini-add,
+  .action-button,
+  .chat-send {
+    transition:
+      filter var(--hover-duration) var(--hover-easing),
+      transform var(--hover-duration) var(--hover-easing),
+      border-color var(--hover-duration) var(--hover-easing);
+  }
+  .shared-button:hover,
+  .primary-button:hover,
+  .secondary-button:hover,
+  .page-action:hover,
+  .mini-add:hover,
+  .action-button:hover,
+  .chat-send:hover {
+    filter: brightness(1.08);
+    transform: scale(1.02);
+  }
+
+  /* Charts: the hovered data mark brightens; the readout already renders the
+     tooltip value on pointer move. */
+  .trend-svg .segment {
+    transition:
+      filter var(--hover-duration) var(--hover-easing),
+      opacity var(--hover-duration) var(--hover-easing);
+  }
+  .trend-svg .segment:hover {
+    filter: brightness(1.25);
+    opacity: 1;
+  }
+
+  /* Table rows: a light accent wash. */
+  tbody tr {
+    transition: background-color var(--hover-duration) var(--hover-easing);
+  }
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+
+  /* Inputs: blue border on hover and a soft ring on focus. */
+  :where(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']) {
+    transition:
+      border-color var(--hover-duration) var(--hover-easing),
+      box-shadow var(--hover-duration) var(--hover-easing);
+  }
+  :where(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):hover {
+    border-color: var(--hover-border);
+  }
+  :where(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):focus {
+    border-color: var(--hover-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  /* Icon buttons: 10% scale, with the glyph tilting for icon actions. */
+  .icon-button,
+  .icon-action,
+  .modal-close {
+    transition:
+      transform var(--hover-duration) var(--hover-easing),
+      background-color var(--hover-duration) var(--hover-easing),
+      color var(--hover-duration) var(--hover-easing);
+  }
+  .icon-button:hover,
+  .icon-action:hover,
+  .modal-close:hover {
+    transform: scale(1.1);
+  }
+  .icon-action:hover svg {
+    transform: rotate(-8deg);
+  }
+
+  /* Status indicators: a state-colored glow. */
+  .status,
+  .status-badge,
+  .badge-warn {
+    transition: box-shadow var(--hover-duration) var(--hover-easing);
+  }
+  .status.complete:hover,
+  .status-badge.complete:hover {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--chart-good) 35%, transparent);
+  }
+  .status.error:hover,
+  .status-badge.error:hover {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--chart-critical) 35%, transparent);
+  }
+  .status.progress:hover,
+  .status.pending:hover,
+  .badge-warn:hover {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--chart-warning) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group\/stat:hover,
+  .metric-card:hover,
+  .summary-metric-card:hover,
+  .quota-card:hover,
+  .providers-view article[data-status]:hover,
+  .shared-button:hover,
+  .primary-button:hover,
+  .secondary-button:hover,
+  .page-action:hover,
+  .mini-add:hover,
+  .action-button:hover,
+  .chat-send:hover,
+  .icon-button:hover,
+  .icon-action:hover,
+  .modal-close:hover {
+    transform: none;
+  }
+}

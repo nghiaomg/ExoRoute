@@ -1,54 +1,14 @@
 pub(crate) use super::key_portal::api_key_spent_cost;
 use super::key_portal::{api_key_spent_cost_cached, parse_rfc3339_epoch};
 use super::*;
-use crate::infra::db::proxies::{MetaCounterStore, bump_meta_counter, drop_meta_counter};
-use crate::infra::db::stores::{API_KEY_COUNT, ENABLED_API_KEY_COUNT};
-use crate::infra::storage::{Field, Record, Table};
+use crate::infra::storage::{Field, Record};
 use crate::security::api_key_scope::ApiKeyScope;
 
 use super::list::*;
-use axum::extract::Extension;
-
-/// Wraps a JSON payload that carries a one-time secret so no intermediary
-/// cache can store it. Applied to every create/rotate response; the key
-/// portal session helpers already set the same header on their side.
-pub(crate) fn no_store_json(value: Value) -> Response {
-    let mut response = Json(value).into_response();
-    response
-        .headers_mut()
-        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    response
-}
-
-/// Consumes the one-use `api_key_management` step-up proof. Called first
-/// in every sensitive lifecycle handler so a leaked access token alone
-/// cannot mint, rotate, widen, or delete gateway credentials.
-async fn require_api_key_step_up(
-    state: &crate::state::AdminRuntime,
-    headers: &HeaderMap,
-    context: Option<&crate::state::AdminRequestContext>,
-) -> Result<(), (StatusCode, Json<Value>)> {
-    super::super::sessions::require_step_up(
-        state,
-        headers,
-        context,
-        crate::state::AdminStepUpScope::ApiKeyManagement,
-    )
-    .await
-}
-
-fn audit_family(context: Option<&crate::state::AdminRequestContext>) -> Option<&str> {
-    context.map(|c| c.family_id.as_str())
-}
-
 pub(crate) async fn create_api_key(
     State(state): State<crate::state::AdminRuntime>,
-    State(_telemetry): State<crate::infra::telemetry::Telemetry>,
-    context: Option<Extension<crate::state::AdminRequestContext>>,
-    headers: HeaderMap,
     Json(input): Json<ApiKeyInput>,
-) -> Result<Response, (StatusCode, Json<Value>)> {
-    require_api_key_step_up(&state, &headers, context.as_ref().map(|c| &c.0)).await?;
+) -> ApiResult {
     let name = validated_api_key_name(&input.name)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     if let Some(expires) = input.expires_at.as_deref()
@@ -86,8 +46,6 @@ pub(crate) async fn create_api_key(
         .with("last_used_at", Field::Null)
         .with("request_count", Field::I64(0))
         .with("request_count_generation", Field::I64(0))
-        .with("spent_cost_lifetime_micro_usd", Field::I64(0))
-        .with("spent_cost_reconciled", Field::Bool(true))
         .with(
             "max_cost_micro_usd",
             input
@@ -112,23 +70,11 @@ pub(crate) async fn create_api_key(
         .write(move |transaction| {
             transaction.put_api_key_if_absent(&stored_id, &record)?;
             transaction.put_api_key_created_index_if_absent(&order_key, &index_id)?;
-            transaction.put_api_key_token_index_if_absent(&token_key, &index_id)?;
-            // Overview totals read counters, never an index scan, so key
-            // creation moves both counters in the same transaction. A new
-            // key is always created enabled.
-            bump_meta_counter(transaction, API_KEY_COUNT)?;
-            bump_meta_counter(transaction, ENABLED_API_KEY_COUNT)?;
-            Ok(())
+            transaction.put_api_key_token_index_if_absent(&token_key, &index_id)
         })
         .await
         .map_err(internal)?;
-    audit_api_key_event(
-        audit_family(context.as_ref().map(|c| &c.0)),
-        "create",
-        &id,
-        "gateway api key created",
-    );
-    Ok(no_store_json(json!({
+    Ok(Json(json!({
         "id":id,
         "name":name,
         "key":token,
@@ -146,11 +92,8 @@ pub(crate) async fn create_api_key(
 pub(crate) async fn rotate_api_key(
     State(state): State<crate::state::AdminRuntime>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,
-    context: Option<Extension<crate::state::AdminRequestContext>>,
-    headers: HeaderMap,
     Path(id): Path<String>,
-) -> Result<Response, (StatusCode, Json<Value>)> {
-    require_api_key_step_up(&state, &headers, context.as_ref().map(|c| &c.0)).await?;
+) -> ApiResult {
     let token = format!("exo_{}", uuid::Uuid::new_v4().simple());
     let new_hash = token_hash(&token);
     let stored_id = id.clone();
@@ -176,14 +119,8 @@ pub(crate) async fn rotate_api_key(
     let name = record.text("name").map_err(internal)?;
     let enabled = record.boolean("enabled").map_err(internal)?;
     let scope = ApiKeyScope::from_record(&record);
-    audit_api_key_event(
-        audit_family(context.as_ref().map(|c| &c.0)),
-        "rotate",
-        key_id,
-        "gateway api key secret rotated",
-    );
     let spent = api_key_spent_cost(&state.db, &telemetry, key_id).await;
-    Ok(no_store_json(json!({
+    Ok(Json(json!({
         "spent_cost_micro_usd": spent,
         "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd").ok().flatten().and_then(|value| u64::try_from(value).ok()),
         "expires_at": record.optional_text("expires_at").ok().flatten(),
@@ -207,8 +144,6 @@ pub(crate) async fn rotate_api_key(
 pub(crate) async fn update_api_key(
     State(state): State<crate::state::AdminRuntime>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,
-    context: Option<Extension<crate::state::AdminRequestContext>>,
-    headers: HeaderMap,
     Path(id): Path<String>,
     Json(input): Json<ApiKeyUpdateInput>,
 ) -> ApiResult {
@@ -234,16 +169,6 @@ pub(crate) async fn update_api_key(
             StatusCode::BAD_REQUEST,
             "max_cost_micro_usd is out of range",
         ));
-    }
-    // Widening scope, raising/removing the budget cap, or moving expiry
-    // later are credential-equivalent changes and need the same step-up
-    // proof as create/rotate/delete. Name/enabled-only edits do not.
-    let touches_sensitive = input.allowed_provider_ids.is_some()
-        || input.allowed_models.is_some()
-        || input.max_cost_micro_usd.is_some()
-        || input.expires_at.is_some();
-    if touches_sensitive {
-        require_api_key_step_up(&state, &headers, context.as_ref().map(|c| &c.0)).await?;
     }
     let scope = match (&input.allowed_provider_ids, &input.allowed_models) {
         (None, None) => None,
@@ -275,14 +200,6 @@ pub(crate) async fn update_api_key(
                 record.insert("name", Field::Text(name.clone()));
             }
             if let Some(enabled) = enabled {
-                // The enabled total moves only on an actual flip; resending
-                // the stored value must not drift the counter.
-                let was_enabled = record.boolean("enabled").unwrap_or(false);
-                if enabled && !was_enabled {
-                    bump_meta_counter(transaction, ENABLED_API_KEY_COUNT)?;
-                } else if !enabled && was_enabled {
-                    drop_meta_counter(transaction, ENABLED_API_KEY_COUNT)?;
-                }
                 record.insert("enabled", Field::Bool(enabled));
             }
             if let Some(scope) = scope.as_ref() {
@@ -314,16 +231,6 @@ pub(crate) async fn update_api_key(
         .map_err(internal)?;
     match updated {
         Some(updated) => {
-            audit_api_key_event(
-                audit_family(context.as_ref().map(|c| &c.0)),
-                if touches_sensitive {
-                    "update_sensitive"
-                } else {
-                    "update"
-                },
-                &spent_id,
-                "gateway api key updated",
-            );
             let spent = api_key_spent_cost(&state.db, &telemetry, &spent_id).await;
             let mut value = updated;
             if let Some(object) = value.as_object_mut() {
@@ -337,13 +244,8 @@ pub(crate) async fn update_api_key(
 
 pub(crate) async fn delete_api_key(
     State(state): State<crate::state::AdminRuntime>,
-    State(_telemetry): State<crate::infra::telemetry::Telemetry>,
-    context: Option<Extension<crate::state::AdminRequestContext>>,
-    headers: HeaderMap,
     Path(id): Path<String>,
 ) -> ApiResult {
-    require_api_key_step_up(&state, &headers, context.as_ref().map(|c| &c.0)).await?;
-    let audit_id = id.clone();
     let result = state
         .db
         .write(move |transaction| {
@@ -355,34 +257,6 @@ pub(crate) async fn delete_api_key(
             transaction.delete_api_key(&id)?;
             transaction.delete_api_key_created_index(&api_key_index_key(&created_at, &id)?)?;
             transaction.delete_api_key_token_index(&api_key_token_index_key(&hash))?;
-            // Overview totals read counters, never an index scan.
-            drop_meta_counter(transaction, API_KEY_COUNT)?;
-            if record.boolean("enabled").unwrap_or(false) {
-                drop_meta_counter(transaction, ENABLED_API_KEY_COUNT)?;
-            }
-            // Drop this key's rolling aggregates (all three windows, the
-            // per-key row and its top-index entry, plus the per-model
-            // dimension rows) so deleted keys stop accumulating telemetry.
-            // UsageMinutes rows are keyed by minute and are reclaimed by
-            // the bounded retention expiry, not scanned here.
-            for window in [24 * 60, 7 * 24 * 60, 30 * 24 * 60] {
-                let window_key = crate::infra::telemetry::window_key(window, 1, &id)?;
-                if let Some(record) = transaction.get::<Record>(Table::UsageWindows, &window_key)? {
-                    let counts = crate::infra::telemetry::record_counts(&record)?;
-                    if counts.requests > 0 {
-                        let index_key = crate::infra::telemetry::top_index_key(
-                            window,
-                            1,
-                            counts.requests,
-                            &id,
-                        )?;
-                        transaction.delete(Table::StatisticsIndex, &index_key)?;
-                    }
-                }
-                transaction.delete(Table::UsageWindows, &window_key)?;
-                let model_prefix = format!("{window:05}/03/{id}/");
-                transaction.delete_prefix(Table::UsageWindows, &model_prefix)?;
-            }
             // C-6: loop in bounded pages. A single 1,000-row scan left every
             // additional run/event/index row orphaned after a key deletion.
             let prefix = format!("{id}/");
@@ -410,12 +284,6 @@ pub(crate) async fn delete_api_key(
     if !result {
         return Err(fail(StatusCode::NOT_FOUND, "API key not found"));
     }
-    audit_api_key_event(
-        audit_family(context.as_ref().map(|c| &c.0)),
-        "delete",
-        &audit_id,
-        "gateway api key deleted",
-    );
     Ok(Json(json!({"ok":true})))
 }
 

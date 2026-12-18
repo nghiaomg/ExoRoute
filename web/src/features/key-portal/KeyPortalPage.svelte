@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Button from '../../components/ui/Button.svelte';
-  import { type KeyPortalRange, type KeyPortalSession } from '../../lib/api/keyPortal';
+  import type { KeyPortalSession } from '../../lib/api/keyPortal';
+  import { formatUtcTimestamp } from '../../lib/format-utc';
   import { formatCostMicroUsd, formatCount, type Translate } from '../../lib/format';
   import { formatUsd } from '../../lib/api/api-keys';
   import type { Locale } from '../../lib/i18n';
@@ -20,6 +21,7 @@
   onMount(() => store.mount());
 </script>
 
+<div class="key-portal">
 <div class="page-heading">
   <div class="heading-copy">
     <h1>{session.key.name}</h1>
@@ -27,6 +29,12 @@
     <div class="mt-2 flex flex-wrap items-center gap-2">
       <code class="rounded border border-line bg-surface-sunken px-2 py-0.5 font-mono text-xs text-muted">{session.key.prefix}</code>
       <span class="rounded-full border border-chart-good px-2 py-0.5 text-xs font-semibold text-chart-good">{session.key.enabled ? tr('Active') : tr('Paused')}</span>
+      {#if session.key.max_cost_micro_usd != null}
+        <span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs tabular-nums text-muted">{formatCostMicroUsd(session.key.spent_cost_micro_usd ?? 0, locale)} / {formatCostMicroUsd(session.key.max_cost_micro_usd, locale)}</span>
+      {/if}
+      {#if session.key.expires_at}
+        <span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{tr('Expires')} {formatUtcTimestamp(session.key.expires_at, locale) ?? session.key.expires_at}</span>
+      {/if}
       {#each session.key.allowed_providers ?? [] as provider (provider)}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{provider}</span>{/each}
       {#each session.key.allowed_models ?? [] as model (model)}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs text-muted">{model}</span>{/each}
       {#if session.key.max_cost_micro_usd != null}<span class="rounded-full border border-line bg-surface-sunken px-2 py-0.5 text-xs tabular-nums text-muted">{formatUsd(session.key.spent_cost_micro_usd ?? 0, locale)} / {formatUsd(session.key.max_cost_micro_usd, locale)}</span>{/if}
@@ -41,6 +49,7 @@
     </div>
     <Button class="action-button" type="button" onclick={() => void store.exportUsage('json')} disabled={store.loading}>{tr('Export JSON')}</Button>
     <Button class="action-button" type="button" onclick={store.load} disabled={store.loading}>{tr('Refresh')}</Button>
+    <Button class="action-button" type="button" onclick={() => void store.exportJson(session.key.id)}>{tr('Export JSON')}</Button>
     <Button class="action-button" type="button" onclick={onSignOut}>{tr('Sign out')}</Button>
   </div>
 </div>
@@ -95,3 +104,4 @@
     </div>
   </div>
 {/if}
+</div>

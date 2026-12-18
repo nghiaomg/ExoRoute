@@ -89,7 +89,7 @@
     return `${bar.label}: ${seg.label} ${formatCount(seg.value, locale)} ${unit(metric)}`;
   }
 </script>
-<section class="chart-card" aria-label={tr('Traffic & token trend')}>
+<section class="chart-card overview-card" data-accent="blue" aria-label={tr('Traffic & token trend')}>
   <div class="chart-head"><h2>{tr('Traffic & token trend')}</h2><div class="metric-pills" role="group">
     {#each [{ k: 'requests', l: tr('Requests') }, { k: 'tokens', l: tr('Tokens') }, { k: 'latency', l: tr('Latency') }] as m (m.k)}
       <button type="button" aria-pressed={metric === m.k} class:active={metric === m.k} onclick={() => { metric = m.k as typeof metric; hover = null; }}>{m.l}</button>
@@ -117,11 +117,11 @@
   {/if}
 </section>
 <style>
-  .chart-card { display:grid; gap:8px; width:100%; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
-  .chart-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
-  .chart-head h2 { margin:0; font-size:16px; color:var(--ink); }
-  .metric-pills { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
-  .metric-pills button { border:0; border-radius:999px; padding:5px 11px; background:transparent; color:var(--muted); font-size:13px; cursor:pointer; }
+  .chart-card { display:grid; gap: 6px; width:100%; padding: 10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); min-width:0; }
+  .chart-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: 6px; }
+  .chart-head h2 { margin: 0; font-size: 13px; color:var(--ink); }
+  .metric-pills { display:inline-flex; gap: 2px; padding: 2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
+  .metric-pills button { border:0; border-radius:999px; padding: 4px 8px; background:transparent; color:var(--muted); font-size: 13px; cursor:pointer; }
   .metric-pills button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); }
   .metric-pills button:focus-visible, .segment:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .trend-wrap { min-width:0; }
@@ -129,10 +129,10 @@
   .trend-svg .segment { cursor:pointer; }
   .trend-svg .segment.active-segment { stroke:var(--ink); stroke-width:1; }
   .trend-svg .bar-outline { fill:none; stroke:var(--accent); stroke-width:1.5; pointer-events:none; }
-  .chart-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; }
-  .chart-legend li { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; }
+  .chart-legend { display:flex; flex-wrap:wrap; gap: 4px 10px; margin: 0; padding: 0; list-style:none; }
+  .chart-legend li { display:flex; align-items:center; gap: 4px; color:var(--muted); font-size: 13px; }
   .chart-legend i { width:8px; height:8px; border-radius:2px; flex:0 0 8px; }
-  .chart-foot { display:flex; justify-content:space-between; gap:8px; min-height:18px; color:var(--muted); font-size:13px; }
+  .chart-foot { display:flex; justify-content:space-between; gap: 6px; min-height:18px; color:var(--muted); font-size: 13px; }
   .hover-readout strong { color:var(--ink); font-variant-numeric:tabular-nums; }
-  .chart-empty { margin:0; display:grid; place-items:center; min-height:150px; color:var(--muted); font-size:13px; }
+  .chart-empty { margin: 0; display:grid; place-items:center; min-height:150px; color:var(--muted); font-size: 13px; }
 </style>

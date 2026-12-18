@@ -11,23 +11,23 @@
     --content-gutter: 56px;
   }
   .content-wrap {
-    padding: 44px var(--content-gutter) 36px;
+    padding: 32px var(--content-gutter) 28px;
   }
   .preset-cards-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
+    gap: 14px;
   }
   .provider-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    gap: 14px;
   }
   .providers-metrics-banner {
-    gap: 16px;
-    margin-bottom: 30px;
+    gap: 12px;
+    margin-bottom: 24px;
   }
   .metric-chip {
-    padding: var(--space-5) 22px;
-    gap: 16px;
+    padding: var(--space-5) 14px;
+    gap: 12px;
   }
   .metric-chip-icon {
     width: 46px;
@@ -42,10 +42,10 @@
   }
   .detail-page-grid.has-oauth {
     grid-template-columns: 420px 1fr;
-    gap: 28px;
+    gap: 20px;
   }
   .detail-hero-banner {
-    padding: 30px 36px;
+    padding: 24px 28px;
   }
   .detail-avatar-wrap {
     flex: 0 0 72px;
@@ -60,7 +60,7 @@
     font-size: var(--text-3xl);
   }
   .detail-card {
-    padding: 26px 30px;
+    padding: 20px 24px;
   }
   .detail-col-models .provider-model-list {
     max-height: var(--model-list-max-height);
@@ -69,12 +69,12 @@
   }
   .combos-summary-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: 12px;
+    margin-bottom: 16px;
   }
   .summary-metric-card {
-    padding: 16px 18px;
-    gap: 14px;
+    padding: 12px 12px;
+    gap: 10px;
   }
   .summary-metric-card .metric-count {
     font-size: var(--text-xl);
@@ -82,28 +82,21 @@
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
   }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-  }
-  .combos-view .combo-card {
-    padding: 22px 24px;
-  }
 }
 
 /* ─── 2. Desktop High-Res / Full HD (1441px – 1920px) [1920px Full HD] ─── */
 @media (min-width: 1441px) and (max-width: 1920px) {
   .preset-cards-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
   }
   .provider-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px;
   }
   .detail-page-grid.has-oauth {
     grid-template-columns: 400px 1fr;
-    gap: 24px;
+    gap: 16px;
   }
   .detail-col-models .provider-model-list {
     max-height: var(--model-list-max-height);
@@ -112,15 +105,8 @@
   }
   .combos-summary-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
-  }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .combos-view .combo-card {
-    padding: 20px 22px;
+    gap: 10px;
+    margin-bottom: 14px;
   }
 }
 
@@ -128,35 +114,28 @@
 @media (min-width: 1161px) and (max-width: 1440px) {
   .preset-cards-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .provider-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .providers-metrics-banner {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .detail-page-grid.has-oauth {
     grid-template-columns: 370px 1fr;
-    gap: 20px;
+    gap: 14px;
   }
   .detail-col-models .provider-model-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
   }
   .combos-summary-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .combos-view .combo-card {
-    padding: var(--space-5) 20px;
+    gap: 8px;
+    margin-bottom: 14px;
   }
 }
 
@@ -164,44 +143,37 @@
 @media (min-width: 891px) and (max-width: 1160px) {
   .preset-cards-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .provider-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .providers-metrics-banner {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
   }
   .detail-page-grid.has-oauth {
     grid-template-columns: 340px 1fr;
-    gap: 18px;
+    gap: 12px;
   }
   .detail-hero-banner {
-    padding: 20px 24px;
+    padding: 14px 16px;
     border: var(--nb-border);
     box-shadow: none;
   }
   .detail-col-models .provider-model-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
   }
   .combos-summary-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 18px;
+    gap: 8px;
+    margin-bottom: 12px;
   }
   .summary-metric-card {
-    padding: 10px 12px;
-    gap: 10px;
-  }
-  .combos-view .combo-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .combos-view .combo-card {
-    padding: 16px 18px;
+    padding: 8px 8px;
+    gap: 8px;
   }
 }
 
@@ -211,29 +183,29 @@
     --content-gutter: 24px;
   }
   .content-wrap {
-    padding: 20px var(--content-gutter) 32px;
+    padding: 14px var(--content-gutter) 24px;
   }
   .preset-cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .provider-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .providers-metrics-banner {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 8px;
+    margin-bottom: 14px;
   }
   .combos-summary-strip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 16px;
+    gap: 6px;
+    margin-bottom: 12px;
   }
   .summary-metric-card {
-    padding: 10px 8px;
-    gap: 8px;
+    padding: 8px 6px;
+    gap: 6px;
   }
   .summary-metric-card .metric-icon {
     width: 30px;
@@ -246,16 +218,9 @@
   .summary-metric-card .metric-name {
     font-size: var(--text-xs);
   }
-  .combos-view .combo-list {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .combos-view .combo-card {
-    padding: 16px 18px;
-  }
   .metric-chip {
-    padding: 12px 14px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 8px;
   }
   .metric-chip-icon {
     width: 36px;
@@ -271,8 +236,8 @@
   .detail-hero-banner {
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
-    padding: 20px 24px;
+    gap: 12px;
+    padding: 14px 16px;
     border: var(--nb-border);
     box-shadow: none;
   }
@@ -280,7 +245,7 @@
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
   }
   .detail-avatar {
     width: 56px;
@@ -295,8 +260,8 @@
     justify-content: flex-start;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 10px;
-    padding-top: 14px;
+    gap: 8px;
+    padding-top: 10px;
     border-top: 1px solid var(--line);
     width: 100%;
   }
@@ -311,11 +276,11 @@
   }
   .detail-page-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 14px;
   }
   .detail-col-models .provider-model-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
     max-height: var(--model-list-max-height);
     overflow-y: auto;
     overscroll-behavior: contain;

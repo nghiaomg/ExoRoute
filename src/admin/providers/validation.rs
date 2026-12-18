@@ -12,8 +12,6 @@ pub(crate) fn stored_local_rpm_target(
     crate::infra::db::providers::stored_local_rpm_target(record, adapter_id)
 }
 
-/// The stored key strategy of a provider, defaulted for records written before
-/// the setting existed and rejected when a record holds an unknown value.
 pub(crate) fn create_local_rpm_target(input: &ProviderInput, adapter_id: &str) -> Option<u32> {
     adapter_has_local_quota_tracking(adapter_id)
         .then_some(input.local_rpm_target.unwrap_or(DEFAULT_LOCAL_RPM_TARGET))
@@ -241,12 +239,7 @@ pub(crate) fn validate_provider(
     if input.auth_type == "header" {
         let header_name =
             normalized_provider_auth_header(input.auth_header.as_deref(), &input.auth_type)
-                .ok_or_else(|| {
-                    fail(
-                        StatusCode::BAD_REQUEST,
-                        "auth_header is required for header authentication",
-                    )
-                })?;
+                .expect("header auth always resolves a header name");
         egress::provider_auth_header_name(&header_name)
             .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     }

@@ -132,9 +132,9 @@ fn openrouter_accepts_its_three_protocols_and_requires_bearer_auth() {
 #[test]
 fn opencode_models_route_to_documented_upstream_protocols() {
     use UpstreamProtocol::{ChatCompletions, Messages, Responses};
-    // Go: Responses-only models previously fell back to the provider's
-    // preferred chat_completions endpoint and upstream rejected them with
-    // HTTP 400 "Invalid request parameters".
+    // Go: a Responses-only model must route to the Responses endpoint, not
+    // the provider's preferred chat_completions one, which upstream rejects
+    // with HTTP 400 "Invalid request parameters".
     for model in ["grok-4.7", "grok-4.6", "gpt-6-luna", "gpt-5.6-luna"] {
         assert_eq!(
             model_upstream_protocol(OPENCODE_GO_ADAPTER_ID, model),

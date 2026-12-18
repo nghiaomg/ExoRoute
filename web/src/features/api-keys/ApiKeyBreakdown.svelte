@@ -15,7 +15,7 @@
   let loading = $state(false);
   let partialError = $state(false);
   const SIZE = 180; const STROKE = 22; const R = (SIZE - STROKE) / 2; const CIRC = 2 * Math.PI * R;
-  const COLORS = ['var(--accent)','var(--chart-good)','var(--info)','var(--accent-strong)','var(--mint)','var(--chart-critical)','var(--accent-glow)','var(--muted)'];
+  const COLORS = ['var(--chart-cat-1)','var(--chart-cat-2)','var(--chart-cat-3)','var(--chart-cat-4)','var(--chart-cat-5)','var(--chart-cat-6)','var(--info-soft)','var(--accent-strong)'];
   const metricLabel = $derived(metric === 'requests' ? tr('Requests') : metric === 'tokens' ? tr('Tokens') : tr('Failed requests'));
   const metricUnit = $derived(metric === 'requests' ? tr('requests') : metric === 'tokens' ? tr('Tokens') : tr('failed'));
   const values = $derived(keys.map((key) => ({ id: key.id, name: key.name, value: metric === 'requests' ? (metrics[key.id]?.requests ?? 0) : metric === 'tokens' ? (metrics[key.id]?.tokens ?? 0) : (metrics[key.id]?.failures ?? 0) })).filter((row) => metrics[row.id]?.loaded));
@@ -110,27 +110,27 @@
   {/if}
 </section>
 <style>
-  .breakdown { padding:14px 16px; border:1px solid var(--line); border-radius:var(--radius-lg, 12px); background:var(--surface); }
-  .breakdown-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
-  .breakdown-head h2 { margin:0; font-size:13px; color:var(--ink); }
-  .breakdown-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .metric-switch { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
-  .metric-switch button { border:0; border-radius:999px; padding:3px 9px; background:transparent; color:var(--muted); font-size:11px; cursor:pointer; }
+  .breakdown { padding: 10px 12px; border:1px solid var(--line); border-radius:var(--radius-lg, 12px); background:var(--surface); }
+  .breakdown-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: 6px; }
+  .breakdown-head h2 { margin: 0; font-size: 13px; color:var(--ink); }
+  .breakdown-controls { display:flex; flex-wrap:wrap; align-items:center; gap: 6px; }
+  .metric-switch { display:inline-flex; gap: 2px; padding: 2px; border:1px solid var(--line); border-radius:999px; background:var(--surface-sunken); }
+  .metric-switch button { border:0; border-radius:999px; padding: 3px 8px; background:transparent; color:var(--muted); font-size: 11px; cursor:pointer; }
   .metric-switch button.active { background:var(--brand-gradient); color:var(--brand-on-gradient,#fff); }
   .metric-switch button:focus-visible, .legend-row:focus-visible, .slice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  .range-inline { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; }
-  .breakdown-note, .breakdown-hint { margin:10px 0 0; color:var(--muted); font-size:12px; }
-  .donut-layout { display:grid; grid-template-columns:200px minmax(0,1fr); gap:18px; align-items:center; margin-top:12px; }
+  .range-inline { display:inline-flex; align-items:center; gap: 4px; color:var(--muted); font-size: 11px; }
+  .breakdown-note, .breakdown-hint { margin: 8px 0 0; color:var(--muted); font-size: 12px; }
+  .donut-layout { display:grid; grid-template-columns:200px minmax(0,1fr); gap: 12px; align-items:center; margin-top: 8px; }
   .donut-wrap { position:relative; width:200px; height:200px; }
   .donut { width:100%; height:100%; overflow:visible; }
   .slice { cursor:pointer; transition:stroke-width .15s ease, opacity .15s ease; }
   .slice.dim { opacity:.45; }
-  .donut-center { position:absolute; inset:0; display:grid; align-content:center; justify-items:center; gap:2px; pointer-events:none; text-align:center; }
-  .donut-center strong { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); font-size:12px; }
-  .donut-center span { color:var(--ink); font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
-  .donut-center small { color:var(--muted); font-size:10px; }
-  .legend { display:grid; gap:3px; max-height:210px; overflow:auto; }
-  .legend-row { display:grid; grid-template-columns:10px minmax(0,1fr) auto 42px; align-items:center; gap:8px; width:100%; padding:6px 8px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--ink); font-size:11px; text-align:left; cursor:pointer; }
+  .donut-center { position:absolute; inset:0; display:grid; align-content:center; justify-items:center; gap: 2px; pointer-events:none; text-align:center; }
+  .donut-center strong { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); font-size: 12px; }
+  .donut-center span { color:var(--ink); font-size: 13px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .donut-center small { color:var(--muted); font-size: 11px; }
+  .legend { display:grid; gap: 3px; max-height:210px; overflow:auto; }
+  .legend-row { display:grid; grid-template-columns:10px minmax(0,1fr) auto 42px; align-items:center; gap: 6px; width:100%; padding: 4px 6px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--ink); font-size: 11px; text-align:left; cursor:pointer; }
   .legend-row:hover, .legend-row.active { border-color:var(--line); background:var(--surface-sunken); }
   .swatch { width:9px; height:9px; border-radius:3px; }
   .legend-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

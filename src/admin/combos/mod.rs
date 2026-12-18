@@ -1,6 +1,8 @@
 use super::*;
 use crate::config::MAX_ROUTE_TARGETS;
 use crate::infra::db::stores::{ProviderReadStore, RouteStore, RouteStoreMut};
+#[cfg(test)]
+use crate::infra::storage::Table;
 use crate::infra::storage::{Field, Record, StorageError};
 
 mod references;
@@ -9,10 +11,7 @@ mod validation;
 
 const COMBO_MODEL_TTL: std::time::Duration = std::time::Duration::from_secs(2);
 
-fn invalidate_combo_models(
-    _state: &crate::state::AdminRuntime,
-    gates: &crate::state::GatewayGates,
-) {
+fn invalidate_combo_models(gates: &crate::state::GatewayGates) {
     gates
         .combo_models
         .epoch
@@ -34,11 +33,13 @@ use references::{
     MAX_DELETE_BLOCKERS_NAMED, PendingCombo, ensure_reference_graph, referencing_combo_names,
     validate_combo_references,
 };
+pub(super) use storage::route_name_index_key;
+#[cfg(test)]
+pub(super) use storage::route_target_combo_index_key;
 #[cfg(test)]
 pub(super) use storage::route_target_key;
-pub(super) use storage::{route_name_index_key, route_target_provider_index_prefix};
 #[cfg(test)]
-pub(crate) use storage::{route_target_combo_index_key, route_target_provider_index_key};
+pub(super) use storage::route_target_provider_index_key;
 
 pub(crate) use references::{ComboNode, ComboReferences, ComboStore, validate_stored_graph};
 use storage::{route_record, route_target_records, save_combo};
@@ -84,7 +85,7 @@ pub(super) struct ComboTargetInput {
     pub weight: Option<u32>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ComboInput {
     #[serde(default)]
@@ -157,7 +158,6 @@ pub(super) struct ComboListQuery {
 
 pub(super) async fn list_routes(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboListQuery>,
 ) -> ApiResult {
     list_items(&state, false, query).await
@@ -165,7 +165,6 @@ pub(super) async fn list_routes(
 
 pub(super) async fn list_combos(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboListQuery>,
 ) -> ApiResult {
     list_items(&state, true, query).await
@@ -173,7 +172,6 @@ pub(super) async fn list_combos(
 
 pub(super) async fn list_provider_options(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Query(query): Query<ComboProviderOptionsQuery>,
 ) -> ApiResult {
     if query
@@ -396,7 +394,8 @@ pub(super) async fn import_combos(
                     ids.push(item.id.clone());
                     continue;
                 }
-                if let Some(existing) = transaction.route_record(&item.id)? {
+                if transaction.route_record(&item.id)?.is_some() {
+                    let existing = transaction.route_record(&item.id)?.expect("checked above");
                     let key_matches = item.idempotency_key.as_deref().is_some_and(|key| {
                         existing
                             .optional_text("idempotency_key")
@@ -431,7 +430,7 @@ pub(super) async fn import_combos(
                 internal(error)
             }
         })?;
-    invalidate_combo_models(&state, &gates);
+    invalidate_combo_models(&gates);
     Ok(Json(
         json!({"ok":true,"created":created_ids.len(),"ids":created_ids}),
     ))
@@ -463,10 +462,15 @@ async fn create_item(
     state
         .db
         .write(move |transaction| {
-            // Idempotent replay first: the same id + key + name is a retry of
-            // a create whose response was lost. Checking the name clash
-            // before this would make the replay branch unreachable.
+            // Name is the public model alias, so it must be unique across
+            // combos; the gateway resolves a name to exactly one route.
+            let name_conflict = !transaction.route_ids_by_name(&route_name, 1)?.is_empty();
+            if name_conflict {
+                return Err(StorageError::Conflict);
+            }
             if let Some(existing) = transaction.route_record(&id)? {
+                // Same id + same idempotency key + same name is a replay of
+                // a create whose response was lost; anything else conflicts.
                 let key_matches = input_idempotency_key.as_deref().is_some_and(|key| {
                     existing
                         .optional_text("idempotency_key")
@@ -476,12 +480,6 @@ async fn create_item(
                 if key_matches && name_matches {
                     return Ok(true);
                 }
-                return Err(StorageError::Conflict);
-            }
-            // Name is the public model alias, so it must be unique across
-            // combos; the gateway resolves a name to exactly one route.
-            let name_conflict = !transaction.route_ids_by_name(&route_name, 1)?.is_empty();
-            if name_conflict {
                 return Err(StorageError::Conflict);
             }
             ensure_reference_graph(&*transaction, &id, &pending)?;
@@ -499,7 +497,7 @@ async fn create_item(
                 internal(error)
             }
         })?;
-    invalidate_combo_models(state, gates);
+    invalidate_combo_models(gates);
     let combo_id = input.id;
     Ok(Json(
         json!({"ok":true,"id":combo_id.clone(),"combo_id":combo_id}),
@@ -525,7 +523,6 @@ pub(super) async fn update_combo_enabled(
 ) -> ApiResult {
     let id_for_write = id.clone();
     let expected = input.expected_updated_at.clone();
-    let enabling = input.enabled;
     let updated_at = state
         .db
         .write(move |transaction| {
@@ -533,19 +530,9 @@ pub(super) async fn update_combo_enabled(
                 return Ok(None);
             };
             if let Some(expected) = expected.as_deref()
-                && route.optional_text("updated_at")? != Some(expected)
+                && route.optional_text("updated_at")?.unwrap_or_default() != expected
             {
                 return Err(StorageError::Conflict);
-            }
-            // Enabling revalidates the reference graph in this transaction:
-            // a nested combo deleted while this combo was disabled must not
-            // let the combo silently come back as a permanently-503 route.
-            // Disabling never needs the check.
-            if enabling {
-                let rows = transaction.route_targets(&id_for_write, MAX_ROUTE_TARGETS_PAGE)?;
-                let records: Vec<Record> = rows.into_iter().map(|(_, record)| record).collect();
-                let pending = PendingCombo::from_target_records(records.iter())?;
-                ensure_reference_graph(&*transaction, &id_for_write, &pending)?;
             }
             route.insert("enabled", Field::Bool(input.enabled));
             route.insert(
@@ -621,8 +608,8 @@ async fn update_item(
             // Optimistic concurrency: a stale full-replace must conflict
             // instead of silently overwriting a newer save.
             if let Some(expected) = expected_updated_at.as_deref() {
-                let current = old_route.optional_text("updated_at")?;
-                if current != Some(expected) {
+                let current = old_route.optional_text("updated_at")?.unwrap_or_default();
+                if current != expected {
                     return Err(StorageError::Conflict);
                 }
             }
@@ -665,7 +652,7 @@ async fn update_item(
         return Err(fail(StatusCode::NOT_FOUND, "combo not found"));
     }
     gates.clear_route_runtime_state(&id).await;
-    invalidate_combo_models(state, gates);
+    invalidate_combo_models(gates);
     Ok(Json(json!({"ok":true})))
 }
 
@@ -735,11 +722,6 @@ async fn delete_item(
             let name_index = route_name_index_key(route.text("name")?, &id)?;
             transaction.delete_route(&id)?;
             transaction.delete_route_name_index(&name_index)?;
-            crate::infra::db::proxies::drop_meta_counter(
-                transaction,
-                crate::infra::db::stores::COMBO_COUNT,
-            )?;
-            crate::infra::db::proxies::drop_meta_counter(transaction, "route_count")?;
             let targets = transaction.route_targets(&id, MAX_ROUTE_TARGETS_PAGE)?;
             for (target_key, target) in targets {
                 transaction.delete_route_target(&target_key)?;
@@ -759,7 +741,7 @@ async fn delete_item(
         DeleteOutcome::Referenced => Err(delete_blocked_error(state, &route_id).await),
         DeleteOutcome::Deleted => {
             gates.clear_route_runtime_state(&route_id).await;
-            invalidate_combo_models(state, gates);
+            invalidate_combo_models(gates);
             Ok(Json(json!({"ok":true})))
         }
     }

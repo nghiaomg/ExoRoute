@@ -43,6 +43,10 @@ const MAX_PROVIDER_CUSTOM_HEADER_NAME_BYTES: usize = 128;
 const MAX_PROVIDER_CUSTOM_HEADER_VALUE_BYTES: usize = 4096;
 const MAX_PROVIDER_CUSTOM_HEADERS_BYTES: usize = 256 * 1024;
 
+#[cfg(test)]
+pub(crate) use crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN;
+#[cfg(test)]
+pub(crate) use crate::infra::db::providers::provider_deletion_index_key;
 pub(crate) use crate::infra::db::providers::stored_custom_headers;
 pub(crate) use crate::infra::db::providers::{
     ProviderApiKeyRecordData, provider_api_key_identity_index_key, provider_api_key_index_keys,

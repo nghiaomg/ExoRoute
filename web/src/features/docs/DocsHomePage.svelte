@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowRight, Boxes, CheckCircle2, LockKeyhole, Route, Server } from '@lucide/svelte';
-  import type { Locale } from '../../lib/i18n';
+  import { t, type Locale } from '../../lib/i18n';
   import type { DocsPage } from '../../lib/navigation';
   import { docsCopy } from './docsCopy';
 
@@ -42,7 +42,7 @@
       <div class="docs-visual-center"><span class="docs-visual-center-mark">ER</span><strong>ExoRoute</strong><small>{copy.shell.localFirst}</small></div>
       <div class="docs-visual-node docs-node-client"><span><Route size={16} /></span><small>{copy.home.flow[0].label}</small></div>
       <div class="docs-visual-node docs-node-provider"><span><Server size={16} /></span><small>{copy.home.flow[2].label}</small></div>
-      <div class="docs-visual-node docs-node-key"><span><LockKeyhole size={15} /></span><small>API key</small></div>
+      <div class="docs-visual-node docs-node-key"><span><LockKeyhole size={15} /></span><small>{t(locale, 'API key')}</small></div>
     </div>
   </section>
 
@@ -56,7 +56,7 @@
     {/each}
   </section>
 
-  <section class="docs-section docs-architecture-section scroll-mt-5 [&_h2]:text-[19px]! [&_a]:text-accent [&_a]:font-semibold hover:[&_a]:underline [&_p.card-subtitle]:m-0 [&_p.card-subtitle]:mb-3.5">
+  <section class="docs-section docs-architecture-section scroll-mt-5 [&_h2]:text-[13px]! [&_a]:text-accent [&_a]:font-semibold hover:[&_a]:underline [&_p.card-subtitle]:m-0 [&_p.card-subtitle]:mb-3.5">
     <div class="docs-section-heading"><span class="docs-kicker">{copy.home.eyebrow}</span><h2>{copy.home.architectureTitle}</h2><p>{copy.home.architectureIntro}</p></div>
     <div class="docs-flow">
       {#each copy.home.flow as item, index}

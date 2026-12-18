@@ -1,5 +1,4 @@
 use super::*;
-use crate::admin::errors::fail_with_code;
 use crate::infra::storage::{Field, Record, StorageError};
 use crate::security::api_key_scope::ApiKeyScope;
 
@@ -7,10 +6,6 @@ const DEFAULT_API_KEY_PAGE_SIZE: usize = 50;
 const MAX_API_KEY_PAGE_SIZE: usize = 50;
 const MAX_API_KEY_SEARCH_BYTES: usize = 256;
 const MAX_API_KEY_SEARCH_SCAN: usize = 100_000;
-/// Distinct error code for a search that exhausted its scan budget. The
-/// database is not busy; retrying the same term will fail the same way, so
-/// the client must narrow the query instead of backing off.
-pub(crate) const API_KEY_SEARCH_SCAN_CODE: &str = "api_key_search_scan_exceeded";
 const API_KEY_INDEX_PREFIX: &str = "created/";
 const API_KEY_TOKEN_INDEX_PREFIX: &str = "token/";
 
@@ -42,7 +37,6 @@ pub(crate) struct ApiKeyCursor {
 
 pub(crate) async fn list_api_keys(
     State(state): State<crate::state::AdminRuntime>,
-    State(_telemetry): State<crate::infra::telemetry::Telemetry>,
     Query(query): Query<ApiKeyPageQuery>,
 ) -> ApiResult {
     let limit = query.limit.unwrap_or(DEFAULT_API_KEY_PAGE_SIZE);
@@ -78,17 +72,9 @@ pub(crate) async fn list_api_keys(
             )
         })?;
     let (rows, next_cursor) =
-        match query_api_key_page(&state.db, search.as_deref(), cursor.as_ref(), limit).await {
-            Ok(page) => page,
-            Err(StorageError::Invalid(message)) if message == API_KEY_SEARCH_SCAN_CODE => {
-                return Err(fail_with_code(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    API_KEY_SEARCH_SCAN_CODE,
-                    "The search matched too many API keys to scan. Narrow the search query.",
-                ));
-            }
-            Err(error) => return Err(internal(error)),
-        };
+        query_api_key_page(&state.db, search.as_deref(), cursor.as_ref(), limit)
+            .await
+            .map_err(internal)?;
     // One bounded reverse-index pass computes all page metrics in O(history)
     // rather than scanning full history once per API key. The window follows
     // the requested range; `range` in the response tells the client exactly
@@ -102,12 +88,10 @@ pub(crate) async fn list_api_keys(
             .await
             .map_err(internal)?;
     let mut keys = Vec::with_capacity(rows.len());
-    let mut metrics_truncated = false;
     for row in rows {
         let id = row.text("id").map_err(internal)?;
         let request_count = row.integer("request_count").map_err(internal)?;
         let summary = metrics.get(id).copied().unwrap_or_default();
-        metrics_truncated |= summary.truncated;
         let mut key = api_key_json(&row, request_count, summary.reported_cost_micro_usd())
             .map_err(internal)?;
         if let Some(fields) = key.as_object_mut() {
@@ -143,7 +127,7 @@ pub(crate) async fn list_api_keys(
         keys.push(key);
     }
     Ok(Json(
-        json!({"api_keys":keys,"next_cursor":next_cursor,"range":range_label,"metrics_truncated":metrics_truncated}),
+        json!({"api_keys":keys,"next_cursor":next_cursor,"range":range_label}),
     ))
 }
 
@@ -205,7 +189,7 @@ pub(crate) fn api_key_request_count(record: &Record, generation: i64) -> Result<
 
 /// Canonicalizes a submitted scope and rejects provider references that do not
 /// exist, so a saved scope is always enforceable.
-pub(crate) async fn validated_scope(
+pub(super) async fn validated_scope(
     db: &crate::infra::storage::Database,
     provider_ids: &[String],
     model_rules: &[String],
@@ -287,7 +271,7 @@ pub(crate) async fn query_api_key_page(
         while rows.len() <= limit && !exhausted {
             let remaining_scan = MAX_API_KEY_SEARCH_SCAN.saturating_sub(scanned);
             if remaining_scan == 0 {
-                return Err(StorageError::Invalid(API_KEY_SEARCH_SCAN_CODE.to_owned()));
+                return Err(StorageError::Busy);
             }
             let page_limit = remaining_scan.min(256);
             let page = transaction.api_key_created_index_after(
@@ -344,7 +328,7 @@ pub(crate) async fn query_api_key_page(
             }
             if scanned >= MAX_API_KEY_SEARCH_SCAN && rows.len() <= limit {
                 // Search remains bounded even when the requested substring is rare.
-                return Err(StorageError::Invalid(API_KEY_SEARCH_SCAN_CODE.to_owned()));
+                return Err(StorageError::Busy);
             }
         }
         let has_more = rows.len() > limit;

@@ -38,7 +38,6 @@ pub(super) fn parse_probe_target(entry: &Value) -> Result<(String, String), Mode
 
 pub(super) async fn acquire_probe_permit(
     state: &crate::state::AdminRuntime,
-    _gates: &crate::state::GatewayGates,
     provider_id: String,
     model: String,
 ) -> Result<tokio::sync::OwnedSemaphorePermit, ModelTestResult> {
@@ -62,7 +61,6 @@ pub(super) async fn acquire_probe_permit(
 /// cannot be pointed at an arbitrary upstream model name.
 pub(super) async fn load_probe_target(
     state: &crate::state::AdminRuntime,
-    _gates: &crate::state::GatewayGates,
     provider_id: &str,
     model: &str,
 ) -> Result<(Option<crate::infra::storage::Record>, bool), ModelTestResult> {

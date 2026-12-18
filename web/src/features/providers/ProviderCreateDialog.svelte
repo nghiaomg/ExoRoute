@@ -21,7 +21,7 @@
   $effect(() => { store.syncOpen(); });
 </script>
 
-<Dialog copy={{ title: tr(store.result ? 'Provider key tests' : 'Add a custom provider'), kicker: tr('EXOROUTE CONTROL PLANE'), closeLabel: tr('Close dialog') }}  bind:open actions={{ onClose }} variant='wide' class="provider-create-dialog">
+<Dialog copy={{ title: tr(store.result ? 'Provider key tests' : 'Add a custom provider'), kicker: tr('EXOROUTE CONTROL PLANE'), closeLabel: tr('Close dialog') }}  bind:open actions={{ onClose }} variant='drawer' class="provider-create-dialog">
   {#if store.result}
     <div class="modal-form">
       <p class="form-help" role="status">{tr('Provider saved. One or more API key tests failed; those keys are still saved and can be managed below.')}</p>
@@ -41,14 +41,14 @@
         {/if}
       </div>
       <div class="grid gap-2">
-        <div class="flex items-center justify-between gap-2"><span class="form-section-label provider-section-label">{tr('API keys')} <span>{tr('Each key is tested before it is saved')}</span></span><Button class="secondary-button provider-create-secondary-action compact" type="button" onclick={() => (store.keyDrafts = [...store.keyDrafts, ''])}><Plus size={13} />{tr('Add another key')}</Button></div>
+        <div class="flex items-center justify-between gap-2"><span class="form-section-label provider-section-label">{tr('API keys')} <span>{tr('Each key is tested before it is saved')}</span></span><Button class="secondary-button compact provider-create-secondary-action" type="button" onclick={() => (store.keyDrafts = [...store.keyDrafts, ''])}><Plus size={13} />{tr('Add another key')}</Button></div>
         {#each store.keyDrafts as key, index (index)}
-          <div class="provider-key-input-row"><PasswordInput class="provider-key-input" bind:value={store.keyDrafts[index]} ariaLabel={tr('API key {index}', { index: index + 1 })} visibilityToggleLabel={tr('Toggle [REDACTED CREDENTIAL]')} input={{ placeholder: keyPlaceholder(index), autocomplete: 'new-password' }} />{#if store.keyDrafts.length > 1}<Button class="row-icon danger-hover" type="button" aria-label={tr('Remove key field')} title={tr('Remove key field')} onclick={() => (store.keyDrafts = store.keyDrafts.filter((_, i) => i !== index))}><X size={15} /></Button>{/if}</div>
+          <div class="provider-key-input-row"><PasswordInput class="provider-key-input" bind:value={store.keyDrafts[index]} ariaLabel={tr('API key {index}', { index: index + 1 })} visibilityToggleLabel={tr('Toggle API key visibility')} input={{ placeholder: keyPlaceholder(index), autocomplete: 'new-password' }} />{#if store.keyDrafts.length > 1}<Button class="row-icon danger-hover" type="button" aria-label={tr('Remove key field')} title={tr('Remove key field')} onclick={() => (store.keyDrafts = store.keyDrafts.filter((_, i) => i !== index))}><X size={15} /></Button>{/if}</div>
         {/each}
         <p class="form-help key-test-help">{tr('Keys are tested while saving. A failed test shows a warning, but the provider and key are still saved.')}</p>
       </div>
       <div class="grid gap-2">
-        <div class="flex items-center justify-between gap-2"><span class="form-section-label provider-section-label">{tr('Custom headers')}</span><Button class="secondary-button provider-create-secondary-action compact" type="button" onclick={() => (store.headerDrafts = [...store.headerDrafts, { name: '', value: '' }])}><Plus size={13} />{tr('Add header')}</Button></div>
+        <div class="flex items-center justify-between gap-2"><span class="form-section-label provider-section-label">{tr('Custom headers')}</span><Button class="secondary-button compact provider-create-secondary-action" type="button" onclick={() => (store.headerDrafts = [...store.headerDrafts, { name: '', value: '' }])}><Plus size={13} />{tr('Add header')}</Button></div>
         {#each store.headerDrafts as header, index (index)}
           <div class="flex items-center gap-2"><Input value={header.name} aria-label={tr('Header name')} placeholder={tr('Header name')} maxlength={128} oninput={(e) => (store.headerDrafts[index] = { ...header, name: e.currentTarget.value })} /><Input value={header.value} aria-label={tr('Header value')} placeholder={tr('Header value')} maxlength={4096} oninput={(e) => (store.headerDrafts[index] = { ...header, value: e.currentTarget.value })} /><Button class="row-icon danger-hover" type="button" aria-label={tr('Remove header')} title={tr('Remove header')} onclick={() => (store.headerDrafts = store.headerDrafts.filter((_, i) => i !== index))}><X size={15} /></Button></div>
         {/each}
@@ -64,7 +64,7 @@
   .provider-create-form .provider-key-input-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
   }
   .provider-create-form :global(.provider-key-input) {
@@ -72,10 +72,24 @@
     min-width: 0;
   }
   /* The inner eye toggle must not inherit the modal button border rules. */
-  .provider-create-form :global(.provider-key-input button) {
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
+  .provider-create-form .provider-key-input-row :global(.provider-key-input) :global(button) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :global(.provider-create-secondary-action) {
+    height: var(--control-height-compact);
+    min-height: var(--control-height-compact);
+    padding: 0 8px;
+    font-size: var(--text-sm);
+  }
+
+  .provider-create-form :global(input),
+  .provider-create-form :global(select) {
+    height: 36px;
+    font-size: var(--text-sm);
+    border-radius: var(--radius-md, 8px);
   }
   .provider-create-form .key-test-help {
     margin: 0;

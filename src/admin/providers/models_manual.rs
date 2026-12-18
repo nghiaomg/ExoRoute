@@ -105,9 +105,6 @@ pub(crate) async fn delete_provider_model(
                 ));
             }
 
-            let _target_prefix = crate::admin::combos::route_target_provider_index_prefix(
-                &provider_id,
-            )?;
             let target_rows = transaction.route_target_provider_index_page(&provider_id, MAX_PROVIDER_SCAN_ROWS.saturating_add(1))?;
             if target_rows.len() > MAX_PROVIDER_SCAN_ROWS {
                 return Err(StorageError::Busy);

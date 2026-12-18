@@ -127,8 +127,8 @@
     min-height: 32px;
     padding-top: 0;
     padding-bottom: 0;
-    padding-left: 10px;
-    padding-right: 32px;
+    padding-inline-start: 10px;
+    padding-inline-end: 32px;
     border-radius: 7px;
     font-size: 12px;
   }

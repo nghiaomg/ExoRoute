@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { canonicalRoute, featureComponentLoader, pageTitle, pageUsesShell } from '../src/lib/feature-registry';
+import { canonicalRoute, featureComponentLoader, pageTitle, pageUsesShell } from '../src/app/feature-registry';
 
 test('canonicalRoute collapses parameterized api-key-detail variants', () => {
   assert.equal(canonicalRoute('api-key-detail'), 'api-key-detail');

@@ -190,7 +190,6 @@ pub(super) async fn decode_response(
     let (upstream_value, response_bytes) = match read_upstream_value(
         result,
         adapter,
-        &adapter_id,
         scope.operational_settings.upstream_response_limit_bytes,
     )
     .await
@@ -224,7 +223,10 @@ pub(super) async fn decode_response(
                 circuit_probe.failed();
                 failures.last_status = StatusCode::BAD_GATEWAY;
                 failures.last_error =
-                    crate::gateway::provider_decode_failure_message(&error, &upstream_value);
+                    crate::security::provider_errors::provider_decode_failure_message(
+                        &error,
+                        &upstream_value,
+                    );
                 log_request(
                     &scope.state,
                     Some(live),
@@ -324,7 +326,6 @@ pub(super) async fn decode_response(
 async fn read_upstream_value(
     result: ProviderUpstreamResult,
     adapter: &'static dyn provider_adapters::GatewayAttemptAdapter,
-    _adapter_id: &str,
     response_limit: usize,
 ) -> Result<(Value, u64), String> {
     match result {

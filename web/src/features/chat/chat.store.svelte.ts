@@ -121,7 +121,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     return `${option.model} · ${option.provider_id}`;
   }
 
-  /** Searchable picker rows: same text as the old select, plus the full id kept searchable. */
+  /** Searchable picker rows: the model name as the label, with the full id kept searchable. */
   const modelItems = $derived(
     modelOptions.map((option) => ({
       label: option.model,

@@ -72,7 +72,7 @@
     min-height: 35px;
     padding-top: 0;
     padding-bottom: 0;
-    padding-right: 32px;
+    padding-inline-end: 32px;
     border-radius: 7px;
     font-size: 12.5px;
   }

@@ -233,7 +233,6 @@ pub(super) async fn proxy_traffic_stats(
 
 pub(super) async fn list_proxy_options(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Query(query): Query<ProxyOptionsQuery>,
 ) -> ApiResult {
     if query
@@ -303,7 +302,6 @@ pub(super) async fn list_proxy_options(
 
 pub(super) async fn create_proxy(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Json(input): Json<ProxyInput>,
 ) -> ApiResult {
     let id = create_item(&state, input).await?;
@@ -312,7 +310,6 @@ pub(super) async fn create_proxy(
 
 pub(super) async fn bulk_create_proxies(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Json(input): Json<BulkProxyInput>,
 ) -> ApiResult {
     if input.proxies.is_empty() {
@@ -578,17 +575,6 @@ pub(super) async fn delete_proxy(
             let name_index = proxy_name_index_key(proxy.text("name")?, &id)?;
             transaction.delete_proxy_row(&id)?;
             transaction.delete_proxy_name_index(&name_index)?;
-            // Overview totals read counters, never a table scan.
-            crate::infra::db::proxies::drop_meta_counter(
-                transaction,
-                crate::infra::db::proxies::PROXY_COUNT,
-            )?;
-            if proxy.boolean("enabled").unwrap_or(false) {
-                crate::infra::db::proxies::drop_meta_counter(
-                    transaction,
-                    crate::infra::db::proxies::ENABLED_PROXY_COUNT,
-                )?;
-            }
             let endpoints = transaction.proxy_endpoints_page(&id, MAX_PROXY_ENDPOINTS_PAGE)?;
             for (endpoint_key, endpoint) in endpoints {
                 transaction.delete_proxy_endpoint(&endpoint_key)?;

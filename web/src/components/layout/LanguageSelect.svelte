@@ -18,7 +18,7 @@
 
 <!-- Native select: the .dashboard-app select skin draws the shared chevron. -->
 <select
-  class="h-[var(--control-height-compact)]! w-auto! max-w-[160px]! rounded-[var(--radius-control)]! border! border-line! bg-surface! px-2.5! pr-7! text-[13px]! font-medium! text-ink! cursor-pointer! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! [background-size:11px_11px]!"
+  class="h-[var(--control-height-compact)]! w-auto! max-w-[160px]! rounded-[var(--radius-control)]! border! border-line! bg-surface! px-2.5! pe-7! text-[13px]! font-medium! text-ink! cursor-pointer! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! [background-size:11px_11px]!"
   aria-label={tr('Language')}
   title={tr('Language')}
   value={locale}

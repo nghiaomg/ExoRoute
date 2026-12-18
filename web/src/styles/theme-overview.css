@@ -376,7 +376,7 @@
   color: var(--text-dim);
   background: var(--surface-hover, var(--surface-raised));
   border: 1px solid var(--border-subtle, var(--line));
-  padding: 1px 6px;
+  padding: 1px 4px;
   border-radius: var(--radius-control);
 }
 
@@ -493,32 +493,6 @@
 }
 
 /* Overview Scoped Buttons Dark Mode */
-:root[data-theme='dark'] .overview-view .primary-button {
-  background: var(--accent);
-  border: var(--nb-border);
-  box-shadow: none;
-}
-:root[data-theme='dark'] .overview-view .primary-button:hover {
-  background: var(--accent-strong);
-  box-shadow: none;
-}
-:root[data-theme='dark'] .overview-view .primary-button:active {
-  box-shadow: none;
-}
-:root[data-theme='dark'] .overview-view .secondary-button {
-  background: var(--surface-hover, var(--surface-raised));
-  border: var(--nb-border);
-  box-shadow: none;
-  color: var(--muted);
-}
-:root[data-theme='dark'] .overview-view .secondary-button:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent-soft);
-  box-shadow: none;
-}
-:root[data-theme='dark'] .overview-view .secondary-button:active {
-  box-shadow: none;
-}
 
 /* Tables, route/provider chips, status badges */
 :root[data-theme='dark'] thead { background: var(--surface-sunken); }

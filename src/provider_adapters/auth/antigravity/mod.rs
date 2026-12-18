@@ -1,4 +1,8 @@
+#[cfg(test)]
+use crate::infra::storage::Table;
 use crate::provider_adapters::AdapterServices;
+#[cfg(test)]
+use crate::state::AppState;
 use crate::{
     infra::storage::{Field, StorageError},
     provider_adapters::{ProviderUsageCreditBalance, ProviderUsageSnapshot},

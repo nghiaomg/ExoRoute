@@ -1,5 +1,5 @@
 import { copyText } from '../../lib/clipboard';
-import { apiKeyApi, overviewApi, providerApi, settingsApi, statisticsApi } from '../../lib/api';
+import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../lib/api';
 import { pingGateway as pingGatewayRequest } from '../../lib/api/gateway';
 import { localizedError } from '../../lib/errors';
 import { showDashboardToast } from '../../lib/dashboard-ui';
@@ -32,18 +32,22 @@ export function createHelpStore(getTr: () => Translate, getLocale: () => Locale)
     let loadError = $state('');
 
       function loadHelp(): void {
-      void overviewApi.overview()
+      const overviewLoad = overviewApi.overview()
         .then((value) => {
           overview = value;
           gatewayStatus = 'running';
+          return value;
         })
-        .catch(() => (gatewayStatus = 'unavailable'));
+        .catch(() => {
+          gatewayStatus = 'unavailable';
+          return null;
+        });
       void statisticsApi.statistics('1d').then((value) => (stats = value)).catch((error) => { loadError = localizedError(error, 'Could not load help data.', translate); });
       void settingsApi.settings().then((value) => (settings = value)).catch((error) => { loadError = localizedError(error, 'Could not load help data.', translate); });
-      void Promise.all([providerApi.providers().catch(() => []), apiKeyApi.apiKeys({}).catch(() => ({ api_keys: [] }))]).then(([provs, keys]) => {
+      void Promise.all([providerApi.providers().catch(() => []), overviewLoad]).then(([provs, ov]) => {
         health = {
           keyless: provs.filter((p) => p.enabled && !(p.api_key_count ?? 0)).length,
-          apiKeys: keys.api_keys.filter((k) => k.enabled).length,
+          apiKeys: typeof ov?.enabled_api_key_count === 'number' ? ov.enabled_api_key_count : (ov?.api_key_count ?? 0),
         };
       }).catch((error) => { loadError = localizedError(error, 'Could not load help data.', translate); });
     }

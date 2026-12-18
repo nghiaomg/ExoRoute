@@ -50,7 +50,7 @@ pub(crate) fn spawn_restore_reconciliation_task(
                 .ok()
                 .and_then(|key| key.clone())
                 .as_deref()
-                .is_some_and(super::auth::password_needs_change)
+                .is_some_and(crate::security::password_policy::password_needs_change)
         });
         state
             .admin

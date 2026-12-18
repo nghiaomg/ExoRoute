@@ -304,7 +304,7 @@ async fn gateway_routes_thirty_two_configured_targets() {
     let (database, state) = chat_state_with_provider(&base_url).await;
 
     // Every target but the last fails, so the request only succeeds if all of
-    // them are dispatched. A combo this size used to be rejected with a 503.
+    // them are dispatched. A combo this size must never be rejected with a 503.
     let mut models: Vec<String> = (0..crate::config::MAX_ROUTE_TARGETS - 1)
         .map(|index| format!("model-fails-{index}"))
         .collect();

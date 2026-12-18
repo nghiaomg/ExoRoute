@@ -33,7 +33,6 @@ fn model_names(models: &[&str]) -> Vec<String> {
 async fn stored_catalog(state: &AppState) -> (Vec<String>, Vec<String>) {
     let Json(value) = list_provider_models(
         State(state.admin.clone()),
-        State(state.gates.clone()),
         Path("provider".to_owned()),
         Query(ProviderModelPageQuery::default()),
     )
@@ -250,7 +249,8 @@ async fn obsolete_but_well_formed_imported_models_are_pruned_from_live_catalog()
     .expect("seed route target");
 
     // A fresh live catalog omits the obsolete bundled default. It is still a
-    // syntactically valid id, so the old structural-only prune left it behind.
+    // syntactically valid id, so the prune must consult the live catalog
+    // rather than the id shape.
     let pruned = prune_stale_models(state.db(), "provider", &model_names(&["gemini-4.0-flash"]))
         .await
         .expect("prune stale models");
@@ -279,7 +279,6 @@ fn search_page(value: &serde_json::Value) -> (Vec<String>, Option<String>, bool)
 async fn search_models_page(state: &AppState, query: ProviderModelPageQuery) -> serde_json::Value {
     let Json(value) = search_provider_models(
         State(state.admin.clone()),
-        State(state.gates.clone()),
         Path("provider".to_owned()),
         Query(query),
     )
@@ -402,7 +401,6 @@ async fn bounded_search_rejects_a_foreign_provider_cursor() {
     let foreign = super::models_list::encode_provider_model_cursor("other-provider:model-a");
     let error = search_provider_models(
         State(state.admin.clone()),
-        State(state.gates.clone()),
         Path("provider".to_owned()),
         Query(ProviderModelPageQuery {
             q: None,

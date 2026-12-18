@@ -132,13 +132,6 @@ pub trait ProviderKeyStoreMut: ProviderStore {
         index_key: &str,
         key_id: &str,
     ) -> Result<(), StorageError>;
-    // Used by OAuth account save paths (Cline/Codex) through the store trait.
-    #[allow(dead_code)]
-    fn put_provider_api_key_index_by_key(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
 }
 
 /// Provider row and model-catalog writes (create/update and model sync).
@@ -476,13 +469,6 @@ impl ProviderKeyStoreMut for WriteTxn<'_, '_> {
             index_key,
             &key_id.to_owned(),
         )
-    }
-    fn put_provider_api_key_index_by_key(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put(Table::ProviderApiKeyIndex, index_key, &key_id.to_owned())
     }
 }
 impl ProviderStoreMut for WriteTxn<'_, '_> {

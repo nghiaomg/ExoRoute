@@ -1,6 +1,7 @@
-//! Proxy endpoint expansion (gateway-facing) and proxy index keys.
+//! Proxy endpoint expansion and proxy index keys for the gateway.
 //!
-//! Moved from admin so the gateway no longer imports the admin HTTP layer.
+//! The gateway must not import the admin HTTP layer, so this lives in infra
+//! where both sides can use it.
 
 use std::collections::HashSet;
 
@@ -32,10 +33,6 @@ fn hex_component(value: &str) -> String {
     }
     encoded
 }
-
-/// Meta counter keys for the proxy totals the overview reads.
-pub const PROXY_COUNT: &str = "proxy_count";
-pub const ENABLED_PROXY_COUNT: &str = "enabled_proxy_count";
 
 pub fn proxy_endpoint_prefix(proxy_id: &str) -> Result<String, StorageError> {
     let prefix = format!("px/{}/", hex_component(proxy_id));
@@ -199,59 +196,6 @@ pub trait MetaCounterStore {
         after: Option<&str>,
         limit: usize,
     ) -> Result<Vec<(String, String)>, StorageError>;
-}
-
-/// Bounded scalar-counter maintenance shared by every entity family the
-/// dashboard totals over. Counters live beside the rows they count in the
-/// same write transaction, so overview reads never scan an index.
-impl MetaCounterStore for WriteTxn<'_, '_> {
-    fn meta_counter(&self, key: &str) -> Result<Option<i64>, StorageError> {
-        self.get::<i64>(Table::Meta, key)
-    }
-
-    fn put_meta_counter(&mut self, key: &str, value: i64) -> Result<(), StorageError> {
-        self.put(Table::Meta, key, &value)
-    }
-
-    fn proxy_endpoint_ref_rows_after(
-        &self,
-        prefix: &str,
-        after: Option<&str>,
-        limit: usize,
-    ) -> Result<Vec<(String, String)>, StorageError> {
-        self.scan_prefix_after::<String>(Table::ProxyEndpointRefIndex, prefix, after, limit)
-    }
-}
-
-/// Increment a meta counter by one. A missing counter means the database
-/// predates counter maintenance (legacy install, or rows written before the
-/// first overview read rebuilt the total): start from zero and write 1, so
-/// the first maintained create after an upgrade is exact instead of failing.
-/// Pre-existing rows are the overview read path's one-time rebuild job;
-/// this only guarantees the counter exists from the first maintained write.
-pub fn bump_meta_counter(
-    transaction: &mut WriteTxn<'_, '_>,
-    key: &str,
-) -> Result<(), StorageError> {
-    let current = transaction.meta_counter(key)?.unwrap_or(0);
-    transaction.put_meta_counter(
-        key,
-        current
-            .checked_add(1)
-            .ok_or_else(|| StorageError::Invalid(format!("meta counter '{key}' overflowed")))?,
-    )
-}
-
-/// Decrement a meta counter by one, floored at zero so a corrupt or legacy
-/// counter can never go negative and poison later reads.
-pub fn drop_meta_counter(
-    transaction: &mut WriteTxn<'_, '_>,
-    key: &str,
-) -> Result<(), StorageError> {
-    let Some(current) = transaction.meta_counter(key)? else {
-        return Ok(());
-    };
-    transaction.put_meta_counter(key, current.saturating_sub(1).max(0))
 }
 
 impl ProxyRecordStore for ReadTxn<'_, '_> {
@@ -439,6 +383,23 @@ impl MetaCounterStore for ReadTxn<'_, '_> {
         Err(StorageError::Invalid(
             "read transaction cannot write".to_owned(),
         ))
+    }
+    fn proxy_endpoint_ref_rows_after(
+        &self,
+        prefix: &str,
+        after: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<(String, String)>, StorageError> {
+        self.scan_prefix_after::<String>(Table::ProxyEndpointRefIndex, prefix, after, limit)
+    }
+}
+
+impl MetaCounterStore for WriteTxn<'_, '_> {
+    fn meta_counter(&self, key: &str) -> Result<Option<i64>, StorageError> {
+        self.get::<i64>(Table::Meta, key)
+    }
+    fn put_meta_counter(&mut self, key: &str, value: i64) -> Result<(), StorageError> {
+        self.put(Table::Meta, key, &value)
     }
     fn proxy_endpoint_ref_rows_after(
         &self,

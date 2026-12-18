@@ -20,8 +20,4 @@ pub(super) struct ValidationState {
     pub(super) combo_nodes: HashMap<String, super::super::combos::ComboNode>,
     pub(super) admin_auth_seen: bool,
     pub(super) output_styles: Option<OutputStylesSnapshot>,
-    pub(super) webhook_seen: bool,
-    /// Budget-alert marker keys present in the backup; restore drops them so
-    /// a crafted backup cannot suppress budget alerts.
-    pub(super) budget_alert_keys: HashSet<String>,
 }

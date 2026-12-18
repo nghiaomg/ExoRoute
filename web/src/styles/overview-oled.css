@@ -1,0 +1,513 @@
+/* Overview block refinements for the V2 editorial reference.
+   The shared primitives come from v2-layout.css; this file aligns the
+   Overview-specific blocks: the metric strip, provider/combo panels, hourly
+   bars, distribution cards, and the recent/model lists. */
+
+.dashboard-page-overview .overview-kpis.core-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--rule);
+}
+
+@media (max-width: 1100px) {
+  .dashboard-page-overview .overview-kpis.core-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .dashboard-page-overview .overview-kpis.core-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dashboard-page-overview .core-kpi {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-page-overview .core-kpi:hover {
+  transform: none;
+  background: var(--hover);
+  box-shadow: none;
+}
+
+.dashboard-page-overview .core-kpi-icon {
+  display: none;
+}
+
+.dashboard-page-overview .core-kpi h2 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.dashboard-page-overview .core-kpi strong {
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-page-overview .core-kpi strong small {
+  margin-left: 3px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.dashboard-page-overview .core-kpi strong.good {
+  color: var(--ok);
+}
+
+.dashboard-page-overview .core-kpi strong.bad {
+  color: var(--fail);
+}
+
+.dashboard-page-overview .core-sub {
+  margin-top: 6px;
+  overflow: visible;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+/* Provider and routing panels: headings, hairline rows, share lists. */
+.dashboard-page-overview .overview-health {
+  gap: 40px;
+}
+
+.dashboard-page-overview .health-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-page-overview .health-card:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dashboard-page-overview .card-title-row {
+  margin-bottom: 16px;
+}
+
+.dashboard-page-overview .card-title-row h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-page-overview .mini-link {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dashboard-page-overview .health-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.dashboard-page-overview .health-metrics > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-page-overview .health-metrics > div:hover {
+  border-color: var(--rule);
+  box-shadow: none;
+}
+
+.dashboard-page-overview .health-metrics > div::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--tile-accent, var(--ink-2));
+}
+
+.dashboard-page-overview .health-metrics strong {
+  order: 2;
+  margin-left: auto;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-page-overview .health-metrics span {
+  order: 1;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .health-metrics span::before {
+  display: none;
+}
+
+.dashboard-page-overview .health-columns {
+  gap: 24px;
+}
+
+.dashboard-page-overview .health-columns h3 {
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dashboard-page-overview .traffic-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+.dashboard-page-overview .traffic-row::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--ov-accent, var(--ink-2));
+}
+
+.dashboard-page-overview .traffic-row:hover {
+  background: transparent;
+}
+
+.dashboard-page-overview .traffic-row .traffic-bar {
+  display: none;
+}
+
+.dashboard-page-overview .traffic-row .traffic-label {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .traffic-row:hover .traffic-label {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.dashboard-page-overview .traffic-row .numeric {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dashboard-page-overview .traffic-row .numeric.muted {
+  display: none;
+}
+
+/* Hourly bars. */
+.dashboard-page-overview .chart-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-page-overview .chart-card:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dashboard-page-overview .chart-head h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-page-overview .metric-pills {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.dashboard-page-overview .metric-pills button {
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .metric-pills button.active {
+  background: var(--solid);
+  color: var(--solid-ink);
+}
+
+.dashboard-page-overview .trend-wrap {
+  height: 180px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dashboard-page-overview .trend-svg .segment {
+  fill: var(--bar-soft);
+  transition: fill 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-page-overview .trend-svg .segment:hover {
+  fill: var(--bar);
+  filter: none;
+}
+
+.dashboard-page-overview .chart-foot {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.dashboard-page-overview .hover-readout {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .chart-legend {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .chart-legend i {
+  border-radius: 999px;
+}
+
+/* Distribution cards and lists. */
+.dashboard-page-overview .chart-grid {
+  gap: 40px;
+}
+
+.dashboard-page-overview .chart-grid .mini-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-page-overview .chart-grid .mini-card:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dashboard-page-overview .mini-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-page-overview .mini-legend {
+  gap: 0;
+}
+
+.dashboard-page-overview .mini-legend li {
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .mini-legend strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.dashboard-page-overview .donut {
+  filter: grayscale(1);
+  opacity: 0.9;
+}
+
+/* Recent requests and top models as editorial lists. */
+.dashboard-page-overview .overview-panels {
+  gap: 40px;
+}
+
+.dashboard-page-overview .recent-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dashboard-page-overview .recent-card:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dashboard-page-overview .recent-card h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dashboard-page-overview .recent-filters button,
+.dashboard-page-overview .recent-filters input {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.dashboard-page-overview .recent-filters button.active {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--solid-ink);
+}
+
+.dashboard-page-overview .recent-row {
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+.dashboard-page-overview .recent-row:hover {
+  background: transparent;
+}
+
+.dashboard-page-overview .recent-row .status {
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.dashboard-page-overview .recent-main strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dashboard-page-overview .recent-main span {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.dashboard-page-overview .recent-meta {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.dashboard-page-overview .model-head,
+.dashboard-page-overview .model-row {
+  grid-template-columns: minmax(0, 1.6fr) 72px minmax(90px, 1fr) 68px 78px;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.dashboard-page-overview .model-head {
+  color: var(--ink-2);
+  font-size: 13px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dashboard-page-overview .model-row {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+
+.dashboard-page-overview .model-row:hover {
+  background: transparent;
+}
+
+.dashboard-page-overview .rank-badge {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.dashboard-page-overview .model-name strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dashboard-page-overview .provider-badge {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.dashboard-page-overview .share-track {
+  background: var(--track);
+}
+
+.dashboard-page-overview .share-track i {
+  background: var(--bar);
+}
+
+.dashboard-page-overview .share-value,
+.dashboard-page-overview .metric {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .dashboard-page-overview .overview-health,
+  .dashboard-page-overview .chart-grid,
+  .dashboard-page-overview .overview-panels {
+    gap: 24px;
+  }
+}
+
+.dashboard-page-overview .overview-split {
+  display: grid;
+  gap: 40px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .dashboard-page-overview .overview-split {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-page-overview .overview-split {
+    gap: 24px;
+  }
+}

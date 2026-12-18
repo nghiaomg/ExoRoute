@@ -62,7 +62,7 @@
   <span class="relative block">
     <input
       type={visible ? 'text' : 'password'}
-      class="h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pr-10! text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!"
+      class="h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pe-10! text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!"
       bind:value
       {placeholder}
       {name}
@@ -78,7 +78,7 @@
     />
     <button
       type="button"
-      class="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center size-7 rounded-[var(--radius-control)] text-muted hover:text-ink {disabled ? 'cursor-not-allowed' : 'cursor-pointer'}"
+      class="absolute end-2 top-1/2 -translate-y-1/2 grid place-items-center size-7 rounded-[var(--radius-control)] text-muted hover:text-ink {disabled ? 'cursor-not-allowed' : 'cursor-pointer'}"
       aria-label={visibilityToggleLabel}
       aria-pressed={visible}
       {disabled}

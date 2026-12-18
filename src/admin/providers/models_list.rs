@@ -11,26 +11,23 @@ use crate::infra::storage::StorageError;
 
 pub(crate) async fn list_provider_models(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Query(query): Query<ProviderModelPageQuery>,
 ) -> ApiResult {
     let always_bounded = false;
-    list_provider_models_page(state, gates, id, query, always_bounded).await
+    list_provider_models_page(state, id, query, always_bounded).await
 }
 
 pub(crate) async fn search_provider_models(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
     Query(query): Query<ProviderModelPageQuery>,
 ) -> ApiResult {
-    list_provider_models_page(state, gates, id, query, true).await
+    list_provider_models_page(state, id, query, true).await
 }
 
 async fn list_provider_models_page(
     state: crate::state::AdminRuntime,
-    _gates: crate::state::GatewayGates,
     id: String,
     query: ProviderModelPageQuery,
     always_bounded: bool,

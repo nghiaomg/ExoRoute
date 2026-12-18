@@ -383,11 +383,10 @@ pub(crate) async fn api_key_statistics_snapshot(
 
 /// Per-key window summaries for the loaded API-key page, in one read txn.
 ///
-/// The dashboard used to fan out one statistics request per key (capped at
-/// 30, silently blank beyond that). This reads each key's pre-aggregated
-/// usage window directly, so cost is one point get per key on the loaded
-/// page — never a history scan and never the breakdown. Callers bound the
-/// id list to the page they already loaded.
+/// Reads each key's pre-aggregated usage window directly, so cost is one point
+/// get per key on the loaded page — never a history scan and never the
+/// breakdown, and no per-key request fan-out. Callers bound the id list to the
+/// page they already loaded.
 pub(crate) async fn api_key_summaries_snapshot(
     db: &Database,
     api_key_ids: &[String],

@@ -4,9 +4,8 @@ use super::*;
 /// expand to once nested combo references are flattened.
 ///
 /// One definition for the admin save path, the gateway resolve path, and backup
-/// validation. They previously used separate constants (32 in the combo editor,
-/// 16 in the gateway), so a combo with 17 to 32 targets could be saved and then
-/// always fail at request time.
+/// validation, so a combo can never be saved with more targets than the
+/// gateway can expand at request time.
 pub const MAX_ROUTE_TARGETS: usize = 32;
 
 /// Maximum depth of nested combo references. Deeper graphs are rejected at save

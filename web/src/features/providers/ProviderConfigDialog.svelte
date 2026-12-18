@@ -20,9 +20,9 @@
   $effect(() => { store.syncProvider(); store.syncProxyOptions(); });
 </script>
 
-<Dialog copy={{ title: tr('Provider settings'), kicker: provider?.name ?? tr('Provider details'), closeLabel: tr('Close dialog') }} 
+<Dialog copy={{ title: tr('Provider settings'), kicker: provider?.name ?? tr('Provider details'), closeLabel: tr('Close dialog') }}
   bind:open
-  variant='wide'
+  variant='drawer'
  
  
  
@@ -122,7 +122,7 @@
                 <Input
                   value={header.name}
                   aria-label={tr('Header name')}
-                  placeholder="x-test"
+                  placeholder="x-api-key"
                   maxlength={128}
                   readonly={header.existing}
                   disabled={store.saving}
@@ -131,7 +131,7 @@
                 <Input
                   value={header.value}
                   aria-label={tr('Header value')}
-                  placeholder={header.existing ? tr('Leave blank to keep the current value') : 'bla bla'}
+                  placeholder={header.existing ? tr('Leave blank to keep the current value') : tr('Header value')}
                   maxlength={4096}
                   disabled={store.saving}
                   oninput={(event) => store.updateCustomHeader(index, 'value', event.currentTarget.value)}

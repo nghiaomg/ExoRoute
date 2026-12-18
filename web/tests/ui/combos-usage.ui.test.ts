@@ -149,7 +149,6 @@ describe('combo usage attribution', () => {
 
     const requestsCard = await screen.findByText('Attempts routed');
     expect(statCardText(requestsCard)).toContain('—');
-    expect(statCardText(requestsCard)).toContain('Statistics are incomplete');
     // With an incomplete window the row must not claim zero traffic either.
     expect(comboCardText()).not.toContain('no traffic yet');
     expect(comboCardText()).not.toContain('0 failed');

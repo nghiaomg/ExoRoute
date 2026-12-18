@@ -31,7 +31,6 @@ pub(crate) use clock::{Clock, SystemClock};
 pub(crate) use telemetry_sink::{TelemetryEvent, TelemetrySink};
 
 mod admin;
-mod api_key_budget_locks;
 mod auth;
 mod auth_flows;
 pub(crate) mod builder;
@@ -40,6 +39,7 @@ pub(crate) mod catalog;
 mod extract;
 mod freebuff;
 mod gateway;
+pub(crate) mod key_portal_sessions;
 mod local_rpm;
 mod observability;
 mod provider_locks;
@@ -52,7 +52,6 @@ mod runtime_controls;
 mod runtime_gates;
 mod settings;
 pub(crate) use admin::AdminRuntime;
-pub(crate) use api_key_budget_locks::ApiKeyBudgetLocks;
 pub(crate) use auth::{
     AdminRequestContext, AdminStepUpScope, MAX_ADMIN_STEP_UP_PROOFS, PendingProviderApiKeyAuthFlow,
     PendingProviderAuthFlow, ProviderApiKeyAuthFlowStatus, ProviderAuthFlowMethod,
@@ -66,6 +65,8 @@ pub(crate) use gateway::{
 };
 #[cfg(test)]
 use local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;
+#[cfg(test)]
+pub(crate) use local_rpm::ProviderRpmTracker;
 pub(crate) use local_rpm::{LocalQuotaSnapshot, LocalQuotaTrackingStatus};
 pub(crate) use provider_usage::ProviderUsageCacheEntry;
 pub(crate) use providers::{ProviderRuntime, VertexTokenCache};
@@ -188,12 +189,19 @@ impl AppState {
     pub fn operational_settings(&self) -> OperationalSettingsRecord {
         self.runtime.operational_settings()
     }
-
+    pub fn gateway_resource_limits(&self) -> GatewayResourceLimits {
+        self.runtime.gateway_resource_limits()
+    }
     pub fn output_styles(&self) -> OutputStylesSnapshot {
         self.runtime.output_styles()
     }
     pub fn record_output_styles_result(&self, result: crate::support::output_styles::ApplyResult) {
         self.runtime.record_output_styles_result(result)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn continuity_journal(&self) -> &JournalBatch {
+        &self.continuity_journal
     }
 }
 
@@ -281,7 +289,7 @@ impl AppState {
         let password_change_required = config
             .admin_key
             .as_deref()
-            .is_some_and(crate::admin::password_needs_change);
+            .is_some_and(crate::security::password_policy::password_needs_change);
         let config_arc = Arc::new(config);
         let (shutdown, _) = watch::channel(false);
         let telemetry = Telemetry::new(db.clone());
@@ -289,7 +297,6 @@ impl AppState {
         let gateway_provider_max_concurrency = Arc::new(AtomicUsize::new(
             gateway_resource_limits.provider_max_concurrency,
         ));
-        let (_upstream_live_count, _rx) = watch::channel(0_usize);
         let runtime = RuntimeState {
             operational_settings: Arc::new(StdRwLock::new(operational_record)),
             operational_env_settings: Arc::new(operational_env_settings),
@@ -302,7 +309,7 @@ impl AppState {
             gateway_provider_max_concurrency: gateway_provider_max_concurrency.clone(),
             request_log_retention_notify: Arc::new(Notify::new()),
         };
-        let providers = ProviderRuntime::new(db.clone(), started_at);
+        let providers = ProviderRuntime::new(started_at);
         Self {
             admin: AdminRuntime::new(
                 db.clone(),
@@ -317,7 +324,6 @@ impl AppState {
                 db.clone(),
                 &operational,
                 &gateway_resource_limits,
-                gateway_provider_max_concurrency.clone(),
                 runtime.clone(),
                 providers.clone(),
             ),

@@ -23,17 +23,10 @@ mod responses;
 mod shared;
 mod state;
 
-#[path = "translate_driver.rs"]
+#[path = "../translate_driver.rs"]
 mod driver;
 
 use super::*;
-
-type FrameHandler = fn(
-    &StreamFrame,
-    &mut TranslationState,
-    &StreamTranslationConfig,
-    &mut Vec<bytes::Bytes>,
-) -> Result<(), StreamError>;
 
 /// Per-protocol frame-handler registry: the single dispatch table from
 /// upstream protocol to its translation handler. The driver resolves the
@@ -45,6 +38,12 @@ pub(in crate::gateway::streaming) fn handle_upstream_frame(
     config: &StreamTranslationConfig,
     output: &mut Vec<bytes::Bytes>,
 ) -> Result<(), StreamError> {
+    type FrameHandler = fn(
+        &StreamFrame,
+        &mut TranslationState,
+        &StreamTranslationConfig,
+        &mut Vec<bytes::Bytes>,
+    ) -> Result<(), StreamError>;
     const HANDLERS: &[(UpstreamProtocol, FrameHandler)] = &[
         (UpstreamProtocol::ChatCompletions, chat::handle_chat_frame),
         (
@@ -57,15 +56,11 @@ pub(in crate::gateway::streaming) fn handle_upstream_frame(
             google::handle_google_frame,
         ),
     ];
-    let Some(handler) = HANDLERS
+    let handler = HANDLERS
         .iter()
         .find(|(candidate, _)| *candidate == upstream_protocol)
         .map(|(_, handler)| *handler)
-    else {
-        return Err(StreamError::new(
-            "no frame handler registered for upstream protocol",
-        ));
-    };
+        .expect("every upstream protocol registers a frame handler");
     handler(frame, state, config, output)
 }
 

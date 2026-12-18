@@ -4,8 +4,6 @@
 use super::freebuff::FreebuffSessionRuntime;
 use super::local_rpm::ProviderRpmTracker;
 use super::provider_usage::ProviderUsageRuntime;
-use crate::infra::storage::Database;
-use crate::security::egress::ProviderClientCache;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
@@ -37,14 +35,14 @@ impl VertexTokenCache {
         let now = crate::state::clock::now_instant();
         cache.retain(|_, t| t.expires_at > now);
         const MAX_CACHED_TOKENS: usize = 256;
-        if cache.len() >= MAX_CACHED_TOKENS
-            && !cache.contains_key(credential_id)
-            && let Some(oldest) = cache
+        if cache.len() >= MAX_CACHED_TOKENS && !cache.contains_key(credential_id) {
+            if let Some(oldest) = cache
                 .iter()
                 .min_by_key(|(_, t)| t.expires_at)
                 .map(|(k, _)| k.clone())
-        {
-            cache.remove(&oldest);
+            {
+                cache.remove(&oldest);
+            }
         }
         const MARGIN: Duration = Duration::from_secs(300);
         const MAX_LIFETIME: Duration = Duration::from_secs(3600);
@@ -64,28 +62,19 @@ impl VertexTokenCache {
 
 #[derive(Clone)]
 pub(crate) struct ProviderRuntime {
-    // Owned handle kept with the runtime slice (construction parity with
-    // AppState); database access goes through AdminRuntime/GatewayRuntime.
-    #[allow(dead_code)]
-    pub(crate) db: Database,
     pub(crate) provider_usage: Arc<ProviderUsageRuntime>,
     pub(crate) freebuff_sessions: Arc<FreebuffSessionRuntime>,
     pub(crate) local_provider_rpm_tracker: Arc<AsyncMutex<ProviderRpmTracker>>,
     pub(crate) codex_refresh_locks: Arc<AsyncMutex<HashMap<String, Weak<AsyncMutex<()>>>>>,
     pub(crate) codex_refresh_fallback_lock: Arc<AsyncMutex<()>>,
     pub(crate) codex_account_save_lock: Arc<AsyncMutex<()>>,
-    // Owned cache handle retained with the runtime slice; egress uses its
-    // own pinned client cache (security/egress).
-    #[allow(dead_code)]
-    pub(crate) client_cache: Arc<ProviderClientCache>,
     pub(crate) vertex_tokens: Arc<VertexTokenCache>,
     pub(crate) acp_sessions: Arc<Semaphore>,
 }
 
 impl ProviderRuntime {
-    pub(crate) fn new(db: Database, started_at: Instant) -> Self {
+    pub(crate) fn new(started_at: Instant) -> Self {
         Self {
-            db,
             provider_usage: Arc::new(ProviderUsageRuntime::new()),
             freebuff_sessions: Arc::new(FreebuffSessionRuntime::new()),
             local_provider_rpm_tracker: Arc::new(AsyncMutex::new(ProviderRpmTracker::new(
@@ -94,7 +83,6 @@ impl ProviderRuntime {
             codex_refresh_locks: Arc::new(AsyncMutex::new(HashMap::new())),
             codex_refresh_fallback_lock: Arc::new(AsyncMutex::new(())),
             codex_account_save_lock: Arc::new(AsyncMutex::new(())),
-            client_cache: Arc::new(ProviderClientCache::new()),
             vertex_tokens: Arc::new(VertexTokenCache::default()),
             acp_sessions: Arc::new(Semaphore::new(4)),
         }

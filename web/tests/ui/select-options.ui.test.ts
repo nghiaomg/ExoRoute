@@ -22,6 +22,16 @@ describe('shared SelectOptions', () => {
     expect(select.value).toBe('b');
   });
 
+  test('does not add a blank leading option without placeholder or clearable', () => {
+    render(SelectOptions, { props: {
+      display: { ariaLabel: 'Provider' }, value: 'a',
+      items: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }],
+    } });
+    const select = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.value)).toEqual(['a', 'b']);
+    expect(select.options[0].textContent).toBe('Alpha');
+  });
+
   test('renders the placeholder as the leading empty option', () => {
     render(SelectOptions, { props: { display: { ariaLabel: 'Provider', placeholder: 'Pick one' }, items: [{ value: 'a', label: 'Alpha' }] } });
     const select = screen.getByRole('combobox', { name: 'Provider' }) as HTMLSelectElement;

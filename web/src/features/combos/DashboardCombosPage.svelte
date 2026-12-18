@@ -17,7 +17,6 @@
   import ComboEditorDialog from './ComboEditorDialog.svelte';
   import ComboTargetSelect from './ComboTargetSelect.svelte';
   import { createCombosStore, type ConnectionState } from './combos.store.svelte';
-  import { flattenedTargetCount } from './references';
 
   interface Props {
     tr: Translate;
@@ -69,17 +68,17 @@
 {:else}
   <div class="page-surface">
     <section class="stats-grid" aria-label={tr('Combo overview')}>
-      <StatsCard eyebrow={tr('Routing')} badge={{ tone: 'chip', text: String(store.enabledCombos) }} value={store.combos.length} title={tr('Combos')} trend={`${store.enabledCombos} ${tr('enabled')}, ${store.combos.length - store.enabledCombos} ${tr('disabled')}`} />
-      <StatsCard eyebrow={tr('Routing')} value={store.totalTargets} title={tr('Targets')} trend={tr('Across {count} providers', { count: store.providerOptions.length })} />
-      <StatsCard eyebrow={tr('Traffic')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.requests, 0), locale) : '—'} title={tr('Attempts routed')} trend={store.routeWindowTrend} />
-      <StatsCard eyebrow={tr('Reliability')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.failures, 0), locale) : '—'} title={tr('Failures')} trend={store.routeWindowTrend} />
+      <StatsCard eyebrow={tr('Routing')} badge={{ tone: 'chip', text: String(store.enabledCombos) }} value={store.combos.length} title={tr('Combos')} accent="blue" icon="i-layers" />
+      <StatsCard eyebrow={tr('Routing')} value={store.totalTargets} title={tr('Targets')} accent="violet" icon="i-grid" />
+      <StatsCard eyebrow={tr('Traffic')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.requests, 0), locale) : '—'} title={tr('Attempts routed')} accent="green" icon="i-trend-up" />
+      <StatsCard eyebrow={tr('Reliability')} value={store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.failures, 0), locale) : '—'} title={tr('Failures')} accent="red" icon="i-alert" />
     </section>
 
     <section class="course-card surface flex flex-col" aria-labelledby="combos-heading">
       <div class="card-title-row">
         <h2 id="combos-heading">{tr('Combos')}</h2>
       </div>
-      <p class="card-subtitle">{store.combos.length} {tr('combos')} · totalTargets={store.totalTargets} {tr('targets')} · strategies={store.strategies} {tr('strategies')}</p>
+      <p class="card-subtitle">{store.combos.length} {tr('combos')} · {store.totalTargets} {tr('targets')} · {store.strategies} {tr('strategies')}</p>
       <div class="page-toolbar mt-3 items-center">
         <Input class="w-[min(280px,100%)] flex-[1_1_200px]" type="search" placeholder={tr('Search combos...')} aria-label={tr('Search combos')} bind:value={store.search} />
         <SelectOptions
@@ -93,9 +92,8 @@
         {#each store.filteredCombos as combo (combo.id)}
           {@const usage = store.comboUsage(combo)}
           {@const pct = store.successPct(combo)}
-          {@const flatCount = flattenedTargetCount(combo, store.combos)}
           <article class="flex min-w-0 flex-col rounded-[14px] border border-line bg-surface p-4 transition-colors duration-200 hover:border-text-dim/50 data-[status=disabled]:opacity-62" data-status={combo.enabled !== false ? 'enabled' : 'disabled'} data-strategy={combo.strategy}>
-            <div class="flex min-w-0 items-center gap-[11px]">
+            <div class="flex min-w-0 items-center gap-[8px]">
               <span class="course-icon shrink-0"><svg class="icon"><use href={combo.strategy === 'round_robin' ? '#i-layers' : '#i-code'} /></svg></span>
               <div class="min-w-0 flex-1">
                 <div class="flex min-w-0 items-center gap-2">
@@ -106,7 +104,7 @@
                   {#if usage}
                     {formatCount(usage.requests, locale)} {tr('requests')}{pct !== null ? ` · ${tr('{count}% success', { count: pct })}` : ''}
                   {:else}
-                    {store.routeBreakdownAvailable && !store.routeBreakdownTruncated && !store.routeStatisticsUnavailable ? `${tr('no traffic yet')} · ${flatCount} ${tr('targets')}` : `${flatCount} ${tr('targets')}`}
+                    {store.routeBreakdownAvailable && !store.routeBreakdownTruncated && !store.routeStatisticsUnavailable ? `${tr('no traffic yet')} · ${combo.targets.length} ${tr('targets')}` : `${combo.targets.length} ${tr('targets')}`}
                   {/if}
                 </span>
               </div>
@@ -119,7 +117,7 @@
               {#each combo.targets.slice(0, 4) as target, i (i)}
                 <li class="flex min-w-0 items-center gap-1.5 text-xs">
                   {#if target.combo_id}
-                    <span class="shrink-0 rounded-[5px] bg-db-accent-tint px-1.5 py-px text-[10px] font-medium leading-[1.4] text-accent-strong">{tr('combo')}</span>
+                    <span class="shrink-0 rounded-[5px] bg-db-accent-tint px-1.5 py-px text-[11px] font-medium leading-[1.4] text-accent-strong">{tr('combo')}</span>
                     <span class="truncate font-medium text-ink">{target.combo_id}</span>
                   {:else}
                     <span class="truncate text-muted">{store.targetLabel(target)}</span>
@@ -135,11 +133,11 @@
                 </li>
               {/if}
             </ul>
-            <div class="mt-auto flex items-center justify-between gap-2.5 border-t border-line pt-[11px]">
+            <div class="mt-auto flex items-center justify-between gap-2.5 border-t border-line pt-[8px]">
               <div class="course-actions">
                 <Button class="icon-action" type="button" title={tr('Edit combo')} aria-label={tr('Edit combo {name}', { name: combo.name })} onclick={() => store.openComboDialog(combo)}><svg class="icon"><use href="#i-edit" /></svg></Button>
                 <Button class="icon-action" type="button" title={tr('Copy combo ID')} aria-label={tr('Copy combo ID {name}', { name: combo.name })} onclick={() => store.copyComboId(combo)}><svg class="icon"><use href="#i-copy" /></svg></Button>
-                <Button class="icon-action" type="button" title={tr('Duplicate combo')} aria-label={tr('Duplicate combo {name}', { name: combo.name })} onclick={() => store.duplicateCombo(combo)}><svg class="icon combo-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h9a2 2 0 0 1 2 2v9" /><rect x="3" y="7" width="12" height="14" rx="2" /><path d="M18 13v6M15 16h6" /></svg></Button>
+                <Button class="icon-action" type="button" title={tr('Duplicate combo {name}', { name: combo.name })} aria-label={tr('Duplicate combo {name}', { name: combo.name })} onclick={() => void store.duplicateCombo(combo)}><svg class="icon combo-duplicate-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h9a2 2 0 0 1 2 2v9" /><rect x="3" y="7" width="12" height="14" rx="2" /><path d="M18 13v6M15 16h6" /></svg></Button>
                 <Button class="icon-action danger" type="button" title={tr('Delete combo')} aria-label={tr('Delete combo')} onclick={() => store.openDelete(combo)}><svg class="icon"><use href="#i-trash" /></svg></Button>
               </div>
             </div>

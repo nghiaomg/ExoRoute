@@ -8,6 +8,7 @@
   import type { Translate } from '../../lib/format';
   import { formatCount } from '../../lib/format';
   import { createQuotaStore, type ConnectionState, type ProviderQuotaView } from './quota.store.svelte';
+  import './quota-v2.css';
 
   interface Props {
     tr: Translate;
@@ -41,12 +42,12 @@
     {#each [0, 1, 2, 3] as i (i)}<StatsCard skeleton />{/each}
   </section>
 {:else}
-  <div class="page-surface">
+  <div class="page-surface quota-page">
     <section class="stats-grid" aria-label={tr('Quota overview')}>
-      <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} trend={tr('{reporting} reporting, {missing} missing keys', { reporting: store.reporting.length, missing: store.missingKeys.length })} />
-      <StatsCard eyebrow={tr('Utilization')} badge={{ tone: 'success', text: store.avgUtil === null ? undefined : `${store.avgUtil}%` }} value={store.avgUtil === null ? '—' : `${store.avgUtil}%`} title={tr('Avg Utilization')} trend={tr('Across reporting providers')} />
-      <StatsCard eyebrow={tr('Limits')} value={store.attentionAccounts.length} title={tr('Needs Attention')} trend={store.nearLimitTrend} />
-      <StatsCard eyebrow={tr('Accounts')} value={store.totalAccounts} title={tr('{count} accounts', { count: store.totalAccounts })} trend={tr('{count} keys', { count: store.totalAccounts })} />
+      <StatsCard eyebrow={tr('Coverage')} value={store.views.length} title={tr('Providers Monitored')} accent="blue" icon="i-users" />
+      <StatsCard eyebrow={tr('Utilization')} badge={{ tone: 'success', text: store.avgUtil === null ? undefined : `${store.avgUtil}%` }} value={store.avgUtil === null ? '—' : `${store.avgUtil}%`} title={tr('Avg Utilization')} accent="green" icon="i-chart" />
+      <StatsCard eyebrow={tr('Limits')} value={store.attentionAccounts.length} title={tr('Needs Attention')} accent="amber" icon="i-alert" />
+      <StatsCard eyebrow={tr('Accounts')} value={store.totalAccounts} title={tr('{count} accounts', { count: store.totalAccounts })} accent="violet" icon="i-key" />
     </section>
 
     <section class="course-card surface flex flex-col" id="quota-board" aria-labelledby="quota-heading">
@@ -71,10 +72,10 @@
         class:pending={view.usageIncomplete}
         id="quota-card-{view.provider.id}"
       >
-            <div class="flex items-center gap-[11px]">
+            <div class="flex items-center gap-[8px]">
               <span class="course-icon">
                 {#if store.providerCardLogo(view.provider)}
-                  <img src={store.providerCardLogo(view.provider)} alt="" aria-hidden="true" class="block size-full p-[5px] object-contain" />
+                  <img src={store.providerCardLogo(view.provider)} alt="" aria-hidden="true" class="block size-full p-[4px] object-contain" />
                 {:else}
                   <svg class="icon"><use href="#{store.providerIcon(view.provider)}" /></svg>
                 {/if}
@@ -95,7 +96,7 @@
                   aria-label={view.expanded ? tr('Hide keys') : tr('Show keys')}
                   onclick={() => store.toggleExpanded(view)}
                 >
-                  <svg class="icon" style="transform: rotate({view.expanded ? '180deg' : '0deg'})"><use href="#i-chevron-down" /></svg>
+                  <svg class="icon" style="transform: rotate({view.expanded ? '180deg' : '0deg'})"><use href="#i-chevron" /></svg>
                 </button>
               {/if}
             </div>
@@ -175,7 +176,7 @@
 {/if}
 
 <!-- Quota detail dialog -->
-<Dialog copy={{ title: tr('{name} quota', { name: store.detailView?.provider.name ?? tr('Provider') }), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.detailOpen} variant='wide'>
+<Dialog copy={{ title: tr('{name} quota', { name: store.detailView?.provider.name ?? tr('Provider') }), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.detailOpen} variant='drawer'>
   <p class="modal-description">{store.detailView?.plan ? tr('{plan} plan', { plan: store.detailView.plan }) : store.detailView?.provider.base_url}</p>
     {#if store.detailAccount}
       <div class="quota-detail-account">

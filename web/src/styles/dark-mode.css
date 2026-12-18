@@ -1,12 +1,7 @@
-/* Flat minimal dark — loaded LAST (see main.ts) so these rules win the
-   cascade over theme-*.css, base sheets and component skins.
- *
- * One plane: every dark surface already resolves to #181818 through the
- * tokens (tokens.css). This layer only strips what tokens
- * cannot reach: hard-coded border colors/heights and box-shadows painted
- * by legacy sheets. Border WIDTH is kept (border-color only becomes
- * transparent) so layout never shifts; radius and spacing carry the
- * separation instead. Cards melt into the background as one body.
+/* Dark-mode refinements. Loaded after the theme sheets so dark-specific
+ * component overrides win the cascade; it must NOT erase the whole interface
+ * with a universal border-color/box-shadow reset. Dark surfaces use distinct
+ * tones plus visible --line/--border-subtle hairlines from tokens.css.
  *
  * Deliberate exceptions (accessibility signals, not decoration):
  * - keyboard focus outlines and focus/invalid border colors on fields;
@@ -15,30 +10,14 @@
  *   same-hue border so the fill edge stays crisp.
  */
 
-:root[data-theme='dark'] *,
-:root[data-theme='dark'] ::before,
-:root[data-theme='dark'] ::after {
-  border-color: transparent;
-  box-shadow: none;
-  text-shadow: none;
-}
-
-/* The generated dashboard shell paints its page tint from --db-tint-strong
-   (a 4.5% ink mix over --surface). Pin it to the canvas so the shell,
-   sidebar and cards are literally the same colour. */
 :root[data-theme='dark'] .dashboard-app {
-  --db-tint: var(--canvas);
-  --db-tint-strong: var(--canvas);
-  --soft: var(--canvas);
+  --db-tint: color-mix(in srgb, var(--ink) 3%, var(--surface));
+  --db-tint-strong: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --soft: var(--surface);
   background: var(--canvas);
 }
 
-/* No ambient gradient wash behind the flat plane. */
-:root[data-theme='dark'] body::before {
-  background-image: none;
-}
-
-/* Fields keep a whisper of separation only while focused or invalid. */
+/* Fields keep a visible separation while focused or invalid. */
 :root[data-theme='dark'] :where(
     input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
     textarea,
@@ -63,14 +42,4 @@
 /* Accent-filled controls: same-hue border so the edge stays crisp. */
 :root[data-theme='dark'] :where(.button-primary, .primary-button, .nav-item.active) {
   border-color: var(--accent);
-}
-
-/* Keyboard focus stays visible everywhere (outline, never border). */
-:root[data-theme='dark'] *:focus-visible:not(:where(
-    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
-    textarea,
-    select
-  )) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }

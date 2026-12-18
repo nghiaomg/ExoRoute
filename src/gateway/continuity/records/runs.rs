@@ -1,5 +1,7 @@
 //! Stream-run record storage: creation with retention, event journal
 //! append/replay reads, completion, and bounded cleanup helpers.
+#[cfg(test)]
+use bytes::Bytes;
 
 use super::replay_reads::{
     remove_stream_run, stream_event_key, stream_run_api_key_index_key, truncate_error,
@@ -15,8 +17,6 @@ use crate::{
     infra::storage::{Database, Field, Record, StorageError, WriteTxn},
     infra::telemetry::RequestAnalytics,
 };
-#[cfg(test)]
-use bytes::Bytes;
 use std::time::Duration;
 
 /// Hard safety bound on the number of live runs. Pruning now runs *before*
@@ -92,9 +92,8 @@ pub(in crate::gateway) async fn create_run_with_settings(
     let cutoff = crate::infra::db::utc_timestamp_before(upstream.continuity_retention)?;
     let retained_runs = upstream.continuity_retained_runs;
     db.write(move |transaction| {
-        // C-1: reclaim expired and excess finished runs BEFORE evaluating the
-        // capacity bound. Previously the bound was checked first, which made
-        // the pruning loop below unreachable once the table hit 1,000 rows.
+        // Reclaim expired and excess finished runs before evaluating the
+        // capacity bound, so pruning stays reachable at the 1,000-row cap.
         prune_expired_runs(transaction, &cutoff)?;
         prune_excess_finished_runs(transaction, retained_runs)?;
         let runs = transaction.stream_runs_page(MAX_LIVE_RUNS)?;

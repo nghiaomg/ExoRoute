@@ -1,28 +1,19 @@
-/* Brand gradient application layer - project-wide highlight treatment.
-   Imported LAST in main.ts (after theme-styles
-   and dark-mode) so it wins the cascade. Selectors are deliberately
-   written WITHOUT :where(): :where() contributes zero specificity, so
-   theme-scoped rules such as :root[data-theme=dark] .primary-button
-   would beat it despite loading
-   earlier. Every selector below carries real specificity and loads last.
-   The gradient (--brand-gradient in tokens.css) is identical in every
-   theme by design; themes keep recoloring surfaces and
-   ordinary accent text around it.
-   Scope - highlights only, project-wide (165-gap closure):
-     buttons:  primary actions at rest; secondary/action/mini/page-action
-               and native controls borrow the gradient on hover/focus
-     danger:   destructive controls keep their red signal at rest, then
-               borrow the gradient on hover/active (never at rest)
-     icons:    icon-button / row-icon / icon-action and native icon-only
-               buttons borrow the gradient on hover/focus
-     rows:     clickable rows/cards borrow a gradient edge + tinted fill
-     active:   nav, segmented pills, tabs, switches, selected pills
-     text:     wordmark accent and hero emphasis words (background-clip)
-   Never: chart series/bars, progress tracks, status dots/badges,
-   selection, scrollbars, or ordinary body text. */
+/* Brand gradient application layer - the single highlight treatment for the
+   brand's key actions. The gradient token is fixed across themes; themes only
+   recolor surfaces and ordinary accent states.
+
+   Scope is deliberately narrow:
+     - primary actions at rest and on hover (never danger controls)
+     - the active navigation destination
+     - the chat send action and the user's own chat bubble
+   Secondary buttons, icon buttons, rows, tabs, switches, links and destructive
+   controls keep their palette/semantic colors. A blanket hover gradient made
+   every interaction flash the same blue regardless of theme or meaning. */
 
 .primary-button:not(.danger),
+:root[data-theme] .primary-button:not(.danger),
 .button-primary:not(.danger),
+:root[data-theme] .button-primary:not(.danger),
 .dashboard-app .action-button.primary,
 .dashboard-app .page-action.primary,
 .login-screen .primary-button,
@@ -35,127 +26,55 @@
 }
 
 .primary-button:not(.danger):hover:not(:disabled),
+:root[data-theme] .primary-button:not(.danger):hover:not(:disabled),
 .button-primary:not(.danger):hover:not(:disabled),
-.dashboard-app .action-button.primary:hover,
-.dashboard-app .page-action.primary:hover,
+:root[data-theme] .button-primary:not(.danger):hover:not(:disabled),
+.dashboard-app .action-button.primary:hover:not(:disabled),
+.dashboard-app .page-action.primary:hover:not(:disabled),
 .login-screen .primary-button:hover:not(:disabled),
 .login-screen .login-submit:hover:not(:disabled),
-.docs-primary-button:hover,
-.primary-button:not(.danger):active:not(:disabled),
-.button-primary:not(.danger):active:not(:disabled),
-.dashboard-app .action-button.primary:active,
-.dashboard-app .page-action.primary:active,
-.login-screen .primary-button:active:not(:disabled),
-.login-screen .login-submit:active:not(:disabled) {
+.docs-primary-button:hover {
   background-color: transparent;
   background-image: var(--brand-gradient);
   color: var(--brand-on-gradient);
   border-color: transparent;
-  filter: brightness(1.08) saturate(1.05);
-  box-shadow: none;
+  filter: brightness(1.06) saturate(1.03);
 }
 
-/* Destructive controls: red at rest (signal preserved), gradient on
-   hover/active only - the highlight marks the imminent action without
-   repainting a normally-dangerous control blue. */
-.primary-button.danger:hover:not(:disabled),
-.primary-button.danger:active:not(:disabled),
-.danger-button:hover:not(:disabled),
-.danger-button:active:not(:disabled),
-.dashboard-app .page-action.danger:hover,
-.dashboard-app .page-action.danger:active,
-.dashboard-app .icon-action.danger:hover,
-.dashboard-app .icon-action.danger:active,
-.row-icon.danger-hover:hover:not(:disabled),
-.row-icon.danger-hover:active:not(:disabled),
-.target-icon-btn.is-danger:hover:not(:disabled),
-.target-icon-btn.is-danger:active:not(:disabled),
-.row-actions button.danger:hover:not(:disabled),
-.row-actions button.danger:active:not(:disabled) {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  filter: brightness(1.05);
-}
+/* Destructive controls never borrow the brand gradient; their danger hover
+   states remain in the semantic critical color from the theme sheets. */
 
-.primary-button.danger:hover:not(:disabled) *,
-.danger-button:hover:not(:disabled) *,
-.dashboard-app .page-action.danger:hover *,
-.dashboard-app .icon-action.danger:hover *,
-.row-icon.danger-hover:hover:not(:disabled) *,
-.row-actions button.danger:hover:not(:disabled) * {
-  color: inherit;
-}
-
-/* Active navigation item - the one selected destination. */
+/* Active navigation follows the active theme's accent so palette switches are
+   visible instead of always flashing the fixed blue brand gradient. */
 .nav-item.active,
-.nav-item.active:hover {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  filter: brightness(1.05);
-}
-
-.nav-item.active .nav-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: var(--brand-on-gradient);
-}
-
+.nav-item.active:hover,
 .mobile-nav-item.active,
 .mobile-sheet-nav-item.active,
 .docs-nav-item.active,
 .docs-mobile-nav a.active {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-}
-
-/* Segmented controls and toggle pills in pressed/active state. */
-button[aria-pressed='true'].bg-accent,
-.bg-accent.text-accent-contrast,
-.dashboard-app button[aria-pressed='true'].active,
-button[aria-pressed='true'].active,
-.metric-pills button.active,
-.metric-switch button.active,
-.range-switch button[aria-pressed='true'],
-.view-switch button[aria-pressed='true'],
-.analytics-tabs button.active,
-.trend-metrics button.active,
-.recent-filters button.active,
-.filter-tab.active,
-.inspector-tabs button.active,
-.proxy-mode-segment[data-active='true'],
-.target-kind-btn.is-active,
-.settings-nav-tab.active,
-.settings-nav-tab[data-selected] {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-}
-
-/* Switches in the on state. */
-.dashboard-app .switch input:checked + .switch-track,
-.ops-switch.on {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  border-color: transparent;
-}
-
-.ops-switch.on i {
-  background-color: #ffffff;
+  background-color: var(--accent);
   background-image: none;
+  color: var(--accent-contrast);
+  border-color: transparent;
 }
 
-/* Chat: send button and own bubble. */
-.chat-send,
-.chat-send:hover:not(:disabled) {
+.nav-item.active .nav-count {
+  background: color-mix(in srgb, var(--accent-contrast) 22%, transparent);
+  color: var(--accent-contrast);
+}
+
+/* Chat: send button and own bubble are brand moments; stop stays critical. */
+.chat-send:not(.stop),
+.chat-send:not(.stop):hover:not(:disabled) {
   background-color: transparent;
   background-image: var(--brand-gradient);
   color: var(--brand-on-gradient);
+}
+
+.chat-send.stop {
+  background-color: color-mix(in srgb, var(--chart-critical) 85%, var(--ink));
+  background-image: none;
+  color: #ffffff;
 }
 
 .chat-message-row.user .chat-bubble {
@@ -163,409 +82,4 @@ button[aria-pressed='true'].active,
   background-image: var(--brand-gradient);
   color: var(--brand-on-gradient);
   border-color: transparent;
-}
-
-/* Accent tiles that light up on group hover (help links, provider rows). */
-.group-hover\/hlink:hover .group-hover\/hlink\:bg-accent,
-.group-hover\/row:hover .group-hover\/row\:bg-accent {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-}
-
-/* Emphasised hover/focus for secondary, action, text and page buttons,
-   including native controls that mint their own hover rules. */
-.secondary-button:hover:not(:disabled),
-.secondary-button:focus-visible,
-.button-action:hover:not(:disabled),
-.button-action:focus-visible,
-.dashboard-app .action-button:not(.primary):hover,
-.dashboard-app .action-button:not(.primary):focus-visible,
-.dashboard-app .page-action:hover:not(:disabled),
-.dashboard-app .page-action:focus-visible,
-.dashboard-app .mini-add:hover:not(:disabled),
-.dashboard-app .mini-add:focus-visible,
-.mini-link:hover,
-.mini-link:focus-visible,
-.text-button:hover,
-.text-button:focus-visible,
-.details-link:hover,
-.details-link:focus-visible,
-.docs-secondary-button:hover,
-.button-text:hover:not(:disabled),
-.button-icon:hover:not(:disabled),
-.button-icon:focus-visible {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  text-decoration: none;
-}
-
-.secondary-button:hover:not(:disabled) *,
-.button-action:hover:not(:disabled) *,
-.dashboard-app .action-button:not(.primary):hover *,
-.dashboard-app .page-action:hover:not(:disabled) *,
-.dashboard-app .mini-add:hover:not(:disabled) *,
-.mini-link:hover *,
-.text-button:hover *,
-.details-link:hover *,
-.docs-secondary-button:hover *,
-.button-text:hover:not(:disabled) *,
-.button-icon:hover:not(:disabled) * {
-  color: inherit;
-}
-
-/* Icon-only buttons: gradient on hover/focus, neutral at rest. */
-.icon-button:hover:not(:disabled),
-.icon-button:focus-visible,
-.row-icon:hover:not(:disabled),
-.row-icon:focus-visible,
-.dashboard-app .icon-action:hover:not(:disabled),
-.dashboard-app .icon-action:focus-visible,
-.target-icon-btn:hover:not(:disabled),
-.target-icon-btn:focus-visible,
-.modal-close:hover,
-.modal-close:focus-visible,
-.app-toast-dismiss:hover,
-.app-toast-dismiss:focus-visible,
-.preference-button:hover,
-.preference-button:focus-visible,
-.chat-attach:hover,
-.chat-attach:focus-visible {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-}
-
-.icon-button:hover:not(:disabled) *,
-.row-icon:hover:not(:disabled) *,
-.dashboard-app .icon-action:hover:not(:disabled) *,
-.target-icon-btn:hover:not(:disabled) *,
-.modal-close:hover *,
-.chat-attach:hover * {
-  color: inherit;
-}
-
-/* Native interactive elements that bypass the shared Button component:
-   rows, pills, triggers, toggles and standalone links. */
-button.recent-row:hover,
-button.recent-row:focus-visible,
-button.model-row:hover,
-button.model-row:focus-visible,
-button.kpi-clickable:hover,
-button.kpi-clickable:focus-visible,
-button.key-name:hover,
-button.key-name:focus-visible,
-button.guide-toggle:hover,
-button.guide-toggle:focus-visible,
-button.filter-tab:hover,
-button.filter-tab:focus-visible,
-button.cs-trigger:hover,
-button.cs-trigger:focus-visible,
-.chat-new-button:hover,
-.chat-new-button:focus-visible,
-.chat-suggestion:hover,
-.chat-suggestion:focus-visible,
-.ops-endpoint:hover,
-.ops-endpoint:focus-visible,
-.legend-row:hover,
-.legend-row:focus-visible,
-.row-actions button:hover:not(:disabled),
-.row-actions button:focus-visible,
-.detail-breadcrumb button:hover,
-.detail-breadcrumb button:focus-visible,
-.combo-pills button:hover,
-.combo-pills button:focus-visible,
-.docs-pager-link:hover,
-.docs-pager-link:focus-visible,
-a.docs-pager-link:hover {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  text-decoration: none;
-}
-
-button.recent-row:hover *,
-button.model-row:hover *,
-button.kpi-clickable:hover *,
-button.key-name:hover *,
-button.guide-toggle:hover *,
-button.filter-tab:hover *,
-button.cs-trigger:hover *,
-.chat-new-button:hover *,
-.chat-suggestion:hover *,
-.ops-endpoint:hover *,
-.legend-row:hover *,
-.row-actions button:hover:not(:disabled) *,
-.detail-breadcrumb button:hover *,
-.combo-pills button:hover *,
-.docs-pager-link:hover * {
-  color: inherit;
-}
-
-/* Dashboard navigable rows/cards: gradient edge on hover (fill stays
-   neutral so body text on the row remains readable). */
-.dashboard-app .course-card:hover,
-.dashboard-app .chart-card:hover,
-.dashboard-app .course-row:hover,
-.dashboard-app .combo-card:hover,
-.dashboard-app .quota-card:hover,
-.dashboard-app .help-link:hover,
-.dashboard-app .docs-link:hover,
-.dashboard-app .req-row:hover {
-  box-shadow: inset 3px 0 0 var(--brand-gradient);
-}
-
-.dashboard-app .course-row:hover .course-copy strong,
-.dashboard-app .combo-card:hover .course-copy strong,
-.dashboard-app .quota-card:hover .course-copy strong,
-.dashboard-app .key-row:hover .key-row-copy strong,
-.dashboard-app .help-link:hover strong,
-.dashboard-app .docs-link:hover {
-  background-image: var(--brand-gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Request chips inside rows: full gradient behind the chip on row hover. */
-.dashboard-app .req-row:hover .req-chip {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  opacity: 1;
-}
-
-/* Highlighted words only: wordmark accent + hero emphasis. */
-.brand-word span,
-.hero-headline em,
-.docs-hero-copy em,
-.docs-brand .brand-word span {
-  background-image: var(--brand-gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: var(--accent-text-strong);
-}
-
-@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
-  .brand-word span,
-  .hero-headline em,
-  .docs-hero-copy em,
-  .docs-brand .brand-word span,
-  .dashboard-app .course-row:hover .course-copy strong,
-  .dashboard-app .combo-card:hover .course-copy strong,
-  .dashboard-app .quota-card:hover .course-copy strong,
-  .dashboard-app .key-row:hover .key-row-copy strong,
-  .dashboard-app .help-link:hover strong,
-  .dashboard-app .docs-link:hover {
-    -webkit-text-fill-color: currentColor;
-    color: var(--accent-text-strong);
-  }
-}
-
-/* Brand mark tile in docs header. */
-.docs-brand-mark {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-}
-
-/* Core-node logo badge lights up on node hover. */
-.core-node:hover .core-logo-badge,
-button.core-node:hover .core-logo-badge {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-}
-
-/* Add-target and catalog text actions borrow the gradient on hover. */
-.add-target-dashed-btn:hover:not(:disabled),
-.add-target-dashed-btn:focus-visible,
-.catalog-action:hover,
-.catalog-action:focus-visible,
-.combo-combobox-trigger:hover,
-.combo-combobox-trigger:focus-visible {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  text-decoration: none;
-}
-
-
-/* Second sweep - specialised small buttons, clickable cards and list rows
-   whose hover rules live in feature/theme sheets. Same treatment: rest
-   state untouched, hover/focus borrows the gradient. */
-.btn-xs-outline:hover:not(:disabled),
-.btn-xs-outline:focus-visible,
-.compact-btn:hover:not(:disabled),
-.compact-btn:focus-visible,
-.key-action-pill:hover,
-.key-action-pill:focus-visible,
-.key-prefix button:hover,
-.key-prefix button:focus-visible,
-.combo-copy-btn:hover,
-.combo-copy-btn:focus-visible,
-.combo-edit-btn:hover,
-.combo-edit-btn:focus-visible,
-.combo-mini-item:hover,
-.combo-mini-item:focus-visible,
-.model-copy-btn:hover,
-.model-copy-btn:focus-visible,
-.detail-copy-btn:hover,
-.detail-copy-btn:focus-visible,
-.config-help-trigger:hover,
-.config-help-trigger:focus-visible,
-.continuity-help-trigger:hover,
-.continuity-help-trigger:focus-visible,
-.pipeline-toggle:hover,
-.pipeline-toggle:focus-visible,
-.quota-compact-toggle-btn:hover:not(:disabled),
-.quota-compact-toggle-btn:focus-visible,
-.quota-compact-toggle-btn.enabled,
-.output-style-row:hover,
-.output-style-row:focus-visible,
-.database-file-label:hover,
-.database-file-label:focus-visible,
-.database-log-option:hover,
-.database-log-option:focus-visible,
-.request-log-delete:hover,
-.request-log-delete:focus-visible,
-.detail-delete-btn:hover:not(:disabled),
-.detail-delete-btn:focus-visible,
-.catalog-retry:hover,
-.catalog-retry:focus-visible,
-.back-link-btn:hover,
-.back-link-btn:focus-visible,
-.provider-key-drag-handle:hover,
-.provider-key-drag-handle:focus-visible,
-.provider-key-controls button:hover:not(:disabled),
-.provider-key-controls button:focus-visible,
-.language-select-control:hover,
-.language-select-control:focus-visible,
-.language-select-item:hover,
-.language-select-item:focus-visible,
-.update-notice-link:hover,
-.update-notice-link:focus-visible,
-.failure-notice-link:hover,
-.failure-notice-link:focus-visible,
-.docs-copy-button:hover,
-.docs-copy-button:focus-visible,
-.docs-sign-in:hover,
-.docs-sign-in:focus-visible,
-.login-docs-link:hover,
-.login-docs-link:focus-visible,
-.section-view-all:hover,
-.section-view-all:focus-visible,
-.setup-action-link:hover,
-.setup-action-link:focus-visible,
-.quick-strip-btn:hover,
-.quick-strip-btn:focus-visible,
-.hero-action-btn:hover,
-.hero-action-btn:focus-visible,
-.mobile-menu-btn:hover,
-.mobile-menu-btn:focus-visible,
-.mobile-sheet-close:hover,
-.mobile-sheet-close:focus-visible,
-.codex-auth-link:hover,
-.codex-auth-link:focus-visible,
-.preset-detail-btn:hover,
-.preset-detail-btn:focus-visible,
-.api-key-revoke:hover:not(:disabled),
-.api-key-revoke:focus-visible,
-.add-custom-card:hover,
-.add-custom-card:focus-visible {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-  text-decoration: none;
-}
-
-.btn-xs-outline:hover:not(:disabled) *,
-.key-action-pill:hover *,
-.combo-copy-btn:hover *,
-.model-copy-btn:hover *,
-.detail-copy-btn:hover *,
-.config-help-trigger:hover *,
-.continuity-help-trigger:hover *,
-.pipeline-toggle:hover *,
-.quota-compact-toggle-btn:hover:not(:disabled) *,
-.request-log-delete:hover *,
-.detail-delete-btn:hover:not(:disabled) *,
-.back-link-btn:hover *,
-.provider-key-controls button:hover:not(:disabled) *,
-.language-select-control:hover *,
-.update-notice-link:hover *,
-.failure-notice-link:hover *,
-.docs-copy-button:hover *,
-.quick-strip-btn:hover *,
-.hero-action-btn:hover *,
-.api-key-revoke:hover:not(:disabled) * {
-  color: inherit;
-}
-
-/* Danger-confirm two-step buttons: gradient only while armed/hovered. */
-.danger-confirm:hover:not(:disabled),
-.danger-confirm:focus-visible {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-}
-
-/* Clickable cards and list rows: gradient edge on hover, neutral fill. */
-.section-card:hover,
-.metric-card:hover,
-.summary-metric-card:hover,
-.state-card:hover,
-.detail-card:hover,
-.preset-card:hover,
-.custom-preset-card:hover,
-.provider-card:hover,
-.provider-model-card:hover,
-.provider-mini-row:hover,
-.add-custom-card:hover,
-.config-tile:hover,
-.donut-card:hover,
-.pipeline-card:hover,
-.setup-card:hover,
-.settings-hero-card:hover,
-.quota-credential-card:hover,
-.combo-target-card:hover,
-.docs-link-card:hover,
-.api-key-card:hover,
-.overview-quick-links button:hover {
-  box-shadow: inset 3px 0 0 var(--brand-gradient);
-}
-
-/* Status/action chips inside rows borrow the gradient on hover. */
-button.status-action:hover,
-.status-action:hover,
-button.upstream-node:hover .upstream-mini-chip,
-.upstream-node:hover .upstream-mini-chip {
-  background-color: transparent;
-  background-image: var(--brand-gradient);
-  color: var(--brand-on-gradient);
-  border-color: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .primary-button:not(.danger):hover:not(:disabled),
-  .button-primary:not(.danger):hover:not(:disabled),
-  .dashboard-app .action-button.primary:hover,
-  .dashboard-app .page-action.primary:hover,
-  .login-screen .primary-button:hover:not(:disabled),
-  .login-screen .login-submit:hover:not(:disabled),
-  .docs-primary-button:hover,
-  .nav-item.active:hover,
-  .primary-button.danger:hover:not(:disabled),
-  .danger-button:hover:not(:disabled) {
-    filter: none;
-  }
 }

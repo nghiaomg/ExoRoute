@@ -11,25 +11,6 @@ export const TRANSFER_API_REQUEST_TIMEOUT_MS = 300_000;
 export interface ApiRequestOptions { timeoutMs?: number; force?: boolean; }
 export type TimedRequestInit = RequestInit & ApiRequestOptions;
 
-let rateLimitCooldownUntil = 0;
-
-function isAuthPath(path: string): boolean { return path.startsWith('/auth/'); }
-
-function rateLimitError(remainingSeconds: number): ApiError {
-  return new ApiError(t(getStoredLocale(), 'Too many requests. Try again in {seconds} seconds.', { seconds: remainingSeconds }), 429, false, false, 'rate_limited', remainingSeconds);
-}
-
-function armRateLimitCooldown(response: Response): void {
-  const seconds = parseRetryAfterSeconds(response.headers.get('Retry-After')) || 5;
-  rateLimitCooldownUntil = Date.now() + seconds * 1000;
-}
-
-function throwIfRateLimited(path: string): void {
-  if (isAuthPath(path)) return;
-  const remainingMs = rateLimitCooldownUntil - Date.now();
-  if (remainingMs > 0) throw rateLimitError(Math.max(1, Math.ceil(remainingMs / 1000)));
-}
-
 async function fetchApi(path: string, init: TimedRequestInit): Promise<Response> {
   const { timeoutMs: _timeoutMs, force: _force, ...requestInit } = init;
   const headers = new Headers(init.headers);
@@ -41,18 +22,8 @@ async function fetchApi(path: string, init: TimedRequestInit): Promise<Response>
   const timeoutMs = init.timeoutMs ?? API_REQUEST_TIMEOUT_MS;
   const controller = new AbortController();
   let timedOut = false;
-  // Arm the timeout even when the caller supplies its own signal (chat turns
-  // do, so Stop remains authoritative). The internal controller is linked to
-  // the caller's signal instead of replacing it: an external abort cancels
-  // the fetch, while our timer still bounds a hung refresh/fetch path.
-  const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : undefined;
-  const externalSignal = requestInit.signal ?? undefined;
-  const onExternalAbort = () => controller.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) controller.abort();
-    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-  }
-  const signal = controller.signal;
+  const timer = timeoutMs > 0 && !requestInit.signal ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : undefined;
+  const signal = requestInit.signal ?? controller.signal;
   try {
     return await fetch(`${API_BASE}${path}`, { ...requestInit, headers, credentials: 'same-origin', cache: 'no-store', signal });
   } catch (error) {
@@ -61,18 +32,37 @@ async function fetchApi(path: string, init: TimedRequestInit): Promise<Response>
     throw new ApiError(t(getStoredLocale(), 'Could not reach the ExoRoute API. Check that the gateway is running and try again.'), 0);
   } finally {
     if (timer) clearTimeout(timer);
-    if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
   }
 }
 
+let rateLimitUntil = 0;
+
+function assertNotRateLimited(path: string): void {
+  if (path.startsWith('/auth/')) return;
+  const remainingMs = rateLimitUntil - Date.now();
+  if (remainingMs <= 0) return;
+  const seconds = Math.max(1, Math.ceil(remainingMs / 1000));
+  throw new ApiError(
+    t(getStoredLocale(), 'Too many requests. Try again in {seconds} seconds.', { seconds }),
+    429,
+    false,
+    false,
+    'rate_limited',
+    seconds,
+  );
+}
+
 export async function authorizedRequest(path: string, init: TimedRequestInit = {}): Promise<Response> {
-  throwIfRateLimited(path);
+  assertNotRateLimited(path);
   if (!path.startsWith('/auth/') && getAdminAccessToken() && getAdminAccessExpiresAt() - Date.now() <= ACCESS_REFRESH_SKEW_MS) {
     const outcome = await refreshAdminAccessToken();
     if (outcome.kind === 'transient' && getAdminAccessExpiresAt() <= Date.now()) throw outcome.error;
   }
   let response = await fetchApi(path, init);
-  if (response.status === 429 && !isAuthPath(path)) armRateLimitCooldown(response);
+  if (response.status === 429) {
+    const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get('Retry-After')) || 1;
+    rateLimitUntil = Date.now() + retryAfterSeconds * 1000;
+  }
   if (path !== '/auth/login' && path !== '/auth/refresh' && path !== '/auth/logout'
     && response.status === 401
     && (await readErrorPayload(response.clone())).code === 'admin_session_expired') {
@@ -89,5 +79,6 @@ export const adminSseDependencies = {
   announceMustChangePassword,
   invalidateAdminAccess,
 };
+
 
 

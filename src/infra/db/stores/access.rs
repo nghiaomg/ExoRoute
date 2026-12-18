@@ -4,10 +4,6 @@
 
 use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
 
-/// Meta counter keys for the gateway-key totals the overview reads.
-pub const API_KEY_COUNT: &str = "api_key_count";
-pub const ENABLED_API_KEY_COUNT: &str = "enabled_api_key_count";
-
 /// Gateway API-key reads/writes (auth lookup and last-used touch).
 pub trait ApiKeyStore {
     fn api_key_by_token_hash(
@@ -20,16 +16,13 @@ pub trait ApiKeyStore {
         key_id: &str,
         timestamp: &str,
     ) -> Result<(), StorageError>;
-    /// Counting uses meta counters; only cursor-based listing reads the created index.
-    fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
+    /// Bounded prefix scan over the API-key created index (dashboard counts).
+    fn api_key_created_index_page(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<(String, String)>, StorageError>;
     fn put_api_key(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
-    // Used by API-key creation/rotation paths through the store trait.
-    #[allow(dead_code)]
-    fn put_api_key_created_index(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError>;
+    fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError>;
     fn put_api_key_created_index_if_absent(
         &mut self,
         index_key: &str,
@@ -170,6 +163,12 @@ impl ApiKeyStore for ReadTxn<'_, '_> {
             "read transaction cannot write".to_owned(),
         ))
     }
+    fn api_key_created_index_page(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<(String, String)>, StorageError> {
+        self.scan_prefix::<String>(Table::ApiKeyIndex, "created/", limit)
+    }
     fn put_api_key(&mut self, _key_id: &str, _record: &Record) -> Result<(), StorageError> {
         Err(StorageError::Invalid(
             "read transaction cannot write".to_owned(),
@@ -179,15 +178,6 @@ impl ApiKeyStore for ReadTxn<'_, '_> {
         &mut self,
         _key_id: &str,
         _record: &Record,
-    ) -> Result<(), StorageError> {
-        Err(StorageError::Invalid(
-            "read transaction cannot write".to_owned(),
-        ))
-    }
-    fn put_api_key_created_index(
-        &mut self,
-        _index_key: &str,
-        _key_id: &str,
     ) -> Result<(), StorageError> {
         Err(StorageError::Invalid(
             "read transaction cannot write".to_owned(),
@@ -314,18 +304,17 @@ impl ApiKeyStore for WriteTxn<'_, '_> {
         record.insert(f::LAST_USED_AT, Field::Text(timestamp.to_owned()));
         self.put(Table::ApiKeys, key_id, &record)
     }
-    fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
-        self.put_if_absent(Table::ApiKeys, key_id, record)
+    fn api_key_created_index_page(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<(String, String)>, StorageError> {
+        self.scan_prefix::<String>(Table::ApiKeyIndex, "created/", limit)
     }
     fn put_api_key(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
         self.put(Table::ApiKeys, key_id, record)
     }
-    fn put_api_key_created_index(
-        &mut self,
-        index_key: &str,
-        key_id: &str,
-    ) -> Result<(), StorageError> {
-        self.put(Table::ApiKeyIndex, index_key, &key_id.to_owned())
+    fn put_api_key_if_absent(&mut self, key_id: &str, record: &Record) -> Result<(), StorageError> {
+        self.put_if_absent(Table::ApiKeys, key_id, record)
     }
     fn put_api_key_created_index_if_absent(
         &mut self,

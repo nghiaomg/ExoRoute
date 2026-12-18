@@ -1,5 +1,4 @@
 //! Webhook HTTP handlers (thin layer over infra::db::webhooks).
-
 use crate::{
     admin::{ApiResult, fail, internal, internal_message},
     infra::db::webhooks as wh,

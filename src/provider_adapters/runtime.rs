@@ -1,11 +1,8 @@
 //! Small registry-facing helpers that are not method passthroughs.
 //!
-//! The old free-function surface that merely looked up an adapter and
-//! called one method (`resolve_oauth_request_auth`, `test_oauth_model`,
-//! `wants_event_stream`, …) is gone (S-06): callers hold the
-//! `&'static dyn ProviderAdapter` from [`super::adapter`] and call the
-//! capability trait method directly. What remains here are the helpers
-//! whose logic is genuinely registry- or preset-level rather than
+//! Callers hold the `&'static dyn ProviderAdapter` from [`super::adapter`]
+//! and call the capability trait method directly. What lives here are the
+//! helpers whose logic is genuinely registry- or preset-level rather than
 //! per-adapter behaviour.
 
 use super::presets;
@@ -75,6 +72,7 @@ pub fn is_oauth_only_adapter(adapter_id: &str) -> bool {
         .is_some_and(|capabilities| capabilities.oauth_accounts && !capabilities.api_keys)
 }
 
+#[cfg(test)]
 /// Whether any registered adapter declares `panel` in its preset registry.
 /// Unknown panels are rejected at build time by `build.rs`; this is the
 /// runtime mirror used by contract tests.
@@ -83,6 +81,7 @@ pub fn known_auth_panels() -> &'static [&'static str] {
     super::auth::panels::KNOWN_PANELS.as_slice()
 }
 
+#[cfg(test)]
 /// Whether `panel` is a declared auth panel.
 #[cfg(test)]
 pub fn auth_panel_is_known(panel: &str) -> bool {

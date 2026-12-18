@@ -8,9 +8,11 @@
 //! import endpoint, and never overwrites manual rows or `providers.yaml` data.
 
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+#[cfg(test)]
+use crate::provider_adapters::OPENCODE_GO_ADAPTER_ID;
 use crate::{
     infra::{
-        db::{provider_model_index_key, provider_model_key, stores::ProviderStoreMut},
+        db::stores::ProviderStoreMut,
         storage::{Field, Record, StorageError},
     },
     protocol::UpstreamProtocol,
@@ -189,8 +191,6 @@ async fn merge_discovered_models(
                 if existing.contains(model) {
                     continue;
                 }
-                let _primary_key = provider_model_key(&provider_id, model)?;
-                let _index_key = provider_model_index_key(&provider_id, model)?;
                 let record = Record::new()
                     .with("provider_id", Field::Text(provider_id.clone()))
                     .with("model", Field::Text(model.clone()))
@@ -364,7 +364,6 @@ pub(crate) async fn provider_model_sync_loop(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::provider_adapters::OPENCODE_GO_ADAPTER_ID;
     use crate::support::{
         mock_upstream::spawn_upstream,
         test_support::{

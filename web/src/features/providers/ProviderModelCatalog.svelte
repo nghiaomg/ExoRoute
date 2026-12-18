@@ -69,7 +69,7 @@
 </section>
 
 <style>
-  .prefix-addon { display:inline-flex; align-items:center; padding:0 10px; border:1px solid var(--line); border-right:0; border-radius:8px 0 0 8px; background:var(--surface-sunken); color:var(--muted); font:12px var(--font-mono); white-space:nowrap; }
+  .prefix-addon { display:inline-flex; align-items:center; padding: 0 8px; border:1px solid var(--line); border-inline-end:0; border-start-start-radius:8px; border-end-start-radius:8px; background:var(--surface-sunken); color:var(--muted); font:12px var(--font-mono); white-space:nowrap; }
   .provider-manual-model-row :global(input) { border-radius:0 8px 8px 0 !important; }
   .provider-manual-model-row { display:flex; align-items:stretch; }
 </style>

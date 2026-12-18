@@ -1,5 +1,5 @@
-import { parseUtcTimestamp } from '../../lib/format';
-import { getIntlLocale, type Locale } from '../../lib/i18n';
+import { parseUtcTimestamp } from './format';
+import { getIntlLocale, type Locale } from './i18n';
 
 /**
  * Formats a stored `YYYY-MM-DD HH:MM:SS` UTC timestamp for display.

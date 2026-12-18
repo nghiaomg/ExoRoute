@@ -1,7 +1,6 @@
 import { COMBO_STRATEGIES, normalizeWeight, WEIGHT_DEFAULT, comboApi, modelTestApi, statisticsApi } from '../../lib/api';
 import { comboUsage as comboUsageFor, filteredCombos as filteredCombosFor, routeStatsSnapshot, strategyLabel as strategyLabelFor, successPct as successPctFor, targetLabel as targetLabelFor, duplicatePayload, flippedCombos } from './combos.stats';
 import { buildComboTargets, nextTargetAfterSelection, reorderTargets, rowColumns as rowColumnsFor, targetsFromCombo } from './combos.targets';
-import { cyclingComboIds } from './references';
 import { confirmAction, showDashboardToast } from '../../lib/dashboard-ui';
 import { copyText } from '../../lib/clipboard';
 import type { Translate } from '../../lib/format';
@@ -33,9 +32,6 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let routeStatisticsUnavailable = $state(false);
   let routeBreakdownComplete = $state(false);
   let loading = $state(true);
-  const routeWindowTrend = $derived(
-    `${translate('Last 24 hours')} · ${translate('attempts')}${routeStatisticsUnavailable || !routeBreakdownAvailable || routeBreakdownTruncated || !routeBreakdownComplete ? ` · ${translate('Statistics are incomplete')}` : ''}`,
-  );
   let errorMessage = $state('');
   let generation = 0;
 
@@ -48,17 +44,15 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let cfName = $state('');
   let cfStrategy = $state('priority');
   let cfRetryUntilSuccess = $state(false);
+  let cfAlias = $state('');
   let cfTargets = $state<TargetDraft[]>([]);
   let nextTargetKey = 1;
   let cfBusy = $state(false);
   let cfError = $state('');
-  // Stable per-dialog idempotency key: a create whose response is lost can be
-  // retried with the same key and the server replays it instead of colliding.
-  let cfIdempotencyKey = '';
   let testingKey = $state<number | null>(null);
 
-  // Keep legacy round-robin available so existing combos remain editable while
-  // the smart-routing strategies are offered alongside it.
+  // Round-robin stays accepted so existing combos remain editable while the
+  // smart-routing strategies are offered alongside it.
   const strategyItems = $derived([
     ...COMBO_STRATEGIES.map((strategy) => ({ label: translate(strategy.label), value: strategy.value as string })),
     { label: translate('Round robin'), value: 'round_robin' },
@@ -77,18 +71,8 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let deleteBusy = $state(false);
 
   const providerNameById = $derived(new Map(providerOptions.map((p) => [p.id, p.name])));
-  // A combo cannot nest itself or any combo that already reaches it: nesting
-  // one of those would close a reference cycle the save path rejects, so the
-  // editor never offers them. A combo already selected in a draft row stays
-  // listed so the row keeps displaying its current selection. When creating
-  // (no root id) nothing is blocked, matching `cyclingComboIds`.
-  const nestableCombos = $derived.by(() => {
-    const blocked = cyclingComboIds(combos, editingCombo?.id);
-    const selected = new Set(
-      cfTargets.filter((t) => t.kind === 'combo' && t.comboId).map((t) => t.comboId),
-    );
-    return combos.filter((c) => !blocked.has(c.id) || selected.has(c.id));
-  });
+  // A combo cannot nest itself; deeper cycles are rejected by the backend.
+  const nestableCombos = $derived(combos.filter((c) => c.id !== editingCombo?.id));
 
   const filteredCombos = $derived.by(() => filteredCombosFor(combos, search, strategyFilter));
 
@@ -108,18 +92,13 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     errorMessage = '';
     onConnectionChange('loading');
     try {
-      const [comboPage, options, statistics] = await Promise.all([
-        comboApi.combosWithSkipped(),
+      const [comboRows, options, statistics] = await Promise.all([
+        comboApi.combos(),
         loadAllProviderOptions(),
         statisticsApi.statistics('1d').catch(() => null),
       ]);
       if (gen !== generation) return;
-      combos = comboPage.combos;
-      if (comboPage.skippedIds.length > 0) {
-        // Corrupt records are skipped server-side; surface them so the
-        // operator knows some combos are missing instead of vanishing.
-        showDashboardToast(translate('{count} combo records are corrupt and were skipped: {ids}', { count: comboPage.skippedIds.length, ids: comboPage.skippedIds.join(', ') }));
-      }
+      combos = comboRows;
       providerOptions = options;
       const snapshot = routeStatsSnapshot(statistics);
       routeStats = snapshot.routeStats;
@@ -153,18 +132,17 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     editingCombo = combo;
     cfError = '';
     nextTargetKey = 1;
-    cfIdempotencyKey = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `combo-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
     if (combo) {
       cfName = combo.name;
       cfStrategy = combo.strategy;
       cfRetryUntilSuccess = combo.retry_until_success === true;
+      cfAlias = combo.name;
       cfTargets = targetsFromCombo(combo.targets, () => nextTargetKey++);
     } else {
       cfName = '';
       cfStrategy = 'priority';
       cfRetryUntilSuccess = false;
+      cfAlias = '';
       cfTargets = [newTargetDraft()];
     }
     comboDialogOpen = true;
@@ -261,22 +239,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     cfError = '';
     try {
       if (editingCombo) {
-        // Echo the protocols the combo already accepts: omitting them lets the
-        // server default widen the combo to every protocol on each save. The
-        // CAS token turns a concurrent edit into a visible 409 instead of a
-        // silent overwrite.
-        const accepted = editingCombo.accepted_protocols?.length
-          ? editingCombo.accepted_protocols
-          : ['chat_completions', 'responses', 'messages'] as GatewayCombo['accepted_protocols'];
-        await comboApi.updateCombo(editingCombo.id, {
-          name,
-          strategy: cfStrategy,
-          retry_until_success: cfRetryUntilSuccess,
-          enabled: editingCombo.enabled !== false,
-          accepted_protocols: accepted,
-          ...(editingCombo.updated_at ? { expected_updated_at: editingCombo.updated_at } : {}),
-          targets,
-        });
+        await comboApi.updateCombo(editingCombo.id, { name, strategy: cfStrategy, retry_until_success: cfRetryUntilSuccess, enabled: editingCombo.enabled !== false, targets });
         showDashboardToast(translate('Combo "{name}" updated', { name }));
       } else {
         await comboApi.createCombo({
@@ -286,7 +249,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
           accepted_protocols: ['chat_completions', 'responses', 'messages'],
           enabled: true,
           targets,
-        }, cfIdempotencyKey || undefined);
+        });
         showDashboardToast(translate('Combo "{name}" created', { name }));
       }
       comboDialogOpen = false;
@@ -302,13 +265,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     const next = !(combo.enabled !== false);
     combos = flippedCombos(combos, combo, next);
     try {
-      // PATCH only touches `enabled`; a PUT with just {enabled} is rejected
-      // because `name` is required. Send the CAS token so a concurrent edit
-      // surfaces as a conflict, and adopt the server's new stamp.
-      const result = await comboApi.setComboEnabled(combo.id, next, combo.updated_at);
-      if (result.updated_at) {
-        combos = combos.map((c) => (c.id === combo.id ? { ...c, updated_at: result.updated_at } : c));
-      }
+      await comboApi.updateCombo(combo.id, { enabled: next });
       showDashboardToast(next ? translate('{combo} enabled', { combo: combo.name }) : translate('{combo} disabled', { combo: combo.name }));
     } catch (error) {
       combos = flippedCombos(combos, combo, !next);
@@ -326,7 +283,11 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   }
 
   async function duplicateCombo(combo: GatewayCombo): Promise<void> {
-    const confirmed = await confirmAction(translate('Duplicate combo "{name}"?', { name: combo.name }), translate('Duplicate combo'));
+    const confirmed = await confirmAction(
+      translate('Duplicate combo {name}', { name: combo.name }),
+      translate('Duplicate combo'),
+      translate('Cancel'),
+    );
     if (!confirmed) return;
     try {
       await comboApi.createCombo(duplicatePayload(combo));
@@ -369,7 +330,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       if (result?.test_passed) {
         showDashboardToast(translate('Model test passed'));
       } else if (result?.message) {
-        showDashboardToast(result.message);
+        showDashboardToast(`${translate('Model test failed')}: ${result.message}`);
       } else {
         showDashboardToast(translate('Model test failed'));
       }
@@ -386,7 +347,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
 
 
   function dispose() { generation += 1; }
-  return { dispose, get combos() { return combos; }, set combos(value: typeof combos) { combos = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get routeStats() { return routeStats; }, set routeStats(value: typeof routeStats) { routeStats = value; }, get routeBreakdownTruncated() { return routeBreakdownTruncated; }, set routeBreakdownTruncated(value: typeof routeBreakdownTruncated) { routeBreakdownTruncated = value; }, get routeBreakdownAvailable() { return routeBreakdownAvailable; }, set routeBreakdownAvailable(value: typeof routeBreakdownAvailable) { routeBreakdownAvailable = value; }, get routeStatisticsUnavailable() { return routeStatisticsUnavailable; }, set routeStatisticsUnavailable(value: typeof routeStatisticsUnavailable) { routeStatisticsUnavailable = value; }, get routeBreakdownComplete() { return routeBreakdownComplete; }, set routeBreakdownComplete(value: typeof routeBreakdownComplete) { routeBreakdownComplete = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get search() { return search; }, set search(value: typeof search) { search = value; }, get strategyFilter() { return strategyFilter; }, set strategyFilter(value: typeof strategyFilter) { strategyFilter = value; }, get comboDialogOpen() { return comboDialogOpen; }, set comboDialogOpen(value: typeof comboDialogOpen) { comboDialogOpen = value; }, get editingCombo() { return editingCombo; }, set editingCombo(value: typeof editingCombo) { editingCombo = value; }, get cfName() { return cfName; }, set cfName(value: typeof cfName) { cfName = value; }, get cfStrategy() { return cfStrategy; }, set cfStrategy(value: typeof cfStrategy) { cfStrategy = value; }, get cfRetryUntilSuccess() { return cfRetryUntilSuccess; }, set cfRetryUntilSuccess(value: typeof cfRetryUntilSuccess) { cfRetryUntilSuccess = value; }, get cfTargets() { return cfTargets; }, set cfTargets(value: typeof cfTargets) { cfTargets = value; }, get cfBusy() { return cfBusy; }, set cfBusy(value: typeof cfBusy) { cfBusy = value; }, get cfError() { return cfError; }, set cfError(value: typeof cfError) { cfError = value; }, get deleteDialogOpen() { return deleteDialogOpen; }, set deleteDialogOpen(value: typeof deleteDialogOpen) { deleteDialogOpen = value; }, get deleteTarget() { return deleteTarget; }, set deleteTarget(value: typeof deleteTarget) { deleteTarget = value; }, get deleteBusy() { return deleteBusy; }, set deleteBusy(value: typeof deleteBusy) { deleteBusy = value; }, get dragKey() { return dragKey; }, set dragKey(value: typeof dragKey) { dragKey = value; }, get dragArmedKey() { return dragArmedKey; }, set dragArmedKey(value: typeof dragArmedKey) { dragArmedKey = value; }, get testingKey() { return testingKey; }, set testingKey(value: typeof testingKey) { testingKey = value; }, get routeWindowTrend() { return routeWindowTrend; }, get strategyItems() { return strategyItems; }, get strategyHint() { return strategyHint; }, get providerNameById() { return providerNameById; }, get nestableCombos() { return nestableCombos; }, get filteredCombos() { return filteredCombos; }, get enabledCombos() { return enabledCombos; }, get totalTargets() { return totalTargets; }, get strategies() { return strategies; }, strategyLabel, comboUsage, successPct, load, loadAllProviderOptions, openComboDialog, newTargetDraft, rowColumns, applyTargetSelection, addTarget, removeTarget, reorderTarget, moveTarget, handleDragStart, handleDragOver, handleDragEnd, handleDragKeydown, saveCombo, toggleCombo, copyComboId, duplicateCombo, openDelete, confirmDelete, targetLabel, testTargetModel };
+  return { dispose, get combos() { return combos; }, set combos(value: typeof combos) { combos = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get routeStats() { return routeStats; }, set routeStats(value: typeof routeStats) { routeStats = value; }, get routeBreakdownTruncated() { return routeBreakdownTruncated; }, set routeBreakdownTruncated(value: typeof routeBreakdownTruncated) { routeBreakdownTruncated = value; }, get routeBreakdownAvailable() { return routeBreakdownAvailable; }, set routeBreakdownAvailable(value: typeof routeBreakdownAvailable) { routeBreakdownAvailable = value; }, get routeStatisticsUnavailable() { return routeStatisticsUnavailable; }, set routeStatisticsUnavailable(value: typeof routeStatisticsUnavailable) { routeStatisticsUnavailable = value; }, get routeBreakdownComplete() { return routeBreakdownComplete; }, set routeBreakdownComplete(value: typeof routeBreakdownComplete) { routeBreakdownComplete = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get search() { return search; }, set search(value: typeof search) { search = value; }, get strategyFilter() { return strategyFilter; }, set strategyFilter(value: typeof strategyFilter) { strategyFilter = value; }, get comboDialogOpen() { return comboDialogOpen; }, set comboDialogOpen(value: typeof comboDialogOpen) { comboDialogOpen = value; }, get editingCombo() { return editingCombo; }, set editingCombo(value: typeof editingCombo) { editingCombo = value; }, get cfName() { return cfName; }, set cfName(value: typeof cfName) { cfName = value; }, get cfStrategy() { return cfStrategy; }, set cfStrategy(value: typeof cfStrategy) { cfStrategy = value; }, get cfRetryUntilSuccess() { return cfRetryUntilSuccess; }, set cfRetryUntilSuccess(value: typeof cfRetryUntilSuccess) { cfRetryUntilSuccess = value; }, get cfAlias() { return cfAlias; }, set cfAlias(value: typeof cfAlias) { cfAlias = value; }, get cfTargets() { return cfTargets; }, set cfTargets(value: typeof cfTargets) { cfTargets = value; }, get cfBusy() { return cfBusy; }, set cfBusy(value: typeof cfBusy) { cfBusy = value; }, get cfError() { return cfError; }, set cfError(value: typeof cfError) { cfError = value; }, get deleteDialogOpen() { return deleteDialogOpen; }, set deleteDialogOpen(value: typeof deleteDialogOpen) { deleteDialogOpen = value; }, get deleteTarget() { return deleteTarget; }, set deleteTarget(value: typeof deleteTarget) { deleteTarget = value; }, get deleteBusy() { return deleteBusy; }, set deleteBusy(value: typeof deleteBusy) { deleteBusy = value; }, get dragKey() { return dragKey; }, set dragKey(value: typeof dragKey) { dragKey = value; }, get dragArmedKey() { return dragArmedKey; }, set dragArmedKey(value: typeof dragArmedKey) { dragArmedKey = value; }, get testingKey() { return testingKey; }, set testingKey(value: typeof testingKey) { testingKey = value; }, get strategyItems() { return strategyItems; }, get strategyHint() { return strategyHint; }, get providerNameById() { return providerNameById; }, get nestableCombos() { return nestableCombos; }, get filteredCombos() { return filteredCombos; }, get enabledCombos() { return enabledCombos; }, get totalTargets() { return totalTargets; }, get strategies() { return strategies; }, strategyLabel, comboUsage, successPct, load, loadAllProviderOptions, openComboDialog, newTargetDraft, rowColumns, applyTargetSelection, addTarget, removeTarget, reorderTarget, moveTarget, handleDragStart, handleDragOver, handleDragEnd, handleDragKeydown, saveCombo, toggleCombo, copyComboId, duplicateCombo, openDelete, confirmDelete, targetLabel, testTargetModel };
 }
 
 export type CombosStore = ReturnType<typeof createCombosStore>;

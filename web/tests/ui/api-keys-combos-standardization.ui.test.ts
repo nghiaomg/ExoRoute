@@ -109,7 +109,7 @@ describe('api-keys and combos design-system standardization', () => {
     for (const declaration of [
       'display: flex',
       'align-items: flex-start',
-      'gap: 12px',
+      'gap: 8px',
       'width: 100%',
       'box-sizing: border-box',
       'box-shadow: none',

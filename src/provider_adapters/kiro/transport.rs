@@ -172,8 +172,8 @@ fn frame_to_chunks(frame: &EventFrame, state: &mut StreamState, model: &str) -> 
     let mut out = Vec::new();
     match frame.event_type.as_str() {
         "assistantResponseEvent" => {
-            // An empty assistant event historically returned before the
-            // deferred finish-chunk check below; preserve that ordering.
+            // An empty assistant event returns before the deferred
+            // finish-chunk check below; keep that ordering.
             if !assistant_response_chunks(frame, state, model, &mut out) {
                 return out;
             }

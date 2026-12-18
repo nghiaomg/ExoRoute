@@ -5,16 +5,17 @@ use super::{
     provider_model_prefix_value, provider_name_index_key, provider_prefix_index_key,
     validate_provider_deletion_state,
 };
+use crate::infra::db::PendingProviderDeletionStore;
+use crate::infra::db::ProviderDeletionApiKeyStore;
+use crate::infra::db::ProviderDeletionIdentityStore;
+use crate::infra::db::ProviderDeletionModelStore;
+use crate::infra::db::ProviderDeletionRouteTargetStore;
 use crate::infra::db::stores::ProviderReadStore;
-use crate::{
-    infra::db::{
-        PendingProviderDeletionStore, ProviderDeletionApiKeyStore, ProviderDeletionIdentityStore,
-        ProviderDeletionModelStore, ProviderDeletionRouteTargetStore,
-        stores::{ProviderStore, ProviderStoreMut},
-    },
-    infra::storage::{Field, StorageError},
-    state::GatewayRuntime,
-};
+use crate::infra::db::stores::ProviderStore;
+use crate::infra::db::stores::ProviderStoreMut;
+use crate::infra::storage::Field;
+use crate::infra::storage::StorageError;
+use crate::state::GatewayRuntime;
 use axum::{
     Json,
     extract::{Path, State},
@@ -170,7 +171,6 @@ pub(crate) async fn provider_deletion_step(
                         ));
                     }
                     let model = model_record.text("model")?;
-                    let _model_index = crate::infra::db::provider_model_index_key(&id, model)?;
                     transaction.delete_provider_model_row(&key)?;
                     transaction.delete_provider_model_index_row(&id, model)?;
                 }

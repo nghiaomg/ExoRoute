@@ -58,15 +58,15 @@ import { measurePanelPlacement } from './select-search.positioning';
     onSearch,
   }: Props = $props();
 
-  const placeholder = $derived(display.placeholder ?? 'Select…');
+  const placeholder = $derived(display.placeholder ?? '');
   const label = $derived(display.label ?? '');
   const disabled = $derived(display.disabled ?? false);
   const pill = $derived(display.pill ?? false);
   const ariaLabel = $derived(display.ariaLabel ?? '');
   const clearable = $derived(display.clearable ?? true);
-  const clearLabel = $derived(display.clearLabel ?? 'Clear selection');
+  const clearLabel = $derived(display.clearLabel ?? '');
   const openOnClick = $derived(display.openOnClick ?? true);
-  const noOptionsText = $derived(display.noOptionsText ?? 'No options');
+  const noOptionsText = $derived(display.noOptionsText ?? '');
 
   const listboxId = `select-search-list-${++instanceCounter}`;
   const inputId = `${listboxId}-input`;
@@ -220,11 +220,11 @@ import { measurePanelPlacement } from './select-search.positioning';
 
   /* Native combobox input and compact pill styles follow the shared field
      treatment; the chat model bar keeps its compact 30px trigger face. */
-  const fieldInputClass = 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pr-[60px] text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
+  const fieldInputClass = 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pe-[32px] text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
   const fieldButtonClass = 'flex min-h-[var(--control-height)] w-full cursor-pointer items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-left text-xs text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55';
   const pillFrameClass = 'rounded-[var(--radius-control)] border border-line bg-surface text-xs font-medium text-ink transition-[border-color,outline-color] duration-150 focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
-  const pillPadClass = $derived(clearable ? 'pr-[52px]' : 'pr-[26px]');
-  const pillInputClass = $derived(`${pillFrameClass} h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full py-0 pl-2.5 ${pillPadClass}`);
+  const pillPadClass = $derived(clearable ? 'pe-[32px]' : 'pe-[20px]');
+  const pillInputClass = $derived(`${pillFrameClass} h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full py-0 ps-2.5 ${pillPadClass}`);
   const pillButtonClass = $derived(`${pillFrameClass} flex h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full cursor-pointer items-center px-2.5 text-left ${pillPadClass}`);
 </script>
 
@@ -235,9 +235,9 @@ import { measurePanelPlacement } from './select-search.positioning';
   {/if}
 
   <div class="relative flex w-full items-center">
-    <!-- Always an input, like the old Ark Combobox trigger: when closed with a
-        selection it displays the selected label; opening (click or typing)
-        resets it to the live query. Tests target this placeholder/value. -->
+    <!-- Always an input: when closed with a selection it displays the selected
+        label; opening (click or typing) resets it to the live query. Tests
+        target this placeholder/value. -->
     <input
       bind:this={inputElement}
       value={open ? filterQuery : (selectedItem ? selectedItem.label : filterQuery)}
@@ -257,7 +257,7 @@ import { measurePanelPlacement } from './select-search.positioning';
       onkeydown={handleInputKeydown}
     />
 
-    <div class={`pointer-events-none absolute flex items-center gap-1 text-muted ${pill ? 'right-1.5' : 'right-2'}`}>
+    <div class={`pointer-events-none absolute flex items-center gap-1 text-muted ${pill ? 'end-1.5' : 'end-2'}`}>
       {#if value && clearable}
         <button
           type="button"
@@ -280,7 +280,7 @@ import { measurePanelPlacement } from './select-search.positioning';
       bind:this={panelElement}
       role="listbox"
       id={listboxId}
-      class={`absolute z-[99999] overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-popover p-1 ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} ${panelAnchorRight ? 'right-0' : 'left-0'} ${panelWidth === null ? 'w-max min-w-full' : ''}`}
+      class={`absolute z-[99999] overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-popover p-1 ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} ${panelAnchorRight ? 'end-0' : 'start-0'} ${panelWidth === null ? 'w-max min-w-full' : ''}`}
       style={`max-height: ${panelMaxHeight}px;${panelWidth !== null ? ` width: ${panelWidth}px;` : ''}`}
     >
       {#each filteredItems as item, index (item.value)}

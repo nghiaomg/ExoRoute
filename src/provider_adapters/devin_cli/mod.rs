@@ -22,10 +22,7 @@ impl ProviderAdapter for DevinCliAdapter {
         DEVIN_CLI_ADAPTER_ID
     }
 
-    fn local_transport(
-        &self,
-    ) -> Option<fn(LocalTransportRequest<'_>) -> AdapterFuture<'_, Result<reqwest::Response, String>>>
-    {
+    fn local_transport(&self) -> Option<LocalTransportFn> {
         Some(|request| {
             Box::pin(send_local_upstream(
                 request.services,

@@ -1,5 +1,4 @@
 use super::*;
-use crate::infra::db::proxies::bump_meta_counter;
 use crate::infra::db::stores::{ProviderReadStore, RouteStore, RouteStoreMut};
 use crate::infra::storage::{Field, Record, StorageError, WriteTxn};
 pub(super) fn route_record(input: &ComboInput) -> Result<Record, StorageError> {
@@ -124,14 +123,6 @@ pub(crate) fn route_name_index_key(name: &str, id: &str) -> Result<String, Stora
     Ok(key)
 }
 
-pub(crate) fn route_target_provider_index_prefix(
-    provider_id: &str,
-) -> Result<String, StorageError> {
-    let key = format!("p/{}/", hex_component(provider_id));
-    crate::infra::storage::validate_key(&key)?;
-    Ok(key)
-}
-
 pub(crate) fn route_target_provider_index_key(
     provider_id: &str,
     target_key: &str,
@@ -201,12 +192,6 @@ pub(super) fn save_combo(
     transaction.put_route(id, route)?;
     let route_id = id.to_owned();
     transaction.put_route_name_index(name_index, &route_id)?;
-    if !update {
-        // Overview totals read counters, never a name-index scan, so the
-        // create path must move `combo_count` in the same transaction.
-        bump_meta_counter(transaction, crate::infra::db::stores::COMBO_COUNT)?;
-        bump_meta_counter(transaction, "route_count")?;
-    }
     for target in targets {
         transaction.put_route_target_if_absent(&target.target_key, &target.record)?;
         if let Some(provider_index) = target.provider_index.as_deref() {

@@ -676,7 +676,6 @@ async fn admin_re_enabling_invalid_key_clears_invalid_state() {
 
     let _ = crate::admin::providers::update_provider_key(
         axum::extract::State(state.admin.clone()),
-        axum::extract::State(state.gates.clone()),
         axum::extract::Path(("provider-manual".to_owned(), "01-manual".to_owned())),
         axum::extract::Json(crate::admin::providers::keys::ProviderKeyUpdateInput {
             name: None,

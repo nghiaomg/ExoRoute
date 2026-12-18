@@ -15,11 +15,7 @@ use axum::{
 use serde_json::{Value, json};
 use std::{convert::Infallible, sync::atomic::Ordering};
 
-pub(crate) async fn list_providers(
-    State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
-    State(_runtime): State<crate::state::RuntimeState>,
-) -> ApiResult {
+pub(crate) async fn list_providers(State(state): State<crate::state::AdminRuntime>) -> ApiResult {
     let master_key = state.config.master_key;
     let providers = state
         .db

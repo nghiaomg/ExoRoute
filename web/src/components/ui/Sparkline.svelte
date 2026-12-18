@@ -10,9 +10,12 @@
   let {
     values,
     label,
+    color = 'var(--chart-series)',
   }: {
     values: number[];
     label: string;
+    /** Stroke and endpoint color; defaults to the themed chart series. */
+    color?: string;
   } = $props();
 
   const HEIGHT = 28;
@@ -44,7 +47,7 @@
       <polyline
         points={geometry.points}
         fill="none"
-        stroke="var(--chart-series)"
+        stroke={color}
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
@@ -55,7 +58,7 @@
         cx={geometry.lastX}
         cy={geometry.lastY}
         r="3"
-        fill="var(--chart-series)"
+        fill={color}
         stroke="var(--paper)"
         stroke-width="2"
         vector-effect="non-scaling-stroke"
@@ -65,6 +68,6 @@
 {/if}
 
 <style>
-  .sparkline { width: 100%; height: 28px; margin-top: 6px; }
+  .sparkline { width: 100%; height: 28px; margin-top: 4px; }
   .sparkline svg { display: block; width: 100%; height: 100%; overflow: visible; }
 </style>

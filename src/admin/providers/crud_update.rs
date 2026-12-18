@@ -18,6 +18,10 @@ use crate::infra::db::providers::{
     stored_thinking_settings,
 };
 use crate::infra::db::stores::ProviderReadStore;
+#[cfg(test)]
+use crate::infra::storage::Record;
+#[cfg(test)]
+use crate::state::AppState;
 use crate::{
     infra::db::stores::ProviderStoreMut,
     infra::storage::{Field, StorageError},
@@ -362,7 +366,6 @@ pub(crate) async fn update_provider(
 
 pub(crate) async fn update_provider_thinking_settings(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(input): Json<ProviderThinkingSettingsInput>,
 ) -> ApiResult {
@@ -408,7 +411,6 @@ pub(crate) async fn update_provider_thinking_settings(
 /// without restarting the process.
 pub(crate) async fn update_provider_key_strategy(
     State(state): State<crate::state::AdminRuntime>,
-    State(_gates): State<crate::state::GatewayGates>,
     Path(provider_id): Path<String>,
     Json(input): Json<ProviderKeyStrategyInput>,
 ) -> ApiResult {
@@ -447,9 +449,6 @@ pub(crate) async fn update_provider_key_strategy(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::storage::Field;
-    use crate::infra::storage::Record;
-    use crate::state::AppState;
     use crate::support::test_support::TestDatabase;
 
     async fn seed_strategy_provider(database: &TestDatabase, id: &str, deleting: bool) {
@@ -500,7 +499,6 @@ mod tests {
 
         let (status, _) = update_provider_key_strategy(
             State(state.admin.clone()),
-            State(state.gates.clone()),
             Path("provider".to_owned()),
             strategy_input("random"),
         )
@@ -511,7 +509,6 @@ mod tests {
 
         let response = update_provider_key_strategy(
             State(state.admin.clone()),
-            State(state.gates.clone()),
             Path("provider".to_owned()),
             strategy_input(KEY_STRATEGY_ROUND_ROBIN),
         )
@@ -525,7 +522,6 @@ mod tests {
 
         let response = update_provider_key_strategy(
             State(state.admin.clone()),
-            State(state.gates.clone()),
             Path("provider".to_owned()),
             strategy_input(DEFAULT_KEY_STRATEGY),
         )
@@ -539,7 +535,6 @@ mod tests {
 
         let (status, _) = update_provider_key_strategy(
             State(state.admin.clone()),
-            State(state.gates.clone()),
             Path("missing".to_owned()),
             strategy_input(KEY_STRATEGY_ROUND_ROBIN),
         )
@@ -550,7 +545,6 @@ mod tests {
         seed_strategy_provider(&database, "deleting", true).await;
         let (status, _) = update_provider_key_strategy(
             State(state.admin.clone()),
-            State(state.gates.clone()),
             Path("deleting".to_owned()),
             strategy_input(KEY_STRATEGY_ROUND_ROBIN),
         )

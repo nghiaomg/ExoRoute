@@ -33,20 +33,21 @@ pub(super) async fn prepare_gateway_request(
     Ok(prepared)
 }
 use super::{
-    ApiKeyBudgetGuard, ApiKeyScope, GatewayExecutionSettings, GatewayRequestLog,
-    GatewayResourceLimits, OperationalSettings, PreparedGatewayRequest, RequestAnalytics,
-    RequestLiveGuard, StreamLog, StreamOutcome, StreamTranslationConfig, UpstreamChunkStream,
-    attach_request_live_guard, can_fail_over_after_provider_rejection, gateway_database_error,
-    gateway_error_for, is_retryable, log_request, preflight_stream, provider_http_error_message,
+    ApiKeyScope, GatewayExecutionSettings, GatewayRequestLog, GatewayResourceLimits,
+    OperationalSettings, PreparedGatewayRequest, RequestAnalytics, RequestLiveGuard, StreamLog,
+    StreamOutcome, StreamTranslationConfig, UpstreamChunkStream, attach_request_live_guard,
+    can_fail_over_after_provider_rejection, gateway_database_error, gateway_error_for,
+    is_retryable, log_request, preflight_stream, provider_http_error_message,
     read_provider_error_detail, stream_translation_from_chunks,
 };
-use crate::{
-    infra::storage::StorageError,
-    protocol::{self, Protocol, UpstreamProtocol},
-    provider_adapters::{self, AdapterSseError},
-    security::egress,
-    state::DynamicSemaphorePermit,
-};
+use crate::infra::storage::StorageError;
+use crate::protocol::Protocol;
+use crate::protocol::UpstreamProtocol;
+use crate::protocol::{self};
+use crate::provider_adapters::AdapterSseError;
+use crate::provider_adapters::{self};
+use crate::security::egress;
+use crate::state::DynamicSemaphorePermit;
 use axum::{
     Json,
     http::{HeaderMap, HeaderValue, StatusCode, header},
@@ -99,7 +100,6 @@ pub(super) async fn handle_request_inner_with_adapter_base_url_override_and_limi
         operational_settings: execution_settings.operational_settings,
         api_key_id: execution_settings.api_key_id,
         api_key_scope: execution_settings.api_key_scope,
-        api_key_budget_guard: execution_settings.api_key_budget_guard,
         analytics: execution_settings.analytics,
         target_rotation_offset,
     }

@@ -8,9 +8,15 @@
 //!
 //! Implementation split: `session` owns signing/cookie/session-payload logic,
 //! `handlers` owns the HTTP endpoints, `export` owns usage export rows.
+#[cfg(test)]
+use serde_json::json;
 
 use super::*;
 
+#[cfg(test)]
+use axum::body::Body;
+#[cfg(test)]
+use axum::http::StatusCode;
 use axum::{
     Router,
     routing::{get, post},
@@ -22,7 +28,7 @@ mod session;
 pub(crate) use crate::infra::db::api_keys::{
     api_key_is_expired, api_key_spent_cost, api_key_spent_cost_cached, parse_rfc3339_epoch,
 };
-pub(crate) use export::{export_rows, export_rows_after, usage_csv};
+pub(crate) use export::{export_rows, usage_csv};
 
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
@@ -34,5 +40,5 @@ pub(crate) fn router() -> Router<AppState> {
 }
 
 #[cfg(test)]
-#[path = "key_portal/tests.rs"]
+#[path = "tests.rs"]
 mod tests;

@@ -23,18 +23,18 @@
 
 .settings-view {
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 
 /* Modern Segmented Navigation Tabs */
 .settings-tabs-root {
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 .settings-nav-tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 4px;
   border-radius: var(--radius-card);
   background: var(--surface-sunken);
@@ -47,8 +47,8 @@
 .settings-nav-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: var(--radius-card);
   background: transparent;
   color: var(--muted);
@@ -78,7 +78,7 @@
 .settings-tab-pane.active,
 .settings-tab-pane[data-state="active"] {
   display: grid;
-  gap: 18px;
+  gap: 12px;
   animation: fade-in var(--motion-duration) ease-out;
 }
 .settings-tab-pane[hidden],
@@ -90,13 +90,13 @@
 .settings-hero-banner {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 .settings-hero-card {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: 10px;
+  padding: 12px 12px;
   border-radius: var(--radius-card);
   background: var(--surface);
   cursor: pointer;
@@ -132,7 +132,7 @@
 .hero-card-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -161,7 +161,7 @@
 .settings-grid-dual {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
 /* Panels */
@@ -173,8 +173,8 @@
 .settings-view .panel-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: var(--space-5) 22px;
+  gap: 8px;
+  padding: var(--space-5) 14px;
 }
 .settings-view .panel-heading h2 {
   margin: 0 0 2px;
@@ -212,9 +212,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   min-height: 54px;
-  padding: 12px 22px;
+  padding: 8px 14px;
   background: transparent;
 }
 .settings-view .settings-row:nth-child(even) {
@@ -232,7 +232,7 @@
 .settings-badge-code {
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: var(--radius-control);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -241,7 +241,7 @@
 .settings-badge-uptime {
   color: var(--ink);
   background: var(--surface-sunken);
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: var(--radius-control);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -250,7 +250,7 @@
   color: var(--good-text);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--good-text);
@@ -263,15 +263,15 @@
 .public-config-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 0 22px 22px;
+  gap: 8px;
+  padding: 0 14px 14px;
 }
 .config-tile {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 8px 10px;
   border-radius: var(--radius-card);
   background: var(--surface-sunken);
   cursor: pointer;
@@ -284,8 +284,8 @@
 .config-status-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
+  gap: 4px;
+  padding: 3px 6px;
   border-radius: var(--radius-control);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -305,7 +305,7 @@
 .config-tile-code {
   color: var(--accent-strong);
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  padding: 3px 8px;
+  padding: 3px 6px;
   border-radius: var(--radius-control);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -316,8 +316,8 @@
 .settings-view .settings-note {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: var(--radius-card);
   color: var(--accent-deep);
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
@@ -345,17 +345,17 @@
 /* Summary stat cards (StatsCard): smaller KPI, tighter card, lighter title. */
 .dashboard-app .settings-view .group\/stat {
   min-height: 118px;
-  padding: 14px 16px;
+  padding: 10px 12px;
 }
 .dashboard-app .settings-view .group\/stat > div:first-child {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .dashboard-app .settings-view .group\/stat > span {
   font-size: var(--text-xl);
   font-weight: 600;
 }
 .dashboard-app .settings-view .group\/stat .stat-title {
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: var(--text-xs);
   font-weight: 500;
 }
@@ -414,8 +414,8 @@
 .dashboard-app .combo-dialog .page-action {
   height: var(--control-height-compact);
   min-height: var(--control-height-compact);
-  padding: 0 12px;
-  gap: 6px;
+  padding: 0 8px;
+  gap: 4px;
   font-size: var(--text-xs);
   font-weight: 500;
 }

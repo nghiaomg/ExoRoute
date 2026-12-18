@@ -5,6 +5,10 @@
 //! module and one registry row — no other file learns a new match arm.
 //! The shared guards and option tables stay here because every encoder
 //! enforces them before delegating to its own body builder.
+#[cfg(test)]
+pub(crate) use chat::chat_content_part_is_empty;
+#[cfg(test)]
+pub(crate) use messages::anthropic_content_block_is_empty;
 
 use super::parse::CanonicalToolChoice;
 use super::*;
@@ -23,7 +27,7 @@ pub(crate) trait RequestEncoder: Sync {
 
 /// Upstream-facing request encoding. This extends the client-protocol
 /// encoders with provider-only wire formats such as Google, and owns the
-/// thinking-block restrictions that formerly lived in the protocol root.
+/// thinking-block restrictions that apply to upstream requests.
 pub(crate) trait UpstreamRequestEncoder: Sync {
     fn encode_upstream_request(
         &self,

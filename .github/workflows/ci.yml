@@ -35,6 +35,15 @@ jobs:
       - name: Check source boundaries
         run: node scripts/check_source_boundaries.mjs
 
+      - name: Check feature boundaries
+        run: node scripts/check_feature_boundaries.mjs
+
+      - name: Check comment policy
+        run: node scripts/check_comment_policy.mjs
+
+      - name: Check dashboard density
+        run: node scripts/check_density.mjs
+
   dashboard:
     name: Dashboard
     runs-on: ubuntu-22.04

@@ -98,8 +98,7 @@ pub(super) async fn resolve_credential_auth(
 /// Rotates through a provider's credentials (stored API keys, then the
 /// provider's own secret fallback), skipping rejected or unusable ones.
 ///
-/// This stage owns the key-cursor lifecycle that previously appeared as a
-/// repeated inline block at four places in the gateway pipeline: starting
+/// This stage owns the key-cursor lifecycle for the whole pipeline: starting
 /// from stored keys, falling back to the configured secret, and advancing
 /// after each rejection. A rotation whose [`Self::current`] is `None` right
 /// after [`Self::start`] means the provider has no usable credential.

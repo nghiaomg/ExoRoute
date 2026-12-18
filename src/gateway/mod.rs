@@ -1,5 +1,15 @@
 #[cfg(test)]
+pub(super) use crate::infra::storage::Field;
+#[cfg(test)]
+pub(super) use crate::infra::storage::Record;
+#[cfg(test)]
+pub(super) use crate::infra::storage::Table;
+#[cfg(test)]
 pub(super) use crate::provider_adapters;
+#[cfg(test)]
+pub(crate) use crate::security::provider_errors::provider_decode_failure_message;
+#[cfg(test)]
+pub(super) use crate::state::AppState;
 pub(super) use crate::{
     config::{GatewayResourceLimits, OperationalSettings},
     infra::storage::StorageError,
@@ -24,7 +34,6 @@ pub(super) use serde_json::{Value, json};
 pub(super) use std::{sync::Arc, sync::atomic::Ordering, time::Duration};
 
 mod auth;
-mod budget_guard;
 pub(crate) mod continuity;
 mod error_sanitizer;
 mod errors;
@@ -37,11 +46,8 @@ mod retry_policy;
 mod routes;
 mod streaming;
 
+pub(crate) use crate::security::provider_errors::sanitize_provider_error_body;
 use auth::{AuthenticatedClient, authenticate_client};
-pub(crate) use budget_guard::ApiKeyBudgetGuard;
-pub(crate) use error_sanitizer::{
-    provider_decode_failure_message, provider_failure_message, sanitize_provider_error_body,
-};
 use error_sanitizer::{provider_http_error_message, read_provider_error_detail};
 use execution::handle_request_inner_with_adapter_base_url_override_and_limits;
 pub(super) use logging::{GatewayRequestLog, log_request};
@@ -66,11 +72,6 @@ pub(crate) struct GatewayRequestContext {
     /// Authorization snapshot taken when the key was authenticated. It travels
     /// with the request so scoped keys stay scoped through continuity work.
     api_key_scope: Arc<ApiKeyScope>,
-    /// Budget admission lock for a capped key, held until the request (and
-    /// its cost commit) finishes. `None` for uncapped keys and internal
-    /// callers that never pass authentication.
-    #[allow(dead_code)]
-    api_key_budget_guard: Option<Arc<ApiKeyBudgetGuard>>,
     analytics: Option<RequestAnalytics>,
 }
 
@@ -80,7 +81,6 @@ struct GatewayExecutionSettings {
     operational_settings: OperationalSettings,
     api_key_id: Option<String>,
     api_key_scope: Option<Arc<ApiKeyScope>>,
-    api_key_budget_guard: Option<Arc<ApiKeyBudgetGuard>>,
     analytics: Option<RequestAnalytics>,
     stream_continuity_retry: bool,
 }

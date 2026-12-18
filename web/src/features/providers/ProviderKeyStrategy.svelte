@@ -39,5 +39,5 @@
 </div>
 
 <style>
-  .provider-key-strategy { gap: 10px; }
+  .provider-key-strategy { gap: 8px; }
 </style>

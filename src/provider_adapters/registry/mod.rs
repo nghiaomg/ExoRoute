@@ -8,9 +8,11 @@ mod catalog;
 mod types;
 
 pub use crate::provider_adapters::traits::{LocalTransportRequest, TestOutcomeKind};
-pub(crate) use catalog::{adapter, adapters, gateway_attempt_adapter, local_transport_client};
 #[cfg(test)]
-pub use catalog::{provider_descriptor, provider_descriptors};
+pub use catalog::provider_descriptor;
+#[cfg(test)]
+pub use catalog::provider_descriptors;
+pub(crate) use catalog::{adapter, adapters, gateway_attempt_adapter, local_transport_client};
 pub use catalog::{send_local_upstream_request, uses_local_transport};
 pub use types::{
     AdapterApiKeyRequest, AdapterCapabilities, AdapterDeviceAuthorization, AdapterDevicePoll,

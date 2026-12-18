@@ -13,7 +13,7 @@
 
   interface Props { tr: Translate; providers?: Array<Pick<Provider, 'id' | 'name'>>; selectedProviderIds?: string[]; modelRules?: string; modelRulesId?: string; loadingProviders?: boolean; disabled?: boolean; budgetUsd?: string; expiresAt?: string }
   let { tr, providers = [], selectedProviderIds = $bindable([]), modelRules = $bindable(''), modelRulesId = 'api-key-model-rules', loadingProviders = false, disabled = false, budgetUsd = $bindable(''), expiresAt = $bindable('') }: Props = $props();
-  const budgetPlaceholder = $derived(tr('e.g. 25.00'));
+  const budgetPlaceholder = $derived(tr('No limit'));
 
   let query = $state('');
   let open = $state(false);
@@ -207,33 +207,36 @@
       {tr('One rule per line. A rule matches a model ID exactly; end it with * to match a prefix, for example gpt-4*.')}
     </p>
   </div>
-
-  <div class="scope-field api-key-scope-budget">
-    <label class="scope-label" for="api-key-budget-cap">{tr('Budget cap (USD)')}</label>
-    <Input id="api-key-budget-cap" class="tabular-nums" type="number" min="0" step="0.01" placeholder={budgetPlaceholder} value={budgetUsd} oninput={(e) => { budgetUsd = e.currentTarget.value; }} {disabled} />
-    <p class="scope-help">{tr('Leave empty for no spend limit.')}</p>
-  </div>
-  <div class="scope-field api-key-scope-expiry">
-    <label class="scope-label" for="api-key-expiration">{tr('Expiration date')}</label>
-    <Input id="api-key-expiration" class="tabular-nums" type="datetime-local" bind:value={expiresAt} {disabled} />
-    <p class="scope-help">{tr('Leave empty for a key that never expires.')}</p>
+  <div class="scope-quota-grid">
+    <label class="scope-quota-field">
+      <span class="scope-label">{tr('Budget cap (USD)')}</span>
+      <Input
+        type="text"
+        inputmode="decimal"
+        class="tabular-nums"
+        placeholder={budgetPlaceholder}
+        bind:value={budgetUsd}
+        {disabled}
+      />
+    </label>
+    <label class="scope-quota-field">
+      <span class="scope-label">{tr('Expiration date')}</span>
+      <Input type="datetime-local" bind:value={expiresAt} {disabled} />
+    </label>
   </div>
 </div>
 
 <style>
   .scope-fields {
     display: grid;
-    gap: 14px;
+    gap: 10px;
   }
   .scope-field {
     display: grid;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
   }
-  :global(.api-key-create-scope .scope-fields) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  @media (min-width: 640px) {
-    .scope-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  }
+  :global(.api-key-create-scope .scope-fields) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .api-key-scope-providers.wide,
   .api-key-scope-models { grid-column: 1 / -1; }
   .scope-label {
@@ -249,7 +252,7 @@
   .scope-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -259,9 +262,9 @@
   .scope-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     max-width: 100%;
-    padding: 4px 5px 4px 9px;
+    padding: 4px 4px 4px 8px;
     border: var(--nb-border);
     border-radius: 999px;
     background: var(--paper);
@@ -318,12 +321,12 @@
   }
   .scope-add :global(.scope-add-input) {
     height: 36px;
-    padding-right: 32px;
+    padding-inline-end: 32px;
     font-size: 12.5px;
   }
   .scope-add-trigger {
     position: absolute;
-    right: 8px;
+    inset-inline-end: 8px;
     display: grid;
     place-items: center;
     padding: 2px;
@@ -339,8 +342,7 @@
   .scope-add-panel {
     position: absolute;
     top: 100%;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     z-index: 99999;
     max-height: 240px;
     margin-top: 4px;
@@ -357,8 +359,8 @@
     width: 100%;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 6px;
+    padding: 4px 8px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -384,19 +386,19 @@
     max-width: 45%;
     flex: 0 0 auto;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .scope-add-empty {
-    padding: 10px;
+    padding: 8px;
     color: var(--muted);
     font-size: 12.5px;
     text-align: center;
   }
   .scope-limit-hint {
-    margin: 2px 7px 4px;
+    margin: 2px 6px 4px;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.4;
@@ -404,8 +406,24 @@
   .scope-rules {
     height: auto;
     min-height: 84px;
-    padding: 8px 10px;
+    padding: 6px 8px;
     font-family: var(--font-mono);
     resize: vertical;
+  }
+  .scope-quota-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+  }
+  .scope-quota-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .scope-quota-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

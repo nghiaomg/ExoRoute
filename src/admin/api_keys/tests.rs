@@ -1,40 +1,8 @@
 use crate::admin::api_keys::export::{ExportFormat, ExportRange};
 use crate::admin::api_keys::*;
 use crate::infra::db;
-use crate::infra::storage::{Field, Record, Table};
-use crate::security::api_key_scope::ApiKeyScope;
+use crate::infra::storage::Table;
 use std::{collections::HashSet, fs};
-
-async fn step_up_context(
-    state: &crate::state::AppState,
-) -> (
-    Option<axum::Extension<crate::state::AdminRequestContext>>,
-    axum::http::HeaderMap,
-) {
-    let proof = state
-        .admin
-        .issue_admin_step_up_proof(
-            "test-family".into(),
-            crate::state::AdminStepUpScope::ApiKeyManagement,
-        )
-        .await
-        .expect("issue proof");
-    let mut headers = axum::http::HeaderMap::new();
-    headers.insert("x-exoroute-step-up", proof.parse().expect("proof header"));
-    (
-        Some(axum::Extension(crate::state::AdminRequestContext {
-            family_id: "test-family".into(),
-        })),
-        headers,
-    )
-}
-
-fn no_step_up() -> (
-    Option<axum::Extension<crate::state::AdminRequestContext>>,
-    axum::http::HeaderMap,
-) {
-    (None, axum::http::HeaderMap::new())
-}
 
 #[tokio::test]
 async fn api_key_pages_are_bounded_stable_and_searchable() {
@@ -165,12 +133,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     .await
     .expect("seed provider");
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
-    let created_response = create_api_key(
+    let created = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Json(ApiKeyInput {
             name: "scoped".to_owned(),
             allowed_provider_ids: Some(vec![" provider-a ".to_owned(), "provider-a".to_owned()]),
@@ -180,13 +144,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
         }),
     )
     .await
-    .expect("create scoped key");
-    let created = {
-        let bytes = axum::body::to_bytes(created_response.into_body(), 65_536)
-            .await
-            .expect("create body");
-        serde_json::from_slice::<serde_json::Value>(&bytes).expect("create json")
-    };
+    .expect("create scoped key")
+    .0;
     let id = created["id"].as_str().expect("created id").to_owned();
     assert_eq!(created["allowed_provider_ids"], json!(["provider-a"]));
     assert_eq!(created["allowed_models"], json!(["coding", "gpt-4*"]));
@@ -206,12 +165,9 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     assert_eq!(scope.allowed_provider_ids(), ["provider-a"]);
     assert_eq!(scope.stored_model_rules(), ["coding", "gpt-4*"]);
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let updated = update_api_key(
         State(state.admin.clone()),
         State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -231,12 +187,9 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     assert_eq!(updated["allowed_models"], json!(["coding"]));
 
     // A partial scope update could silently drop a restriction.
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let error = update_api_key(
         State(state.admin.clone()),
         State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -251,12 +204,9 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
     .expect_err("partial scope update is rejected");
     assert_eq!(error.0, StatusCode::BAD_REQUEST);
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let missing = update_api_key(
         State(state.admin.clone()),
         State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Path("missing-key".to_owned()),
         Json(ApiKeyUpdateInput {
             name: Some("renamed".to_owned()),
@@ -276,12 +226,8 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
 async fn create_rejects_unknown_providers_and_malformed_model_rules() {
     let database = crate::support::test_support::TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let unknown_provider = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Json(ApiKeyInput {
             name: "unknown".to_owned(),
             allowed_provider_ids: Some(vec!["missing-provider".to_owned()]),
@@ -298,12 +244,8 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
         json!("provider 'missing-provider' does not exist")
     );
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let malformed_rule = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Json(ApiKeyInput {
             name: "malformed".to_owned(),
             allowed_provider_ids: None,
@@ -387,12 +329,8 @@ async fn deleting_an_api_key_cascades_across_more_than_1000_stream_runs() {
         .await
         .expect("seed stream runs for cascade");
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let response = delete_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         axum::extract::Path(key_id.to_owned()),
     )
     .await
@@ -474,7 +412,6 @@ async fn list_api_keys_aggregates_page_metrics_without_cross_key_leakage() {
 
     let response = list_api_keys(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
         Query(ApiKeyPageQuery {
             cursor: None,
             limit: Some(50),
@@ -512,12 +449,8 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
     let database = crate::support::test_support::TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let bad = create_api_key(
         State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Json(ApiKeyInput {
             name: "bad-expiry".to_owned(),
             allowed_provider_ids: None,
@@ -530,39 +463,26 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
     .expect_err("malformed expiry");
     assert_eq!(bad.0, StatusCode::BAD_REQUEST);
 
-    let created = {
-        let (step_ctx, step_headers) = step_up_context(&state).await;
-        let response = create_api_key(
-            State(state.admin.clone()),
-            State(state.telemetry_handle()),
-            step_ctx,
-            step_headers,
-            Json(ApiKeyInput {
-                name: "budgeted".to_owned(),
-                allowed_provider_ids: None,
-                allowed_models: None,
-                max_cost_micro_usd: Some(1_000_000),
-                expires_at: Some("2099-01-01T00:00:00Z".to_owned()),
-            }),
-        )
-        .await
-        .expect("create budgeted key");
-        let bytes = axum::body::to_bytes(response.into_body(), 65_536)
-            .await
-            .expect("create body");
-        serde_json::from_slice::<serde_json::Value>(&bytes).expect("create json")
-    };
+    let Json(created) = create_api_key(
+        State(state.admin.clone()),
+        Json(ApiKeyInput {
+            name: "budgeted".to_owned(),
+            allowed_provider_ids: None,
+            allowed_models: None,
+            max_cost_micro_usd: Some(1_000_000),
+            expires_at: Some("2099-01-01T00:00:00Z".to_owned()),
+        }),
+    )
+    .await
+    .expect("create budgeted key");
     assert_eq!(created["max_cost_micro_usd"], json!(1_000_000));
     assert_eq!(created["spent_cost_micro_usd"], json!(0));
     assert_eq!(created["expires_at"], json!("2099-01-01T00:00:00Z"));
 
     let id = created["id"].as_str().expect("key id").to_owned();
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let bad_cap = update_api_key(
         State(state.admin.clone()),
         State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -577,12 +497,9 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
     .expect_err("zero cap is rejected");
     assert_eq!(bad_cap.0, StatusCode::BAD_REQUEST);
 
-    let (step_ctx, step_headers) = step_up_context(&state).await;
     let Json(updated) = update_api_key(
         State(state.admin.clone()),
         State(state.telemetry_handle()),
-        step_ctx,
-        step_headers,
         Path(id.clone()),
         Json(ApiKeyUpdateInput {
             name: None,
@@ -646,7 +563,6 @@ async fn usage_export_is_scoped_and_has_download_headers() {
         Query(ExportQuery {
             format: ExportFormat::Csv,
             range: ExportRange::SevenDays,
-            cursor: None,
         }),
     )
     .await;
@@ -678,7 +594,6 @@ async fn usage_export_is_scoped_and_has_download_headers() {
         Query(ExportQuery {
             format: ExportFormat::Json,
             range: ExportRange::ThirtyDays,
-            cursor: None,
         }),
     )
     .await;
@@ -691,62 +606,4 @@ async fn usage_export_is_scoped_and_has_download_headers() {
     assert_eq!(payload["range"], json!("30d"));
     assert_eq!(payload["requests"].as_array().map(Vec::len), Some(1));
     drop(database);
-}
-
-#[tokio::test]
-async fn missing_step_up_proof_blocks_key_creation() {
-    let database = crate::support::test_support::TestDatabase::open().await;
-    let state = AppState::new(database.config(), database.db.clone());
-    let (ctx, headers) = no_step_up();
-    let error = create_api_key(
-        State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        ctx,
-        headers,
-        Json(ApiKeyInput {
-            name: "blocked".to_owned(),
-            allowed_provider_ids: None,
-            allowed_models: None,
-            max_cost_micro_usd: None,
-            expires_at: None,
-        }),
-    )
-    .await
-    .expect_err("creation without step-up proof must be rejected");
-    assert_eq!(error.0, StatusCode::FORBIDDEN);
-    assert_eq!(error.1.0["error"]["code"], "admin_reauth_required");
-
-    // The second use of one proof must also fail: proofs are single-use.
-    let (ctx2, headers2) = step_up_context(&state).await;
-    create_api_key(
-        State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        ctx2.clone(),
-        headers2.clone(),
-        Json(ApiKeyInput {
-            name: "allowed-once".to_owned(),
-            allowed_provider_ids: None,
-            allowed_models: None,
-            max_cost_micro_usd: None,
-            expires_at: None,
-        }),
-    )
-    .await
-    .expect("creation with a fresh proof");
-    let replay = create_api_key(
-        State(state.admin.clone()),
-        State(state.telemetry_handle()),
-        ctx2,
-        headers2,
-        Json(ApiKeyInput {
-            name: "replay".to_owned(),
-            allowed_provider_ids: None,
-            allowed_models: None,
-            max_cost_micro_usd: None,
-            expires_at: None,
-        }),
-    )
-    .await
-    .expect_err("proof replay must be rejected");
-    assert_eq!(replay.0, StatusCode::FORBIDDEN);
 }

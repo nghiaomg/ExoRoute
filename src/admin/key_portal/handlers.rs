@@ -9,6 +9,8 @@
 use super::api_keys::{ExportQuery, build_usage_export};
 use super::cookie_policy::cookie_is_secure;
 use super::errors::admin_rate_limited_response;
+use super::export::recent_requests;
+use super::session::*;
 use super::*;
 use crate::infra::db::stores::ApiKeyStore;
 use axum::{
@@ -17,10 +19,8 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+#[cfg(test)]
 use serde_json::{Value, json};
-
-use super::export::recent_requests;
-use super::session::*;
 pub(crate) async fn login(
     State(state): State<crate::state::AdminRuntime>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,
@@ -112,7 +112,6 @@ pub(crate) async fn login(
 
 pub(crate) async fn logout(
     State(state): State<crate::state::AdminRuntime>,
-    State(_telemetry): State<crate::infra::telemetry::Telemetry>,
     request: Request<Body>,
 ) -> Response {
     // Same same-origin bar as admin logout: a cross-site POST must not be

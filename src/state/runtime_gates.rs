@@ -264,7 +264,7 @@ impl crate::state::GatewayGates {
         }
     }
 
-    pub async fn proxy_traffic_snapshot(
+    pub(crate) async fn proxy_traffic_snapshot(
         &self,
         proxy_ids: &[String],
     ) -> (
@@ -463,6 +463,16 @@ impl super::AppState {
     }
     pub async fn clear_proxy_runtime_state(&self, proxy_id: &str) {
         self.gates.clear_proxy_runtime_state(proxy_id).await
+    }
+    #[cfg(test)]
+    pub(crate) async fn proxy_traffic_snapshot(
+        &self,
+        proxy_ids: &[String],
+    ) -> (
+        std::collections::HashMap<String, super::ProxyTrafficTotals>,
+        bool,
+    ) {
+        self.gates.proxy_traffic_snapshot(proxy_ids).await
     }
     pub async fn clear_restored_provider_runtime_state(&self) {
         self.gates.clear_restored_provider_runtime_state().await

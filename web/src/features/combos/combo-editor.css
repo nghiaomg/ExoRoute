@@ -53,10 +53,10 @@
     grid-column: 1 / -1;
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
     width: 100%;
     box-sizing: border-box;
-    padding: 12px;
+    padding: 8px;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);

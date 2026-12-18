@@ -42,8 +42,8 @@
 .provider-ban-warning-banner {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 16px 20px;
+  gap: 10px;
+  padding: 12px 14px;
   border-radius: var(--radius-card);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--surface));
   background: var(--warning-tint);
@@ -81,8 +81,8 @@
 .provider-ban-risk-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
+  gap: 4px;
+  padding: 3px 6px;
   border-radius: var(--radius-control);
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
@@ -93,8 +93,8 @@
 .provider-key-ban-notice {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
+  gap: 6px;
+  padding: 8px 8px;
   border-radius: var(--radius-control);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--surface));
   background: var(--warning-tint);
@@ -112,15 +112,15 @@
 .providers-view .provider-model-section .primary-button.compact {
   height: var(--control-height-compact);
   min-height: var(--control-height-compact);
-  padding: 0 12px;
-  gap: 6px;
+  padding: 0 8px;
+  gap: 4px;
   font-size: var(--text-xs);
   font-weight: 500;
 }
 .providers-view .provider-model-section .provider-manual-model-row .provider-manual-model-input {
   height: var(--control-height-compact);
   min-height: var(--control-height-compact);
-  padding: 6px 10px;
+  padding: 4px 8px;
   font-size: var(--text-xs);
 }
 .providers-view .provider-model-section .provider-manual-model-label {

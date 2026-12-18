@@ -9,25 +9,95 @@
 //! `tests/contract.rs` asserts the four cover exactly the same 44 ids.
 
 #[cfg(test)]
+use super::super::ANTHROPIC_ADAPTER_ID;
+#[cfg(test)]
+use super::super::ANTIGRAVITY_ADAPTER_ID;
+#[cfg(test)]
+use super::super::CEREBRAS_ADAPTER_ID;
+#[cfg(test)]
+use super::super::CLINE_ADAPTER_ID;
+#[cfg(test)]
+use super::super::CLINEPASS_ADAPTER_ID;
+#[cfg(test)]
+use super::super::CODEX_ADAPTER_ID;
+#[cfg(test)]
+use super::super::COMMAND_CODE_ADAPTER_ID;
+#[cfg(test)]
+use super::super::DASHSCOPE_ADAPTER_ID;
+#[cfg(test)]
+use super::super::DEEPSEEK_ADAPTER_ID;
+#[cfg(test)]
+use super::super::DEVIN_CLI_ADAPTER_ID;
+#[cfg(test)]
+use super::super::DEVIN_DESKTOP_ADAPTER_ID;
+#[cfg(test)]
+use super::super::FIREWORKS_ADAPTER_ID;
+#[cfg(test)]
+use super::super::FREEBUFF_ADAPTER_ID;
+#[cfg(test)]
+use super::super::GEMINI_ADAPTER_ID;
+#[cfg(test)]
+use super::super::GENERIC_ADAPTER_ID;
+#[cfg(test)]
+use super::super::GROQ_ADAPTER_ID;
+use super::super::GatewayAttemptAdapter;
+#[cfg(test)]
+use super::super::KILO_GATEWAY_ADAPTER_ID;
+#[cfg(test)]
+use super::super::KILOCODE_ADAPTER_ID;
+#[cfg(test)]
+use super::super::KIRO_ADAPTER_ID;
+#[cfg(test)]
+use super::super::MISTRAL_ADAPTER_ID;
+#[cfg(test)]
+use super::super::MUSE_ADAPTER_ID;
+#[cfg(test)]
+use super::super::NVIDIA_NIM_ADAPTER_ID;
+#[cfg(test)]
+use super::super::OPENAI_ADAPTER_ID;
+#[cfg(test)]
+use super::super::OPENCODE_GO_ADAPTER_ID;
+#[cfg(test)]
+use super::super::OPENCODE_ZEN_ADAPTER_ID;
+#[cfg(test)]
+use super::super::OPENROUTER_ADAPTER_ID;
+#[cfg(test)]
+use super::super::PERPLEXITY_ADAPTER_ID;
+use super::super::ProviderAdapter;
+#[cfg(test)]
+use super::super::QODER_ADAPTER_ID;
+#[cfg(test)]
+use super::super::QODER_CN_ADAPTER_ID;
+#[cfg(test)]
+use super::super::TOGETHER_ADAPTER_ID;
+#[cfg(test)]
+use super::super::XAI_ADAPTER_ID;
+use super::super::antigravity;
+use super::super::azure;
+use super::super::cline;
+use super::super::cloud_api;
+use super::super::command_code;
+use super::super::compat;
+use super::super::devin_cli;
+use super::super::devin_desktop;
+use super::super::freebuff;
+use super::super::generic;
+use super::super::kilo;
+use super::super::kilocode;
+use super::super::kiro;
+use super::super::muse;
+use super::super::nvidia_nim;
+use super::super::opencode;
+use super::super::openrouter;
+#[cfg(test)]
 use super::super::presets;
+use super::super::qoder;
+use super::super::vertex;
 #[cfg(test)]
 use super::super::{
-    ANTHROPIC_ADAPTER_ID, ANTIGRAVITY_ADAPTER_ID, AZURE_ADAPTER_ID, CEREBRAS_ADAPTER_ID,
-    CLINE_ADAPTER_ID, CLINEPASS_ADAPTER_ID, CODEX_ADAPTER_ID, COMMAND_CODE_ADAPTER_ID,
-    DASHSCOPE_ADAPTER_ID, DEEPINFRA_ADAPTER_ID, DEEPSEEK_ADAPTER_ID, DEVIN_CLI_ADAPTER_ID,
-    DEVIN_DESKTOP_ADAPTER_ID, FIREWORKS_ADAPTER_ID, FREEBUFF_ADAPTER_ID, GEMINI_ADAPTER_ID,
-    GENERIC_ADAPTER_ID, GITHUB_MODELS_ADAPTER_ID, GROQ_ADAPTER_ID, HYPERBOLIC_ADAPTER_ID,
-    KILO_GATEWAY_ADAPTER_ID, KILOCODE_ADAPTER_ID, KIRO_ADAPTER_ID, LM_STUDIO_ADAPTER_ID,
-    MINIMAX_ADAPTER_ID, MISTRAL_ADAPTER_ID, MOONSHOT_ADAPTER_ID, MUSE_ADAPTER_ID,
-    NOVITA_ADAPTER_ID, NVIDIA_NIM_ADAPTER_ID, OLLAMA_ADAPTER_ID, OPENAI_ADAPTER_ID,
-    OPENCODE_GO_ADAPTER_ID, OPENCODE_ZEN_ADAPTER_ID, OPENROUTER_ADAPTER_ID, PERPLEXITY_ADAPTER_ID,
-    QODER_ADAPTER_ID, QODER_CN_ADAPTER_ID, SAMBANOVA_ADAPTER_ID, TOGETHER_ADAPTER_ID,
-    VERTEX_ADAPTER_ID, VLLM_ADAPTER_ID, XAI_ADAPTER_ID, ZHIPU_ADAPTER_ID,
-};
-use super::super::{
-    GatewayAttemptAdapter, ProviderAdapter, antigravity, azure, cline, cloud_api, command_code,
-    compat, devin_cli, devin_desktop, freebuff, generic, kilo, kilocode, kiro, muse, nvidia_nim,
-    opencode, openrouter, qoder, vertex,
+    AZURE_ADAPTER_ID, DEEPINFRA_ADAPTER_ID, GITHUB_MODELS_ADAPTER_ID, HYPERBOLIC_ADAPTER_ID,
+    LM_STUDIO_ADAPTER_ID, MINIMAX_ADAPTER_ID, MOONSHOT_ADAPTER_ID, NOVITA_ADAPTER_ID,
+    OLLAMA_ADAPTER_ID, SAMBANOVA_ADAPTER_ID, VERTEX_ADAPTER_ID, VLLM_ADAPTER_ID, ZHIPU_ADAPTER_ID,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -156,7 +226,6 @@ pub(crate) fn gateway_attempt_adapter(
 /// see the module doc — so registering a provider never requires keeping a
 /// second hand-written flag set in sync.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg(test)]
 pub struct ProviderCapabilities {
     /// The provider tracks local usage quotas (`local_quota_tracking`).
     pub quota_aware: bool,
@@ -173,8 +242,8 @@ pub struct ProviderCapabilities {
     pub event_stream_response: bool,
 }
 
-#[cfg(test)]
 impl ProviderCapabilities {
+    #[cfg(test)]
     fn derive(adapter: &'static dyn ProviderAdapter) -> Self {
         let adapter_id = adapter.adapter_id();
         let preset = presets::capabilities(adapter_id);
@@ -189,16 +258,15 @@ impl ProviderCapabilities {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg(test)]
 pub struct ProviderDescriptor {
     pub id: &'static str,
     pub capabilities: ProviderCapabilities,
 }
 
+#[cfg(test)]
 /// The ids every descriptor is derived for, in registration order. Adding a
 /// provider is one entry here plus one entry in `ADAPTERS` above; the
 /// contract test fails until both tables (and the preset catalog) agree.
-#[cfg(test)]
 static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
     GENERIC_ADAPTER_ID,
     DEVIN_CLI_ADAPTER_ID,
@@ -246,8 +314,8 @@ static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
     VERTEX_ADAPTER_ID,
 ];
 
-/// Descriptors derived once from the adapter and preset tables.
 #[cfg(test)]
+/// Descriptors derived once from the adapter and preset tables.
 fn descriptors() -> &'static [ProviderDescriptor] {
     static DESCRIPTORS: std::sync::OnceLock<Vec<ProviderDescriptor>> = std::sync::OnceLock::new();
     DESCRIPTORS.get_or_init(|| {
@@ -263,8 +331,8 @@ fn descriptors() -> &'static [ProviderDescriptor] {
     })
 }
 
-/// Every registered adapter's descriptor, in registration order.
 #[cfg(test)]
+/// Every registered adapter's descriptor, in registration order.
 pub fn provider_descriptors() -> &'static [ProviderDescriptor] {
     descriptors()
 }

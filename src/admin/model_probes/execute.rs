@@ -1,9 +1,8 @@
-use super::*;
-use crate::provider_adapters::keys::ProviderApiKeyCursor;
-
 use super::handlers::{model_test_database_error, model_test_outcome_result};
 use super::target::*;
 use super::types::{ModelTestResult, SavedModelTestConfig};
+use super::*;
+use crate::provider_adapters::keys::ProviderApiKeyCursor;
 pub(super) async fn test_one_model(
     state: &crate::state::AdminRuntime,
     gates: &crate::state::GatewayGates,
@@ -13,13 +12,13 @@ pub(super) async fn test_one_model(
         Ok(target) => target,
         Err(result) => return result,
     };
-    let _probe_permit =
-        match acquire_probe_permit(state, gates, provider_id.clone(), model.clone()).await {
-            Ok(permit) => permit,
-            Err(result) => return result,
-        };
+    let _probe_permit = match acquire_probe_permit(state, provider_id.clone(), model.clone()).await
+    {
+        Ok(permit) => permit,
+        Err(result) => return result,
+    };
 
-    let (provider, is_saved) = match load_probe_target(state, gates, &provider_id, &model).await {
+    let (provider, is_saved) = match load_probe_target(state, &provider_id, &model).await {
         Ok(result) => result,
         Err(result) => return result,
     };

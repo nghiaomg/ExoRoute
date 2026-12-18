@@ -76,9 +76,9 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
     // contract. Forward them verbatim rather than treating them as
     // translation options, while still letting `apply_responses_metadata`
     // normalize the shared option aliases. Messages-sourced options are
-    // kept out of that normalization so previously dropped fields do
-    // not turn a translation into an error; Chat keeps its existing
-    // strict option validation.
+    // kept out of that normalization so unrepresentable fields do not
+    // turn a translation into an error; Chat keeps its strict option
+    // validation.
     let metadata: BTreeMap<String, Value> = match request.source_protocol {
         Protocol::Responses => {
             let mut normalized = BTreeMap::new();

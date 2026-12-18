@@ -6,13 +6,10 @@
 
 use crate::infra::storage::{Field, Record, StorageError};
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod provider_fields {
     pub const ID: &str = "id";
     pub const NAME: &str = "name";
     pub const BASE_URL: &str = "base_url";
-    pub const LOGO_URL: &str = "logo_url";
     pub const MODEL_PREFIX: &str = "model_prefix";
     pub const ADAPTER_ID: &str = "adapter_id";
     pub const ENABLED: &str = "enabled";
@@ -24,11 +21,8 @@ pub mod provider_fields {
     pub const THINKING_MODE: &str = "thinking_mode";
     pub const THINKING_OVERRIDE: &str = "thinking_override";
     pub const KEY_STRATEGY: &str = "key_strategy";
-    pub const CREATED_AT: &str = "created_at";
-    pub const UPDATED_AT: &str = "updated_at";
     pub const API_KEY_COUNT: &str = "api_key_count";
     pub const INVALID_API_KEY_COUNT: &str = "invalid_api_key_count";
-    pub const MODEL_COUNT: &str = "model_count";
     pub const LOCAL_RPM_TARGET: &str = "local_rpm_target";
     pub const PROXY_ID: &str = "proxy_id";
     pub const DELETING: &str = "deleting";
@@ -36,8 +30,6 @@ pub mod provider_fields {
     pub const SECRET: &str = "secret";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod provider_api_key_fields {
     pub const ID: &str = "id";
     pub const PROVIDER_ID: &str = "provider_id";
@@ -61,17 +53,12 @@ pub mod provider_api_key_fields {
     pub const USAGE_BUDGET_30D_MICROS: &str = "usage_budget_30d_micros";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod provider_model_fields {
     pub const PROVIDER_ID: &str = "provider_id";
     pub const MODEL: &str = "model";
     pub const UPSTREAM_PROTOCOL: &str = "upstream_protocol";
-    pub const OPENROUTER_PROVIDER_ROUTING: &str = "openrouter_provider_routing";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod route_fields {
     pub const ID: &str = "id";
     pub const NAME: &str = "name";
@@ -79,72 +66,38 @@ pub mod route_fields {
     pub const ACCEPTED_PROTOCOLS: &str = "accepted_protocols";
     pub const ENABLED: &str = "enabled";
     pub const RETRY_UNTIL_SUCCESS: &str = "retry_until_success";
-    pub const UPDATED_AT: &str = "updated_at";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod route_target_fields {
     pub const ROUTE_ID: &str = "route_id";
     pub const PROVIDER_ID: &str = "provider_id";
     pub const COMBO_ID: &str = "combo_id";
     pub const MODEL: &str = "model";
     pub const PROTOCOL: &str = "protocol";
-    pub const PRIORITY: &str = "priority";
     pub const WEIGHT: &str = "weight";
     pub const ENABLED: &str = "enabled";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod api_key_fields {
     pub const ID: &str = "id";
-    pub const NAME: &str = "name";
     pub const TOKEN_HASH: &str = "token_hash";
-    pub const ENABLED: &str = "enabled";
     pub const CREATED_AT: &str = "created_at";
     pub const LAST_USED_AT: &str = "last_used_at";
-    pub const REQUEST_COUNT: &str = "request_count";
     pub const EXPIRES_AT: &str = "expires_at";
     pub const MAX_COST_MICRO_USD: &str = "max_cost_micro_usd";
     pub const SPENT_COST_MICRO_USD: &str = "spent_cost_micro_usd";
-    /// Lifetime committed spend. Unlike `spent_cost_micro_usd` display
-    /// values this counter never resets with the statistics window, so the
-    /// gateway budget gate reads it as the hard enforcement total. Absent
-    /// on keys created before the counter existed; absence reads as missing
-    /// (not zero) until the startup backfill stamps it.
-    pub const SPENT_COST_LIFETIME_MICRO_USD: &str = "spent_cost_lifetime_micro_usd";
-    /// Whether the lifetime counter was reconciled against retained request
-    /// history at startup. Absent/false means "not yet reconciled": a key
-    /// with a cap and no reconciled counter must fail closed.
-    pub const SPENT_COST_RECONCILED: &str = "spent_cost_reconciled";
-    /// Set when a cost-bearing telemetry commit could not be confirmed for
-    /// this key while its budget guard was held. The gate fails closed until
-    /// the key is reconciled again at startup; a queued-but-uncommitted cost
-    /// can therefore never open room for the next parallel request.
-    pub const SPENT_COST_COMMIT_FAILED: &str = "spent_cost_commit_failed";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod proxy_fields {
     pub const ID: &str = "id";
     pub const NAME: &str = "name";
     pub const STRATEGY: &str = "strategy";
     pub const ENABLED: &str = "enabled";
-    pub const CREATED_AT: &str = "created_at";
-    pub const UPDATED_AT: &str = "updated_at";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod proxy_endpoint_fields {
     pub const PROXY_ID: &str = "proxy_id";
     pub const ENDPOINT_ID: &str = "endpoint_id";
-    pub const URL: &str = "url";
-    pub const SECRET: &str = "secret";
-    pub const LABEL: &str = "label";
-    pub const PRIORITY: &str = "priority";
     pub const ENABLED: &str = "enabled";
     pub const REF_PROXY_ID: &str = "ref_proxy_id";
 }
@@ -185,8 +138,6 @@ impl Record {
     }
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod stream_run_fields {
     pub const ID: &str = "id";
     pub const API_KEY_ID: &str = "api_key_id";
@@ -200,15 +151,9 @@ pub mod stream_run_fields {
     pub const FINISHED_AT: &str = "finished_at";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
 pub mod stream_event_fields {
     pub const SEQUENCE: &str = "sequence";
     pub const PAYLOAD: &str = "payload";
 }
 
-// On-disk field-name catalog; see module docs above.
-#[allow(dead_code)]
-pub mod request_log_fields {
-    pub const API_KEY_ID: &str = "api_key_id";
-}
+pub mod request_log_fields {}

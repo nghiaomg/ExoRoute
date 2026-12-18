@@ -1,11 +1,10 @@
 //! The one OAuth account storage pipeline (O-10).
 //!
-//! Every OAuth adapter used to carry a near-identical private copy of this
-//! flow: read the provider row, check its adapter id, serialise the
-//! account, encrypt it, then insert the credential record or update the
-//! existing row the identity index points at. The copies differed only in
-//! the account codec, the display name, the identity key, and the provider
-//! label used in diagnostics — everything else, including the transaction
+//! This is the one OAuth account storage flow: read the provider row, check
+//! its adapter id, serialise the account, encrypt it, then insert the
+//! credential record or update the existing row the identity index points at.
+//! Adapters differ only in the account codec, the display name, the identity
+//! key, and the provider label used in diagnostics — everything else, including the transaction
 //! shape, is shared here.
 //!
 //! Adapters keep only what is genuinely theirs: decoding their account
@@ -41,6 +40,8 @@ pub(crate) struct OAuthAccountSave<'a> {
     /// Extra record fields (for example a Cline tier marker).
     pub extra_fields: Vec<(&'static str, Field)>,
 }
+
+impl<'a> OAuthAccountSave<'a> {}
 
 /// Encrypts and stores the account a sign-in or import just produced.
 ///

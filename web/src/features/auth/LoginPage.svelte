@@ -12,7 +12,6 @@
   import type { Locale } from '../../lib/i18n';
   import type { ThemeId, ThemeScheme } from '../../lib/theme';
   import { DASHBOARD_VERSION } from '../../lib/version';
-  import { docsCopy } from '../docs/docsCopy';
   import { createLoginStore } from './login.store.svelte';
 
   interface Preferences {
@@ -119,6 +118,6 @@
         </form>
       {/if}
     {/if}
-    <a class="login-docs-link" href="/docs">{docsCopy(preferences.locale).shell.documentation} <span aria-hidden="true">→</span></a>
+    <a class="login-docs-link" href="/docs">{tr('Documentation')} <span aria-hidden="true">→</span></a>
   </section>
 </main>
