@@ -1,70 +1,45 @@
 <script lang="ts">
-  import Dialog from '../../components/ui/Dialog.svelte';
-  import Button from '../../components/ui/Button.svelte';
-  import Input from '../../components/ui/Input.svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { formatCount, formatDate, formatTokenCount } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPage } from '../../lib/navigation';
   import type { RequestLog } from '../../lib/types';
   import { filterRequests, type RequestFilter } from './overview.data';
+
   interface Props { tr: Translate; locale: Locale; requests: RequestLog[]; totalRequests?: number; onNavigate: (page: DashboardPage) => void }
   let { tr, locale, requests, totalRequests = requests.length, onNavigate }: Props = $props();
   let status = $state<RequestFilter>('all');
   let query = $state('');
   let selected = $state<RequestLog | null>(null);
   const visible = $derived(filterRequests(requests, status, query));
-  
-  const rowKey = (request: RequestLog, index: number): string =>
-    `${request.id ?? request.request_id ?? ''}:${request.created_at}:${index}`;
+  const rowKey = (request: RequestLog, index: number): string => `${request.id ?? request.request_id ?? ''}:${request.created_at}:${index}`;
   const statusText = (r: RequestLog) => r.status ? String(r.status) : '…';
-  const outcome = (r: RequestLog) => r.status != null && r.status >= 200 && r.status < 300 ? 'complete' : 'error';
-  const isCached = (r: RequestLog) => (r.cached_tokens ?? 0) > 0;
-  const latency = (r: RequestLog) => {
-    if (r.duration_ms == null) return '—';
-    if (r.duration_ms >= 1000) return (r.duration_ms / 1000).toFixed(2) + ' s';
-    return formatCount(r.duration_ms, locale) + ' ms';
-  };
+  const outcome = (r: RequestLog) => r.status != null && r.status >= 200 && r.status < 300 ? 'ok' : 'fail';
+  const latency = (r: RequestLog) => r.duration_ms == null ? '—' : r.duration_ms >= 1000 ? (r.duration_ms / 1000).toFixed(2) + ' s' : formatCount(r.duration_ms, locale) + ' ms';
 </script>
-<section class="recent-card overview-card" data-accent="blue" aria-label={tr('Recent Requests')}>
-  <div class="card-title-row"><h2>{tr('Recent Requests')}</h2><Button class="mini-add view-all" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</Button></div>
-  <div class="recent-filters" role="group" aria-label={tr('Filter by status')}>
-    {#each [{ key: 'all', label: tr('All') }, { key: 'success', label: tr('Success') }, { key: 'errors', label: tr('Errors') }] as pill (pill.key)}
-      <button type="button" class="filter-tab" class:active={status === pill.key} onclick={() => (status = pill.key as RequestFilter)}>{pill.label}</button>
-    {/each}
-    <Input type="search" class="filter-input" bind:value={query} ariaLabel={tr('Filter by model')} placeholder={tr('Filter by model')} />
-  </div>
-  <div class="recent-list" aria-live="polite">
-    {#if !visible.length}<p class="card-subtitle">{totalRequests === 0 ? tr('No requests recorded yet') : tr('No requests match your filter')}</p>{/if}
-    {#each visible as request, index (rowKey(request, index))}
-      <button type="button" class="recent-row" onclick={() => (selected = request)} aria-label={`${tr('Inspect request')}: ${request.model}, ${statusText(request)}, ${formatTokenCount(request.input_tokens, locale)} / ${formatTokenCount(request.output_tokens, locale)} ${tr('Tokens')}, ${latency(request)}`}>
-        <span class="status status-badge tabular-nums {outcome(request)}">{statusText(request)}</span>
-        <span class="recent-main"><strong>{request.model}</strong><span>{request.provider_id ?? '—'}{request.route_alias ? ' · ' + request.route_alias : ''}</span></span>
-        <span class="cache-cell">{#if isCached(request)}<span class="cache-badge">{tr('Cache hit')}</span>{/if}</span>
-        <span class="token-cell tabular-nums" title={tr('Tokens')}>{formatTokenCount(request.input_tokens, locale)} / {formatTokenCount(request.output_tokens, locale)}</span>
-        <span class="latency-cell tabular-nums">{latency(request)}</span>
-      </button>
-    {/each}
-  </div>
-</section>
-<Dialog copy={{ title: tr('Request details'), closeLabel: tr('Close') }}  open={selected !== null} variant='drawer' class="request-drawer-card" actions={{ onClose: () => (selected = null) }}>
-  {#if selected}
-    <dl class="request-drawer-fields">
-      <div><dt>{tr('Status')}</dt><dd class="tabular-nums">{statusText(selected)}</dd></div>
-      <div><dt>{tr('Time')}</dt><dd>{formatDate(selected.created_at, locale)}</dd></div>
-      <div><dt>{tr('Duration')}</dt><dd class="tabular-nums">{latency(selected)}</dd></div>
-      <div><dt>{tr('Model')}</dt><dd>{selected.model}</dd></div>
-      <div><dt>{tr('Provider')}</dt><dd>{selected.provider_id ?? '—'}</dd></div>
-      <div><dt>{tr('Combo alias')}</dt><dd>{selected.route_alias ?? '—'}</dd></div>
-      <div><dt>{tr('Client protocol')}</dt><dd>{selected.client_protocol ?? '—'}</dd></div>
-      <div><dt>{tr('Upstream protocol')}</dt><dd>{selected.upstream_protocol ?? '—'}</dd></div>
-      <div><dt>{tr('Input tokens')}</dt><dd class="tabular-nums">{formatCount(selected.input_tokens, locale)}</dd></div>
-      <div><dt>{tr('Output tokens')}</dt><dd class="tabular-nums">{formatCount(selected.output_tokens, locale)}</dd></div>
-      <div><dt>{tr('Cached tokens')}</dt><dd class="tabular-nums">{formatCount(selected.cached_tokens, locale)}</dd></div>
-      <div><dt>{tr('Cost')}</dt><dd class="tabular-nums">{selected.cost_micro_usd == null ? '—' : '$' + (selected.cost_micro_usd / 1e6).toFixed(6)}</dd></div>
-      <div><dt>{tr('Request ID')}</dt><dd>{selected.request_id ?? selected.id ?? '—'}</dd></div>
-    </dl>
-    {#if selected.error}<section class="request-drawer-error"><h3>{tr('Error')}</h3><p>{selected.error}</p></section>{/if}
-  {/if}
-</Dialog>
 
+<section class="panel">
+  <div class="sec-head"><div><h2>{tr('Recent Requests')}</h2><p>{tr('Latest gateway traffic.')}</p></div><button class="btn btn--sm" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</button></div>
+  <div class="filters">
+    <div class="seg" role="group" aria-label={tr('Filter by status')}>{#each [{ key: 'all', label: tr('All') }, { key: 'success', label: tr('Success') }, { key: 'errors', label: tr('Errors') }] as pill (pill.key)}<button type="button" aria-pressed={status === pill.key} onclick={() => (status = pill.key as RequestFilter)}>{pill.label}</button>{/each}</div>
+    <input class="input field--inline" type="search" bind:value={query} aria-label={tr('Filter by model')} placeholder={tr('Filter by model')} />
+  </div>
+  <div class="table-wrap"><table><thead><tr><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th><th scope="col">{tr('Combo')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Latency')}</th></tr></thead><tbody>
+    {#each visible as request, index (rowKey(request, index))}
+      <tr data-clickable onclick={() => (selected = request)} tabindex="0">
+        <td><span class="code code--{outcome(request)}">{statusText(request)}</span></td>
+        <td class="mono">{request.model}</td>
+        <td class="mono">{request.route_alias ?? '—'}</td>
+        <td class="num">{formatTokenCount(request.input_tokens, locale)} / {formatTokenCount(request.output_tokens, locale)}</td>
+        <td class="num">{latency(request)}</td>
+      </tr>
+    {:else}<tr><td colspan="5" class="empty">{totalRequests === 0 ? tr('No requests recorded yet') : tr('No requests match your filter')}</td></tr>{/each}
+  </tbody></table></div>
+</section>
+
+<dialog class="modal modal--drawer" open={selected !== null} onclose={() => (selected = null)}>
+  <div class="modal-head"><div><h2>{tr('Request details')}</h2><p>{selected?.model ?? '—'}</p></div></div>
+  {#if selected}<div class="modal-body"><dl class="metrics"><div class="metric"><dt>{tr('Status')}</dt><dd>{statusText(selected)}</dd></div><div class="metric"><dt>{tr('Duration')}</dt><dd>{latency(selected)}</dd></div><div class="metric"><dt>{tr('Cached tokens')}</dt><dd>{formatCount(selected.cached_tokens ?? 0, locale)}</dd></div></dl>{#if selected.error}<div class="banner banner--fail" role="alert">{selected.error}</div>{/if}</div>{/if}
+  <div class="modal-actions"><button class="btn" type="button" onclick={() => (selected = null)}>{tr('Close')}</button></div>
+</dialog>
