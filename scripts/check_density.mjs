@@ -22,10 +22,7 @@ const maxSpacePx = 40;
 
 // Values inside calc()/env() are structural (safe-area clearance, viewport
 // math), not the text rhythm, so they are skipped instead of allowlisted.
-const allowlist = [
-  { file: 'web/src/components/layout/DashboardAppShell.svelte', kind: 'space', value: 252, reason: 'Fixed sidebar offset: content must start after the shell rail plus its gap.' },
-  { file: 'web/src/components/layout/DashboardAppShell.svelte', kind: 'space', value: 92, reason: 'Fixed sidebar offset when collapsed: narrow rail plus its gap.' },
-];
+const allowlist = [];
 
 const declarations = [
   { kind: 'text', pattern: /\bfont-size:\s*([^;{}]+)/g, limit: maxTextPx },
