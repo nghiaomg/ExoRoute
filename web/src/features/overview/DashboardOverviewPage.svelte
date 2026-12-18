@@ -80,7 +80,7 @@
   <section class="panel">
     <div class="sec-head"><div><h2>{tr('Recent requests')}</h2><p>{tr('Latest gateway traffic.')}</p></div><button class="text-link" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</button></div>
     <div class="table-wrap"><table><thead><tr><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th><th scope="col">{tr('Combo')}</th><th scope="col" class="num">{tr('Latency')}</th></tr></thead><tbody>
-      {#each store.recent as request (request.id)}<tr><td><span class="code {(request.status ?? 0) >= 200 && (request.status ?? 0) < 300 ? 'code--ok' : 'code--fail'}">{request.status ?? '—'}</span></td><td class="mono">{request.model}</td><td class="mono">{request.route_alias ?? '—'}</td><td class="num">{formatCount(Math.round(request.duration_ms ?? 0), locale)} ms</td></tr>{/each}
+      {#each store.recent as request, index (request.id ?? request.request_id ?? request.created_at + ':' + index)}<tr><td><span class="code {(request.status ?? 0) >= 200 && (request.status ?? 0) < 300 ? 'code--ok' : 'code--fail'}">{request.status ?? '—'}</span></td><td class="mono">{request.model}</td><td class="mono">{request.route_alias ?? '—'}</td><td class="num">{formatCount(Math.round(request.duration_ms ?? 0), locale)} ms</td></tr>{/each}
     </tbody></table></div>
   </section>
 {/if}

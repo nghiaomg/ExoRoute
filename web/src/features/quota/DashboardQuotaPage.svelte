@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { Search, RefreshCw } from '@lucide/svelte';
+  import { RefreshCw, Search } from '@lucide/svelte';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
+  import { formatCount } from '../../lib/format';
+  import type { ProviderQuotaView } from './quota.store.svelte';
   import { createQuotaStore, type ConnectionState } from './quota.store.svelte';
 
   interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void }
@@ -31,11 +33,36 @@
     {#each store.visibleViews as view (view.provider.id)}
       <article class="card" id="quota-card-{view.provider.id}">
         <div class="card-head"><div class="card-title">{view.provider.name}</div><span class="status {store.statusClass(view)}">{view.maxUsed === null ? '—' : `${store.remainingPercent(view.maxUsed)}%`}</span></div>
-        <p class="card-sub">{view.plan ? tr('{plan} plan', { plan: view.plan }) : view.provider.base_url}{store.worstQuota(view) ? ` · ${store.worstQuota(view)?.label}` : ''}</p>
-        <div class="progress"><i class:is-fail={(view.maxUsed ?? 0) >= 90} class:is-warn={(view.maxUsed ?? 0) >= 70 && (view.maxUsed ?? 0) < 90} style="width:{Math.min(100, view.maxUsed ?? 0)}%"></i></div>
-        {#if view.attentionCount > 0}<span class="badge badge--warn">{view.attentionCount} {tr('Needs Attention')}</span>{/if}
+        <p class="card-sub">{view.plan ? tr('{plan} plan', { plan: view.plan }) : view.provider.base_url}{store.worstQuota(view) ? ` · ${store.worstQuota(view)?.label} · ${store.remainingPercent(store.worstQuota(view)?.used_percent ?? 0)}% ${tr('remaining')}` : ''}</p>
+        {#if view.attentionCount > 0}<span class="badge badge--warn">{view.attentionCount} {tr('Needs attention')}</span>{/if}
+        {#if view.expanded || view.accounts.length <= 1}
+          {#each view.accountViews as accountView (accountView.account.key_id)}
+            <div class="card" data-account-key-id={accountView.account.key_id}>
+              <div class="card-head"><div><strong>{accountView.account.name || tr('key')}</strong><span class="badge {accountView.account.status === 'fresh' ? 'badge--ok' : accountView.account.status === 'stale' ? 'badge--warn' : 'badge--off'}">{store.accountStatusLabel(accountView.account.status)}</span>{#if accountView.needsAttention}<span class="badge badge--warn">{tr('Needs attention')}</span>{/if}</div><button class="btn btn--sm" type="button" onclick={() => store.openDetail(view, accountView)}>{tr('View details')}</button></div>
+              <p class="card-sub">{store.accountSummary(accountView)}</p>
+              {#each accountView.quotas.slice(0, 3) as quota, i (i)}
+                <div><div class="card-head"><span class="small muted">{quota.label}{store.resetLabel(quota) ? ` · ${store.resetLabel(quota)}` : ''}</span><span class="num">{store.quotaValue(quota)}</span></div><div class="progress"><i style={store.quotaBarStyle(quota.used_percent)}></i></div></div>
+              {/each}
+              {#if accountView.account.local_meter}{#each Object.entries(accountView.account.local_meter.windows) as [window, data] (window)}<p class="small muted">{window} · {tr('{count} requests', { count: data.requests })} · {tr('{count} tokens', { count: formatCount(data.input_tokens + data.output_tokens, locale) })}</p>{/each}{/if}
+            </div>
+          {/each}
+        {:else}
+          <p class="card-sub">{tr('{count} accounts', { count: view.accounts.length })} · {store.accountSummary(view.accountViews[0])}</p>
+        {/if}
       </article>
+    {:else}
+      <p class="empty">{store.views.length ? tr('No quota data reported') : tr('No providers configured.')} {store.searchQuery ? tr('Search accounts or keys') : tr('No configured provider reports usage data.')}</p>
     {/each}
-    {#if !store.visibleViews.length}<p class="empty">{tr('No providers match the current filters.')}</p>{/if}
   </section>
+
+  <dialog class="modal modal--drawer" open={store.detailOpen} onclose={() => (store.detailOpen = false)}>
+    <div class="modal-head"><div><h2>{tr('{name} quota', { name: store.detailView?.provider.name ?? tr('Provider') })}</h2><p>{store.detailView?.plan ? tr('{plan} plan', { plan: store.detailView.plan }) : store.detailView?.provider.base_url}</p></div></div>
+    <div class="modal-body">
+      {#if store.detailAccount}<div class="card"><div class="card-head"><strong>{store.detailAccount.account.name || tr('key')}</strong><span class="badge">{store.accountStatusLabel(store.detailAccount.account.status)}</span></div><p class="card-sub">{store.accountSummary(store.detailAccount)}</p></div>{/if}
+      {#each (store.detailAccount ? store.detailAccount.quotas : store.detailView?.quotas ?? []) as quota, i (i)}<div><div class="card-head"><span class="small muted">{quota.label}{store.resetLabel(quota) ? ` · ${store.resetLabel(quota)}` : ''}</span><span class="num">{store.quotaValue(quota)}</span></div><div class="progress"><i style={store.quotaBarStyle(quota.used_percent)}></i></div></div>{/each}
+      {#if !store.detailAccount && !store.detailView?.quotas.length}<p class="card-sub">{store.detailView?.error ?? tr('No quota data reported for this provider.')}</p>{/if}
+      <p class="form-note">{tr('Quota values are informational and never change provider routing.')}</p>
+    </div>
+    <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.detailOpen = false)}>{tr('Close')}</button></div>
+  </dialog>
 {/if}

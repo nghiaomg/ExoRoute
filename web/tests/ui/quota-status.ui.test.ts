@@ -98,8 +98,8 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    expect(document.body.textContent).toMatch(/Daily|Account A|stale/);
-    expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toMatch(/Daily|Account A|stale/));
+    await waitFor(() => expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy());
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });
 });

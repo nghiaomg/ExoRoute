@@ -274,6 +274,10 @@ a { color: inherit; }
 .card-sub { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
 .card-meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--ink-2); font-size: 11.5px; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rule); }
+.stats-card { gap: 4px; }
+.stats-value { display: block; font-size: 26px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.stats-card .stat-title { margin-top: 4px; }
+.stats-card.skeleton { min-height: 112px; }
 .icon-tile { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 700; }
 .icon-tile--accent { border-color: color-mix(in srgb, var(--accent) 28%, var(--rule)); background: var(--accent-tint); color: var(--accent); }
 
@@ -406,7 +410,7 @@ tbody tr[data-clickable]:hover { background: var(--hover); }
 @media (prefers-reduced-motion: reduce) { .bars > span { animation: none; } }
 
 dialog.modal {
-  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--rule);
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--rule);
   border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
 }
 dialog.modal--wide { width: min(880px, calc(100vw - 32px)); }
@@ -416,7 +420,10 @@ dialog.modal::backdrop { background: rgba(10, 12, 16, 0.48); backdrop-filter: bl
 .modal-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .modal-head p { margin-top: 3px; color: var(--ink-2); font-size: 12px; }
 .modal-body { display: grid; gap: 14px; padding: 16px 20px; overflow-y: auto; max-height: calc(100vh - 190px); }
-.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--rule); }
+.modal-actions { display: flex; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--rule); }
+dialog.modal--drawer.edit-key-dialog { overflow-y: auto; max-height: calc(100dvh - 32px); }
+.edit-key-footer { flex: 0 0 auto; }
+.modal-form input[type="checkbox"] { accent-color: var(--accent); }
 .modal-actions .spacer { margin-right: auto; }
 dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .modal-close { width: 30px; height: 30px; flex: none; border: 0; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1; }

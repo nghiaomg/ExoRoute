@@ -9,8 +9,8 @@
   import ComboEditorDialog from './ComboEditorDialog.svelte';
   import { createCombosStore, type ConnectionState } from './combos.store.svelte';
 
-  interface Props { tr: Translate; locale: Locale; actionRequest?: { id: number; page: DashboardPage } | null; onNavigate: (page: DashboardPage) => void; onConnectionChange: (state: ConnectionState) => void }
-  let { tr, locale, actionRequest, onNavigate, onConnectionChange }: Props = $props();
+  interface Props { tr: Translate; locale: Locale; actionRequest?: { id: number; page: DashboardPage } | null; onNavigate?: (page: DashboardPage) => void; onConnectionChange?: (state: ConnectionState) => void }
+  let { tr, locale, actionRequest, onNavigate = () => {}, onConnectionChange = () => {} }: Props = $props();
   const store = createCombosStore(() => tr, (next) => onConnectionChange(next));
   $effect(() => { if (actionRequest) void store.openComboDialog(null); });
   onMount(() => { void store.load(); });

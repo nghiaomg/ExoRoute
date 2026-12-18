@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { formatCount, formatCostMicroUsd } from '../../lib/format';
+  import { formatCount, formatCostMicroUsd, formatCompactTokenTotal } from '../../lib/format';
+  import StatsCard from '../../components/ui/StatsCard.svelte';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import type { RequestLiveRow, RequestLog } from '../../lib/types';
@@ -44,9 +45,16 @@
 
 <svelte:window onkeydown={onWindowKeydown} onclick={onWindowClick} />
 <div class="page-head"><div><h1>{tr('Requests')}</h1><p class="lede">{tr('Inspect gateway traffic and debug failures.')}</p></div><div class="actions"><label class="check"><input type="checkbox" bind:checked={store.autoRefresh} aria-label={tr('Live')} /><span>{tr('Live')}{store.liveActive ? ' · ' + store.liveActive : ''}</span></label><button class="btn" type="button" onclick={store.exportCsv}>{tr('Export CSV')}</button></div></div>
-<dl class="metrics">
-  {#each [{ title: tr('Requests'), value: store.stats ? formatCount(store.stats.total_requests, locale) : '—' }, { title: tr('Success Rate'), value: store.stats ? Math.round(store.stats.success_rate * 10) / 10 + '%' : '—' }, { title: tr('Avg Latency'), value: store.stats?.average_latency_ms ? Math.round(store.stats.average_latency_ms) + ' ms' : '—' }, { title: tr('Failed'), value: store.stats ? formatCount(store.stats.failures, locale) : '—' }, { title: tr('Active now'), value: formatCount(store.liveActive, locale) }, { title: tr('Input tokens'), value: store.stats ? formatCount(store.stats.input_tokens, locale) : '—' }, { title: tr('Output tokens'), value: store.stats ? formatCount(store.stats.output_tokens, locale) : '—' }, { title: tr('Cached tokens'), value: store.stats ? formatCount(store.stats.cached_tokens, locale) : '—' }] as metric (metric.title)}<div class="metric"><dt>{metric.title}</dt><dd>{metric.value}</dd></div>{/each}
-</dl>
+<div class="grid-4">
+  <StatsCard eyebrow={tr('Traffic')} value={store.stats ? formatCount(store.stats.total_requests, locale) : '—'} title={tr('Requests')} accent="blue" sparkline={store.stats?.series.points.map((point) => point.requests)} sparklineLabel={tr('Requests')} />
+  <StatsCard eyebrow={tr('Reliability')} value={store.stats ? `${Math.round(store.stats.success_rate * 10) / 10}%` : '—'} title={tr('Success Rate')} accent="green" sparkline={store.stats?.series.points.map((point) => point.successes)} sparklineLabel={tr('Success Rate')} />
+  <StatsCard eyebrow={tr('Performance')} value={store.stats?.average_latency_ms ? Math.round(store.stats.average_latency_ms) : '—'} unit={store.stats?.average_latency_ms ? 'ms' : undefined} title={tr('Avg Latency')} accent="purple" sparkline={store.stats?.series.points.map((point) => Math.round(point.average_latency_ms))} sparklineLabel={tr('Avg Latency')} />
+  <StatsCard eyebrow={tr('Failures')} value={store.stats ? formatCount(store.stats.failures, locale) : '—'} title={tr('Failed')} accent="red" sparkline={store.stats?.series.points.map((point) => point.failures)} sparklineLabel={tr('Failed')} />
+  <StatsCard eyebrow={tr('Traffic')} value={formatCount(store.liveActive, locale)} title={tr('Active now')} accent="blue" />
+  <StatsCard eyebrow={tr('Tokens')} value={store.stats ? formatCompactTokenTotal(store.stats.input_tokens, locale) : '—'} title={tr('Input tokens')} accent="blue" sparkline={store.stats?.series.points.map((point) => point.input_tokens)} sparklineLabel={tr('Input tokens')} />
+  <StatsCard eyebrow={tr('Tokens')} value={store.stats ? formatCompactTokenTotal(store.stats.output_tokens, locale) : '—'} title={tr('Output tokens')} accent="green" sparkline={store.stats?.series.points.map((point) => point.output_tokens)} sparklineLabel={tr('Output tokens')} />
+  <StatsCard eyebrow={tr('Efficiency')} value={store.stats ? formatCompactTokenTotal(store.stats.cached_tokens, locale) : '—'} title={tr('Cached tokens')} accent="violet" />
+</div>
 <section class="panel">
   <div class="sec-head"><div><h2>{tr('Requests')}</h2><p>{tr('Showing {count} of {total} requests', { count: store.visibleRows.length, total: store.stats ? formatCount(store.stats.total_requests, locale) : '—' })}</p></div></div>
   <div class="filters">
@@ -61,7 +69,7 @@
       <tr data-clickable onclick={() => store.openDetail(row)} tabindex="0">
         <td class="mono">{timeLabel(row)}</td>
         <td><span class="badge {statusClass(row)}">{statusText(row)}</span></td>
-        <td class="mono">{row.model}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</td>
+        <td class="mono">{row.model}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</td>
         {#if !store.hiddenColumns.provider}<td>{providerLabel(row)}</td>{/if}
         {#if !store.hiddenColumns.key}<td>{row.api_key_name || '—'}</td>{/if}
         <td class="num">{durationLabel(row)}</td>
