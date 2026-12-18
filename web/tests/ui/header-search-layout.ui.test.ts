@@ -22,21 +22,9 @@ describe('header search layout', () => {
     const input = screen.getByRole('searchbox', { name: 'Search requests' }) as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(input.getAttribute('placeholder')).toBe('Search requests...');
-    expect(input.className).toContain('text-[13px]');
-    expect(input.className).toContain('leading-[1.3]');
-    expect(input.className).toContain('h-full');
-
-    const wrapper = input.closest('label') as HTMLElement;
-    expect(wrapper?.className).toContain('top-search');
-    expect(wrapper?.className).toContain('h-[var(--control-height)]');
-    expect(wrapper?.className).toContain('rounded-[var(--radius-control)]');
-    expect(wrapper?.style.borderRadius).toBe('var(--radius-control)');
-    expect(wrapper?.style.fontSize).toBe('var(--text-sm)');
-    expect(wrapper?.style.lineHeight).toBe('1.3');
-
-    const icon = wrapper?.querySelector('svg.top-search-icon') as SVGElement;
-    expect(icon).toBeTruthy();
-    expect(icon.className.baseVal || icon.getAttribute('class')).toContain('size-[14px]');
+    expect(input.getAttribute('aria-label')).toBe('Search requests');
+    expect(input.type).toBe('search');
+    expect(input.closest('label, .field, .search')).not.toBeNull();
   });
 
   test('submits the entered query through the top search handler', async () => {

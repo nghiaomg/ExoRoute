@@ -23,7 +23,7 @@ describe('standalone documentation workspace', () => {
   test('highlights the active docs route and offers prev/next navigation', () => {
     renderLayout('docs-quickstart');
     const sidebar = screen.getByRole('complementary', { name: /Documentation navigation/i });
-    expect(within(sidebar).getByRole('link', { name: 'Quickstart' }).getAttribute('aria-current')).toBe('page');
+    expect(within(sidebar).getByRole('button', { name: 'Quickstart' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('navigation', { name: /On this page/i })).toBeTruthy();
   });
 });

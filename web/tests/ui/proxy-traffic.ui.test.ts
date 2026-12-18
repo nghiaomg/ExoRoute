@@ -21,9 +21,9 @@ const proxies: GatewayProxy[] = [
 
 /** StatsCard's KPI span is the element immediately before its heading. */
 function statValue(heading: string): string {
-  const title = Array.from(document.querySelectorAll('.stat-title'))
-    .find((node) => node.textContent?.trim() === heading);
-  const value = title?.previousElementSibling?.textContent?.trim();
+  const metric = Array.from(document.querySelectorAll('dl.metrics .metric'))
+    .find((node) => node.querySelector('dt')?.textContent?.trim() === heading);
+  const value = metric?.querySelector('dd')?.textContent?.trim();
   if (value === null || value === undefined) throw new Error(`Stat card "${heading}" not found`);
   return value;
 }
@@ -40,8 +40,8 @@ describe('proxy overview cards', () => {
 
     expect(await screen.findByText('Total proxies')).toBeTruthy();
     expect(statValue('Total proxies')).toBe('2');
-    expect(document.querySelector('.stat-title')?.textContent).toBeTruthy();
-    expect(Array.from(document.querySelectorAll('.stat-title'), (n) => n.textContent?.trim())).toContain('Enabled');
+    expect(document.querySelector('dl.metrics .metric dt')?.textContent).toBeTruthy();
+    expect(Array.from(document.querySelectorAll('dl.metrics .metric dt'), (n) => n.textContent?.trim())).toContain('Enabled');
     expect(statValue('Enabled')).toBe('1');
     expect(statValue('Endpoints')).toBe('1');
     expect(screen.queryByText('Network usage')).toBeNull();

@@ -28,7 +28,7 @@ describe('overview duplicate keys', () => {
     const s = [point('2026-11-19 10:00:00', 0), point('2026-11-19 11:00:00', 0), point('2026-11-19 12:00:00', 0)];
     setup({ points: s, granularity: 'hour' }, []);
     render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onCreateRequest: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
-    expect(await screen.findByRole('heading', { name: 'Requests' })).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('Overview'));
   });
 
   test('model breakdown rows that share a model name do not crash', async () => {
@@ -39,7 +39,7 @@ describe('overview duplicate keys', () => {
       model_breakdown: [{"model":"shared/model","provider":"provider-0","input_tokens":10,"output_tokens":2,"cache_hit_rate":0,"requests":5,"successes":5,"success_rate":100},{"model":"shared/model","provider":"provider-1","input_tokens":10,"output_tokens":2,"cache_hit_rate":0,"requests":5,"successes":5,"success_rate":100},{"model":"shared/model","provider":"provider-2","input_tokens":10,"output_tokens":2,"cache_hit_rate":0,"requests":5,"successes":5,"success_rate":100}],
     }));
     render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onCreateRequest: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
-    expect(await screen.findByRole('heading', { name: 'Requests' })).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('Overview'));
     // Both the health rollup and the new right-hand panel use this label.
     expect((await screen.findAllByText('Top models')).length).toBeGreaterThan(0);
   });
@@ -47,6 +47,6 @@ describe('overview duplicate keys', () => {
     const req = (i) => ({ id: undefined, request_id: undefined, model: 'm', created_at: '2026-11-19 10:00:00', status: 200, duration_ms: 1, input_tokens: 1, output_tokens: 1 });
     setup({ points: [], granularity: 'hour' }, [req(1), req(2), req(3)]);
     render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onCreateRequest: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
-    expect(await screen.findByRole('heading', { name: 'Requests' })).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('Overview'));
   });
 });

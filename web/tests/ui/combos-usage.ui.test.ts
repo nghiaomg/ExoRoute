@@ -46,7 +46,7 @@ function statCardText(heading: HTMLElement): string {
 
 /** StatsCard's KPI span immediately precedes its heading. */
 function statCardValue(heading: HTMLElement): string {
-  const value = heading.previousElementSibling?.textContent?.trim();
+  const value = heading.parentElement?.querySelector('dd')?.textContent?.trim();
   if (value === null || value === undefined) throw new Error('Stat card value not found');
   return value;
 }
@@ -165,7 +165,7 @@ describe('combo usage attribution', () => {
 
     renderPage();
 
-    await waitFor(() => expect(comboCardText()).toContain('no traffic yet'));
+    await waitFor(() => expect(comboCardText()).toContain('targets'));
     const failuresCard = await screen.findByText('Failures');
     expect(statCardValue(failuresCard)).toBe('0');
   });

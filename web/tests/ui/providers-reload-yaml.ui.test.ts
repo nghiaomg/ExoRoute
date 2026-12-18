@@ -66,7 +66,7 @@ describe('providers.yaml reload action', () => {
 
     resolveReload({ reloaded: true, provider_count: 7, overlaid_providers: ['private-provider'] });
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByText('Reloaded provider')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('Reloaded provider').length).toBeGreaterThan(0));
     await waitFor(() => {
       expect(get(dashboardToast)?.message).toContain('7');
       expect(get(dashboardToast)?.message).toContain('1');

@@ -30,11 +30,11 @@
       {#each store.filteredCombos as combo (combo.id)}
         {@const usage = store.comboUsage(combo)}
         {@const pct = store.successPct(combo)}
-        <article class="card">
+        <article class="card" data-status={combo.enabled !== false ? 'enabled' : 'disabled'}>
           <div class="card-head"><div class="card-title">{combo.name}</div><span class="badge">{store.strategyLabel(combo.strategy)}</span><label class="switch"><input type="checkbox" checked={combo.enabled !== false} onchange={() => store.toggleCombo(combo)} aria-label={tr('Enable combo')} /><span class="switch-track"><span class="switch-thumb"></span></span></label></div>
           <p class="card-sub">{#if usage}{formatCount(usage.requests, locale)} {tr('requests')}{pct !== null ? ` · ${tr('{count}% success', { count: pct })}` : ''}{:else}{combo.targets.length} {tr('targets')}{/if}</p>
           <ul class="legend-list">{#each combo.targets.slice(0, 4) as target, i (i)}<li><span class="mono">{target.combo_id ?? store.targetLabel(target)}</span></li>{/each}</ul>
-          <div class="card-actions"><button class="btn btn--sm" type="button" onclick={() => store.openComboDialog(combo)}>{tr('Edit combo')}</button><button class="btn btn--sm" type="button" onclick={() => store.copyComboId(combo)}>{tr('Copy combo ID')}</button><button class="btn btn--sm" type="button" onclick={() => void store.duplicateCombo(combo)}>{tr('Duplicate combo {name}', { name: combo.name })}</button><button class="btn btn--sm btn--danger" type="button" onclick={() => store.openDelete(combo)}>{tr('Delete combo')}</button></div>
+          <div class="card-actions"><button class="btn btn--sm" type="button" aria-label={tr('Edit combo {name}', { name: combo.name })} onclick={() => store.openComboDialog(combo)}>{tr('Edit combo')}</button><button class="btn btn--sm" type="button" aria-label={tr('Copy combo ID {name}', { name: combo.name })} onclick={() => store.copyComboId(combo)}>{tr('Copy combo ID')}</button><button class="btn btn--sm" type="button" onclick={() => void store.duplicateCombo(combo)}>{tr('Duplicate combo {name}', { name: combo.name })}</button><button class="btn btn--sm btn--danger" type="button" onclick={() => store.openDelete(combo)}>{tr('Delete combo')}</button></div>
         </article>
       {:else}<p class="empty">{tr('No combos match the current filters.')}</p>{/each}
     </div>
