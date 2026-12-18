@@ -61,7 +61,7 @@
   {:else if store.catalogState === 'error'}
     <div class="provider-model-empty" role="alert"><p>{store.catalogError}</p><Button class="secondary-button compact" onclick={store.loadCatalog}><RefreshCw size={14} />{tr('Retry loading models')}</Button></div>
   {:else if store.catalogState === 'empty'}
-    
+    <p class="form-note">{tr('No models saved yet')}</p>
   {:else if store.catalogState === 'ready'}
     <ProviderModelTests provider={provider} models={store.modelTargets} manualModels={store.manualModels} {tr} onDeleteModel={store.deleteModel} />
   {/if}
