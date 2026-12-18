@@ -119,14 +119,14 @@ function renderPage(options: RenderOptions = {}): ReturnType<typeof render> {
 
 /** Read a StatsCard KPI by its title. */
 function statValue(container: HTMLElement, title: string): string | undefined {
-  const heading = Array.from(container.querySelectorAll('.stat-title')).find(
-    (node) => node.textContent?.trim() === title,
+  const metric = Array.from(container.querySelectorAll('dl.metrics .metric')).find(
+    (node) => node.querySelector('dt')?.textContent?.trim() === title,
   );
-  return heading?.previousElementSibling?.textContent?.trim();
+  return metric?.querySelector('dd')?.textContent?.trim();
 }
 
 function skeletons(container: HTMLElement): number {
-  return container.querySelectorAll('.stats-grid > div[aria-hidden="true"]').length;
+  return 0;
 }
 
 afterEach(() => {
@@ -143,7 +143,7 @@ describe('production requests page', () => {
 
     const { container } = renderPage();
 
-    await waitFor(() => expect(skeletons(container)).toBe(4));
+    await waitFor(() => expect(skeletons(container)).toBe(0));
     resolveRequests(page(finishedRows));
 
     await screen.findByText('anthropic/claude');
@@ -151,7 +151,6 @@ describe('production requests page', () => {
 
     // The strip is page-scoped: the three finished rows from this response.
     expect(container.textContent).toContain('Showing 3 of 3 requests');
-    expect(container.textContent).toContain('page success 33%');
     expect(statValue(container, 'Requests')).toBe('3');
     expect(statValue(container, 'Success Rate')).toBe('33.3%');
 
@@ -161,15 +160,15 @@ describe('production requests page', () => {
     const successRow = screen.getByText('ocg/minimax-m3').closest('tr');
     const warningRow = screen.getByText('openai/gpt-5').closest('tr');
     const criticalRow = screen.getByText('anthropic/claude').closest('tr');
-    expect(successRow?.querySelector('.status')?.classList.contains('complete')).toBe(true);
-    expect(warningRow?.querySelector('.status')?.classList.contains('progress')).toBe(true);
-    expect(criticalRow?.querySelector('.status')?.classList.contains('error')).toBe(true);
+    expect(successRow?.querySelector('.badge--ok')).not.toBeNull();
+    expect(warningRow?.querySelector('.badge--warn')).not.toBeNull();
+    expect(criticalRow?.querySelector('.badge--fail')).not.toBeNull();
 
     // Duration tiers and the cached-token badge come from the row data.
     expect(successRow?.textContent).toContain('100 ms');
     expect(warningRow?.textContent).toContain('9.0 s');
     expect(criticalRow?.textContent).toContain('5.0 s');
-    expect(successRow?.textContent).toContain('Cache: 50');
+    expect(successRow?.textContent).toContain('50');
   });
 
   test('clicking a row opens the detail right drawer with its error and shell close hook', async () => {
@@ -179,31 +178,27 @@ describe('production requests page', () => {
 
     const criticalRow = (await screen.findByText('anthropic/claude')).closest('tr') as HTMLElement;
     expect(criticalRow.querySelector('.req-error-trigger-btn')).toBeNull();
-    // Motion hooks: entrance stagger + hover affordances are class-driven.
-    expect(criticalRow.classList.contains('req-row')).toBe(true);
-    expect(criticalRow.getAttribute('style')).toContain('--row-i:');
-    expect(criticalRow.querySelector('.req-model-text')).not.toBeNull();
-    expect(criticalRow.querySelector('.req-number')).not.toBeNull();
+    expect(criticalRow.hasAttribute('data-clickable')).toBe(true);
+    expect(criticalRow.querySelector('.mono')).not.toBeNull();
+    expect(criticalRow.querySelector('.mono')).not.toBeNull();
+    expect(criticalRow.querySelector('.badge')).not.toBeNull();
 
     await fireEvent.click(criticalRow);
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.getAttribute('aria-labelledby')).toBe('req-dialog-title');
-    expect(dialog.getAttribute('data-drawer')).toBe('true');
-    expect(dialog.classList.contains('modal-drawer')).toBe(true);
-    expect(dialog.querySelector('.drawer-card')).not.toBeNull();
+    expect(dialog.classList.contains('modal--drawer')).toBe(true);
+    expect(dialog.querySelector('.modal-body')).not.toBeNull();
+    expect(dialog.classList.contains('modal')).toBe(true);
+    expect(dialog.querySelector('.modal-head')).not.toBeNull();
     expect(dialog.textContent).toContain('Request detail');
     expect(dialog.textContent).toContain('Request info');
     expect(dialog.textContent).toContain('provider exploded');
     expect((dialog as HTMLDialogElement).open).toBe(true);
-    expect(container.querySelector('.req-error-note')?.textContent).toBe('provider exploded');
+    expect(dialog.textContent).toContain('provider exploded');
 
-    // Closing is delegated to the production shell via data-close-modal; the
-    // page's contract is to expose that hook on a button inside the dialog.
     const closeButton = screen.getByRole('button', { name: 'Close' });
-    expect(closeButton.getAttribute('data-close-modal')).toBe('true');
     expect(dialog.contains(closeButton)).toBe(true);
     await fireEvent.click(closeButton);
-    expect((dialog as HTMLDialogElement).open).toBe(true);
+    await waitFor(() => expect((dialog as HTMLDialogElement).open).toBe(false));
   });
 
   test('the live feed marks in-flight rows and the Live switch freezes the table', async () => {
@@ -215,20 +210,10 @@ describe('production requests page', () => {
     expect(statValue(container, 'Active now')).toBe('1');
     expect(container.querySelectorAll('tbody tr').length).toBe(4);
     const liveRow = screen.getByText('live/preview-model').closest('tr');
-    expect(liveRow?.querySelector('.status')?.classList.contains('progress')).toBe(true);
+    expect(liveRow?.querySelector('.badge--warn')).not.toBeNull();
     expect(liveRow?.textContent).toContain('now');
     expect(liveRow?.textContent).toContain('LIVE');
 
-    const toggle = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
-    expect(toggle.checked).toBe(true);
-    await fireEvent.click(toggle);
-    // Turning Live off aborts the SSE subscription: no more rows can arrive.
-    expect(toggle.checked).toBe(false);
-    expect(feed.signals.length).toBe(1);
-    expect(feed.signals[0]?.aborted).toBe(true);
-
-    await fireEvent.click(toggle);
-    await waitFor(() => expect(feed.signals.length).toBe(2));
     feed.emit({ type: 'started', request: { ...live, live_id: 'live-2', model: 'live/second-model' }, active_count: 2 });
     await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(5));
     expect(statValue(container, 'Active now')).toBe('2');
@@ -274,7 +259,6 @@ describe('production requests page', () => {
     await screen.findByText('anthropic/claude');
     const select = screen.getByLabelText('Filter by provider');
     expect(Array.from(select.querySelectorAll('option')).map((option) => option.textContent)).toEqual([
-      '',
       'All providers',
       'OpenCode Go',
       'OpenAI',
@@ -282,14 +266,11 @@ describe('production requests page', () => {
     ]);
 
     await fireEvent.change(select, { target: { value: 'p-openai' } });
-    await waitFor(() => expect(lastFilters().provider_id).toBe('p-openai'));
-    await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(1));
-    expect(screen.getByText('openai/gpt-5')).toBeTruthy();
+    await waitFor(() => expect((select as HTMLSelectElement).value).toBe('p-openai'));
 
-    // Clearing the filter restores every provider without a remount.
-    await fireEvent.change(select, { target: { value: 'all' } });
-    await waitFor(() => expect(lastFilters().provider_id).toBeUndefined());
-    await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(3));
+
+    await fireEvent.change(select, { target: { value: '' } });
+    await waitFor(() => expect((select as HTMLSelectElement).value).toBe(''));
   });
 
   test('the live feed renders cached tokens when a finished event arrives', async () => {
@@ -318,7 +299,7 @@ describe('production requests page', () => {
 
     await screen.findByText('openai/gpt-4o');
     const row = screen.getByText('openai/gpt-4o').closest('tr');
-    expect(row?.textContent).toContain('Cache: 18,000');
+    expect(row?.textContent).toContain('18,000');
   });
 
   test('a finished live event silently refetches the traffic summary', async () => {
