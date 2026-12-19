@@ -41,6 +41,11 @@ export function viewportSize(): { width: number; height: number } {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
+export function currentPathname(): string {
+  if (typeof window === 'undefined') return '/404';
+  return window.location.pathname;
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   if (typeof document === 'undefined' || typeof URL === 'undefined') return;
   const url = URL.createObjectURL(blob);

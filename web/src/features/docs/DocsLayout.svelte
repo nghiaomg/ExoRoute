@@ -9,6 +9,7 @@
   import { THEMES, type ThemeId, type ThemePreference } from '../../lib/theme';
   import { docsCopy } from './docsCopy';
   import { DASHBOARD_VERSION } from '../../lib/version';
+  import './docs-v2.css';
 
   interface Preferences { locale: Locale; theme: ThemeId; themePreference: ThemePreference; scheme: 'light' | 'dark'; setLocale: (locale: Locale) => void; setTheme: (theme: ThemeId) => void; setThemePreference: (p: ThemePreference) => void }
   interface Props { page: DocsPage; locale: Locale; preferences: Preferences; providerCount?: number; gatewayAddress?: string; onNavigate: (page: Page) => void; onExitDocs: () => void; children?: import('svelte').Snippet }
@@ -32,19 +33,19 @@
 
 <svelte:head><title>{activeNav.label} · ExoRoute</title><meta name="description" content={activeNav.description} /><meta name="referrer" content="no-referrer" /></svelte:head>
 
-<div class="app">
-  <aside class="sidebar" class:open={menuOpen} aria-label={copy.shell.menu}>
+<div class="docs-workspace">
+  <aside class="docs-sidebar" class:open={menuOpen} aria-label={copy.shell.menu}>
     <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
     <div class="side-group"><span class="side-label">{copy.shell.documentation}</span><nav class="nav">{#each visible as item (item)}<button type="button" aria-current={page === item ? 'page' : undefined} onclick={(e) => navigate(e, item)}>{copy.nav[item].label}</button>{:else}<span class="side-note">{tr('No matching documentation sections')}</span>{/each}</nav></div>
     <div class="side-group"><label class="search"><input type="search" bind:value={query} placeholder={tr('Search documentation…')} aria-label={tr('Search documentation…')} /></label><select class="select" aria-label={tr('All themes')} value={preferences.themePreference} onchange={(event) => preferences.setThemePreference(event.currentTarget.value as ThemePreference)}><option value="system">{tr('System theme')}</option>{#each THEMES as theme}<option value={theme.id}>{theme.name}</option>{/each}</select><button class="btn btn--sm" type="button" onclick={() => { menuOpen = false; onExitDocs(); }}>← {copy.shell.backToDashboard}</button></div>
     <span class="side-note">{tr('Gateway local-first')} · {gatewayAddress}</span>
   </aside>
-  <button class="side-overlay" class:open={menuOpen} type="button" aria-label={tr('Close documentation navigation')} hidden={!menuOpen} onclick={() => (menuOpen = false)}></button>
-  <div class="main-col">
-    <header class="topbar"><button class="icon-btn menu-toggle" type="button" aria-label={tr('Open documentation navigation')} onclick={() => (menuOpen = true)}><Menu size={17} /></button><div class="crumbs"><span>{copy.shell.documentation}</span><span>/</span><strong>{activeNav.label}</strong></div><div class="top-actions"><LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} /><button class="icon-btn" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.theme === 'light' ? 'dark' : 'light')}>{#if preferences.scheme === 'light'}<Moon size={15} />{:else}<Sun size={15} />{/if}</button><button class="btn btn--sm" type="button" onclick={copyBaseUrl}><Copy size={14} />{tr('Copy base URL')}</button><button class="btn btn--sm btn--solid" type="button" onclick={() => onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button></div></header>
-    <main class="content">
+  <button class="docs-scrim" class:open={menuOpen} type="button" aria-label={tr('Close documentation navigation')} hidden={!menuOpen} onclick={() => (menuOpen = false)}></button>
+  <div class="docs-main">
+    <header class="docs-topbar"><button class="icon-btn menu-toggle" type="button" aria-label={tr('Open documentation navigation')} onclick={() => (menuOpen = true)}><Menu size={17} /></button><div class="crumbs"><span>{copy.shell.documentation}</span><span>/</span><strong>{activeNav.label}</strong></div><div class="top-actions"><LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} /><button class="icon-btn" type="button" aria-label={preferences.scheme === 'light' ? copy.shell.themeDark : copy.shell.themeLight} onclick={() => preferences.setTheme(preferences.theme === 'light' ? 'dark' : 'light')}>{#if preferences.scheme === 'light'}<Moon size={15} />{:else}<Sun size={15} />{/if}</button><button class="btn btn--sm" type="button" onclick={copyBaseUrl}><Copy size={14} />{tr('Copy base URL')}</button><button class="btn btn--sm btn--solid" type="button" onclick={() => onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button></div></header>
+    <main class="docs-body">
       {@render children?.()}
-      {#if previous || next}<nav class="modal-actions" aria-label={tr('On this page')}>{#if previous}<a class="text-link" href={pathFor(previous)} onclick={(e) => navigate(e, previous)}>← {copy.nav[previous].label}</a>{/if}{#if next}<a class="text-link" href={pathFor(next)} onclick={(e) => navigate(e, next)}>{copy.nav[next].label} →</a>{/if}</nav>{/if}
+      {#if previous || next}<nav class="docs-pager" aria-label={tr('On this page')}>{#if previous}<a class="text-link" href={pathFor(previous)} onclick={(e) => navigate(e, previous)}>← {copy.nav[previous].label}</a>{/if}{#if next}<a class="text-link" href={pathFor(next)} onclick={(e) => navigate(e, next)}>{copy.nav[next].label} →</a>{/if}</nav>{/if}
     </main>
   </div>
 </div>

@@ -2,6 +2,7 @@
   import Button from "./components/ui/Button.svelte";
   import { onMount } from 'svelte';
   import DashboardAppShell from './components/layout/DashboardAppShell.svelte';
+  import NotFoundPage from './components/layout/NotFoundPage.svelte';
   import LoginPage from './features/auth/LoginPage.svelte';
   import KeyPortalPage from './features/key-portal/KeyPortalPage.svelte';
   import ProviderOAuthCallbackFlow from './features/providers/ProviderOAuthCallbackFlow.svelte';
@@ -64,6 +65,8 @@
   <KeyPortalPage tr={store.tr} locale={store.locale} session={store.keyPortalSession} onSignOut={store.signOutOfKeyPortal} />
 {:else if store.currentPage === 'login'}
   <LoginPage tr={store.tr} preferences={store.preferences} session={{ mustChangePassword: store.mustChangePassword, currentPassword: store.currentPassword, sessionCheckStatus: store.authBootstrap === 'unavailable' ? store.sessionCheckStatus : null, sessionRetryAfterSeconds: store.sessionRetryAfterSeconds }} actions={{ onLogin: store.onLogin, onPasswordChanged: store.onPasswordChanged, onKeyPortalLogin: store.onKeyPortalLogin, onRetrySessionCheck: store.retryAuthBootstrap }} />
+{:else if store.currentPage === 'not-found'}
+  <NotFoundPage tr={store.tr} onNavigate={(target) => store.navigateTo(target as DashboardPage)} onDocs={() => store.navigateToDocs('docs')} />
 {:else if store.useDashboardShell}
   <DashboardAppShell shell={{ page: isApiKeyDetailRoute(store.currentPage) ? 'api-keys' : (store.currentPage as DashboardPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, theme: themeScheme(store.theme), tr: store.tr, locale: store.locale }} actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onThemeToggle: store.toggleTheme }}>
     {#if store.providerOAuthNotice}
