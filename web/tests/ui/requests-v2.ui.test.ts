@@ -61,4 +61,16 @@ describe('v2 requests detail drawer', () => {
     await fireEvent.click(screen.getByRole('tab', { name: 'Timing' }));
     expect(dialog.querySelector('.timing-stack')).not.toBeNull();
   });
+
+  test('stat cards own their surface without a nested metrics frame', async () => {
+    const { container } = setup();
+    await screen.findByText('anthropic/claude');
+    const cards = container.querySelectorAll('.stats-card');
+    expect(cards.length).toBe(8);
+    expect(container.querySelector('.metrics')).toBeNull();
+    for (const card of cards) {
+      expect(card.parentElement?.classList.contains('grid-4')).toBe(true);
+      expect(card.parentElement?.classList.contains('metrics')).toBe(false);
+    }
+  });
 });
