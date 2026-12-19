@@ -33,30 +33,34 @@
 </div>
 
 <div class="content--tight">
-  <div class="chat-shell">
-    <aside class="chat-history" aria-label={tr('Conversations')}>
-      <button class="chat-new-button" type="button" onclick={store.newChat}>
+  <div class="chat-shell workspace">
+    <aside class="chat-history convos" aria-label={tr('Conversations')}>
+      <div class="convos-head">
+      <button class="chat-new-button btn-new" type="button" onclick={store.newChat}>
         <svg class="icon"><use href="#i-plus" /></svg>
         <span>{tr('Cuộc trò chuyện mới')}</span>
       </button>
-      <label class="chat-history-search">
+      <label class="chat-history-search search">
         <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
         <input type="search" bind:value={store.conversationSearch} placeholder={tr('Search conversations')} aria-label={tr('Search conversations')} />
       </label>
-      <div class="chat-history-list">
+      </div>
+      <div class="chat-history-list convo-list">
         {#each store.filteredSessions as session (session.id)}
           <button
             type="button"
             onclick={() => store.selectSession(session.id)}
-            class="chat-history-item"
+            class="chat-history-item convo-item"
             class:active={session.id === store.activeSessionId}
             aria-current={session.id === store.activeSessionId ? 'true' : undefined}
           >
-            <strong>{session.title}</strong>
-            <span>{tr('{label} · {count} messages', { label: session.modelLabel || tr('no model'), count: session.messages.length })}</span>
+            <span class="convo-main">
+              <strong class="convo-title">{session.title}</strong>
+              <span class="convo-snippet">{tr('{label} · {count} messages', { label: session.modelLabel || tr('no model'), count: session.messages.length })}</span>
+            </span>
           </button>
         {:else}
-          <div class="chat-history-empty">
+          <div class="chat-history-empty empty">
             <svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg>
             <p>{tr('No conversations yet.')}</p>
             <small>{tr('Conversations you start appear here.')}</small>
@@ -65,10 +69,12 @@
       </div>
     </aside>
 
-    <section class="chat-workspace">
-      <div class="chat-toolbar">
-        <span class="chat-toolbar-label">{tr('Model')}</span>
-        <div class="chat-model-selector min-w-0 max-w-[520px] flex-1">
+    <section class="chat-workspace chat">
+      <div class="chat-toolbar chat-head">
+        <div class="chat-title"><h1 class="sr-only">{tr('Cuộc trò chuyện mới')}</h1></div>
+        <div class="chat-tools">
+        <span class="chat-toolbar-label sr-only">{tr('Model')}</span>
+        <div class="chat-model-selector select min-w-0 max-w-[520px] flex-1">
           <SelectSearch
             items={store.modelItems}
             value={store.selectedModel}
@@ -82,18 +88,19 @@
             onValueChange={(next) => (store.selectedModel = next)}
           display={{ placeholder: tr('Select a model'), disabled: store.streaming, pill: true, ariaLabel: tr('Select a model'), clearable: false, openOnClick: true, noOptionsText: tr('No models found yet') }} />
         </div>
+        </div>
         {#if store.pendingAttachments.length}
           <span class="ms-auto text-muted text-caption tabular-nums">{tr('{count} attachments queued', { count: store.pendingAttachments.length })}</span>
         {/if}
       </div>
 
-      <div class="chat-messages" bind:this={store.messagesEl} aria-live="polite">
+      <div class="chat-messages messages" bind:this={store.messagesEl} aria-live="polite">
         {#if store.messages.length === 0}
-          <div class="chat-empty">
+          <div class="chat-empty intro">
             <span class="chat-empty-icon"><svg class="icon"><use href="#i-chat" /></svg></span>
             <h2>{tr('Start chatting with AI')}</h2>
             <p>{tr('Experiment with AI models through the ExoRoute Gateway.')}</p>
-            <div class="chat-suggestions">
+            <div class="chat-suggestions suggest">
               {#each [
                 { label: tr('Summarize text into 3 bullet points'), text: 'Summarize this text in 3 bullet points: ExoRoute is a protocol gateway that normalizes client and provider formats, adds retries, combos, quota tracking, and per-key scoping.' },
                 { label: tr('Write a Python retry decorator'), text: 'Write a Python retry decorator with exponential backoff' },
@@ -105,14 +112,15 @@
           </div>
         {/if}
         {#each store.messages as message (message.id)}
-          <div class="chat-message-row" class:user={message.role === 'user'}>
-            <div class="chat-bubble" class:error={message.error}>{message.text}{#if message.streaming}<span class="chat-caret" aria-hidden="true"></span>{/if}</div>
+          <div class="chat-message-row" class:msg-user={message.role === 'user'} class:msg-ai={message.role !== 'user'} class:user={message.role === 'user'}>
+            <div class="chat-bubble msg-text" class:error={message.error}>{message.text}{#if message.streaming}<span class="chat-caret caret" aria-hidden="true"></span>{/if}</div>
           </div>
         {/each}
       </div>
 
-      <div class="chat-composer-dock">
-        <form class="chat-composer" onsubmit={(e) => { e.preventDefault(); void store.send(); }}>
+      <div class="chat-composer-dock composer-wrap">
+        <div class="composer-inner">
+        <form class="chat-composer composer" onsubmit={(e) => { e.preventDefault(); void store.send(); }}>
           <Button class="chat-attach" type="button" title={tr('Attach image')} onclick={() => store.fileInput?.click()}>
             <svg class="icon"><use href="#i-paperclip" /></svg>
           </Button>
@@ -128,15 +136,17 @@
             disabled={store.streaming}
           ></textarea>
           {#if store.streaming}
-            <Button class="chat-send stop" type="button" title={tr('Stop generating')} onclick={store.stop}>
+            <Button class="chat-send stop btn-stop" type="button" title={tr('Stop generating')} onclick={store.stop}>
               <svg class="icon"><use href="#i-stop" /></svg>
             </Button>
           {:else}
-            <Button class="chat-send" type="submit" title={tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}>
+            <Button class="chat-send btn-send" type="submit" title={tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}>
               <svg class="icon"><use href="#i-send" /></svg>
             </Button>
           {/if}
         </form>
+        <div class="composer-meta"><span><kbd>Enter</kbd> · <kbd>Shift</kbd>+<kbd>Enter</kbd></span></div>
+        </div>
       </div>
     </section>
   </div>
@@ -145,12 +155,12 @@
 <Dialog copy={{ title: tr('Chat parameters'), kicker: '', closeLabel: tr('Close dialog') }}  bind:open={store.paramsOpen} variant='drawer'>
   <form onsubmit={(e) => { e.preventDefault(); store.saveChatParameters(); store.paramsOpen = false; showDashboardToast(tr('Parameters applied to the next request')); }}>
     <p class="modal-description">{tr('Applied to the next request through the gateway.')}</p>
-    <div class="modal-fields grid-cols-2! max-nav:grid-cols-1!">
-      <label class="field">
-        {tr('Temperature')}
+    <div class="modal-body"><div class="modal-fields param-grid grid-cols-2! max-nav:grid-cols-1!">
+      <div class="field range-row">
+        <span>{tr('Temperature')}</span>
         <Input class="w-full! accent-accent!" type="range" min="0" max="2" step="0.1" bind:value={store.temperature} />
         <span class="text-muted text-meta tabular-nums">{store.temperature.toFixed(1)}</span>
-      </label>
+      </div>
       <label class="field">
         {tr('Max tokens')}
         <Input class="tabular-nums" type="number" min="64" max="128000" step="64" bind:value={store.maxTokens} />
@@ -159,12 +169,12 @@
         {tr('System prompt')}
         <textarea rows="3" placeholder={tr('You are a helpful routing assistant…')} bind:value={store.systemPrompt}></textarea>
       </label>
-      <label class="field flex! flex-row! items-center gap-2 text-muted text-dash-body!">
+      <label class="field check flex! flex-row! items-center gap-2 text-muted text-dash-body!">
         
         <Input class="w-4! h-4! shrink-0 accent-accent!" type="checkbox" bind:checked={store.streamEnabled} />
         <span class="flex-1">{tr('Stream response (SSE)')}</span>
       </label>
-    </div>
+    </div></div>
     <div class="modal-actions">
       <Button class="page-action" type="button" onclick={store.resetChatParameters}>{tr('Reset to defaults')}</Button>
       <Button class="page-action" type="button" data-close-modal onclick={() => (store.paramsOpen = false)}>{tr('Cancel')}</Button>
