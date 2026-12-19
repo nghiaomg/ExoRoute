@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowDown, ArrowRight, ExternalLink, KeyRound, Link2, Settings2 } from '@lucide/svelte';
+  import { ArrowRight, ExternalLink } from '@lucide/svelte';
   import { t, type Locale } from '../../lib/i18n';
   import { docsCopy } from './docsCopy';
   import DocsCodeBlock from './DocsCodeBlock.svelte';
@@ -15,41 +15,31 @@
     <p>{copy.integrations.intro}</p>
   </header>
 
-  <section class="docs-connection-card">
-    <div class="docs-connection-heading"><div class="docs-link-card-icon"><Link2 size={19} /></div><div><span class="docs-kicker">01</span><h2>{copy.integrations.connectionTitle}</h2><p>{copy.integrations.connectionBody}</p></div></div>
-    <div class="docs-connection-fields">
-      {#each copy.integrations.connectionFields as field}<div class="docs-connection-field"><span>{field.label}</span><code>{field.value}</code></div>{/each}
+  <section class="docs-section">
+    <div class="docs-section-heading"><span class="docs-kicker"><span class="docs-kicker-line"></span>01</span><h2>{copy.integrations.connectionTitle}</h2><p>{copy.integrations.connectionBody}</p></div>
+    <div class="docs-table-wrap"><table class="docs-table"><tbody>{#each copy.integrations.connectionFields as field}<tr><td>{field.label}</td><td><code>{field.value}</code></td></tr>{/each}</tbody></table></div>
+    <div class="docs-callout"><strong>{copy.integrations.compatibilityNote}</strong></div>
+  </section>
+
+  <section class="docs-section">
+    <div class="docs-section-heading"><span class="docs-kicker"><span class="docs-kicker-line"></span>02</span><h2>{copy.integrations.title}</h2><p>{t(locale, 'Jump to')}</p></div>
+    <div class="docs-guide-grid">
+      {#each copy.integrations.guides as guide (guide.id)}
+        <article class="docs-guide-card" id={guide.id}>
+          <div class="docs-guide-card-head"><span class="docs-flow-number">{String(guide.title.length).padStart(2, '0')}</span><div><h3>{guide.title}</h3><p>{guide.summary}</p></div></div>
+          {#if guide.fields?.length}<div class="docs-table-wrap"><table class="docs-table"><tbody>{#each guide.fields as field}<tr><td>{field.label}</td><td><code>{field.value}</code></td></tr>{/each}</tbody></table></div>{/if}
+          <ol>{#each guide.steps as step}<li>{step}</li>{/each}</ol>
+          {#if guide.code}<DocsCodeBlock sample={guide.code} copyLabel={copy.shell.copy} copiedLabel={copy.shell.copied} copyFailedLabel={copy.shell.copyFailed} />{/if}
+          {#if guide.note}<div class="docs-inline-note"><ExternalLink size={15} /><span>{guide.note}</span></div>{/if}
+        </article>
+      {/each}
     </div>
-    <div class="docs-compatibility-note"><Settings2 size={16} /><span>{copy.integrations.compatibilityNote}</span></div>
   </section>
 
-  <nav class="docs-integrations-index" aria-label={copy.integrations.title}>
-    <span class="docs-index-label">{t(locale, 'Jump to')}</span>
-    {#each copy.integrations.guides as guide}<a href={`#${guide.id}`}><span>{guide.title}</span><ArrowDown size={14} /></a>{/each}
-  </nav>
-
-  <div class="docs-integration-guides">
-    {#each copy.integrations.guides as guide, index}
-      <article class="docs-integration-card" id={guide.id}>
-        <div class="docs-integration-card-heading"><div class="docs-integration-number">0{index + 2}</div><div><div class="docs-integration-title-row"><h2>{guide.title}</h2><span class="docs-integration-badge">{guide.badge}</span></div><p>{guide.summary}</p></div></div>
-        <div class="docs-integration-body">
-          <div class="docs-integration-settings">
-            <div class="docs-subheading"><KeyRound size={15} /> {t(locale, 'Settings')}</div>
-            {#each guide.fields as field}<div class="docs-setting-row"><span>{field.label}</span><code>{field.value}</code></div>{/each}
-          </div>
-          <div class="docs-integration-instructions">
-            <div class="docs-subheading">{t(locale, 'Setup')}</div>
-            <ol>{#each guide.steps as step}<li>{step}</li>{/each}</ol>
-          </div>
-        </div>
-        {#if guide.code}<DocsCodeBlock sample={guide.code} copyLabel={copy.shell.copy} copiedLabel={copy.shell.copied} copyFailedLabel={copy.shell.copyFailed} />{/if}
-        {#if guide.note}<div class="docs-inline-note"><ExternalLink size={15} /><span>{guide.note}</span></div>{/if}
-      </article>
-    {/each}
-  </div>
-
-  <section class="docs-troubleshooting">
-    <div class="docs-section-heading"><span class="docs-kicker">{t(locale, 'Last check')}</span><h2>{copy.integrations.troubleshootingTitle}</h2></div>
-    <div class="docs-troubleshooting-grid">{#each copy.integrations.troubleshooting as item}<div><h3>{item.title}</h3><p>{item.body}</p></div>{/each}</div>
+  <section class="docs-section">
+    <div class="docs-section-heading"><span class="docs-kicker"><span class="docs-kicker-line"></span>03</span><h2>{copy.integrations.troubleshootingTitle}</h2></div>
+    <div class="docs-troubleshooting">{#each copy.integrations.troubleshooting as item}<div class="docs-trouble-card"><strong>{item.title}</strong><p>{item.body}</p></div>{/each}</div>
   </section>
+
+  <section class="docs-next-card"><div><span class="docs-kicker"><ArrowRight size={14} /></span><h2>{t(locale, 'Next')}</h2><p>{copy.integrations.title}</p></div><a class="docs-primary-button" href="/docs/reference">{t(locale, 'API reference')} <ArrowRight size={16} /></a></section>
 </div>

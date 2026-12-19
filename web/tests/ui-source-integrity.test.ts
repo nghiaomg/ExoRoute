@@ -138,7 +138,7 @@ test('layout CSS files never use the store.* identifiers copied into selectors',
 
 test('docs layout classes are isolated from the legacy docs.css sheet and docs kickers are localized', () => {
   const layout = readFileSync(join(SRC, 'features/docs/DocsLayout.svelte'), 'utf8');
-  assert.ok(layout.includes('class="topbar"'));
+  assert.ok(layout.includes('class="docs-topbar"'));
   assert.ok(!layout.includes('docs-layout-topbar'));
   for (const file of ['DocsQuickstartPage.svelte', 'DocsReferencePage.svelte', 'DocsIntegrationsPage.svelte']) {
     const text = readFileSync(join(SRC, 'features/docs', file), 'utf8');
