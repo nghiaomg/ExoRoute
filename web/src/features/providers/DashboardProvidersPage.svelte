@@ -1,10 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import { formatCount, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
-  import type { Translate } from '../../lib/format';
+  import { labelProtocol } from '../../lib/labels';
+  import type { Provider } from '../../lib/types';
   import ProviderDetailsPage from './ProviderDetailsPage.svelte';
   import ProviderPresetSetupDialog from './ProviderPresetSetupDialog.svelte';
   import ProviderCreateDialog from './ProviderCreateDialog.svelte';
+  import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderSort } from './providers.catalog';
   import { createProvidersStore, type ConnectionState } from './providers.store.svelte';
 
   interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void; onProviderCountChange: (count: number) => void }
@@ -13,6 +16,28 @@
   let disposeMount = () => {};
   onMount(() => { disposeMount = store.mount(); });
   onDestroy(() => { disposeMount(); store.dispose(); });
+
+  function initials(name: string): string {
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase() || '?';
+  }
+  function categoryLabel(entry: ProviderCatalogEntry): string {
+    return tr(CATEGORY_LABEL_KEYS[presetCategory(entry.preset)]);
+  }
+  function protocolLabel(entry: ProviderCatalogEntry): string {
+    return labelProtocol(String(entry.provider?.preferred_protocol ?? entry.preset.default_preferred_protocol), tr);
+  }
+  function statusOf(provider: Provider): { label: string; badge: string; status: string } {
+    if (!provider.enabled) return { label: tr('Paused'), badge: 'badge--off', status: '' };
+    if ((provider.invalid_api_key_count ?? 0) > 0) return { label: tr('Invalid'), badge: 'badge--fail', status: 'status--fail' };
+    return { label: tr('Enabled'), badge: 'badge--ok', status: 'status--ok' };
+  }
+  function errorClass(rate: number): string {
+    return rate >= 3 ? 'code--fail' : rate >= 1 ? 'code--warn' : 'code--ok';
+  }
+  function stopAnd(action: () => void): (event: MouseEvent) => void {
+    return (event) => { event.stopPropagation(); action(); };
+  }
 </script>
 
 {#if store.detailLive}
@@ -30,40 +55,121 @@
   {#if store.errorMessage}
     <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr('Could not load providers')}</strong><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load()}>{tr('Retry')}</button></div>
   {:else if store.loading}
-    <div class="metrics" aria-label={tr('Loading')}>{#each Array(4) as _, i (i)}<div class="metric"><dt>{tr('Loading')}</dt><dd>—</dd></div>{/each}</div>
+    <dl class="metrics" aria-label={tr('Loading')}>{#each Array(4) as _, i (i)}<div class="metric"><dt>{tr('Loading')}</dt><dd>—</dd></div>{/each}</dl>
   {:else}
     <dl class="metrics">
-      <div class="metric"><dt>{tr('Total Providers')}</dt><dd>{store.providers.length}</dd></div>
-      <div class="metric"><dt>{tr('Enabled')}</dt><dd>{store.enabledCount}</dd></div>
-      <div class="metric"><dt>{tr('Credentials')}</dt><dd>{store.totalKeys}</dd></div>
-      <div class="metric"><dt>{tr('Synced Models')}</dt><dd>{store.totalModels}</dd></div>
+      <div class="metric"><dt>{tr('Total Providers')}</dt><dd>{store.providers.length}</dd><p class="sub">{store.enabledCount} {tr('Enabled')} · {store.invalidKeys} {tr('Invalid')}</p></div>
+      <div class="metric"><dt>{tr('Credentials')}</dt><dd>{store.totalKeys}</dd><p class="sub">{store.invalidKeys} {tr('Invalid')} · {store.providers.length - store.enabledCount} {tr('Disabled')}</p></div>
+      <div class="metric"><dt>{tr('Synced Models')}</dt><dd>{store.enabledModels}<small>/ {store.totalModels}</small></dd><p class="sub">{tr('Enabled')} · {tr('Providers')}</p></div>
+      <div class="metric"><dt>{tr('Requests')}</dt><dd>{formatCount(store.totalRequests, locale)}</dd><p class="sub">{tr('Error rate')} {store.errorRate}%</p></div>
     </dl>
     <section class="panel">
-      <div class="sec-head"><div><h2>{tr('Providers')}</h2><p>{tr('{providers} providers · {enabled} enabled · {keys} credentials', { providers: store.providers.length, enabled: store.enabledCount, keys: store.totalKeys })}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load()}>{tr('Refresh current page')}</button></div>
+      <div class="sec-head"><div><h2>{tr('Providers')}</h2><p>{store.providers.length} {tr('Providers')} · {store.enabledCount} {tr('Enabled')} · {store.totalKeys} {tr('Credentials')}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load()}>{tr('Refresh current page')}</button></div>
       <div class="filters">
-        <input class="input field--inline" type="search" placeholder={tr('Search providers...')} aria-label={tr('Search providers')} bind:value={store.search} />
-        <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="enabled">{tr('Enabled')}</option><option value="disabled">{tr('Disabled')}</option></select>
+        <label class="field field--inline" style="flex:1 1 240px">
+          <span class="sr-only">{tr('Search providers')}</span>
+          <input class="input" type="search" placeholder={tr('Search providers...')} bind:value={store.search} />
+        </label>
+        <label class="field field--inline" style="flex:0 1 170px">
+          <span class="sr-only">{tr('Providers')}</span>
+          <select class="select" bind:value={store.categoryFilter} aria-label={tr('Providers')}>
+            <option value="all">{tr('All')}</option>
+            {#each CATEGORY_ORDER as category (category)}<option value={category}>{tr(CATEGORY_LABEL_KEYS[category])}</option>{/each}
+          </select>
+        </label>
+        <label class="field field--inline" style="flex:0 1 170px">
+          <span class="sr-only">{tr('Status')}</span>
+          <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}>
+            <option value="all">{tr('All statuses')}</option><option value="enabled">{tr('Enabled')}</option><option value="disabled">{tr('Disabled')}</option>
+          </select>
+        </label>
+        <label class="field field--inline" style="flex:0 1 170px">
+          <span class="sr-only">{tr('Sort by')}</span>
+          <select class="select" value={store.sortBy} aria-label={tr('Sort by')} onchange={(event) => (store.sortBy = event.currentTarget.value as ProviderSort)}>
+            <option value="priority">{tr('Priority')}</option><option value="name">{tr('Name A–Z')}</option><option value="requests">{tr('Requests')}</option><option value="latency">{tr('Latency')}</option>
+          </select>
+        </label>
+        <div class="seg view-seg" role="group" aria-label={tr('Card view')}>
+          <button type="button" aria-pressed={store.viewMode === 'cards'} onclick={() => (store.viewMode = 'cards')}>{tr('Card view')}</button>
+          <button type="button" aria-pressed={store.viewMode === 'table'} onclick={() => (store.viewMode = 'table')}>{tr('Table view')}</button>
+        </div>
       </div>
-      {#each store.providerGroups as group (group.key)}
-        {#if group.items.length}
-          <section class="panel">
-            <div class="sec-head"><div><h3>{group.label}</h3></div><span class="badge">{group.items.length}</span></div>
-            <div class="grid-3">
-              {#each group.items as entry (entry.key)}
-                {@const { preset, provider } = entry}
-                <article class="card">
-                  <div class="card-head"><div class="card-title">{provider?.name ?? preset.name}</div>{#if provider}<span class="badge {provider.enabled ? 'badge--ok' : 'badge--off'}">{provider.enabled ? tr('Enabled') : tr('Disabled')}</span>{/if}</div>
-                  <p class="card-sub">{provider ? `${store.fmtKeys(provider)} · ${provider.model_count ?? 0} ${tr('models')}` : preset.name}</p>
-                  <div class="card-actions">
-                    {#if provider}<button class="btn btn--sm" type="button" onclick={() => store.openDetail(provider)}>{tr('Open {name} details', { name: provider.name })}</button>{:else}<button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(preset.id)}>{store.creatingPresetId === preset.id ? tr('Creating…') : preset.default_base_url?.trim() ? tr('Create {name}', { name: preset.name }) : tr('Set up {name}', { name: preset.name })}</button>{/if}
+
+      {#if !store.filteredProviders.length}
+        <div class="empty-state"><strong>{tr('No providers match the current filters.')}</strong><p>{tr('Try a different search, or clear the filter.')}</p><button class="btn btn--sm" type="button" onclick={() => store.clearFilters()}>{tr('Clear filters')}</button></div>
+      {:else if store.viewMode === 'table'}
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">{tr('Provider')}</th><th scope="col">{tr('Status')}</th><th scope="col" class="num">{tr('Credentials')}</th><th scope="col" class="num">{tr('Models')}</th><th scope="col" class="num">{tr('Requests')}</th><th scope="col" class="num">{tr('Latency')}</th><th scope="col" class="num">{tr('Error rate')}</th><th scope="col" class="num">{tr('Actions')}</th></tr></thead>
+          <tbody>
+            {#each store.filteredProviders as entry (entry.key)}
+              {@const provider = entry.provider}
+              {@const status = provider ? statusOf(provider) : null}
+              {@const metric = provider ? store.metricMap.get(provider.id) : undefined}
+              <tr class:data-clickable={Boolean(provider)} tabindex={provider ? 0 : undefined} onclick={provider ? () => store.openDetail(provider) : undefined} onkeydown={(event) => { if (provider && event.key === 'Enter') store.openDetail(provider); }}>
+                <td>
+                  <div class="td-provider">
+                    <span class="icon-tile" aria-hidden="true">{initials(provider?.name ?? entry.preset.name)}</span>
+                    <div style="min-width:0"><strong style="display:block;font-weight:600">{provider?.name ?? entry.preset.name}</strong><span class="mono small muted">{provider?.id ?? entry.preset.adapter_id} · {categoryLabel(entry)}</span></div>
                   </div>
-                </article>
-              {/each}
-            </div>
-          </section>
-        {/if}
-      {/each}
-      {#if !store.filteredProviders.length}<p class="empty">{tr('No providers match the current filters.')}</p>{/if}
+                </td>
+                <td>{#if status}<span class="badge {status.badge}">{status.label}</span>{:else}<span class="badge">{tr('Custom')}</span>{/if}</td>
+                <td class="num">{provider?.api_key_count ?? 0}{#if provider && (provider.invalid_api_key_count ?? 0) > 0} <span class="text-fail">({provider.invalid_api_key_count})</span>{/if}</td>
+                <td class="num">{provider?.model_count ?? 0}</td>
+                <td class="num">{formatCount(metric?.requests ?? 0, locale)}</td>
+                <td class="num">{metric?.latency ? `${formatCount(Math.round(metric.latency), locale)} ms` : '—'}</td>
+                <td class="num"><span class="code {errorClass(metric?.errorRate ?? 0)}">{metric?.errorRate ?? 0}%</span></td>
+                <td>
+                  <div class="table-actions">
+                    {#if provider}
+                      <button class="btn btn--sm" type="button" onclick={stopAnd(() => void store.testProvider(provider))}>{tr('Test')}</button>
+                      <button class="btn btn--sm" type="button" onclick={stopAnd(() => void store.toggleProvider(provider))}>{provider.enabled ? tr('Pause') : tr('Enable')}</button>
+                      <button class="btn btn--sm btn--ghost" type="button" onclick={stopAnd(() => store.openDelete(provider))}>{tr('Delete')}</button>
+                    {:else}
+                      <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
+                    {/if}
+                  </div>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table></div>
+      {:else}
+        <div class="prov-grid">
+          {#each store.filteredProviders as entry (entry.key)}
+            {@const provider = entry.provider}
+            {@const status = provider ? statusOf(provider) : null}
+            <article class="card">
+              <div class="card-head">
+                <div class="row">
+                  <span class="icon-tile" class:icon-tile--accent={provider?.enabled} aria-hidden="true">{initials(provider?.name ?? entry.preset.name)}</span>
+                  <div style="min-width:0">
+                    <h3 class="card-title"><span class="truncate">{provider?.name ?? entry.preset.name}</span></h3>
+                    <p class="card-sub"><span class="mono">{provider?.id ?? entry.preset.adapter_id}</span> · {categoryLabel(entry)}</p>
+                  </div>
+                </div>
+                {#if status}<span class="badge {status.badge}"><span class="status {status.status}" style="color:inherit"></span>{status.label}</span>{/if}
+              </div>
+              <div class="card-meta">
+                <span class="chip">{protocolLabel(entry)}</span>
+                {#if provider}
+                  <span class="chip">{store.fmtKeys(provider)}{#if (provider.invalid_api_key_count ?? 0) > 0} · {provider.invalid_api_key_count} {tr('Invalid')}{/if}</span>
+                  <span class="chip">{provider.model_count ?? 0} {tr('models')}</span>
+                {:else}<span class="chip">{tr('Custom')}</span>{/if}
+              </div>
+              <div class="card-actions">
+                {#if provider}
+                  <button class="btn btn--sm" type="button" onclick={() => store.openDetail(provider)}>{tr('Details')}</button>
+                  <button class="btn btn--sm" type="button" onclick={() => void store.testProvider(provider)}>{tr('Test')}</button>
+                  <button class="btn btn--sm" type="button" onclick={() => void store.toggleProvider(provider)}>{provider.enabled ? tr('Pause') : tr('Enable')}</button>
+                  <button class="btn btn--sm btn--ghost" type="button" onclick={() => store.openDelete(provider)}>{tr('Delete')}</button>
+                {:else}
+                  <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
+                {/if}
+              </div>
+            </article>
+          {/each}
+        </div>
+      {/if}
     </section>
   {/if}
 {/if}

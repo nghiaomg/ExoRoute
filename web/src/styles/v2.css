@@ -285,6 +285,12 @@ a { color: inherit; }
 .icon-tile { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 700; }
 .icon-tile--accent { border-color: color-mix(in srgb, var(--accent) 28%, var(--rule)); background: var(--accent-tint); color: var(--accent); }
 
+.prov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.view-seg { margin-left: auto; }
+.table-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.td-provider { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.td-provider .icon-tile { width: 30px; height: 30px; border-radius: 8px; font-size: 11px; }
+
 .metrics {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden;
   border: 1px solid var(--rule); border-radius: var(--radius); background: var(--rule);

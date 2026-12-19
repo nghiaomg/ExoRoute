@@ -17,6 +17,14 @@ export interface ProviderCatalogEntry {
   provider: Provider | null;
 }
 
+export interface ProviderMetric {
+  requests: number;
+  latency: number;
+  errorRate: number;
+}
+
+export type ProviderSort = 'priority' | 'name' | 'requests' | 'latency';
+
 export function presetCategory(preset: ProviderPreset): ProviderGroupKey {
   return (CATEGORY_ORDER as readonly string[]).includes(preset.category)
     ? (preset.category as ProviderGroupKey)
@@ -40,14 +48,31 @@ export function filterProviderCatalog(
   catalog: readonly ProviderCatalogEntry[],
   search: string,
   statusFilter: string,
+  categoryFilter = 'all',
+  sortBy: ProviderSort = 'priority',
+  metrics: ReadonlyMap<string, ProviderMetric> = new Map(),
 ): ProviderCatalogEntry[] {
   const q = search.trim().toLowerCase();
-  return catalog.filter(({ preset, provider }) => {
+  const rows = catalog.filter(({ preset, provider }) => {
     if (provider && statusFilter === 'enabled' && !provider.enabled) return false;
     if (provider && statusFilter === 'disabled' && provider.enabled) return false;
+    if (categoryFilter !== 'all' && presetCategory(preset) !== categoryFilter) return false;
     if (!q) return true;
     return [preset.name, preset.id, preset.adapter_id, preset.default_base_url ?? '', provider?.name ?? '', provider?.base_url ?? '']
       .some((value) => value.toLowerCase().includes(q));
+  });
+  const nameOf = (entry: ProviderCatalogEntry) => entry.provider?.name ?? entry.preset.name;
+  const metricOf = (entry: ProviderCatalogEntry) => entry.provider ? metrics.get(entry.provider.id) : undefined;
+  return rows.sort((a, b) => {
+    if (sortBy === 'name') return nameOf(a).localeCompare(nameOf(b));
+    if (sortBy === 'requests') return (metricOf(b)?.requests ?? 0) - (metricOf(a)?.requests ?? 0) || nameOf(a).localeCompare(nameOf(b));
+    if (sortBy === 'latency') {
+      const left = metricOf(a)?.latency ?? Number.POSITIVE_INFINITY;
+      const right = metricOf(b)?.latency ?? Number.POSITIVE_INFINITY;
+      return left - right || nameOf(a).localeCompare(nameOf(b));
+    }
+    return CATEGORY_ORDER.indexOf(presetCategory(a.preset)) - CATEGORY_ORDER.indexOf(presetCategory(b.preset))
+      || nameOf(a).localeCompare(nameOf(b));
   });
 }
 

@@ -1,8 +1,8 @@
-import { providerApi } from '../../lib/api';
-import { buildProviderCatalog, filterProviderCatalog, groupProviderCatalog, presetCategory } from './providers.catalog';
+import { providerApi, statisticsApi } from '../../lib/api';
+import { buildProviderCatalog, filterProviderCatalog, groupProviderCatalog, presetCategory, type ProviderMetric, type ProviderSort } from './providers.catalog';
 import { confirmAction, showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
-import type { Provider, ProviderKey, ProviderPreset, UpstreamProtocol } from '../../lib/types';
+import type { Provider, ProviderKey, ProviderPreset, RequestStatistics, UpstreamProtocol } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 
@@ -17,6 +17,10 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
 
   let search = $state('');
   let statusFilter = $state('all');
+  let categoryFilter = $state('all');
+  let sortBy = $state<ProviderSort>('priority');
+  let viewMode = $state<'cards' | 'table'>('cards');
+  let providerStats = $state<RequestStatistics | null>(null);
 
   let keysOpen = $state(false);
   let keysProvider = $state<Provider | null>(null);
@@ -44,11 +48,33 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
 
   const providerCatalog = $derived.by(() => buildProviderCatalog(providers, presets));
 
-  const filteredProviders = $derived.by(() => filterProviderCatalog(providerCatalog, search, statusFilter));
+  const metricMap = $derived.by(() => {
+    const map = new Map<string, ProviderMetric>();
+    for (const row of providerStats?.providers.rows ?? []) {
+      const provider = providers.find((item) => item.id === row.provider || item.adapter_id === row.provider);
+      if (!provider) continue;
+      map.set(provider.id, {
+        requests: row.requests,
+        latency: row.average_latency_ms,
+        errorRate: Math.max(0, 100 - row.success_rate),
+      });
+    }
+    return map;
+  });
+
+  const filteredProviders = $derived.by(() => filterProviderCatalog(providerCatalog, search, statusFilter, categoryFilter, sortBy, metricMap));
 
   const enabledCount = $derived(providers.filter((p) => p.enabled).length);
   const totalKeys = $derived(providers.reduce((sum, p) => sum + (p.api_key_count ?? 0), 0));
   const totalModels = $derived(providers.reduce((sum, p) => sum + (p.model_count ?? 0), 0));
+  const enabledModels = $derived(providers.filter((p) => p.enabled).reduce((sum, p) => sum + (p.model_count ?? 0), 0));
+  const invalidKeys = $derived(providers.reduce((sum, p) => sum + (p.invalid_api_key_count ?? 0), 0));
+  const totalRequests = $derived([...metricMap.values()].reduce((sum, metric) => sum + metric.requests, 0));
+  const errorRate = $derived.by(() => {
+    const metrics = [...metricMap.values()];
+    const total = metrics.reduce((sum, metric) => sum + metric.requests, 0);
+    return total > 0 ? Math.round(metrics.reduce((sum, metric) => sum + metric.errorRate * metric.requests, 0) / total * 10) / 10 : 0;
+  });
 
   
   const detailLive = $derived.by(() => {
@@ -122,6 +148,8 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       if (gen !== generation) return null;
       providers = providerRows;
       presets = presetRows;
+      providerStats = await statisticsApi.statistics('1d').catch(() => null);
+      if (gen !== generation) return null;
       onProviderCountChange(providerRows.length);
       onConnectionChange('loaded');
       return providerRows;
@@ -290,8 +318,8 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
     await load();
   }
 
-  async function runAllTests(): Promise<void> {
-    const targets = providers.filter((p) => p.enabled);
+  async function testTargets(targets: Provider[]): Promise<void> {
+    if (!targets.length || testRunning) return;
     testRows = targets.map((p) => ({ id: p.id, name: p.name, state: 'pending', detail: '' }));
     testRunning = true;
     testOpen = true;
@@ -315,6 +343,16 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
     testRunning = false;
   }
 
+  async function testProvider(provider: Provider): Promise<void> { await testTargets([provider]); }
+
+  async function runAllTests(): Promise<void> { await testTargets(providers.filter((p) => p.enabled)); }
+
+  function clearFilters(): void {
+    search = '';
+    statusFilter = 'all';
+    categoryFilter = 'all';
+  }
+
   function fmtKeys(provider: Provider): string {
     const n = provider.api_key_count ?? 0;
     return translate(n === 1 ? '{count} key' : '{count} keys', { count: n });
@@ -331,7 +369,7 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
 
   function dispose() { generation += 1; }
   function mount() { syncDetailFromUrl(); const popHandler = () => syncDetailFromUrl(); window.addEventListener('popstate', popHandler); void load(); return () => window.removeEventListener('popstate', popHandler); }
-  return { dispose, mount, get providers() { return providers; }, set providers(value: typeof providers) { providers = value; }, get presets() { return presets; }, set presets(value: typeof presets) { presets = value; }, get reloadingPresets() { return reloadingPresets; }, set reloadingPresets(value: typeof reloadingPresets) { reloadingPresets = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get search() { return search; }, set search(value: typeof search) { search = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get keysOpen() { return keysOpen; }, set keysOpen(value: typeof keysOpen) { keysOpen = value; }, get keysProvider() { return keysProvider; }, set keysProvider(value: typeof keysProvider) { keysProvider = value; }, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get keysLoading() { return keysLoading; }, set keysLoading(value: typeof keysLoading) { keysLoading = value; }, get newKey() { return newKey; }, set newKey(value: typeof newKey) { newKey = value; }, get keyBusy() { return keyBusy; }, set keyBusy(value: typeof keyBusy) { keyBusy = value; }, get deleteOpen() { return deleteOpen; }, set deleteOpen(value: typeof deleteOpen) { deleteOpen = value; }, get deleteTarget() { return deleteTarget; }, set deleteTarget(value: typeof deleteTarget) { deleteTarget = value; }, get deleteBusy() { return deleteBusy; }, set deleteBusy(value: typeof deleteBusy) { deleteBusy = value; }, get detailProviderId() { return detailProviderId; }, set detailProviderId(value: typeof detailProviderId) { detailProviderId = value; }, get testOpen() { return testOpen; }, set testOpen(value: typeof testOpen) { testOpen = value; }, get testRows() { return testRows; }, set testRows(value: typeof testRows) { testRows = value; }, get testRunning() { return testRunning; }, set testRunning(value: typeof testRunning) { testRunning = value; }, get creatingPresetId() { return creatingPresetId; }, set creatingPresetId(value: typeof creatingPresetId) { creatingPresetId = value; }, get setupPresetId() { return setupPresetId; }, set setupPresetId(value: typeof setupPresetId) { setupPresetId = value; }, get setupDialogOpen() { return setupDialogOpen; }, set setupDialogOpen(value: typeof setupDialogOpen) { setupDialogOpen = value; }, get createDialogOpen() { return createDialogOpen; }, set createDialogOpen(value: typeof createDialogOpen) { createDialogOpen = value; }, get presetById() { return presetById; }, get setupPreset() { return setupPreset; }, get providerCatalog() { return providerCatalog; }, get filteredProviders() { return filteredProviders; }, get enabledCount() { return enabledCount; }, get totalKeys() { return totalKeys; }, get totalModels() { return totalModels; }, get detailLive() { return detailLive; }, get providerGroups() { return providerGroups; }, providerType, presetCategory, providerPreset, openCustomProvider, load, handleReloadProviderPresets, toggleProvider, openKeys, addKey, removeKey, openDelete, finishPresetSetup, openDetail, closeDetail, syncDetailFromUrl, closeDetailThen, confirmDelete, syncModels, runAllTests, fmtKeys, fmtLastUsed };
+  return { dispose, mount, get providers() { return providers; }, set providers(value: typeof providers) { providers = value; }, get presets() { return presets; }, set presets(value: typeof presets) { presets = value; }, get reloadingPresets() { return reloadingPresets; }, set reloadingPresets(value: typeof reloadingPresets) { reloadingPresets = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get search() { return search; }, set search(value: typeof search) { search = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get categoryFilter() { return categoryFilter; }, set categoryFilter(value: typeof categoryFilter) { categoryFilter = value; }, get sortBy() { return sortBy; }, set sortBy(value: typeof sortBy) { sortBy = value; }, get viewMode() { return viewMode; }, set viewMode(value: typeof viewMode) { viewMode = value; }, get keysOpen() { return keysOpen; }, set keysOpen(value: typeof keysOpen) { keysOpen = value; }, get keysProvider() { return keysProvider; }, set keysProvider(value: typeof keysProvider) { keysProvider = value; }, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get keysLoading() { return keysLoading; }, set keysLoading(value: typeof keysLoading) { keysLoading = value; }, get newKey() { return newKey; }, set newKey(value: typeof newKey) { newKey = value; }, get keyBusy() { return keyBusy; }, set keyBusy(value: typeof keyBusy) { keyBusy = value; }, get deleteOpen() { return deleteOpen; }, set deleteOpen(value: typeof deleteOpen) { deleteOpen = value; }, get deleteTarget() { return deleteTarget; }, set deleteTarget(value: typeof deleteTarget) { deleteTarget = value; }, get deleteBusy() { return deleteBusy; }, set deleteBusy(value: typeof deleteBusy) { deleteBusy = value; }, get detailProviderId() { return detailProviderId; }, set detailProviderId(value: typeof detailProviderId) { detailProviderId = value; }, get testOpen() { return testOpen; }, set testOpen(value: typeof testOpen) { testOpen = value; }, get testRows() { return testRows; }, set testRows(value: typeof testRows) { testRows = value; }, get testRunning() { return testRunning; }, set testRunning(value: typeof testRunning) { testRunning = value; }, get creatingPresetId() { return creatingPresetId; }, set creatingPresetId(value: typeof creatingPresetId) { creatingPresetId = value; }, get setupPresetId() { return setupPresetId; }, set setupPresetId(value: typeof setupPresetId) { setupPresetId = value; }, get setupDialogOpen() { return setupDialogOpen; }, set setupDialogOpen(value: typeof setupDialogOpen) { setupDialogOpen = value; }, get createDialogOpen() { return createDialogOpen; }, set createDialogOpen(value: typeof createDialogOpen) { createDialogOpen = value; }, get presetById() { return presetById; }, get setupPreset() { return setupPreset; }, get providerCatalog() { return providerCatalog; }, get filteredProviders() { return filteredProviders; }, get enabledCount() { return enabledCount; }, get totalKeys() { return totalKeys; }, get totalModels() { return totalModels; }, get enabledModels() { return enabledModels; }, get invalidKeys() { return invalidKeys; }, get totalRequests() { return totalRequests; }, get errorRate() { return errorRate; }, get metricMap() { return metricMap; }, get detailLive() { return detailLive; }, get providerGroups() { return providerGroups; }, providerType, presetCategory, providerPreset, openCustomProvider, load, handleReloadProviderPresets, toggleProvider, openKeys, addKey, removeKey, openDelete, finishPresetSetup, openDetail, closeDetail, syncDetailFromUrl, closeDetailThen, confirmDelete, syncModels, testProvider, runAllTests, clearFilters, fmtKeys, fmtLastUsed };
 }
 
 export type ProvidersStore = ReturnType<typeof createProvidersStore>;
