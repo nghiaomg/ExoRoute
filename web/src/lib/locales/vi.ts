@@ -3140,4 +3140,12 @@ export const vi: Record<TranslationKey, string> = {
   "I saved the key": "Tôi đã lưu khóa",
   "Activate key now": "Kích hoạt khóa ngay",
   "More actions for {name}": "Thao tác khác cho {name}",
+  "Provider not found": "Không tìm thấy nhà cung cấp",
+  "The provider in this path does not exist or was deleted.": "Nhà cung cấp trong đường dẫn không tồn tại hoặc đã bị xoá.",
+  "Connection info": "Thông tin kết nối",
+  "Health (24h)": "Sức khỏe 24 giờ",
+  "Model catalog": "Danh mục model",
+  "Routing combos": "Định tuyến combo",
+  "Token volume": "Lượng token",
+  "Protocol": "Giao thức",
 };

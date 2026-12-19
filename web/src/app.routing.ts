@@ -2,7 +2,7 @@
 
 import { isDocsPage, pagePaths, type DashboardPage, type DashboardPageRoute, type Page } from './lib/navigation';
 import { pageTitle as registryPageTitle } from './app/feature-registry';
-import { isApiKeyDetailRoute } from './lib/app-router';
+import { detailRoutePrefix } from './lib/app-router';
 
 export function isDashboardPage(page: Page | DashboardPageRoute): page is DashboardPageRoute {
   return page !== 'login' && !isDocsPage(page as Page);
@@ -14,7 +14,9 @@ export function loginRedirectTarget(returnTo: DashboardPage): string {
 
 export function pageTitleFor(currentPage: Page | DashboardPageRoute, mustChangePassword: boolean, translate: (key: string) => string): string {
   if (mustChangePassword && currentPage === "login") return translate("Set a new admin password");
-  if (isApiKeyDetailRoute(currentPage)) return translate("Key details");
+  const prefix = detailRoutePrefix(currentPage);
+  if (prefix === 'api-key-detail') return translate('Key details');
+  if (prefix === 'provider-detail') return translate('Provider details');
   return translate(registryPageTitle(currentPage as DashboardPageRoute));
 }
 
@@ -23,5 +25,5 @@ export function shouldPushPath(current: string, target: string): boolean {
 }
 
 export function loginReturnPage(page: DashboardPageRoute, isApiKeyDetail: boolean): DashboardPage {
-  return isApiKeyDetail ? "api-keys" : (page as DashboardPage);
+  return isApiKeyDetail ? 'api-keys' : String(page).startsWith('provider-detail') ? 'providers' : (page as DashboardPage);
 }

@@ -3145,4 +3145,12 @@ export const ja: Catalog = {
   "I saved the key": "キーを保存しました",
   "Activate key now": "今すぐキーを有効化",
   "More actions for {name}": "{name} のその他の操作",
+  "Provider not found": "プロバイダーが見つかりません",
+  "The provider in this path does not exist or was deleted.": "このパスのプロバイダーは存在しないか削除されました。",
+  "Connection info": "接続情報",
+  "Health (24h)": "24 時間の健全性",
+  "Model catalog": "モデルカタログ",
+  "Routing combos": "コンボのルーティング",
+  "Token volume": "トークン量",
+  "Protocol": "プロトコル",
 };

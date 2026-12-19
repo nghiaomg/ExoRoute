@@ -1,5 +1,5 @@
-export type DashboardPage = 'overview' | 'providers' | 'combos' | 'proxies' | 'quota' | 'requests' | 'api-keys' | 'api-key-detail' | 'settings' | 'chat' | 'help';
-export type DashboardPageRoute = DashboardPage | `api-key-detail:${string}`;
+export type DashboardPage = 'overview' | 'providers' | 'provider-detail' | 'combos' | 'proxies' | 'quota' | 'requests' | 'api-keys' | 'api-key-detail' | 'settings' | 'chat' | 'help';
+export type DashboardPageRoute = DashboardPage | `api-key-detail:${string}` | `provider-detail:${string}`;
 export type DocsPage = 'docs' | 'docs-overview' | 'docs-quickstart' | 'docs-integrations' | 'docs-reference';
 export type Page = 'login' | 'not-found' | DashboardPage | DocsPage;
 export interface FeatureActionRequest { id: number; page: DashboardPage }
@@ -11,6 +11,7 @@ const ROUTES: ReadonlyArray<RouteDeclaration> = [
   { page: 'login', path: '/login', kind: 'login' },
   { page: 'overview', path: '/overview', kind: 'dashboard' },
   { page: 'providers', path: '/providers', kind: 'dashboard' },
+  { page: 'provider-detail', path: '/providers/:id', kind: 'dashboard' },
   { page: 'combos', path: '/combos', kind: 'dashboard' },
   { page: 'proxies', path: '/proxies', kind: 'dashboard' },
   { page: 'quota', path: '/quota', kind: 'dashboard' },
@@ -40,10 +41,8 @@ export function pageFromPath(pathname: string): Page | DashboardPageRoute {
   const normalizedPath = pathname === '/' ? '/overview' : pathname.replace(/\/+$/, '');
   if (normalizedPath === '/docs/api-reference') return 'docs-reference';
   if (normalizedPath === '/routes') return 'combos';
-  if (normalizedPath.startsWith('/api-keys/')) {
-    const id = normalizedPath.slice('/api-keys/'.length);
-    if (id) return `api-key-detail:${id}`;
-  }
+  const detailMatch = /^\/(api-keys|providers)\/([^/]+)$/.exec(normalizedPath);
+  if (detailMatch) return `${detailMatch[1] === 'api-keys' ? 'api-key-detail' : 'provider-detail'}:${detailMatch[2]}`;
   return ROUTES.find((r) => r.path === normalizedPath)?.page ?? 'not-found';
 }
 
@@ -51,5 +50,5 @@ export function pageAfterLogin(search: string): DashboardPageRoute {
   const nextPath = new URLSearchParams(search).get('next');
   if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) return 'overview';
   const resolved = pageFromPath(nextPath);
-  return dashboardPages.includes(resolved as DashboardPage) || resolved.startsWith('api-key-detail:') ? (resolved as DashboardPageRoute) : 'overview';
+  return dashboardPages.includes(resolved as DashboardPage) || resolved.startsWith('api-key-detail:') || resolved.startsWith('provider-detail:') ? (resolved as DashboardPageRoute) : 'overview';
 }

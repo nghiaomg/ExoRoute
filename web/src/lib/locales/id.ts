@@ -3145,4 +3145,12 @@ export const id: Catalog = {
   "I saved the key": "Saya sudah menyimpan kunci",
   "Activate key now": "Aktifkan kunci sekarang",
   "More actions for {name}": "Tindakan lain untuk {name}",
+  "Provider not found": "Penyedia tidak ditemukan",
+  "The provider in this path does not exist or was deleted.": "Penyedia pada jalur ini tidak ada atau sudah dihapus.",
+  "Connection info": "Info koneksi",
+  "Health (24h)": "Kesehatan 24 jam",
+  "Model catalog": "Katalog model",
+  "Routing combos": "Perutean combo",
+  "Token volume": "Volume token",
+  "Protocol": "Protokol",
 };

@@ -3144,4 +3144,12 @@ export const zh: Catalog = {
   "I saved the key": "我已保存密钥",
   "Activate key now": "立即启用密钥",
   "More actions for {name}": "{name} 的更多操作",
+  "Provider not found": "未找到提供商",
+  "The provider in this path does not exist or was deleted.": "此路径中的提供商不存在或已被删除。",
+  "Connection info": "连接信息",
+  "Health (24h)": "24 小时健康状况",
+  "Model catalog": "模型目录",
+  "Routing combos": "组合路由",
+  "Token volume": "令牌量",
+  "Protocol": "协议",
 };

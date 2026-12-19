@@ -3145,4 +3145,12 @@ export const pt: Catalog = {
   "I saved the key": "Já salvei a chave",
   "Activate key now": "Ativar chave agora",
   "More actions for {name}": "Mais ações para {name}",
+  "Provider not found": "Provedor não encontrado",
+  "The provider in this path does not exist or was deleted.": "O provedor deste caminho não existe ou foi removido.",
+  "Connection info": "Informações de conexão",
+  "Health (24h)": "Saúde 24 h",
+  "Model catalog": "Catálogo de modelos",
+  "Routing combos": "Roteamento de combos",
+  "Token volume": "Volume de tokens",
+  "Protocol": "Protocolo",
 };

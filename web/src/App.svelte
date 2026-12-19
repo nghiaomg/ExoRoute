@@ -12,7 +12,7 @@
   import DocsIntegrationsPage from './features/docs/DocsIntegrationsPage.svelte';
   import DocsReferencePage from './features/docs/DocsReferencePage.svelte';
   import { createAppStore } from './app.store.svelte';
-  import { isApiKeyDetailRoute } from './lib/app-router';
+  import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/app-router';
   import { isDocsPage, type DashboardPage, type DocsPage, type Page } from './lib/navigation';
   import { themeScheme } from './lib/theme';
 
@@ -68,7 +68,7 @@
 {:else if store.currentPage === 'not-found'}
   <NotFoundPage tr={store.tr} onNavigate={(target) => store.navigateTo(target as DashboardPage)} onDocs={() => store.navigateToDocs('docs')} />
 {:else if store.useDashboardShell}
-  <DashboardAppShell shell={{ page: isApiKeyDetailRoute(store.currentPage) ? 'api-keys' : (store.currentPage as DashboardPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, theme: themeScheme(store.theme), tr: store.tr, locale: store.locale }} actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onThemeToggle: store.toggleTheme }}>
+  <DashboardAppShell shell={{ page: detailSection(store.currentPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, theme: themeScheme(store.theme), tr: store.tr, locale: store.locale }} actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onThemeToggle: store.toggleTheme }}>
     {#if store.providerOAuthNotice}
       <div class="provider-oauth-callback-banner" class:success={store.providerOAuthNoticeTone === 'success'} class:error={store.providerOAuthNoticeTone === 'error'} role={store.providerOAuthNoticeTone === 'error' ? 'alert' : 'status'}>
         <span>{store.providerOAuthNotice}</span>
@@ -79,7 +79,9 @@
       {#if store.currentPage === 'overview'}
         <store.activeFeature tr={store.tr} locale={store.locale} onNavigate={store.navigateTo} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onGatewayAddressChange={store.updateGatewayAddress}></store.activeFeature>
       {:else if store.currentPage === 'providers'}
-        <store.activeFeature tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange}></store.activeFeature>
+        <store.activeFeature tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onNavigate={store.navigateTo}></store.activeFeature>
+      {:else if isProviderDetailRoute(store.currentPage)}
+        <store.activeFeature tr={store.tr} locale={store.locale} page={store.currentPage} onNavigate={store.navigateTo}></store.activeFeature>
       {:else if store.currentPage === 'combos'}
         <store.activeFeature tr={store.tr} locale={store.locale} actionRequest={store.actionRequest} onNavigate={store.navigateTo} onConnectionChange={store.handleConnectionChange}></store.activeFeature>
       {:else if store.currentPage === 'proxies'}

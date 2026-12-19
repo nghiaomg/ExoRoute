@@ -3136,4 +3136,12 @@ export const en = {
   "I saved the key": "I saved the key",
   "Activate key now": "Activate key now",
   "More actions for {name}": "More actions for {name}",
+  "Provider not found": "Provider not found",
+  "The provider in this path does not exist or was deleted.": "The provider in this path does not exist or was deleted.",
+  "Connection info": "Connection info",
+  "Health (24h)": "Health (24h)",
+  "Model catalog": "Model catalog",
+  "Routing combos": "Routing combos",
+  "Token volume": "Token volume",
+  "Protocol": "Protocol",
 } as const;

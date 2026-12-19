@@ -21,3 +21,14 @@
 .result-fail { border: 1px solid color-mix(in srgb, var(--fail) 35%, var(--rule)); border-radius: 10px; background: var(--fail-bg); padding: 14px; }
 .status-chip-line { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; }
 @media (max-width: 900px) { .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.model-title-wrap { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.provider-manual-model-field { display: grid; gap: 6px; min-width: 0; }
+.bars.health-bars { height: 130px; gap: 3px; }
+.bars.health-bars span { flex: 1; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 28%, transparent); height: var(--h); align-self: flex-end; }
+.bars.health-bars span:hover { background: var(--accent); }
+.axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--ink-2); font-size: 11px; }
+.mt-16 { margin-top: 16px; }
+.code-block { overflow: auto; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); }
+.code-block pre { margin: 0; color: var(--ink-2); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }

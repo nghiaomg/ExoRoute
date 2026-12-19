@@ -3146,4 +3146,12 @@ export const hi: Catalog = {
   "I saved the key": "मैंने कुंजी सहेज ली",
   "Activate key now": "अभी कुंजी सक्रिय करें",
   "More actions for {name}": "{name} के लिए अन्य कार्य",
+  "Provider not found": "प्रदाता नहीं मिला",
+  "The provider in this path does not exist or was deleted.": "इस पथ का प्रदाता मौजूद नहीं है या हटाया गया है।",
+  "Connection info": "कनेक्शन जानकारी",
+  "Health (24h)": "24 घंटे स्वास्थ्य",
+  "Model catalog": "मॉडल सूची",
+  "Routing combos": "कॉम्बो रूटिंग",
+  "Token volume": "टोकन मात्रा",
+  "Protocol": "प्रोटोकॉल",
 };
