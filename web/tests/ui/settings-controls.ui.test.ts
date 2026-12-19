@@ -81,6 +81,33 @@ describe('the gateway resource limits panel', () => {
     expect(select.options[select.selectedIndex]?.textContent).toContain('Unlimited');
   });
 
+  test('an SSE frame limit above 1 MiB is accepted without an upper cap', async () => {
+    loadedLimits();
+    const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(
+      limits({ ...savedLimits, sse_frame_limit_kib: 2048, sse_buffer_limit_kib: 4096 }),
+    );
+
+    render(GatewayResourceLimitsPanel, { props: { tr } });
+
+    const frameInput = await waitFor(() => {
+      const input = document.getElementById('sse-frame-limit');
+      expect(input).not.toBeNull();
+      return input as HTMLInputElement;
+    });
+    const bufferInput = document.getElementById('sse-buffer-limit') as HTMLInputElement;
+    expect(frameInput.hasAttribute('max')).toBe(false);
+
+    await fireEvent.input(frameInput, { target: { value: '2048' } });
+    await fireEvent.input(bufferInput, { target: { value: '4096' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0][0]).toMatchObject({
+      sse_frame_limit_kib: 2048,
+      sse_buffer_limit_kib: 4096,
+    });
+  });
+
   test('stream continuity is the shared checkbox and saves what it reports', async () => {
     loadedLimits();
     const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, stream_continuity_enabled: true }));
