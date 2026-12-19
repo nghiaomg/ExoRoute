@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Cpu, Database, Palette, Server, SlidersHorizontal, Sparkles } from '@lucide/svelte';
+  import { Database, Palette, Server, SlidersHorizontal, Sparkles } from '@lucide/svelte';
   import type { DashboardPage } from '../../lib/navigation';
   import type { Translate } from '../../lib/format';
   import type { ThemeId, ThemePreference } from '../../lib/theme';
@@ -8,7 +8,6 @@
   import DatabaseBackupPanel from './DatabaseBackupPanel.svelte';
   import DatabaseStepUpDialog from './DatabaseStepUpDialog.svelte';
   import GatewayResourceLimitsPanel from './GatewayResourceLimitsPanel.svelte';
-  import OperationalSettingsPanel from './OperationalSettingsPanel.svelte';
   import OutputStylesPanel from './OutputStylesPanel.svelte';
   import WebhookAlertPanel from './WebhookAlertPanel.svelte';
   import { createSettingsStore, type SettingsTab } from './settings.store.svelte';
@@ -18,12 +17,11 @@
   interface Props { tr: Translate; theme: ThemeId; themePreference: ThemePreference; onThemeChange: (id: ThemeId) => void; onThemePreferenceChange: (preference: ThemePreference) => void; onNavigate: (page: DashboardPage) => void; onAuthenticationReset: () => void }
   let { tr, theme, themePreference, onThemeChange, onThemePreferenceChange, onNavigate, onAuthenticationReset }: Props = $props();
   const tabs: Array<{ id: SettingsTab; label: string; icon: typeof Server }> = [
-    { id: 'server', label: 'Server & Security', icon: Server },
-    { id: 'operational', label: 'Operational settings', icon: SlidersHorizontal },
-    { id: 'resources', label: 'Gateway resource limits', icon: Cpu },
+    { id: 'general', label: 'General', icon: Server },
+    { id: 'limits', label: 'Resource limits', icon: SlidersHorizontal },
     { id: 'output-styles', label: 'Output styles', icon: Sparkles },
     { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'backup', label: 'Database backup', icon: Database },
+    { id: 'database', label: 'Database', icon: Database },
   ];
   const store = createSettingsStore(() => tr);
   onMount(() => { store.mount(); });
@@ -46,19 +44,29 @@
 {#if store.error}<div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.error}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.loadPublicSettings()}>{tr('Retry')}</button></div>
 {:else if store.loading}<p class="empty">{tr('Loading…')}</p>
 {:else}
-  {#if store.activeTab === 'server'}
-    <dl class="metrics"><div class="metric"><dt>{tr('Listen port')}</dt><dd class="mono">{store.host}:{store.port}</dd></div><div class="metric"><dt>{tr('Auth Required')}</dt><dd>{store.authState}</dd></div><div class="metric"><dt>{tr('Resource limits')}</dt><dd>—</dd></div><div class="metric"><dt>LMDB</dt><dd class="mono">{store.dbPath.split(/[/]/).pop()}</dd></div></dl>
-    <div class="grid-2 tab-panel">
-      <section class="panel surface--pad settings-card"><div class="sec-head"><div><h2>{tr('Server')}</h2><p>{tr('Bind address and request limits. Bind settings require a restart and are read-only here.')}</p></div></div><div class="field-row"><label class="field"><span>{tr('Host')}</span><input class="input" type="text" value={store.host} readonly /></label><label class="field"><span>{tr('Port')}</span><input class="input" type="text" value={store.port} readonly /></label><label class="field span-2"><span>{tr('database_path')}</span><input class="input" type="text" value={store.dbPath} readonly /></label></div></section>
-      <section class="panel surface--pad"><div class="sec-head"><div><h2>{tr('Auth & security')}</h2><p>{tr('Admin API throttling and password management.')}</p></div></div><div class="actions"><button class="btn" type="button" onclick={() => (store.pwOpen = true)}>{tr('Change admin password')}</button><button class="btn" type="button" onclick={() => store.selectTab('operational')}>{tr('Operational settings')}</button></div></section>
-      <section class="panel surface--pad"><div class="sec-head"><div><h2>{tr('Logging & telemetry')}</h2><p>{tr('Request log retention stored in LMDB.')}</p></div></div><div class="actions"><button class="btn" type="button" onclick={() => onNavigate('requests')}>{tr('View request logs')}</button><button class="btn btn--danger" type="button" onclick={store.deleteLogs}>{tr('Delete all request logs')}</button></div></section>
+  {#if store.activeTab === 'general'}
+    <section class="tab-panel" role="tabpanel">
+      <div class="surface settings-card">
+        <div class="sec-head"><div><h2>{tr('Gateway & logs')}</h2><p>{tr('Bind address, default combo and request log lifecycle.')}</p></div><span class="badge badge--off">{tr('Local')}</span></div>
+        <div class="form-grid">
+          <label class="field"><span>{tr('Listen host')}</span><input class="input" type="text" value={store.host} readonly /><small>{tr('Only loopback addresses are accepted.')}</small></label>
+          <label class="field"><span>{tr('Listen port')}</span><input class="input" type="number" value={store.port} readonly /><small>{tr('TCP port from 1024 to 65535.')}</small></label>
+          <label class="field"><span>{tr('database_path')}</span><input class="input" type="text" value={store.dbPath} readonly /><small>{tr('Local LMDB storage path.')}</small></label>
+          <label class="field"><span>{tr('Auth Required')}</span><input class="input" type="text" value={store.authState} readonly /><small>{tr('Admin API authentication.')}</small></label>
+        </div>
+        <div class="settings-actions">
+          <button class="btn" type="button" onclick={() => (store.pwOpen = true)}>{tr('Change admin password')}</button>
+          <button class="btn btn--danger" type="button" onclick={store.deleteLogs}>{tr('Delete all request logs')}</button>
+          <button class="btn" type="button" onclick={() => onNavigate('requests')}>{tr('View request logs')}</button>
+        </div>
+      </div>
+      <div class="banner banner--info"><div class="banner-body"><strong>{tr('Current local endpoint')}:</strong><span class="mono">http://{store.host}:{store.port}/v1</span><p>{tr('Host and port changes require a restart of the ExoRoute process.')}</p></div></div>
       <WebhookAlertPanel {tr} />
-    </div>
-  {:else if store.activeTab === 'operational'}<OperationalSettingsPanel {tr} refreshToken={store.panelRefreshToken} />
-  {:else if store.activeTab === 'resources'}<GatewayResourceLimitsPanel {tr} refreshToken={store.panelRefreshToken} />
+    </section>
+  {:else if store.activeTab === 'limits'}<GatewayResourceLimitsPanel {tr} refreshToken={store.panelRefreshToken} />
   {:else if store.activeTab === 'output-styles'}<OutputStylesPanel {tr} refreshToken={store.panelRefreshToken} />
   {:else if store.activeTab === 'appearance'}<AppearancePanel {tr} {theme} {themePreference} onThemeChange={onThemeChange} onThemePreferenceChange={onThemePreferenceChange} />
-  {:else if store.activeTab === 'backup'}<DatabaseBackupPanel {tr} onAuthenticationReset={onAuthenticationReset} onImported={store.databaseImported} />{/if}
+  {:else}<DatabaseBackupPanel {tr} onAuthenticationReset={onAuthenticationReset} onImported={store.databaseImported} />{/if}
 {/if}
 
 <DatabaseStepUpDialog open={store.deleteLogsStepUpOpen} operation="delete-logs" {tr} onClose={() => (store.deleteLogsStepUpOpen = false)} onAuthorized={store.runDeleteLogsAuthorized} />

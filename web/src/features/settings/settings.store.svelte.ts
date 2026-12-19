@@ -4,14 +4,14 @@ import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { PublicSettings } from '../../lib/types';
 
-export type SettingsTab = 'server' | 'operational' | 'resources' | 'output-styles' | 'appearance' | 'backup';
+export type SettingsTab = 'general' | 'limits' | 'output-styles' | 'appearance' | 'database';
 
-export const SETTINGS_TABS: readonly SettingsTab[] = ['server', 'operational', 'resources', 'output-styles', 'appearance', 'backup'];
+export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'limits', 'output-styles', 'appearance', 'database'];
 
 export function createSettingsStore(getTr: () => Translate) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
   const tr: Translate = translate;
-    let activeTab: SettingsTab = $state('server');
+    let activeTab: SettingsTab = $state('general');
     let settings = $state<PublicSettings>({});
     let loading = $state(true);
     let error = $state('');

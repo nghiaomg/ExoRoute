@@ -3153,4 +3153,13 @@ export const ko: Catalog = {
   "Routing combos": "콤보 라우팅",
   "Token volume": "토큰 사용량",
   "Protocol": "프로토콜",
+  "Gateway & logs": "게이트웨이 및 로그",
+  "Bind address, default combo and request log lifecycle.": "수신 주소, 기본 콤보 및 요청 로그 수명 주기.",
+  "Listen host": "수신 호스트",
+  "Only loopback addresses are accepted.": "루프백 주소만 허용됩니다.",
+  "TCP port from 1024 to 65535.": "TCP 포트는 1024~65535입니다.",
+  "Local LMDB storage path.": "로컬 LMDB 저장 경로.",
+  "Admin API authentication.": "관리 API 인증.",
+  "Current local endpoint": "현재 로컬 엔드포인트",
+  "Host and port changes require a restart of the ExoRoute process.": "호스트/포트 변경은 ExoRoute 재시작 후 적용됩니다.",
 };

@@ -3152,4 +3152,13 @@ export const zh: Catalog = {
   "Routing combos": "组合路由",
   "Token volume": "令牌量",
   "Protocol": "协议",
+  "Gateway & logs": "网关与日志",
+  "Bind address, default combo and request log lifecycle.": "监听地址、默认组合和请求日志生命周期。",
+  "Listen host": "监听主机",
+  "Only loopback addresses are accepted.": "仅接受回环地址。",
+  "TCP port from 1024 to 65535.": "TCP 端口 1024 至 65535。",
+  "Local LMDB storage path.": "本地 LMDB 存储路径。",
+  "Admin API authentication.": "管理 API 认证。",
+  "Current local endpoint": "当前本地端点",
+  "Host and port changes require a restart of the ExoRoute process.": "更改主机/端口后需重启 ExoRoute 进程。",
 };

@@ -3153,4 +3153,13 @@ export const id: Catalog = {
   "Routing combos": "Perutean combo",
   "Token volume": "Volume token",
   "Protocol": "Protokol",
+  "Gateway & logs": "Gateway & log",
+  "Bind address, default combo and request log lifecycle.": "Alamat listener, combo default dan siklus hidup log permintaan.",
+  "Listen host": "Host pendulum",
+  "Only loopback addresses are accepted.": "Hanya alamat loopback yang diterima.",
+  "TCP port from 1024 to 65535.": "Port TCP 1024 hingga 65535.",
+  "Local LMDB storage path.": "Jalur penyimpanan LMDB lokal.",
+  "Admin API authentication.": "Autentikasi API admin.",
+  "Current local endpoint": "Endpoint lokal saat ini",
+  "Host and port changes require a restart of the ExoRoute process.": "Perubahan host/porta perlu restart ExoRoute.",
 };

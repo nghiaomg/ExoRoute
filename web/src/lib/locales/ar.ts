@@ -3154,4 +3154,13 @@ export const ar: Catalog = {
   "Routing combos": "توجيه الكومبوهات",
   "Token volume": "حجم الرموز",
   "Protocol": "البروتوكول",
+  "Gateway & logs": "البوابة والسجلات",
+  "Bind address, default combo and request log lifecycle.": "عنوان الاستماع، الكومبو الافتراضي ودورة حياة سجلات الطلبات.",
+  "Listen host": "مضيف الاستماع",
+  "Only loopback addresses are accepted.": "تُقبل عناوين الاسترجاع المحلية فقط.",
+  "TCP port from 1024 to 65535.": "منفذ TCP من 1024 إلى 65535.",
+  "Local LMDB storage path.": "مسار تخزين LMDB المحلي.",
+  "Admin API authentication.": "مصادقة API الإدارة.",
+  "Current local endpoint": "نقطة النهاية المحلية الحالية",
+  "Host and port changes require a restart of the ExoRoute process.": "تغييرات المضيف/المنفذ تتطلب إعادة تشغيل ExoRoute.",
 };

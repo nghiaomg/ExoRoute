@@ -3153,4 +3153,13 @@ export const pt: Catalog = {
   "Routing combos": "Roteamento de combos",
   "Token volume": "Volume de tokens",
   "Protocol": "Protocolo",
+  "Gateway & logs": "Gateway e registros",
+  "Bind address, default combo and request log lifecycle.": "Endereço de escuta, combo padrão e ciclo de vida dos registros.",
+  "Listen host": "Host de escuta",
+  "Only loopback addresses are accepted.": "Apenas endereços de loopback são aceitos.",
+  "TCP port from 1024 to 65535.": "Porta TCP de 1024 a 65535.",
+  "Local LMDB storage path.": "Caminho de armazenamento LMDB local.",
+  "Admin API authentication.": "Autenticação da API de administração.",
+  "Current local endpoint": "Endpoint local atual",
+  "Host and port changes require a restart of the ExoRoute process.": "Alterações de host/porta exigem reiniciar o ExoRoute.",
 };

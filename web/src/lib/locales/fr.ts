@@ -3154,4 +3154,13 @@ export const fr: Catalog = {
   "Routing combos": "Routage des combos",
   "Token volume": "Volume de jetons",
   "Protocol": "Protocole",
+  "Gateway & logs": "Passerelle et journaux",
+  "Bind address, default combo and request log lifecycle.": "Adresse d’écoute, combo par défaut et durée de vie des journaux.",
+  "Listen host": "Hôte d’écoute",
+  "Only loopback addresses are accepted.": "Seules les adresses de boucle locale sont acceptées.",
+  "TCP port from 1024 to 65535.": "Port TCP de 1024 à 65535.",
+  "Local LMDB storage path.": "Chemin de stockage LMDB local.",
+  "Admin API authentication.": "Authentification de l’API d’administration.",
+  "Current local endpoint": "Endpoint local actuel",
+  "Host and port changes require a restart of the ExoRoute process.": "Les changements d’hôte/port nécessitent un redémarrage d’ExoRoute.",
 };

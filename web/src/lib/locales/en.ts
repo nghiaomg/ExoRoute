@@ -3144,4 +3144,13 @@ export const en = {
   "Routing combos": "Routing combos",
   "Token volume": "Token volume",
   "Protocol": "Protocol",
+  "Gateway & logs": "Gateway & logs",
+  "Bind address, default combo and request log lifecycle.": "Bind address, default combo and request log lifecycle.",
+  "Listen host": "Listen host",
+  "Only loopback addresses are accepted.": "Only loopback addresses are accepted.",
+  "TCP port from 1024 to 65535.": "TCP port from 1024 to 65535.",
+  "Local LMDB storage path.": "Local LMDB storage path.",
+  "Admin API authentication.": "Admin API authentication.",
+  "Current local endpoint": "Current local endpoint",
+  "Host and port changes require a restart of the ExoRoute process.": "Host and port changes require a restart of the ExoRoute process.",
 } as const;
