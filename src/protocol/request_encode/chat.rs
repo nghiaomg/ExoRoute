@@ -1,6 +1,6 @@
 //! Chat Completions request encoder.
 
-use super::super::request_metadata::SAFE_PASSTHROUGH_OPTIONS;
+use super::super::request_metadata::{SAFE_PASSTHROUGH_OPTIONS, normalize_reasoning_option};
 use super::*;
 
 pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, String> {
@@ -21,6 +21,12 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
     if request.source_protocol == Protocol::ChatCompletions {
         for (key, value) in &request.metadata {
             let lower = key.to_ascii_lowercase();
+            if lower == "reasoning" {
+                if let Some(normalized) = normalize_reasoning_option(value, model)? {
+                    result["reasoning"] = normalized;
+                }
+                continue;
+            }
             if !SAFE_PASSTHROUGH_OPTIONS
                 .iter()
                 .any(|name| name.eq_ignore_ascii_case(&lower))
