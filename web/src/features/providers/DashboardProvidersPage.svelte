@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import '../api-keys/feature-fixes.css';
+  import '../../styles/feature-fixes.css';
   import { formatCount, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import { labelProtocol } from '../../lib/labels';
