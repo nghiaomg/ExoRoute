@@ -16,10 +16,12 @@ export function successPct(routeStats: ReadonlyMap<string, RouteBreakdown>, comb
   return Math.round(usage.success_rate);
 }
 
-export function filteredCombos(combos: readonly GatewayCombo[], search: string, strategyFilter: string): GatewayCombo[] {
+export function filteredCombos(combos: readonly GatewayCombo[], search: string, strategyFilter: string, statusFilter = 'all'): GatewayCombo[] {
   const q = search.trim().toLowerCase();
   return combos.filter((c) => {
     if (strategyFilter !== 'all' && c.strategy !== strategyFilter) return false;
+    if (statusFilter === 'on' && c.enabled === false) return false;
+    if (statusFilter === 'off' && c.enabled !== false) return false;
     if (!q) return true;
     return c.name.toLowerCase().includes(q) || c.targets.some((t) => t.model.toLowerCase().includes(q));
   });
