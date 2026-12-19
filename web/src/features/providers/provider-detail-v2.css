@@ -1,0 +1,23 @@
+.detail-breadcrumb { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; color: var(--ink-2); font-size: 12px; }
+.detail-breadcrumb button { border: 0; background: none; color: inherit; font: inherit; text-underline-offset: 3px; }
+.detail-breadcrumb strong { color: var(--ink); font-weight: 500; }
+.detail-header { display: grid; gap: 16px; }
+.detail-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.detail-title-row h1 { margin: 0; }
+.detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.telemetry-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: var(--rule); }
+.telemetry-strip > div { display: grid; gap: 3px; min-width: 0; padding: 12px 14px; background: var(--surface); }
+.telemetry-strip span { color: var(--ink-2); font-size: 11.5px; }
+.telemetry-strip strong { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tabs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); }
+.tabs-bar .tabs { border-bottom: 0; }
+.tab-panel { padding-top: 20px; }
+.health-bars { height: 130px; }
+.key-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.header-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center; }
+@media (max-width: 700px) { .header-row { grid-template-columns: 1fr; } }
+.settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
+.result-ok { border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--rule)); border-radius: 10px; background: var(--ok-bg); padding: 14px; }
+.result-fail { border: 1px solid color-mix(in srgb, var(--fail) 35%, var(--rule)); border-radius: 10px; background: var(--fail-bg); padding: 14px; }
+.status-chip-line { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; }
+@media (max-width: 900px) { .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

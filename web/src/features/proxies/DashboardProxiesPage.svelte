@@ -5,6 +5,7 @@
   import ProxyEndpointEditor from './ProxyEndpointEditor.svelte';
   import BulkProxyImportDialog from './BulkProxyImportDialog.svelte';
   import { createProxiesStore } from './proxies.store.svelte';
+  import './proxies-v2.css';
 
   let { tr }: { tr: Translate } = $props();
   const store = createProxiesStore(() => tr);
@@ -21,15 +22,18 @@
   <dl class="metrics"><div class="metric"><dt>{tr('Total proxies')}</dt><dd>{store.proxies.length}</dd></div><div class="metric"><dt>{tr('Enabled')}</dt><dd>{store.enabledCount}</dd></div><div class="metric"><dt>{tr('Endpoints')}</dt><dd>{store.endpointCount}</dd></div><div class="metric"><dt>{tr('Providers')}</dt><dd>{store.providerCount}</dd></div></dl>
   <section class="panel">
     <div class="sec-head"><div><h2>{tr('Proxies')}</h2><p>{tr('{proxies} proxies · {endpoints} endpoints · {providers} providers', { proxies: store.proxies.length, endpoints: store.endpointCount, providers: store.providerCount })}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load()}>{tr('Refresh current page')}</button></div>
-    <div class="filters"><input class="input field--inline" type="search" bind:value={store.query} placeholder={tr('Search proxies…')} aria-label={tr('Search proxies')} /><select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="enabled">{tr('Enabled')}</option><option value="disabled">{tr('Disabled')}</option></select></div>
-    <div class="grid-3">
+    <div class="filters">
+      <label class="field field--inline" style="flex:1 1 240px"><span class="sr-only">{tr('Search proxies')}</span><input class="input" type="search" bind:value={store.query} placeholder={tr('Search proxies…')} /></label>
+      <label class="field field--inline" style="flex:0 1 180px"><span class="sr-only">{tr('Filter by status')}</span><select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="enabled">{tr('Enabled')}</option><option value="disabled">{tr('Disabled')}</option></select></label>
+    </div>
+    <div class="proxy-grid">
       {#each store.filtered as proxy (proxy.id)}
         <article class="card">
           <div class="card-head"><div class="card-title"><GitBranch size={15} /> {proxy.name}</div><span class="badge {proxy.enabled ? 'badge--ok' : 'badge--off'}">{tr(proxy.enabled ? 'Enabled' : 'Disabled')}</span></div>
           <p class="card-sub mono-chip">{proxy.id}</p>
           <p class="card-meta"><span class="chip">{tr('{count} endpoints', { count: proxy.endpoints.length })}</span><span class="chip">{tr('{count} providers', { count: proxy.provider_count })}</span><span class="chip">{tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>{#if proxy.last_check}<span class="chip">{tr('Live · {count}', { count: proxy.last_check.live_count })}</span><span class="chip">{tr('Proxy unavailable: {count}', { count: proxy.last_check.die_count })}</span>{/if}</p>
-          <ul class="legend-list">{#each proxy.endpoints.slice(0, 4) as endpoint (endpoint.priority)}<li><span class="mono">{endpoint.ref_proxy_id ?? endpoint.url}</span><span class="status">{tr(endpoint.has_secret ? 'Auth' : 'No auth')}</span></li>{/each}</ul>
-          <div class="card-actions"><button class="btn btn--sm" type="button" onclick={() => void store.runCheck(proxy)} disabled={store.checkingId !== null}>{tr(store.checkingId === proxy.id ? 'Checking…' : 'Check live')}</button><button class="btn btn--sm" type="button" onclick={() => store.openEdit(proxy)}>{tr('Edit')}</button><button class="btn btn--sm btn--danger" type="button" onclick={() => store.askDelete(proxy)}><Trash2 size={14} />{tr('Delete')}</button></div>
+          <div class="endpoint-list">{#each proxy.endpoints.slice(0, 4) as endpoint, index (endpoint.priority)}<div class="endpoint-item"><span class="endpoint-index">{index + 1}</span><span class="endpoint-main"><span class="endpoint-url">{endpoint.ref_proxy_id ?? endpoint.url}</span><span class="endpoint-meta">{tr(endpoint.has_secret ? 'Auth' : 'No auth')} · {tr('Priority')} {endpoint.priority}</span></span></div>{/each}</div>
+          <div class="proxy-foot"><span class="proxy-check">{proxy.endpoints.length} {tr('Endpoints')}</span><div class="card-actions"><button class="btn btn--sm" type="button" onclick={() => void store.runCheck(proxy)} disabled={store.checkingId !== null}>{tr(store.checkingId === proxy.id ? 'Checking…' : 'Check live')}</button><button class="btn btn--sm" type="button" onclick={() => store.openEdit(proxy)}>{tr('Edit')}</button><button class="btn btn--sm btn--danger" type="button" onclick={() => store.askDelete(proxy)}><Trash2 size={14} />{tr('Delete')}</button></div></div>
         </article>
       {:else}<p class="empty">{store.query ? tr('No proxies match your search.') : tr('No proxies configured yet.')}</p>{/each}
     </div>

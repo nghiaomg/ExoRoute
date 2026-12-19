@@ -81,3 +81,22 @@
   color: var(--ink-2);
   font-size: 12px;
 }
+
+.quota-grid { display: grid; gap: 16px; }
+.quota-card { padding: 0; overflow: hidden; }
+.quota-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
+.quota-provider { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.quota-provider .icon-tile { width: 36px; height: 36px; border-radius: 9px; font-size: 12px; }
+.quota-provider h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.quota-provider .sub { margin-top: 2px; color: var(--ink-2); font-size: 12px; }
+.quota-card-body { border-top: 1px solid var(--rule); }
+.account-row { border-bottom: 1px solid var(--rule); }
+.account-row:last-child { border-bottom: 0; }
+.account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; padding: 12px 18px; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.account-head:hover { background: var(--surface-2); }
+.account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.account-head-main { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+.quota-meter { display: grid; gap: 6px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); }
+.quota-meter-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.quota-meter-top .meter-val { font: 600 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+.refresh-time { color: var(--ink-2); font-size: 11.5px; margin-left: auto; }
