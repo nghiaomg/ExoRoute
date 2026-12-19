@@ -3123,4 +3123,12 @@ export const vi: Record<TranslationKey, string> = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "Phản hồi",
+  "Timing": "Thời gian",
+  "Copy ID": "Sao chép ID",
+  "Timing is estimated from total latency.": "Phân bổ thời gian được ước tính từ độ trễ tổng.",
+  "Queue & auth": "Xếp hàng & xác thực",
+  "Provider connect": "Kết nối nhà cung cấp",
+  "Time to first byte": "Chờ byte đầu tiên",
+  "Read & convert": "Đọc & chuyển đổi",
 };

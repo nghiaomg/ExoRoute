@@ -3128,4 +3128,12 @@ export const ko: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "응답",
+  "Timing": "타이밍",
+  "Copy ID": "ID 복사",
+  "Timing is estimated from total latency.": "시간 분포는 전체 지연 시간에서 추정됩니다.",
+  "Queue & auth": "대기열 및 인증",
+  "Provider connect": "공급자 연결",
+  "Time to first byte": "첫 바이트 대기",
+  "Read & convert": "읽기 및 변환",
 };

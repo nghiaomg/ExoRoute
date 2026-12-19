@@ -3128,4 +3128,12 @@ export const ja: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "レスポンス",
+  "Timing": "タイミング",
+  "Copy ID": "ID をコピー",
+  "Timing is estimated from total latency.": "時間配分は合計レイテンシから推定されます。",
+  "Queue & auth": "キューと認証",
+  "Provider connect": "プロバイダー接続",
+  "Time to first byte": "最初のバイト待ち",
+  "Read & convert": "読み取りと変換",
 };

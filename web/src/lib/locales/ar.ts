@@ -3129,4 +3129,12 @@ export const ar: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "الاستجابة",
+  "Timing": "التوقيت",
+  "Copy ID": "نسخ المعرّف",
+  "Timing is estimated from total latency.": "تُقدَّر توزيعات الوقت من إجمالي زمن الاستجابة.",
+  "Queue & auth": "الانتظار والمصادقة",
+  "Provider connect": "الاتصال بالمزوّد",
+  "Time to first byte": "أول بايت",
+  "Read & convert": "القراءة والتحويل",
 };

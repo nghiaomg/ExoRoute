@@ -19,7 +19,8 @@ describe('requests design-system standardization', () => {
   });
   test('the visibility menu uses shared classes and theme tokens only', () => {
     const text = source('src/features/requests/DashboardRequestsPage.svelte');
-    expect(text).toContain('req-vis-dropdown');
+    expect(source('src/features/requests/RequestColumnVisibilityMenu.svelte')).toContain('req-vis-dropdown');
+    expect(text).toContain('RequestColumnVisibilityMenu');
     expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
   test('the dialog opens from a row and preserves the label hook', async () => {
