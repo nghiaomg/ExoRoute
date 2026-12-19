@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/v2.css'), 'utf8');
 const scope = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyScopeFields.svelte'), 'utf8');
-const page = readFileSync(resolve(process.cwd(), 'src/features/api-keys/DashboardApiKeysPage.svelte'), 'utf8');
+const page = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyFormDialog.svelte'), 'utf8');
 
 describe('API key modal layout', () => {
   test('dialog uses dvh viewport margin and flex column', () => {
@@ -53,7 +53,7 @@ describe('API key modal layout', () => {
   });
 
   test('edit dialog uses native drawer with fixed footer', () => {
-    expect(page).toContain('class="modal modal--drawer"');
+    expect(page).toContain('class="modal modal--wide"');
     expect(css).toMatch(/dialog\.modal--drawer\.edit-key-dialog[^}]*overflow-y:\s*auto;/s);
     expect(css).toMatch(/dialog\.modal--drawer\.edit-key-dialog[^}]*max-height:\s*calc\(100dvh - 32px\);/s);
     expect(css).toMatch(/\.edit-key-footer[^}]*flex:\s*0 0 auto;/s);

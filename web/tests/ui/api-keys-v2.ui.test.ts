@@ -39,11 +39,11 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('v2 api keys list', () => {
-  test('renders sketch-style metrics and the eight-column table', async () => {
+  test('renders sketch-style metrics and the nine-column table', async () => {
     setup();
     await screen.findByRole('button', { name: 'alpha' });
     expect(document.querySelectorAll('dl.metrics > .metric').length).toBe(4);
-    expect(document.querySelectorAll('table.key-table thead th').length).toBe(8);
+    expect(document.querySelectorAll('table.key-table thead th').length).toBe(9);
     expect(document.querySelector('.budget-cell .progress')).not.toBeNull();
   });
 

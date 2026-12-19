@@ -4,7 +4,7 @@ import { localizedError } from '../../lib/errors';
 import { formatCostMicroUsd, type Translate } from '../../lib/format';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { copyText } from '../../lib/clipboard';
-import { downloadBlobFile, downloadTextFile } from '../../lib/download';
+import { downloadBlobFile } from '../../lib/download';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import type { GatewayApiKey, RequestStatistics } from '../../lib/types';
 import type { Locale } from '../../lib/i18n';
@@ -27,7 +27,6 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     let statusFilter = $state<KeyStatus | 'all'>('all');
     let scopeFilter = $state<KeyScopeFilter>('all');
     let sortBy = $state<KeySort>('traffic');
-    let view = $state<'table' | 'card'>('table');
     let range = $state<KeyRange>('1d');
     let scopeOpen = $state<string | null>(null);
     let guideOpen = $state(true);
@@ -43,6 +42,8 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     let editBudget = $state(''); let editExpiresAt = $state('');
     let confirmTarget = $state<GatewayApiKey | null>(null); let confirmMode = $state<'disable' | 'delete'>('disable');
     let rotateTarget = $state<GatewayApiKey | null>(null); let rotateDialogOpen = $state(false);
+    let menuKey = $state<string | null>(null);
+    let secretDialogOpen = $state(false);
     let busy = $state(false);
     let inspectorKeyId = $state<string | null>(null);
     let controller: AbortController | null = null;
@@ -140,6 +141,8 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
       try {
         const created = await apiKeyApi.createApiKey(newName.trim(), createScopePayload());
         createdKey = { name: created.name, key: created.key };
+        keyDialogOpen = false;
+        secretDialogOpen = true;
         showDashboardToast(translate('API key created — copy it now, it is shown once')); await load();
       } catch (cause) { showDashboardToast(localizedError(cause, 'Could not create API key.', tr)); } finally { busy = false; }
     }
@@ -185,6 +188,9 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
       } catch (cause) { showDashboardToast(localizedError(cause, 'Action failed.', tr)); } finally { busy = false; }
     }
     function openRotate(key: GatewayApiKey) { rotateTarget = key; rotateDialogOpen = true; }
+    function toggleMenu(id: string) { menuKey = menuKey === id ? null : id; }
+    function closeMenu() { menuKey = null; }
+    function closeSecret() { secretDialogOpen = false; createdKey = null; }
     async function runRotate() {
       if (!rotateTarget || busy) return;
       busy = true;
@@ -192,7 +198,8 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
         const rotated = await apiKeyApi.rotateApiKey(rotateTarget.id);
         createdKey = { name: rotated.name || rotateTarget.name, key: rotated.key };
         rotateDialogOpen = false;
-        keyDialogOpen = true;
+        createdKey = { name: rotated.name || rotateTarget.name, key: rotated.key };
+        secretDialogOpen = true;
       } catch (cause) {
         showDashboardToast(localizedError(cause, 'Could not rotate the API key. The previous key may no longer work — check the key list.', tr));
       } finally { busy = false; }
@@ -206,15 +213,9 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
         showDashboardToast(localizedError(cause, 'Export failed.', tr));
       }
     }
-    function exportKeys() {
-      const rows = [['name', 'id', 'enabled', 'created_at', 'last_used_at', 'scope']];
-      for (const k of keys) rows.push([k.name, k.id, String(k.enabled), k.created_at, k.last_used_at ?? '', (k.allowed_models ?? []).join('|')]);
-      downloadTextFile('exoroute-api-keys.csv', rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(',')).join('\n'), 'text/csv');
-      showDashboardToast(translate('Exported API keys CSV'));
-    }
   function mount() { controller = new AbortController(); void load(controller.signal); return () => dispose(); }
   function dispose() { controller?.abort(); }
-  return { mount, dispose, load, loadMetrics, openCreate, submitCreate, copyValue, openEdit, submitEdit, toggleEnabled, askConfirm, runConfirm, exportKeys, changeRange, openRotate, runRotate, exportKey, statusLabel, failureTone, idleText, clearFilters, isExpired, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get nextCursor() { return nextCursor; }, set nextCursor(value: typeof nextCursor) { nextCursor = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get metrics() { return metrics; }, set metrics(value: typeof metrics) { metrics = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get error() { return error; }, set error(value: typeof error) { error = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get scopeFilter() { return scopeFilter; }, set scopeFilter(value: typeof scopeFilter) { scopeFilter = value; }, get sortBy() { return sortBy; }, set sortBy(value: typeof sortBy) { sortBy = value; }, get view() { return view; }, set view(value: typeof view) { view = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get scopeOpen() { return scopeOpen; }, set scopeOpen(value: typeof scopeOpen) { scopeOpen = value; }, get guideOpen() { return guideOpen; }, set guideOpen(value: typeof guideOpen) { guideOpen = value; }, gatewayBaseUrl, get keyDialogOpen() { return keyDialogOpen; }, set keyDialogOpen(value: typeof keyDialogOpen) { keyDialogOpen = value; }, get editDialogOpen() { return editDialogOpen; }, set editDialogOpen(value: typeof editDialogOpen) { editDialogOpen = value; }, get confirmDialogOpen() { return confirmDialogOpen; }, set confirmDialogOpen(value: typeof confirmDialogOpen) { confirmDialogOpen = value; }, get newName() { return newName; }, set newName(value: typeof newName) { newName = value; }, get newModels() { return newModels; }, set newModels(value: typeof newModels) { newModels = value; }, get newProviders() { return newProviders; }, set newProviders(value: typeof newProviders) { newProviders = value; }, get newBudget() { return newBudget; }, set newBudget(value: typeof newBudget) { newBudget = value; }, get newExpiresAt() { return newExpiresAt; }, set newExpiresAt(value: typeof newExpiresAt) { newExpiresAt = value; }, get createdKey() { return createdKey; }, set createdKey(value: typeof createdKey) { createdKey = value; }, get editTarget() { return editTarget; }, set editTarget(value: typeof editTarget) { editTarget = value; }, get editName() { return editName; }, set editName(value: typeof editName) { editName = value; }, get editModels() { return editModels; }, set editModels(value: typeof editModels) { editModels = value; }, get editProviders() { return editProviders; }, set editProviders(value: typeof editProviders) { editProviders = value; }, get editEnabled() { return editEnabled; }, set editEnabled(value: typeof editEnabled) { editEnabled = value; }, get editBudget() { return editBudget; }, set editBudget(value: typeof editBudget) { editBudget = value; }, get editExpiresAt() { return editExpiresAt; }, set editExpiresAt(value: typeof editExpiresAt) { editExpiresAt = value; }, get rotateTarget() { return rotateTarget; }, set rotateTarget(value: typeof rotateTarget) { rotateTarget = value; }, get rotateDialogOpen() { return rotateDialogOpen; }, set rotateDialogOpen(value: typeof rotateDialogOpen) { rotateDialogOpen = value; }, get confirmTarget() { return confirmTarget; }, set confirmTarget(value: typeof confirmTarget) { confirmTarget = value; }, get confirmMode() { return confirmMode; }, set confirmMode(value: typeof confirmMode) { confirmMode = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get inspectorKeyId() { return inspectorKeyId; }, set inspectorKeyId(value: typeof inspectorKeyId) { inspectorKeyId = value; }, get detailRouteId() { return detailRouteId; }, get detailKey() { return detailKey; }, get inspectorKey() { return inspectorKey; }, get visibleKeys() { return visibleKeys; }, get activeCount() { return activeCount; }, get pausedCount() { return pausedCount; }, get staleCount() { return staleCount; }, get failingCount() { return failingCount; }, get totalTokens() { return totalTokens; }, get costValue() { return costValue; }, get recordedRequests() { return recordedRequests; }, get monthlySpend() { return monthlySpend; }, get limitedBudget() { return limitedBudget; }, get unlimitedKeys() { return unlimitedKeys; }, get expiredCount() { return expiredCount; }, KEY_RANGES, EMPTY_METRICS };
+  return { mount, dispose, load, loadMetrics, openCreate, toggleMenu, closeMenu, closeSecret, submitCreate, copyValue, openEdit, submitEdit, toggleEnabled, askConfirm, runConfirm, changeRange, openRotate, runRotate, exportKey, statusLabel, failureTone, idleText, clearFilters, isExpired, get keys() { return keys; }, set keys(value: typeof keys) { keys = value; }, get nextCursor() { return nextCursor; }, set nextCursor(value: typeof nextCursor) { nextCursor = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get providerOptions() { return providerOptions; }, set providerOptions(value: typeof providerOptions) { providerOptions = value; }, get metrics() { return metrics; }, set metrics(value: typeof metrics) { metrics = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get error() { return error; }, set error(value: typeof error) { error = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get statusFilter() { return statusFilter; }, set statusFilter(value: typeof statusFilter) { statusFilter = value; }, get scopeFilter() { return scopeFilter; }, set scopeFilter(value: typeof scopeFilter) { scopeFilter = value; }, get sortBy() { return sortBy; }, set sortBy(value: typeof sortBy) { sortBy = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get scopeOpen() { return scopeOpen; }, set scopeOpen(value: typeof scopeOpen) { scopeOpen = value; }, get guideOpen() { return guideOpen; }, set guideOpen(value: typeof guideOpen) { guideOpen = value; }, gatewayBaseUrl, get keyDialogOpen() { return keyDialogOpen; }, set keyDialogOpen(value: typeof keyDialogOpen) { keyDialogOpen = value; }, get editDialogOpen() { return editDialogOpen; }, set editDialogOpen(value: typeof editDialogOpen) { editDialogOpen = value; }, get confirmDialogOpen() { return confirmDialogOpen; }, set confirmDialogOpen(value: typeof confirmDialogOpen) { confirmDialogOpen = value; }, get newName() { return newName; }, set newName(value: typeof newName) { newName = value; }, get newModels() { return newModels; }, set newModels(value: typeof newModels) { newModels = value; }, get newProviders() { return newProviders; }, set newProviders(value: typeof newProviders) { newProviders = value; }, get newBudget() { return newBudget; }, set newBudget(value: typeof newBudget) { newBudget = value; }, get newExpiresAt() { return newExpiresAt; }, set newExpiresAt(value: typeof newExpiresAt) { newExpiresAt = value; }, get createdKey() { return createdKey; }, set createdKey(value: typeof createdKey) { createdKey = value; }, get editTarget() { return editTarget; }, set editTarget(value: typeof editTarget) { editTarget = value; }, get editName() { return editName; }, set editName(value: typeof editName) { editName = value; }, get editModels() { return editModels; }, set editModels(value: typeof editModels) { editModels = value; }, get editProviders() { return editProviders; }, set editProviders(value: typeof editProviders) { editProviders = value; }, get editEnabled() { return editEnabled; }, set editEnabled(value: typeof editEnabled) { editEnabled = value; }, get editBudget() { return editBudget; }, set editBudget(value: typeof editBudget) { editBudget = value; }, get editExpiresAt() { return editExpiresAt; }, set editExpiresAt(value: typeof editExpiresAt) { editExpiresAt = value; }, get rotateTarget() { return rotateTarget; }, set rotateTarget(value: typeof rotateTarget) { rotateTarget = value; }, get rotateDialogOpen() { return rotateDialogOpen; }, set rotateDialogOpen(value: typeof rotateDialogOpen) { rotateDialogOpen = value; }, get menuKey() { return menuKey; }, set menuKey(value: typeof menuKey) { menuKey = value; }, get secretDialogOpen() { return secretDialogOpen; }, set secretDialogOpen(value: typeof secretDialogOpen) { secretDialogOpen = value; }, get confirmTarget() { return confirmTarget; }, set confirmTarget(value: typeof confirmTarget) { confirmTarget = value; }, get confirmMode() { return confirmMode; }, set confirmMode(value: typeof confirmMode) { confirmMode = value; }, get busy() { return busy; }, set busy(value: typeof busy) { busy = value; }, get inspectorKeyId() { return inspectorKeyId; }, set inspectorKeyId(value: typeof inspectorKeyId) { inspectorKeyId = value; }, get detailRouteId() { return detailRouteId; }, get detailKey() { return detailKey; }, get inspectorKey() { return inspectorKey; }, get visibleKeys() { return visibleKeys; }, get activeCount() { return activeCount; }, get pausedCount() { return pausedCount; }, get staleCount() { return staleCount; }, get failingCount() { return failingCount; }, get totalTokens() { return totalTokens; }, get costValue() { return costValue; }, get recordedRequests() { return recordedRequests; }, get monthlySpend() { return monthlySpend; }, get limitedBudget() { return limitedBudget; }, get unlimitedKeys() { return unlimitedKeys; }, get expiredCount() { return expiredCount; }, KEY_RANGES, EMPTY_METRICS };
 }
 
 export type ApiKeysStore = ReturnType<typeof createApiKeysStore>;
