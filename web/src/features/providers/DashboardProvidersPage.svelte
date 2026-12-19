@@ -8,6 +8,7 @@
   import ProviderDetailsPage from './ProviderDetailsPage.svelte';
   import ProviderPresetSetupDialog from './ProviderPresetSetupDialog.svelte';
   import ProviderCreateDialog from './ProviderCreateDialog.svelte';
+  import ProviderAvatar from './ProviderAvatar.svelte';
   import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderSort } from './providers.catalog';
   import { createProvidersStore, type ConnectionState } from './providers.store.svelte';
 
@@ -18,10 +19,6 @@
   onMount(() => { disposeMount = store.mount(); });
   onDestroy(() => { disposeMount(); store.dispose(); });
 
-  function initials(name: string): string {
-    const parts = name.trim().split(/\s+/);
-    return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase() || '?';
-  }
   function categoryLabel(entry: ProviderCatalogEntry): string {
     return tr(CATEGORY_LABEL_KEYS[presetCategory(entry.preset)]);
   }
@@ -109,7 +106,13 @@
               <tr class:data-clickable={Boolean(provider)} tabindex={provider ? 0 : undefined} onclick={provider ? () => store.openDetail(provider) : undefined} onkeydown={(event) => { if (provider && event.key === 'Enter') store.openDetail(provider); }}>
                 <td>
                   <div class="td-provider">
-                    <span class="icon-tile" aria-hidden="true">{initials(provider?.name ?? entry.preset.name)}</span>
+                    <ProviderAvatar
+                      name={provider?.name ?? entry.preset.name}
+                      logoUrl={provider?.logo_url ?? entry.preset.default_logo_url}
+                      adapterId={provider?.adapter_id ?? entry.preset.adapter_id}
+                      providerId={provider?.id ?? `preset:${entry.preset.id}`}
+                      className="provider-avatar--table"
+                    />
                     <div style="min-width:0"><strong style="display:block;font-weight:600">{provider?.name ?? entry.preset.name}</strong><span class="mono small muted">{provider?.id ?? entry.preset.adapter_id} · {categoryLabel(entry)}</span></div>
                   </div>
                 </td>
@@ -142,7 +145,13 @@
             <article class="card">
               <div class="card-head">
                 <div class="row">
-                  <span class="icon-tile" class:icon-tile--accent={provider?.enabled} aria-hidden="true">{initials(provider?.name ?? entry.preset.name)}</span>
+                  <ProviderAvatar
+                    name={provider?.name ?? entry.preset.name}
+                    logoUrl={provider?.logo_url ?? entry.preset.default_logo_url}
+                    adapterId={provider?.adapter_id ?? entry.preset.adapter_id}
+                    providerId={provider?.id ?? `preset:${entry.preset.id}`}
+                    className="provider-avatar--card"
+                  />
                   <div style="min-width:0">
                     <h3 class="card-title"><span class="truncate">{provider?.name ?? entry.preset.name}</span></h3>
                     <p class="card-sub"><span class="mono">{provider?.id ?? entry.preset.adapter_id}</span> · {categoryLabel(entry)}</p>

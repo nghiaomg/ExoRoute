@@ -21,10 +21,11 @@ const preset: ProviderPreset = {
   default_supported_protocols: ['chat_completions'], protocol_selectable: true, capabilities,
 };
 
-function provider(id: string, name: string, enabled: boolean, modelCount: number): Provider {
+function provider(id: string, name: string, enabled: boolean, modelCount: number, logoUrl?: string): Provider {
   return {
     id, adapter_id: 'alpha', name, base_url: 'https://alpha.example.com/v1', enabled,
     auth_type: 'bearer', api_key_count: 2, invalid_api_key_count: 0, model_count: modelCount,
+    logo_url: logoUrl,
     preferred_protocol: 'chat_completions', supported_protocols: ['chat_completions'],
   };
 }
@@ -64,6 +65,24 @@ describe('v2 providers list', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
     expect(document.querySelector('.prov-grid')).toBeNull();
     expect(document.querySelectorAll('thead th').length).toBe(8);
+  });
+
+  test('renders provider logo images in cards and table rows', async () => {
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([
+      provider('inferx', 'inferX', true, 1, 'https://cdn.example.com/inferx.png'),
+    ]);
+    renderPage();
+    await screen.findByText('inferX');
+    const card = document.querySelector('.prov-grid .card');
+    expect(card?.querySelector('.icon-tile')).toBeNull();
+    expect(card?.querySelector('.provider-avatar img')?.getAttribute('src'))
+      .toBe('https://cdn.example.com/inferx.png');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    const row = document.querySelector('.table-wrap tbody tr');
+    expect(row?.querySelector('.icon-tile')).toBeNull();
+    expect(row?.querySelector('.provider-avatar img')?.getAttribute('src'))
+      .toBe('https://cdn.example.com/inferx.png');
   });
 
   test('filters by search text and status', async () => {

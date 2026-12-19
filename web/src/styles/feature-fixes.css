@@ -25,6 +25,8 @@
 .provider-avatar-fallback { letter-spacing: -0.02em; }
 .has-image { padding: 0; overflow: hidden; }
 .detail-avatar { width: 42px; height: 42px; }
+.provider-avatar--card { width: 38px; height: 38px; border-radius: 10px; font-size: 14px; }
+.provider-avatar--table { width: 30px; height: 30px; border-radius: 8px; font-size: 11px; }
 .detail-actions, .key-header-actions, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .detail-delete-btn { border-color: color-mix(in srgb, var(--fail) 35%, var(--rule)); color: var(--fail); }
 .connection-result { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 11.5px; }
