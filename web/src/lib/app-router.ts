@@ -1,13 +1,38 @@
 import { pagePaths, type DashboardPage, type DashboardPageRoute, type Page } from './navigation';
 
+const DETAIL_ROUTE_PREFIXES = ['api-key-detail', 'provider-detail'] as const;
+
+export function detailRoutePrefix(page: Page | DashboardPageRoute): string | null {
+  const text = String(page);
+  return DETAIL_ROUTE_PREFIXES.find((prefix) => text === prefix || text.startsWith(`${prefix}:`) || text.startsWith(`${prefix}/`)) ?? null;
+}
+
+export function detailRouteId(page: Page | DashboardPageRoute, prefix: string): string {
+  const text = String(page);
+  return text.slice(prefix.length).replace(/^[:\/]/, '');
+}
+
 export function isApiKeyDetailRoute(page: Page | DashboardPageRoute): boolean {
-  return page === 'api-key-detail' || page.startsWith('api-key-detail:') || page.startsWith('api-key-detail/');
+  return detailRoutePrefix(page) === 'api-key-detail';
+}
+
+export function isProviderDetailRoute(page: Page | DashboardPageRoute): boolean {
+  return detailRoutePrefix(page) === 'provider-detail';
+}
+
+export function detailSection(page: Page | DashboardPageRoute): DashboardPage {
+  const prefix = detailRoutePrefix(page);
+  if (prefix === 'api-key-detail') return 'api-keys';
+  if (prefix === 'provider-detail') return 'providers';
+  return page as DashboardPage;
 }
 
 export function dashboardPathFor(page: DashboardPageRoute): string {
-  if (!isApiKeyDetailRoute(page)) return pagePaths[page as DashboardPage];
-  const id = page.slice('api-key-detail:'.length) || page.slice('api-key-detail/'.length);
-  return `/api-keys/${id}`;
+  const prefix = detailRoutePrefix(page);
+  if (!prefix) return pagePaths[page as DashboardPage];
+  const id = detailRouteId(page, prefix);
+  const base = prefix === 'api-key-detail' ? '/api-keys' : '/providers';
+  return `${base}/${id}`;
 }
 
 export function loginPath(returnTo?: DashboardPage): string {

@@ -3146,4 +3146,12 @@ export const fr: Catalog = {
   "I saved the key": "J’ai enregistré la clé",
   "Activate key now": "Activer la clé maintenant",
   "More actions for {name}": "Autres actions pour {name}",
+  "Provider not found": "Fournisseur introuvable",
+  "The provider in this path does not exist or was deleted.": "Le fournisseur de ce chemin n’existe pas ou a été supprimé.",
+  "Connection info": "Informations de connexion",
+  "Health (24h)": "Santé 24 h",
+  "Model catalog": "Catalogue de modèles",
+  "Routing combos": "Routage des combos",
+  "Token volume": "Volume de jetons",
+  "Protocol": "Protocole",
 };

@@ -33,8 +33,8 @@ function provider(preset: ProviderPreset, id: string, baseUrl: string): Provider
     enabled: true, auth_type: preset.default_auth_type, api_key_count: 0, model_count: 0,
     preferred_protocol: preset.default_preferred_protocol, supported_protocols: preset.default_supported_protocols };
 }
-function renderPage(): void {
-  render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {} } });
+function renderPage(onNavigate = vi.fn()): void {
+  render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {}, onNavigate } });
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -48,13 +48,13 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider').mockResolvedValue({ ok: true, id: 'openai', key_tests: [] });
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-    renderPage();
+    const onNavigate = vi.fn();
+    renderPage(onNavigate);
     await fireEvent.click(await screen.findByRole('button', { name: /Create OpenAI/ }));
     resolveConfirm(true);
     expect(screen.queryByRole('button', { name: 'Add provider' })).toBeNull();
-    expect((await screen.findByTestId('provider-detail')).getAttribute('data-provider-id')).toBe('openai');
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('provider-detail:openai'));
     expect(createProvider).toHaveBeenCalledWith(expect.objectContaining({ adapter_id: 'openai', base_url: 'https://api.openai.com/v1', api_keys: [] }));
-    expect(new URL(window.location.href).searchParams.get('id')).toBe('openai');
   });
   test('endpoint-less preset opens the setup dialog without creating a provider', async () => {
     const existingProvider = provider(openAiPreset, 'openai', 'https://api.openai.com/v1');

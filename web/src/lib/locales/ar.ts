@@ -3146,4 +3146,12 @@ export const ar: Catalog = {
   "I saved the key": "حفظت المفتاح",
   "Activate key now": "تفعيل المفتاح الآن",
   "More actions for {name}": "المزيد من الإجراءات لـ {name}",
+  "Provider not found": "لم يتم العثور على المزوّد",
+  "The provider in this path does not exist or was deleted.": "المزوّد في هذا المسار غير موجود أو تم حذفه.",
+  "Connection info": "معلومات الاتصال",
+  "Health (24h)": "صحة 24 ساعة",
+  "Model catalog": "كتالوج النماذج",
+  "Routing combos": "توجيه الكومبوهات",
+  "Token volume": "حجم الرموز",
+  "Protocol": "البروتوكول",
 };

@@ -3145,4 +3145,12 @@ export const ko: Catalog = {
   "I saved the key": "키를 저장했습니다",
   "Activate key now": "지금 키 활성화",
   "More actions for {name}": "{name}에 대한 추가 작업",
+  "Provider not found": "공급자를 찾을 수 없습니다",
+  "The provider in this path does not exist or was deleted.": "이 경로의 공급자가 없거나 삭제되었습니다.",
+  "Connection info": "연결 정보",
+  "Health (24h)": "24시간 상태",
+  "Model catalog": "모델 카탈로그",
+  "Routing combos": "콤보 라우팅",
+  "Token volume": "토큰 사용량",
+  "Protocol": "프로토콜",
 };
