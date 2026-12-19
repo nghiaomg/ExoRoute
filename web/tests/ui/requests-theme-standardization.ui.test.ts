@@ -12,10 +12,11 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('requests design-system standardization', () => {
   test('the detail view uses semantic dialog and canonical spacing', () => {
-    const text = source('src/features/requests/DashboardRequestsPage.svelte');
+    const text = source('src/components/ui/RequestDetailDrawer.svelte');
     expect(text).toContain('<dialog class="modal');
     expect(text).toContain('class="modal-head"');
     expect(text).toContain('class="modal-body"');
+    expect(source('src/features/requests/DashboardRequestsPage.svelte')).toContain('RequestDetailDrawer');
   });
   test('the visibility menu uses shared classes and theme tokens only', () => {
     const text = source('src/features/requests/DashboardRequestsPage.svelte');

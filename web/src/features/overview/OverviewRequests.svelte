@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { formatCount, formatDate, formatTokenCount } from '../../lib/format';
+  import { formatCount, formatTokenCount } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPage } from '../../lib/navigation';
   import type { RequestLog } from '../../lib/types';
   import { filterRequests, type RequestFilter } from './overview.data';
+  import RequestDetailDrawer from '../../components/ui/RequestDetailDrawer.svelte';
 
   interface Props { tr: Translate; locale: Locale; requests: RequestLog[]; totalRequests?: number; onNavigate: (page: DashboardPage) => void }
   let { tr, locale, requests, totalRequests = requests.length, onNavigate }: Props = $props();
@@ -39,8 +40,4 @@
   </tbody></table></div>
 </section>
 
-<dialog class="modal modal--drawer" open={selected !== null} onclose={() => (selected = null)}>
-  <div class="modal-head"><div><h2>{tr('Request details')}</h2><p>{selected?.model ?? '—'}</p></div></div>
-  {#if selected}<div class="modal-body"><dl class="metrics"><div class="metric"><dt>{tr('Status')}</dt><dd>{statusText(selected)}</dd></div><div class="metric"><dt>{tr('Duration')}</dt><dd>{latency(selected)}</dd></div><div class="metric"><dt>{tr('Cached tokens')}</dt><dd>{formatCount(selected.cached_tokens ?? 0, locale)}</dd></div></dl>{#if selected.error}<div class="banner banner--fail" role="alert">{selected.error}</div>{/if}</div>{/if}
-  <div class="modal-actions"><button class="btn" type="button" onclick={() => (selected = null)}>{tr('Close')}</button></div>
-</dialog>
+<RequestDetailDrawer open={selected !== null} row={selected} {tr} {locale} onClose={() => (selected = null)} />

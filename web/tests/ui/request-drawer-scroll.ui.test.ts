@@ -23,7 +23,7 @@ const row: RequestLog = {
 };
 
 beforeAll(() => {
-  const styles = ['src/styles/v2.css', 'src/styles/dialog.css', 'src/features/requests/requests-v2.css']
+  const styles = ['src/styles/v2.css', 'src/styles/dialog.css', 'src/components/ui/request-detail-drawer.css']
     .map((file) => readFileSync(resolve(process.cwd(), file), 'utf8'))
     .join('\n');
   const style = document.createElement('style');
