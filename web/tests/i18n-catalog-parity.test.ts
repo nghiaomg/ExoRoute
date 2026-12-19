@@ -177,3 +177,24 @@ test('default locale is English and only changes when explicitly stored', async 
     });
   }
 });
+
+test('the SSE frame limit contract has no 1 MiB cap in any locale', async () => {
+  const { ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((o) => ensureLocale(o.value)));
+  const catalogs = loadedCatalogs();
+
+  for (const [localeName, catalog] of Object.entries(catalogs)) {
+    assert.ok(
+      !Object.hasOwn(catalog, 'SSE frame size must be at most 1 MiB (1024 KiB).'),
+      `Locale "${localeName}" still advertises a 1 MiB SSE frame cap`,
+    );
+    assert.ok(
+      !Object.hasOwn(catalog, 'Maximum size of one streamed event (64 KiB–1 MiB, or 0 for unlimited).'),
+      `Locale "${localeName}" still advertises a 1 MiB SSE frame cap`,
+    );
+    assert.ok(
+      Object.hasOwn(catalog, 'Maximum size of one streamed event (at least 64 KiB, or 0 for unlimited).'),
+      `Locale "${localeName}" is missing the uncapped SSE frame description`,
+    );
+  }
+});

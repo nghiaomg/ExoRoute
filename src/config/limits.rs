@@ -46,7 +46,8 @@ impl GatewayResourceLimits {
     pub const DEFAULT_SSE_FRAME_LIMIT_BYTES: usize = MIB;
     pub const MIN_SSE_FRAME_LIMIT_BYTES: usize = 64 * KIB;
     pub const DEFAULT_SSE_BUFFER_LIMIT_BYTES: usize = 2 * MIB;
-    /// Zero disables the per-event SSE size limit.
+    /// Zero disables the per-event SSE size limit. Finite limits have no upper
+    /// bound; the minimum below is the only size constraint.
     pub const UNLIMITED_SSE_FRAME_LIMIT_BYTES: usize = 0;
     /// Zero disables the buffered SSE data limit.
     pub const UNLIMITED_SSE_BUFFER_LIMIT_BYTES: usize = 0;
@@ -122,7 +123,7 @@ impl Default for GatewayResourceLimits {
 
 #[cfg(test)]
 mod gateway_resource_limits_tests {
-    use super::GatewayResourceLimits;
+    use super::{GatewayResourceLimits, MIB};
 
     #[test]
     fn defaults_match_existing_gateway_resource_bounds() {
@@ -161,6 +162,29 @@ mod gateway_resource_limits_tests {
             ..GatewayResourceLimits::default()
         };
         assert!(large.validate().is_ok());
+    }
+
+    #[test]
+    fn finite_sse_frame_limits_have_no_upper_cap() {
+        let unlimited = GatewayResourceLimits {
+            sse_frame_limit_bytes: GatewayResourceLimits::UNLIMITED_SSE_FRAME_LIMIT_BYTES,
+            sse_buffer_limit_bytes: GatewayResourceLimits::UNLIMITED_SSE_BUFFER_LIMIT_BYTES,
+            ..GatewayResourceLimits::default()
+        };
+        assert_eq!(unlimited.validate(), Ok(()));
+
+        for frame_limit in [MIB, MIB + 1, 2 * MIB, 8 * MIB, 16 * MIB] {
+            let limits = GatewayResourceLimits {
+                sse_frame_limit_bytes: frame_limit,
+                sse_buffer_limit_bytes: frame_limit,
+                ..GatewayResourceLimits::default()
+            };
+            assert_eq!(
+                limits.validate(),
+                Ok(()),
+                "finite SSE frame limit of {frame_limit} bytes must be accepted"
+            );
+        }
     }
 
     #[test]
