@@ -690,6 +690,7 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .filter-chip button { width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
 .filter-chip button:hover { background: var(--hover); color: var(--ink); }
 .req-vis-dropdown { width: 220px; padding: 8px; right: 0; left: auto; max-height: 350px; overflow: auto; }
+
 .kbd { padding: 1px 5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; background: var(--surface-2); font: 11px var(--mono); color: var(--ink-2); }
 
 .side-tail { margin-top: auto; display: grid; gap: 10px; }
@@ -793,7 +794,4 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .docs-card-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 900px) { .docs-card-grid--two { grid-template-columns: 1fr; } }
 .docs-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-@media (prefers-reduced-motion: reduce) {
-  .appearance-theme-card { transition: none; }
-  .appearance-theme-card:hover { transform: none; }
-}
+@media (prefers-reduced-motion: reduce) { .appearance-theme-card { transition: none; } .appearance-theme-card:hover { transform: none; } }
