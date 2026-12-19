@@ -44,7 +44,7 @@
     color: var(--ink);
   }
   .range-switch :global(.shared-button.active) {
-    color: var(--brand-on-gradient, #fff);
+    color: var(--accent-ink);
     background: var(--brand-gradient);
   }
   .range-switch :global(.shared-button:disabled) {

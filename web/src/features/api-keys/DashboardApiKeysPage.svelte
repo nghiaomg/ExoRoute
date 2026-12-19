@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import '../api-keys/feature-fixes.css';
   import { formatCount, formatCostMicroUsd, type Translate } from '../../lib/format';
   import { formatUtcTimestamp } from '../../lib/format-utc';
   import type { DashboardPageRoute } from '../../lib/navigation';

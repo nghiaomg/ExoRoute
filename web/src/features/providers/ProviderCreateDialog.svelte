@@ -59,3 +59,45 @@
   {/if}
 </Dialog>
 
+<style>
+/* Modal-local corrections: single clean form grid with full-width controls. */
+  .provider-create-form .provider-key-input-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+  .provider-create-form :global(.provider-key-input) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* The inner eye toggle must not inherit the modal button border rules. */
+  .provider-create-form .provider-key-input-row :global(.provider-key-input) :global(button) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :global(.provider-create-secondary-action) {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .provider-create-form :global(input),
+  .provider-create-form :global(select) {
+    height: 36px;
+    font-size: 13px;
+    border-radius: var(--radius);
+  }
+  .provider-create-form .key-test-help {
+    margin: 0;
+    text-align: left;
+    text-justify: none;
+    line-height: 1.5;
+  }
+  .provider-create-form .provider-section-label {
+    color: var(--ink);
+  }
+</style>
