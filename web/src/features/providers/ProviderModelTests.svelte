@@ -171,3 +171,36 @@
   <Toast toast={store.toast} {tr} onDismiss={store.dismissToast} />
 {/if}
 
+<style>
+/* Pill search: delegate focus styling to the outer rounded container.
+     The global input:focus-visible ring must not draw a rectangle inside it. */
+  .provider-model-filter .search-box {
+    border-radius: 9999px !important;
+    border: 1px solid var(--rule) !important;
+    background: var(--surface-2);
+    box-shadow: none !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .provider-model-filter .search-box:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)) !important;
+  }
+  .provider-model-filter .search-box:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent) !important;
+  }
+  .provider-model-filter .search-box :global(input),
+  .provider-model-filter .search-box :global(input:focus),
+  .provider-model-filter .search-box :global(input:focus-visible) {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--ink);
+    font-size: 12px;
+  }
+  .provider-model-filter .search-box :global(input::placeholder) { color: var(--ink-2); }
+</style>

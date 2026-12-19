@@ -220,3 +220,204 @@
   </div>
 </div>
 
+<style>
+.scope-fields {
+    display: grid;
+    gap: 10px;
+  }
+  .scope-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  :global(.api-key-create-scope .scope-fields) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .api-key-scope-providers.wide,
+  .api-key-scope-models { grid-column: 1 / -1; }
+  .scope-label {
+    color: var(--ink);
+    font: 600 12px var(--font);
+  }
+  .scope-help {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .scope-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Ink-framed chip, matching `.strategy-badge` / `.protocol-pill`. Dark mode
+     flattens the frame globally (styles/dark-mode.css). */
+  .scope-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 4px 4px 4px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+  }
+  .scope-chip.missing {
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  }
+  .scope-chip-name {
+    overflow: hidden;
+    color: var(--ink);
+    font: 500 12px var(--font);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scope-chip code {
+    color: var(--ink-2);
+    font: 600 10.5px var(--mono);
+  }
+  .scope-chip.missing code {
+    color: var(--accent);
+  }
+  :global(.scope-chip-remove) {
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    padding: 0;
+    color: var(--ink-2);
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+  }
+  :global(.scope-chip-remove:hover:not(:disabled)) {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  }
+  :global(.scope-chip-remove:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .scope-add {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .scope-add-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .scope-add :global(.scope-add-input) {
+    height: 36px;
+    padding-inline-end: 32px;
+    font-size: 12.5px;
+  }
+  .scope-add-trigger {
+    position: absolute;
+    inset-inline-end: 8px;
+    display: grid;
+    place-items: center;
+    padding: 2px;
+    color: var(--ink-2);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .scope-add-trigger:hover:not(:disabled) {
+    color: var(--accent);
+  }
+  /* In-flow suggestion panel; anchors to the add field's own wrapper. */
+  .scope-add-panel {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    z-index: 99999;
+    max-height: 240px;
+    margin-top: 4px;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .scope-add-option {
+    display: flex;
+    min-height: 32px;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+  }
+  .scope-add-option.active,
+  .scope-add-option:hover {
+    background: var(--surface-2);
+  }
+  .scope-add-option-name {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1 1 auto;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scope-add-option-id {
+    overflow: hidden;
+    max-width: 45%;
+    flex: 0 0 auto;
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scope-add-empty {
+    padding: 8px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .scope-limit-hint {
+    margin: 2px 6px 4px;
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .scope-rules {
+    height: auto;
+    min-height: 84px;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    resize: vertical;
+  }
+  .scope-quota-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+  }
+  .scope-quota-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .scope-quota-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
