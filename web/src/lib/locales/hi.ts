@@ -3129,4 +3129,12 @@ export const hi: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "प्रतिक्रिया",
+  "Timing": "समय",
+  "Copy ID": "आईडी कॉपी करें",
+  "Timing is estimated from total latency.": "समय वितरण कुल विलंब से अनुमानित है।",
+  "Queue & auth": "कतार और प्रमाणीकरण",
+  "Provider connect": "प्रदाता कनेक्शन",
+  "Time to first byte": "पहला बाइट",
+  "Read & convert": "पढ़ना और रूपांतरण",
 };

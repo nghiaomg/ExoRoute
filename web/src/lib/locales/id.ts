@@ -3128,4 +3128,12 @@ export const id: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "Respons",
+  "Timing": "Waktu",
+  "Copy ID": "Salin ID",
+  "Timing is estimated from total latency.": "Distribusi waktu diperkirakan dari latensi total.",
+  "Queue & auth": "Antrean & auth",
+  "Provider connect": "Koneksi penyedia",
+  "Time to first byte": "Byte pertama",
+  "Read & convert": "Baca & konversi",
 };

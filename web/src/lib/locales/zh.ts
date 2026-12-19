@@ -3127,4 +3127,12 @@ export const zh: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "响应",
+  "Timing": "时序",
+  "Copy ID": "复制 ID",
+  "Timing is estimated from total latency.": "耗时分布根据总延迟估算。",
+  "Queue & auth": "排队与鉴权",
+  "Provider connect": "连接提供商",
+  "Time to first byte": "等待首字节",
+  "Read & convert": "读取与转换",
 };

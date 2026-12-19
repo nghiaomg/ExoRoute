@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
@@ -8,43 +8,57 @@ import { statisticsFixture } from './support/statistics';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
-const rows: RequestLog[] = [
-  { id: 'a', model: 'openai/gpt-5', provider_id: 'p1', api_key_id: 'k1', api_key_name: 'Main key', client_protocol: 'chat_completions', created_at: new Date().toISOString(), status: 200, duration_ms: 120 },
-  { id: 'b', model: 'anthropic/claude', provider_id: 'p2', created_at: new Date().toISOString(), status: 500, duration_ms: 640 },
-];
+const row: RequestLog = {
+  id: 'req-1',
+  request_id: 'req-1',
+  model: 'anthropic/claude',
+  provider_id: 'p-anthropic',
+  api_key_name: 'Main key',
+  route_alias: 'claude-route',
+  client_protocol: 'anthropic',
+  status: 500,
+  duration_ms: 5000,
+  input_tokens: 1200,
+  output_tokens: 80,
+  cached_tokens: 200,
+  cost_micro_usd: 4200,
+  error: 'provider exploded',
+  created_at: new Date().toISOString(),
+};
 
 function setup() {
   vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
-  vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: rows, next_cursor: null, page_size: 50 });
-  vi.spyOn(providerApi, 'providers').mockResolvedValue([
-    { id: 'p1', name: 'OpenAI', adapter_id: 'openai', base_url: 'https://openai.test', enabled: true, auth_type: 'bearer', preferred_protocol: 'chat_completions', supported_protocols: ['chat_completions'] },
-  ]);
-  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({ total_requests: 2 }));
+  vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row], next_cursor: null, page_size: 50 });
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([{ id: 'p-anthropic', name: 'Anthropic' } as never]);
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
   return render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
 }
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('v2 requests list', () => {
-  test('renders the sketch toolbar, table and pagination', async () => {
-    const { container } = setup();
-    await screen.findByText('openai/gpt-5');
-    expect(container.querySelector('.req-toolbar')).not.toBeNull();
-    expect(container.querySelector('table.req-table')).not.toBeNull();
-    expect(container.querySelector('.pagination .page-num')).not.toBeNull();
-    expect(container.querySelector('.status-code.badge--ok')).not.toBeNull();
+describe('v2 requests detail drawer', () => {
+  test('opens with four tabs and a reconstructed request panel', async () => {
+    setup();
+    const target = await screen.findByText('anthropic/claude');
+    await fireEvent.click(target.closest('tr') as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelectorAll('[role="tab"]').length).toBe(4);
+    expect(dialog.querySelector('.json-block')).not.toBeNull();
+    expect(dialog.textContent).toContain('provider exploded');
   });
 
-  test('live toggle and active filter chips reflect state', async () => {
-    const { container } = setup();
-    await screen.findByText('openai/gpt-5');
-    const live = screen.getByRole('button', { name: 'Live' }) as HTMLButtonElement;
-    expect(live.getAttribute('aria-pressed')).toBe('true');
-    await fireEvent.click(live);
-    expect(live.getAttribute('aria-pressed')).toBe('false');
+  test('switches to response, headers and timing panels', async () => {
+    setup();
+    await fireEvent.click((await screen.findByText('anthropic/claude')).closest('tr') as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
 
-    await fireEvent.change(screen.getByLabelText('Filter by model'), { target: { value: 'anthropic/claude' } });
-    await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(1));
-    expect(container.querySelector('.active-filters .filter-chip')).not.toBeNull();
+    await fireEvent.click(screen.getByRole('tab', { name: 'Response' }));
+    expect(dialog.querySelector('.error-box')?.textContent).toContain('provider exploded');
+
+    await fireEvent.click(screen.getByRole('tab', { name: 'Headers' }));
+    expect(dialog.querySelectorAll('table').length).toBe(2);
+
+    await fireEvent.click(screen.getByRole('tab', { name: 'Timing' }));
+    expect(dialog.querySelector('.timing-stack')).not.toBeNull();
   });
 });

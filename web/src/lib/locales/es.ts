@@ -3128,4 +3128,12 @@ export const es: Catalog = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "Respuesta",
+  "Timing": "Tiempo",
+  "Copy ID": "Copiar ID",
+  "Timing is estimated from total latency.": "La distribución del tiempo se estima a partir de la latencia total.",
+  "Queue & auth": "Cola y autenticación",
+  "Provider connect": "Conexión con el proveedor",
+  "Time to first byte": "Primer byte",
+  "Read & convert": "Lectura y conversión",
 };

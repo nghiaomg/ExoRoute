@@ -3119,4 +3119,12 @@ export const en = {
   "Columns": "Columns",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
+  "Response": "Response",
+  "Timing": "Timing",
+  "Copy ID": "Copy ID",
+  "Timing is estimated from total latency.": "Timing is estimated from total latency.",
+  "Queue & auth": "Queue & auth",
+  "Provider connect": "Provider connect",
+  "Time to first byte": "Time to first byte",
+  "Read & convert": "Read & convert",
 } as const;
