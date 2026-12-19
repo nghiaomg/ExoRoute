@@ -224,7 +224,7 @@ pub(crate) fn apply_responses_metadata(
     // thinking aliases. Lower-priority aliases are still validated above so a
     // malformed client option cannot be silently accepted.
     if let Some(value) = reasoning {
-        if let Some(normalized) = normalize_responses_reasoning(value, model)? {
+        if let Some(normalized) = normalize_reasoning_option(value, model)? {
             target["reasoning"] = normalized;
         }
     } else if let Some(value) = reasoning_effort {
@@ -447,7 +447,7 @@ fn reasoning_type(value: Option<&Value>, option: &str) -> Result<Option<Reasonin
     }
 }
 
-pub(crate) fn normalize_responses_reasoning(
+pub(crate) fn normalize_reasoning_option(
     value: &Value,
     model: &str,
 ) -> Result<Option<Value>, String> {
@@ -501,6 +501,7 @@ pub(crate) fn normalize_responses_reasoning(
                 Some(Value::Object(normalized))
             })
         }
+        Value::Bool(_) => Ok(None),
         _ => Err("request option 'reasoning' must be an object or string".to_owned()),
     }
 }

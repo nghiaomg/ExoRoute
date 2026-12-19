@@ -44,6 +44,19 @@ fn chat_responses_normalizes_omniroute_reasoning_options() {
 }
 
 #[test]
+fn chat_upstream_reasoning_aliases_are_normalized() {
+    let input = json!({
+        "model":"alias",
+        "messages":[{"role":"user","content":"hello"}],
+        "reasoning":{"type":"enabled","budget_tokens":4096}
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &input).expect("reasoning parses");
+    let encoded = encode_request(Protocol::ChatCompletions, &canonical, "deepseek-v4.1-flash")
+        .expect("reasoning aliases translate for Chat upstream");
+    assert_eq!(encoded["reasoning"], json!({"effort":"medium"}));
+}
+
+#[test]
 fn chat_responses_maps_thinking_aliases_without_forwarding_them() {
     let disabled = json!({
         "model":"alias",
