@@ -175,7 +175,10 @@ async fn oauth_catalog_discovery_sends_the_bearer_token_and_editor_header() {
     let models = discover_models(&state, "account-1")
         .await
         .expect("catalog discovery");
-    let ModelDiscoveryResult::Available { models, truncated } = models else {
+    let ModelDiscoveryResult::Available {
+        models, truncated, ..
+    } = models
+    else {
         panic!("the catalog must be discoverable");
     };
     assert_eq!(

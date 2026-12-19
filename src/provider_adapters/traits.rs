@@ -117,6 +117,10 @@ pub enum RetryAction {
 /// Discovery and probing of models and credentials. All methods default to
 /// the honest unsupported answer; adapters override only what they serve.
 pub trait DiscoveryAdapter: Sync {
+    fn discovered_model_protocol(&self, _entry: &Value) -> Option<UpstreamProtocol> {
+        None
+    }
+
     fn discover_api_key_models<'a>(
         &'a self,
         _request: AdapterApiKeyRequest<'a>,
@@ -140,7 +144,7 @@ pub trait DiscoveryAdapter: Sync {
 /// Narrow composite for generic model discovery: the pipeline needs only
 /// the model-list endpoint and request auth, never the whole facade.
 /// Every registered adapter satisfies it through `ProviderAdapter`.
-pub trait ModelDiscoveryEndpoint: EndpointAdapter + RequestAuthAdapter {}
+pub trait ModelDiscoveryEndpoint: EndpointAdapter + RequestAuthAdapter + DiscoveryAdapter {}
 
 impl<T: ProviderAdapter> ModelDiscoveryEndpoint for T {}
 

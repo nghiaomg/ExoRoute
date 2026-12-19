@@ -2,9 +2,59 @@ use super::{
     AdapterServices, MAX_API_MODEL_PAGE_BYTES, MAX_API_MODELS, ModelDiscoveryEndpoint,
     ModelDiscoveryResult, ProviderModelPage, adapter, presets::capabilities,
 };
+use crate::protocol::UpstreamProtocol;
 use crate::security::egress;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+
+fn model_rows(value: &Value) -> &[Value] {
+    value
+        .get("data")
+        .or_else(|| value.get("models"))
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+}
+
+fn model_row_id(row: &Value) -> Option<&str> {
+    row.get("id")
+        .and_then(Value::as_str)
+        .or_else(|| row.get("name").and_then(Value::as_str))
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+}
+
+fn discovered_model_protocols(
+    adapter: &dyn ModelDiscoveryEndpoint,
+    value: &Value,
+) -> BTreeMap<String, UpstreamProtocol> {
+    let mut protocols = BTreeMap::new();
+    for row in model_rows(value).iter().take(MAX_API_MODELS) {
+        if let (Some(id), Some(protocol)) =
+            (model_row_id(row), adapter.discovered_model_protocol(row))
+        {
+            protocols.insert(id.to_owned(), protocol);
+        }
+    }
+    protocols
+}
+
+fn available_result(
+    models: Vec<String>,
+    protocols: &BTreeMap<String, UpstreamProtocol>,
+    seen: &HashSet<String>,
+    truncated: bool,
+) -> ModelDiscoveryResult {
+    ModelDiscoveryResult::Available {
+        models,
+        protocols: protocols
+            .iter()
+            .filter(|(id, _)| seen.contains(*id))
+            .map(|(id, protocol)| (id.clone(), *protocol))
+            .collect(),
+        truncated,
+    }
+}
 
 pub(crate) fn provider_models_url(base_url: &str) -> Result<reqwest::Url, String> {
     let mut url = reqwest::Url::parse(base_url)
@@ -22,19 +72,15 @@ pub(crate) fn provider_models_url(base_url: &str) -> Result<reqwest::Url, String
 }
 
 pub(crate) fn parse_provider_model_page(value: &Value) -> Result<ProviderModelPage, String> {
-    let rows = value
-        .get("data")
-        .or_else(|| value.get("models"))
-        .and_then(Value::as_array)
-        .ok_or_else(|| "provider response does not contain a supported models list".to_owned())?;
+    if value.get("data").and_then(Value::as_array).is_none()
+        && value.get("models").and_then(Value::as_array).is_none()
+    {
+        return Err("provider response does not contain a supported models list".to_owned());
+    }
+    let rows = model_rows(value);
     let mut models = Vec::new();
     for row in rows {
-        let model = row
-            .get("id")
-            .and_then(Value::as_str)
-            .or_else(|| row.get("name").and_then(Value::as_str))
-            .map(str::trim)
-            .filter(|name| !name.is_empty());
+        let model = model_row_id(row);
         if let Some(model) = model {
             models.push(model.to_owned());
         }
@@ -51,14 +97,7 @@ pub(crate) fn parse_provider_model_page(value: &Value) -> Result<ProviderModelPa
         .map(str::to_owned)
         .or_else(|| {
             has_more
-                .then(|| {
-                    rows.last().and_then(|row| {
-                        row.get("id")
-                            .and_then(Value::as_str)
-                            .or_else(|| row.get("name").and_then(Value::as_str))
-                            .map(str::to_owned)
-                    })
-                })
+                .then(|| rows.last().and_then(model_row_id).map(str::to_owned))
                 .flatten()
         });
     Ok(ProviderModelPage {
@@ -143,6 +182,7 @@ pub(crate) async fn discover_generic_api_key_models_with_timeout(
     .await?;
     let mut cursor: Option<String> = None;
     let mut seen = std::collections::HashSet::new();
+    let mut protocols = BTreeMap::new();
     let mut models = Vec::new();
 
     for page_index in 0..upstream.model_discovery_max_pages {
@@ -204,45 +244,28 @@ pub(crate) async fn discover_generic_api_key_models_with_timeout(
         let value: Value = serde_json::from_slice(&body)
             .map_err(|_| "provider returned an invalid JSON model list".to_owned())?;
         let page = parse_provider_model_page(&value)?;
+        protocols.extend(discovered_model_protocols(adapter, &value));
         for model in page.models {
             if seen.insert(model.clone()) {
                 models.push(model);
                 if models.len() >= MAX_API_MODELS {
-                    return Ok(ModelDiscoveryResult::Available {
-                        models,
-                        truncated: page.has_more,
-                    });
+                    return Ok(available_result(models, &protocols, &seen, page.has_more));
                 }
             }
         }
         if !page.has_more {
-            return Ok(ModelDiscoveryResult::Available {
-                models,
-                truncated: false,
-            });
+            return Ok(available_result(models, &protocols, &seen, false));
         }
         let Some(next_cursor) = page.next_cursor else {
-            return Ok(ModelDiscoveryResult::Available {
-                models,
-                truncated: true,
-            });
+            return Ok(available_result(models, &protocols, &seen, true));
         };
         if cursor.as_deref() == Some(next_cursor.as_str()) {
-            return Ok(ModelDiscoveryResult::Available {
-                models,
-                truncated: true,
-            });
+            return Ok(available_result(models, &protocols, &seen, true));
         }
         cursor = Some(next_cursor);
         if page_index + 1 == upstream.model_discovery_max_pages {
-            return Ok(ModelDiscoveryResult::Available {
-                models,
-                truncated: true,
-            });
+            return Ok(available_result(models, &protocols, &seen, true));
         }
     }
-    Ok(ModelDiscoveryResult::Available {
-        models,
-        truncated: true,
-    })
+    Ok(available_result(models, &protocols, &seen, true))
 }

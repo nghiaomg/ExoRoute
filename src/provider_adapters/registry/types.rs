@@ -76,9 +76,20 @@ pub struct ProviderPreset {
 pub enum ModelDiscoveryResult {
     Available {
         models: Vec<String>,
+        protocols: BTreeMap<String, UpstreamProtocol>,
         truncated: bool,
     },
     Unsupported,
+}
+
+impl ModelDiscoveryResult {
+    pub fn available(models: Vec<String>, truncated: bool) -> Self {
+        Self::Available {
+            models,
+            protocols: BTreeMap::new(),
+            truncated,
+        }
+    }
 }
 
 pub struct ProviderModelPage {

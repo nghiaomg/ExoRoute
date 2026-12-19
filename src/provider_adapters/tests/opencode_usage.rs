@@ -41,12 +41,12 @@ async fn opencode_go_and_zen_discovery_use_their_models_endpoints_with_bearer_au
 
     assert!(matches!(
         go,
-        ModelDiscoveryResult::Available { ref models, truncated: false }
+        ModelDiscoveryResult::Available { ref models, truncated: false, .. }
             if models == &["go-model"]
     ));
     assert!(matches!(
         zen,
-        ModelDiscoveryResult::Available { ref models, truncated: false }
+        ModelDiscoveryResult::Available { ref models, truncated: false, .. }
             if models == &["zen-model"]
     ));
     assert_eq!(requests.len(), 2);
@@ -77,6 +77,76 @@ async fn opencode_go_and_zen_discovery_use_their_models_endpoints_with_bearer_au
         !capabilities(OPENCODE_ZEN_ADAPTER_ID)
             .expect("caps")
             .model_catalog_authoritative
+    );
+}
+
+#[tokio::test]
+async fn opencode_discovery_reports_each_models_upstream_protocol() {
+    let payload = br#"{"data":[
+        {"id":"chat-model","api":{"chat-completions":{}}},
+        {"id":"responses-model","recommended_api":"responses","api":{"chat-completions":{},"responses":{}}},
+        {"id":"messages-model","api":{"messages":{}}},
+        {"id":"google-model","api":{"generate-content":{}}}
+    ]}"#;
+    let responses = vec![
+        MockResponse::json(200, payload.to_vec()),
+        MockResponse::json(200, payload.to_vec()),
+    ];
+    let (address, server) = spawn_mock_http_server(responses).await;
+    let (_database, state) = test_state().await;
+    let go = discover_api_key_models(
+        OPENCODE_GO_ADAPTER_ID,
+        AdapterApiKeyRequest {
+            services: &state,
+            base_url: &format!("http://{address}/zen/go/v1"),
+            auth_type: "bearer",
+            auth_header: None,
+            custom_headers: &BTreeMap::new(),
+            preferred_protocol: "chat_completions",
+            credential: "go-secret",
+        },
+    )
+    .await
+    .expect("Go model discovery");
+    let zen = discover_api_key_models(
+        OPENCODE_ZEN_ADAPTER_ID,
+        AdapterApiKeyRequest {
+            services: &state,
+            base_url: &format!("http://{address}/zen/v1"),
+            auth_type: "bearer",
+            auth_header: None,
+            custom_headers: &BTreeMap::new(),
+            preferred_protocol: "chat_completions",
+            credential: "zen-secret",
+        },
+    )
+    .await
+    .expect("Zen model discovery");
+    server.await.expect("model mock server");
+
+    let ModelDiscoveryResult::Available { protocols, .. } = go else {
+        panic!("Go catalog must be available");
+    };
+    assert_eq!(
+        protocols.get("chat-model"),
+        Some(&crate::protocol::UpstreamProtocol::ChatCompletions)
+    );
+    assert_eq!(
+        protocols.get("responses-model"),
+        Some(&crate::protocol::UpstreamProtocol::Responses)
+    );
+    assert_eq!(
+        protocols.get("messages-model"),
+        Some(&crate::protocol::UpstreamProtocol::Messages)
+    );
+    assert!(!protocols.contains_key("google-model"));
+
+    let ModelDiscoveryResult::Available { protocols, .. } = zen else {
+        panic!("Zen catalog must be available");
+    };
+    assert_eq!(
+        protocols.get("google-model"),
+        Some(&crate::protocol::UpstreamProtocol::GoogleGenerateContent)
     );
 }
 

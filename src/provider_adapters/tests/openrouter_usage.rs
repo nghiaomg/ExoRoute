@@ -58,7 +58,7 @@ async fn openrouter_key_test_quota_and_discovery_use_only_documented_get_endpoin
     .expect("OpenRouter model catalog");
     assert!(matches!(
         discovery,
-        ModelDiscoveryResult::Available { ref models, truncated: false }
+        ModelDiscoveryResult::Available { ref models, truncated: false, .. }
             if models == &["anthropic/claude-test", "vendor/model:free"]
     ));
 

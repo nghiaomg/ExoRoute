@@ -109,10 +109,10 @@ impl DiscoveryAdapter for FreebuffAdapter {
         _request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, Result<ModelDiscoveryResult, String>> {
         Box::pin(async {
-            Ok(ModelDiscoveryResult::Available {
-                models: catalog::catalog_models(),
-                truncated: false,
-            })
+            Ok(ModelDiscoveryResult::available(
+                catalog::catalog_models(),
+                false,
+            ))
         })
     }
 }

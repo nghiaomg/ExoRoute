@@ -345,7 +345,7 @@ async fn freebuff_static_catalog_does_not_need_a_key_or_upstream_call() {
     .expect("Freebuff static model catalog");
     assert!(matches!(
         discovery,
-        ModelDiscoveryResult::Available { ref models, truncated: false }
+        ModelDiscoveryResult::Available { ref models, truncated: false, .. }
             if models == &[
                 "deepseek/deepseek-v4-flash",
                 "deepseek/deepseek-v4-pro",
