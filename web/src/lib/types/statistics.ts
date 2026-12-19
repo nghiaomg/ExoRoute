@@ -178,6 +178,7 @@ export interface GatewayApiKey {
   last_used_at?: string | null;
   request_count?: number;
   max_cost_micro_usd?: number | null;
+  rpm?: number | null;
   spent_cost_micro_usd?: number;
   expires_at?: string | null;
   failed_requests?: number;

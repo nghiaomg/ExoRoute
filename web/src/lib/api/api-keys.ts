@@ -16,6 +16,7 @@ export type ApiKeyExportRange = '24h' | '7d' | '30d';
 export interface ApiKeyBudgetFields {
   max_cost_micro_usd?: number | null;
   expires_at?: string | null;
+  rpm?: number | null;
 }
 
 export type ApiKeyExtendedScopeInput = GatewayApiKeyScopeInput & ApiKeyBudgetFields;

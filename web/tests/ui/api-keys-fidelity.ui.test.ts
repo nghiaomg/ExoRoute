@@ -40,7 +40,7 @@ describe('api-keys sketch fidelity', () => {
     expect(screen.getByText('Spend this month')).toBeTruthy();
     expect(screen.getByText('Unlimited budget')).toBeTruthy();
     expect(document.querySelectorAll('table.key-table thead th').length).toBe(9);
-    expect(screen.getByText('RPM')).toBeTruthy();
+    expect(screen.getAllByText('RPM').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Card view' })).toBeNull();
   });
 

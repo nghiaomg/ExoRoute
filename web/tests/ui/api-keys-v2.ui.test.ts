@@ -12,7 +12,7 @@ const keys: GatewayApiKey[] = [
     id: 'key-alpha', name: 'alpha', enabled: true, created_at: '2026-11-01 00:00:00',
     last_used_at: '2026-11-16 19:42:18', max_cost_micro_usd: 10_000_000, spent_cost_micro_usd: 8_500_000,
     allowed_provider_ids: ['openai'], allowed_models: ['gpt-5'], expires_at: '2099-01-01 00:00:00',
-    request_count: 120, failed_requests: 4,
+    request_count: 120, failed_requests: 4, rpm: 60,
   },
   {
     id: 'key-bravo', name: 'bravo', enabled: false, created_at: '2026-10-01 00:00:00',
@@ -45,6 +45,7 @@ describe('v2 api keys list', () => {
     expect(document.querySelectorAll('dl.metrics > .metric').length).toBe(4);
     expect(document.querySelectorAll('table.key-table thead th').length).toBe(9);
     expect(document.querySelector('.budget-cell .progress')).not.toBeNull();
+    expect(screen.getAllByText('60').length).toBeGreaterThan(0);
   });
 
   test('shows scope chips, budget progress and status badges', async () => {
