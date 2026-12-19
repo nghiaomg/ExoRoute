@@ -203,7 +203,7 @@
   </div>
   <div class="scope-quota-grid">
     <label class="scope-quota-field">
-      <span class="scope-label">{tr('Budget cap (USD)')}</span>
+      <span class="scope-label">{tr('Monthly budget')}</span>
       <Input
         type="text"
         inputmode="decimal"
@@ -214,7 +214,7 @@
       />
     </label>
     <label class="scope-quota-field">
-      <span class="scope-label">{tr('Expiration date')}</span>
+      <span class="scope-label">{tr('Expires at')}</span>
       <Input type="datetime-local" bind:value={expiresAt} {disabled} />
     </label>
   </div>

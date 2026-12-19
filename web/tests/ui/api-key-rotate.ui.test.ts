@@ -32,25 +32,24 @@ describe('API key rotation and card view alignment', () => {
     } as never);
     setup();
     await screen.findByRole('button', { name: 'hao' });
-    const [rotateButton] = screen.getAllByRole('button', { name: 'Rotate API key' });
-    expect(rotateButton.getAttribute('title')).toBe('Rotate secret');
+    const [rotateButton] = screen.getAllByRole('button', { name: 'More actions for hao' });
+    expect(rotateButton.getAttribute('aria-haspopup')).toBe('menu');
     await fireEvent.click(rotateButton);
+    await fireEvent.click(screen.getByRole('menuitem', { name: 'Regenerate key' }));
     expect(await screen.findByRole('heading', { name: 'Rotate API key?' })).toBeTruthy();
     await fireEvent.click(screen.getByRole('button', { name: 'Rotate key' }));
     await waitFor(() => expect(rotate).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('exo_rotated_secret_123')).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Key created' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
-    await fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'I saved the key' }));
   }, 20_000);
 
-  test('card view exposes the same rotate control and inline status badges', async () => {
+  test('row menu exposes regenerate and toggle actions', async () => {
     setup();
     await screen.findByRole('button', { name: 'hao' });
-    await fireEvent.click(screen.getByRole('button', { name: 'Card view' }));
-    const rotateButtons = screen.getAllByRole('button', { name: 'Rotate API key' });
-    expect(rotateButtons.length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Active').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Stale/).length).toBeGreaterThan(0);
+    await fireEvent.click(screen.getByRole('button', { name: 'More actions for hao' }));
+    expect(screen.getByRole('menuitem', { name: 'Regenerate key' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Disable key' })).toBeTruthy();
   });
 });
