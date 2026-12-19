@@ -8,6 +8,7 @@
   import { formatCount } from '../../lib/format';
   import ComboEditorDialog from './ComboEditorDialog.svelte';
   import { createCombosStore, type ConnectionState } from './combos.store.svelte';
+  import './combos-v2.css';
 
   interface Props { tr: Translate; locale: Locale; actionRequest?: { id: number; page: DashboardPage } | null; onNavigate?: (page: DashboardPage) => void; onConnectionChange?: (state: ConnectionState) => void }
   let { tr, locale, actionRequest, onNavigate = () => {}, onConnectionChange = () => {} }: Props = $props();
@@ -19,24 +20,56 @@
 
 <div class="page-head"><div><h1>{tr('Combos')}</h1><p class="lede">{tr('Route models across providers with fallback chains and strategies.')}</p></div><div class="actions"><button class="btn" type="button" onclick={() => showDashboardToast(tr('Import is available in the legacy combo editor'))}>{tr('Import')}</button><button class="btn btn--solid" type="button" onclick={() => store.openComboDialog(null)}>{tr('New combo')}</button></div></div>
 
-{#if store.errorMessage}<div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr('Could not load combos')}</strong><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={store.load}>{tr('Retry')}</button></div>
-{:else if store.loading}<div class="metrics" aria-label={tr('Loading')}>{#each Array(4) as _, i (i)}<div class="metric"><dt>{tr('Loading')}</dt><dd>—</dd></div>{/each}</div>
+{#if store.errorMessage}
+  <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr('Could not load combos')}</strong><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={store.load}>{tr('Retry')}</button></div>
+{:else if store.loading}
+  <dl class="metrics" aria-label={tr('Loading')}>{#each Array(4) as _, i (i)}<div class="metric"><dt>{tr('Loading')}</dt><dd>—</dd></div>{/each}</dl>
 {:else}
-  <dl class="metrics"><div class="metric"><dt>{tr('Combos')}</dt><dd>{store.combos.length}</dd><p class="sub">{store.enabledCombos} {tr('Enabled')}</p></div><div class="metric"><dt>{tr('Targets')}</dt><dd>{store.totalTargets}</dd></div><div class="metric"><dt>{tr('Attempts routed')}</dt><dd>{store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.requests, 0), locale) : '—'}</dd></div><div class="metric"><dt>{tr('Failures')}</dt><dd>{store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.failures, 0), locale) : '—'}</dd></div></dl>
+  <dl class="metrics">
+    <div class="metric"><dt>{tr('Combos')}</dt><dd>{store.combos.length}</dd><p class="sub">{store.enabledCombos} {tr('Enabled')}</p></div>
+    <div class="metric"><dt>{tr('Targets')}</dt><dd>{store.totalTargets}</dd><p class="sub">{store.strategies} {tr('strategies')}</p></div>
+    <div class="metric"><dt>{tr('Attempts routed')}</dt><dd>{store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.requests, 0), locale) : '—'}</dd><p class="sub">{tr('Routes')}</p></div>
+    <div class="metric"><dt>{tr('Failures')}</dt><dd>{store.routeBreakdownAvailable ? formatCount([...store.routeStats.values()].reduce((n, row) => n + row.failures, 0), locale) : '—'}</dd><p class="sub">{tr('Requests')}</p></div>
+  </dl>
   <section class="panel">
-    <div class="sec-head"><div><h2>{tr('Combos')}</h2><p>{store.combos.length} {tr('combos')} · {store.totalTargets} {tr('targets')} · {store.strategies} {tr('strategies')}</p></div></div>
-    <div class="filters"><input class="input field--inline" type="search" placeholder={tr('Search combos...')} aria-label={tr('Search combos')} bind:value={store.search} /><select class="select" bind:value={store.strategyFilter} aria-label={tr('Filter by strategy')}><option value="all">{tr('All strategies')}</option>{#each COMBO_STRATEGIES as strategy}<option value={strategy.value}>{tr(strategy.label)}</option>{/each}</select></div>
-    <div class="grid-3">
+    <div class="sec-head">
+      <div><h2>{tr('Combos')}</h2><p>{store.combos.length} {tr('combos')} · {store.totalTargets} {tr('targets')} · {store.strategies} {tr('strategies')}</p></div>
+      <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search && store.strategyFilter === 'all' && store.statusFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
+    </div>
+    <div class="filters">
+      <label class="field field--inline" style="flex:1 1 240px"><span class="sr-only">{tr('Search combos')}</span><input class="input" type="search" placeholder={tr('Search combos...')} bind:value={store.search} /></label>
+      <label class="field field--inline" style="flex:0 1 180px">
+        <span class="sr-only">{tr('Strategy')}</span>
+        <select class="select" bind:value={store.strategyFilter} aria-label={tr('Filter by strategy')}><option value="all">{tr('All strategies')}</option>{#each COMBO_STRATEGIES as strategy}<option value={strategy.value}>{tr(strategy.label)}</option>{/each}</select>
+      </label>
+      <label class="field field--inline" style="flex:0 1 170px">
+        <span class="sr-only">{tr('Status')}</span>
+        <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="on">{tr('Enabled')}</option><option value="off">{tr('Disabled')}</option></select>
+      </label>
+    </div>
+    <div class="combo-grid" aria-live="polite">
       {#each store.filteredCombos as combo (combo.id)}
         {@const usage = store.comboUsage(combo)}
         {@const pct = store.successPct(combo)}
         <article class="card" data-status={combo.enabled !== false ? 'enabled' : 'disabled'}>
-          <div class="card-head"><div class="card-title">{combo.name}</div><span class="badge">{store.strategyLabel(combo.strategy)}</span><label class="switch"><input type="checkbox" checked={combo.enabled !== false} onchange={() => store.toggleCombo(combo)} aria-label={tr('Enable combo')} /><span class="switch-track"><span class="switch-thumb"></span></span></label></div>
-          <p class="card-sub">{#if usage}{formatCount(usage.requests, locale)} {tr('requests')}{pct !== null ? ` · ${tr('{count}% success', { count: pct })}` : ''}{:else}{combo.targets.length} {tr('targets')}{/if}</p>
-          <ul class="legend-list">{#each combo.targets.slice(0, 4) as target, i (i)}<li><span class="mono">{target.combo_id ?? store.targetLabel(target)}</span></li>{/each}</ul>
-          <div class="card-actions"><button class="btn btn--sm" type="button" aria-label={tr('Edit combo {name}', { name: combo.name })} onclick={() => store.openComboDialog(combo)}>{tr('Edit combo')}</button><button class="btn btn--sm" type="button" aria-label={tr('Copy combo ID {name}', { name: combo.name })} onclick={() => store.copyComboId(combo)}>{tr('Copy combo ID')}</button><button class="btn btn--sm" type="button" onclick={() => void store.duplicateCombo(combo)}>{tr('Duplicate combo {name}', { name: combo.name })}</button><button class="btn btn--sm btn--danger" type="button" onclick={() => store.openDelete(combo)}>{tr('Delete combo')}</button></div>
+          <div class="card-head">
+            <div class="card-title"><span class="truncate">{combo.name}</span></div>
+            <div class="row gap-6"><span class="badge">{store.strategyLabel(combo.strategy)}</span><label class="switch"><input type="checkbox" checked={combo.enabled !== false} onchange={() => store.toggleCombo(combo)} aria-label={tr('Enable combo')} /><span class="switch-track"><span class="switch-thumb"></span></span></label></div>
+          </div>
+          <p class="combo-desc">{#if usage}{formatCount(usage.requests, locale)} {tr('requests')}{pct !== null ? ` · ${tr('{count}% success', { count: pct })}` : ''}{:else}{combo.targets.length} {tr('targets')}{/if}</p>
+          <div class="chain">
+            {#each combo.targets.slice(0, 4) as target, i (i)}
+              <div class="chain-item"><span class="chain-index">{i + 1}</span><span class="chain-main"><span class="mono">{target.combo_id ?? store.targetLabel(target)}</span>{#if target.provider_id}<span class="chain-provider">{store.providerNameById.get(target.provider_id) ?? target.provider_id}</span>{/if}</span>{#if target.weight != null}<span class="badge weight-pill">{target.weight}</span>{/if}</div>
+            {/each}
+          </div>
+          <div class="card-actions">
+            <button class="btn btn--sm" type="button" aria-label={tr('Edit combo {name}', { name: combo.name })} onclick={() => store.openComboDialog(combo)}>{tr('Edit combo')}</button>
+            <button class="btn btn--sm" type="button" aria-label={tr('Copy combo ID {name}', { name: combo.name })} onclick={() => store.copyComboId(combo)}>{tr('Copy combo ID')}</button>
+            <button class="btn btn--sm" type="button" onclick={() => void store.duplicateCombo(combo)}>{tr('Duplicate combo {name}', { name: combo.name })}</button>
+            <button class="btn btn--sm btn--danger" type="button" onclick={() => store.openDelete(combo)}>{tr('Delete combo')}</button>
+          </div>
         </article>
-      {:else}<p class="empty">{tr('No combos match the current filters.')}</p>{/each}
+      {:else}<div class="empty-state"><strong>{tr('No combos match the current filters.')}</strong><p>{tr('Try a different search, or clear the filter.')}</p><button class="btn btn--sm" type="button" onclick={store.clearFilters}>{tr('Clear filters')}</button></div>{/each}
     </div>
   </section>
 {/if}

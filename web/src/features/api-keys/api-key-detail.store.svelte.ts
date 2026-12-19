@@ -1,4 +1,5 @@
-import { apiKeyApi } from '../../lib/api';
+import { apiKeyApi, requestApi } from '../../lib/api';
+import { usdToMicros } from '../../lib/api/api-keys';
 import { copyText } from '../../lib/clipboard';
 import { showDashboardToast, submitTopSearch } from '../../lib/dashboard-ui';
 import { localizedError } from '../../lib/errors';
@@ -6,7 +7,9 @@ import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } f
 import type { Locale } from '../../lib/i18n';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import type { GatewayApiKey, GatewayApiKeyStatistics } from '../../lib/types';
+import type { RequestLog } from '../../lib/types';
 import { formatUtcTimestamp } from '../../lib/format-utc';
+import { downloadBlobFile } from '../../lib/download';
 
 export type ApiKeyDetailRange = GatewayApiKeyStatistics['range'];
 export const DETAIL_RANGES: ApiKeyDetailRange[] = ['1d', '7d', '30d'];
@@ -24,6 +27,7 @@ export function createApiKeyDetailStore(getTr: () => Translate, options: ApiKeyD
   const tr: Translate = (key, vars) => getTr()(key, vars);
   let range = $state<ApiKeyDetailRange>('1d');
   let statistics = $state<GatewayApiKeyStatistics | null>(null);
+  let recent = $state<RequestLog[]>([]);
   let statsLoading = $state(true);
   let statsError = $state('');
   let generation = 0;
@@ -76,6 +80,18 @@ export function createApiKeyDetailStore(getTr: () => Translate, options: ApiKeyD
     return rows.slice(0, 8).map((row) => ({ id: row.provider ?? 'none', label: row.provider ?? tr('No provider'), requests: row.requests, share: Math.round((row.requests / max) * 100) }));
   });
   const rankingRows = $derived(rankingMode === 'model' ? modelRanking : providerRanking);
+  const dailyBars = $derived.by(() => {
+    if (!statistics) return [];
+    const points = statistics.series.points;
+    const peak = Math.max(1, ...points.map((point) => point.requests));
+    return points.map((point, index) => ({
+      id: point.start,
+      label: point.start.slice(5, 10),
+      requests: point.requests,
+      percent: Math.round((point.requests / peak) * 100),
+      index,
+    }));
+  });
 
   async function load(next: ApiKeyDetailRange): Promise<void> {
     const requestGeneration = ++generation;
@@ -89,6 +105,12 @@ export function createApiKeyDetailStore(getTr: () => Translate, options: ApiKeyD
       const result = await apiKeyApi.apiKeyStatistics(options.getKeyId(), next, activeController.signal);
       if (requestGeneration !== generation || activeController.signal.aborted) return;
       statistics = result;
+      try {
+        const page = await requestApi.requests({ api_key_id: options.getKeyId() }, activeController.signal);
+        if (requestGeneration === generation) recent = page.requests;
+      } catch {
+        recent = [];
+      }
     } catch (cause) {
       if (requestGeneration !== generation || activeController.signal.aborted) return;
       statsError = localizedError(cause, 'Could not load this API key’s usage.', tr);
@@ -113,6 +135,44 @@ export function createApiKeyDetailStore(getTr: () => Translate, options: ApiKeyD
     }
   }
 
+  async function copyPrefix(): Promise<void> {
+    const prefix = options.getApiKey()?.id.slice(0, 12) ?? '';
+    try {
+      if (!(await copyText(prefix))) throw new Error('clipboard unavailable');
+      showDashboardToast(tr('Copied'));
+    } catch {
+      showDashboardToast(tr('Copy failed'));
+    }
+  }
+
+  async function exportJson(): Promise<void> {
+    try {
+      const blob = await apiKeyApi.exportApiKey(options.getKeyId(), 'json', '24h');
+      downloadBlobFile(`exoroute-api-key-${options.getKeyId()}.json`, blob);
+      showDashboardToast(tr('Export'));
+    } catch (cause) {
+      showDashboardToast(localizedError(cause, 'Export failed.', tr));
+    }
+  }
+
+  async function saveLimits(input: { name: string; enabled: boolean; budgetUsd: string; expiresAt: string }): Promise<void> {
+    const key = options.getApiKey();
+    if (!key) return;
+    try {
+      await apiKeyApi.updateApiKey(key.id, {
+        name: input.name.trim(),
+        enabled: input.enabled,
+        max_cost_micro_usd: input.budgetUsd.trim() ? usdToMicros(input.budgetUsd) : null,
+        expires_at: input.expiresAt ? new Date(input.expiresAt).toISOString() : null,
+        allowed_provider_ids: key.allowed_provider_ids ?? [],
+        allowed_models: key.allowed_models ?? [],
+      });
+      showDashboardToast(tr('Save'));
+    } catch (cause) {
+      showDashboardToast(localizedError(cause, 'Update failed', tr));
+    }
+  }
+
   function viewRequests(): void {
     const key = options.getApiKey();
     if (!key) return;
@@ -121,7 +181,7 @@ export function createApiKeyDetailStore(getTr: () => Translate, options: ApiKeyD
   }
 
   return {
-    mount, dispose, load, copyId, viewRequests, get createdLabel() { return createdLabel; }, get lastUsedLabel() { return lastUsedLabel; }, get scopeLabel() { return scopeLabel; },
+    mount, dispose, load, copyId, copyPrefix, exportJson, saveLimits, viewRequests, get createdLabel() { return createdLabel; }, get lastUsedLabel() { return lastUsedLabel; }, get scopeLabel() { return scopeLabel; }, get recent() { return recent; }, get dailyBars() { return dailyBars; },
     get outcomeSlices() { return outcomeSlices; }, get tokenSlices() { return tokenSlices; }, get modelSlices() { return modelSlices; }, get successRate() { return successRate; }, get totalTokens() { return totalTokens; }, get activityCells() { return activityCells; }, get rankingRows() { return rankingRows; },
     get range() { return range; }, set range(v: typeof range) { range = v; },
     get statistics() { return statistics; }, set statistics(v: typeof statistics) { statistics = v; },

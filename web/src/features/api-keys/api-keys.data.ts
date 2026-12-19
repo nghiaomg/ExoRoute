@@ -14,7 +14,7 @@ export const STALE_DAYS = 14;
 export const GATEWAY_BASE_URL = 'http://127.0.0.1:8686/v1';
 export const KEY_PLACEHOLDER = '<YOUR_EXOROUTE_API_KEY>';
 
-export type KeyStatus = 'active' | 'paused' | 'erroring' | 'stale' | 'never';
+export type KeyStatus = 'active' | 'paused' | 'expired' | 'erroring' | 'stale' | 'never';
 export type KeySort = 'traffic' | 'failures' | 'lastUsed' | 'name';
 export type KeyScopeFilter = 'all' | 'any' | 'restricted';
 
@@ -33,6 +33,11 @@ export function idleDays(key: GatewayApiKey, now = Date.now()): number | null {
 export function isStale(key: GatewayApiKey, now = Date.now()): boolean {
   const days = idleDays(key, now);
   return days !== null && days > STALE_DAYS;
+}
+
+export function isExpired(key: GatewayApiKey, now = Date.now()): boolean {
+  const date = parseUtc(key.expires_at);
+  return date !== null && date.valueOf() <= now;
 }
 
 export function relativeIdle(key: GatewayApiKey, now = Date.now()): { value: number; unit: 'days ago' | 'hours ago' | 'minutes ago' | 'just now' | 'Never used' } {
@@ -121,6 +126,7 @@ export function filterAndSortKeys(keys: GatewayApiKey[], filters: KeyFilters, me
     const m = metrics[key.id];
     if (filters.status === 'active' && !key.enabled) return false;
     if (filters.status === 'paused' && key.enabled) return false;
+    if (filters.status === 'expired' && !isExpired(key, now)) return false;
     if (filters.status === 'erroring' && !(m?.loaded && m.failures > 0)) return false;
     if (filters.status === 'stale' && !isStale(key, now)) return false;
     if (filters.status === 'never' && key.last_used_at) return false;

@@ -13,6 +13,7 @@
   import WebhookAlertPanel from './WebhookAlertPanel.svelte';
   import { createSettingsStore, type SettingsTab } from './settings.store.svelte';
   import { focusElementById } from '../../lib/browser';
+  import './settings-v2.css';
 
   interface Props { tr: Translate; theme: ThemeId; themePreference: ThemePreference; onThemeChange: (id: ThemeId) => void; onThemePreferenceChange: (preference: ThemePreference) => void; onNavigate: (page: DashboardPage) => void; onAuthenticationReset: () => void }
   let { tr, theme, themePreference, onThemeChange, onThemePreferenceChange, onNavigate, onAuthenticationReset }: Props = $props();
@@ -39,16 +40,16 @@
   }
 </script>
 
-<div class="settings-view page-head"><div><h1>{tr('Settings')}</h1><p class="lede">{tr('Runtime information and public gateway configuration.')}</p></div></div>
-<div class="tabs" role="tablist" aria-label={tr('Settings')}>{#each tabs as tab, index (tab.id)}<button id={`settings-tab-${tab.id}`} class="tab" type="button" role="tab" aria-selected={store.activeTab === tab.id} tabindex={store.activeTab === tab.id ? 0 : -1} onclick={() => store.selectTab(tab.id)} onkeydown={(event) => moveTabFocus(event, index)}><tab.icon size={14} />{tr(tab.label)}</button>{/each}</div>
+<div class="settings-view settings-shell page-head"><div><h1>{tr('Settings')}</h1><p class="lede">{tr('Runtime information and public gateway configuration.')}</p></div></div>
+<div class="tabs settings-tabs" role="tablist" aria-label={tr('Settings')}>{#each tabs as tab, index (tab.id)}<button id={`settings-tab-${tab.id}`} class="tab" type="button" role="tab" aria-selected={store.activeTab === tab.id} tabindex={store.activeTab === tab.id ? 0 : -1} onclick={() => store.selectTab(tab.id)} onkeydown={(event) => moveTabFocus(event, index)}><tab.icon size={14} />{tr(tab.label)}</button>{/each}</div>
 
 {#if store.error}<div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.error}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.loadPublicSettings()}>{tr('Retry')}</button></div>
 {:else if store.loading}<p class="empty">{tr('Loading…')}</p>
 {:else}
   {#if store.activeTab === 'server'}
     <dl class="metrics"><div class="metric"><dt>{tr('Listen port')}</dt><dd class="mono">{store.host}:{store.port}</dd></div><div class="metric"><dt>{tr('Auth Required')}</dt><dd>{store.authState}</dd></div><div class="metric"><dt>{tr('Resource limits')}</dt><dd>—</dd></div><div class="metric"><dt>LMDB</dt><dd class="mono">{store.dbPath.split(/[/]/).pop()}</dd></div></dl>
-    <div class="grid-2">
-      <section class="panel surface--pad"><div class="sec-head"><div><h2>{tr('Server')}</h2><p>{tr('Bind address and request limits. Bind settings require a restart and are read-only here.')}</p></div></div><div class="field-row"><label class="field"><span>{tr('Host')}</span><input class="input" type="text" value={store.host} readonly /></label><label class="field"><span>{tr('Port')}</span><input class="input" type="text" value={store.port} readonly /></label><label class="field span-2"><span>{tr('database_path')}</span><input class="input" type="text" value={store.dbPath} readonly /></label></div></section>
+    <div class="grid-2 tab-panel">
+      <section class="panel surface--pad settings-card"><div class="sec-head"><div><h2>{tr('Server')}</h2><p>{tr('Bind address and request limits. Bind settings require a restart and are read-only here.')}</p></div></div><div class="field-row"><label class="field"><span>{tr('Host')}</span><input class="input" type="text" value={store.host} readonly /></label><label class="field"><span>{tr('Port')}</span><input class="input" type="text" value={store.port} readonly /></label><label class="field span-2"><span>{tr('database_path')}</span><input class="input" type="text" value={store.dbPath} readonly /></label></div></section>
       <section class="panel surface--pad"><div class="sec-head"><div><h2>{tr('Auth & security')}</h2><p>{tr('Admin API throttling and password management.')}</p></div></div><div class="actions"><button class="btn" type="button" onclick={() => (store.pwOpen = true)}>{tr('Change admin password')}</button><button class="btn" type="button" onclick={() => store.selectTab('operational')}>{tr('Operational settings')}</button></div></section>
       <section class="panel surface--pad"><div class="sec-head"><div><h2>{tr('Logging & telemetry')}</h2><p>{tr('Request log retention stored in LMDB.')}</p></div></div><div class="actions"><button class="btn" type="button" onclick={() => onNavigate('requests')}>{tr('View request logs')}</button><button class="btn btn--danger" type="button" onclick={store.deleteLogs}>{tr('Delete all request logs')}</button></div></section>
       <WebhookAlertPanel {tr} />

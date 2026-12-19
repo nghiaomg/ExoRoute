@@ -34,8 +34,8 @@
 
 {#if store.loadError}<p class="form-error" role="alert">{store.loadError}</p>{/if}
 
-<div class="stack">
-  <section class="surface flex gap-[12px] p-4 ps-[14px] pe-[14px] max-[760px]:flex-col max-[760px]:gap-3 max-[760px]:p-4" aria-label={tr('Gateway endpoint')}>
+<div class="stack help-grid">
+  <section class="gateway-card surface flex gap-[12px] p-4 ps-[14px] pe-[14px] max-[760px]:flex-col max-[760px]:gap-3 max-[760px]:p-4" aria-label={tr('Gateway endpoint')}>
     <div class="grid size-[42px] shrink-0 place-items-center rounded-[13px] bg-db-accent-tint text-accent [&_.icon]:size-5!"><svg class="icon" aria-hidden="true"><use href="#i-server" /></svg></div>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5 [&>p]:m-0 [&>p]:text-muted [&>p]:text-[12.5px] [&>p]:leading-[1.5]">
       <div class="flex flex-wrap items-center gap-2.5">
@@ -57,7 +57,7 @@
         </Button>
         <Button class="mini-add h-[38px]!" type="button" disabled={store.pinging} onclick={store.pingGateway}>{store.pinging ? tr('Testing…') : tr('Check endpoint')}{store.pingMs != null ? ` · ${store.pingMs < 0 ? tr('Unavailable') : store.pingMs + ' ms'}` : ''}</Button>
       </div>
-      <div class="mt-1.5 grid grid-cols-1 gap-2.5 min-[681px]:grid-cols-2 min-[1100px]:grid-cols-4">
+      <div class="protocol-grid mt-1.5 grid grid-cols-1 gap-2.5 min-[681px]:grid-cols-2 min-[1100px]:grid-cols-4">
         {#each [
           { method: 'POST', path: '/v1/chat/completions', label: tr('Chat Completions') },
           { method: 'POST', path: '/v1/responses', label: tr('Responses') },

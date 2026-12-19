@@ -1,0 +1,90 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
+import { providerApi, statisticsApi } from '../../src/lib/api';
+import type { Translate } from '../../src/lib/format';
+import type { Provider, ProviderPreset } from '../../src/lib/types';
+import { statisticsFixture } from './support/statistics';
+
+const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
+
+const capabilities = {
+  api_keys: true, oauth_accounts: false, local_usage_meter: false, local_quota_tracking: false,
+  model_discovery: true, usage_limits: false, api_key_usage: false, provider_key_test_mode: 'unsupported' as const,
+  local_dynamic_model_discovery: false, model_catalog_authoritative: false, event_stream_response: false, auth_panel: null,
+};
+
+const preset: ProviderPreset = {
+  id: 'alpha', adapter_id: 'alpha', name: 'Alpha Cloud', description: '', category: 'cloud_api', labels: [],
+  default_base_url: 'https://alpha.example.com/v1', default_logo_url: null, default_model_prefix: 'alpha',
+  default_auth_type: 'bearer', supported_auth_types: ['bearer'], default_preferred_protocol: 'chat_completions',
+  default_supported_protocols: ['chat_completions'], protocol_selectable: true, capabilities,
+};
+
+function provider(id: string, name: string, enabled: boolean, modelCount: number): Provider {
+  return {
+    id, adapter_id: 'alpha', name, base_url: 'https://alpha.example.com/v1', enabled,
+    auth_type: 'bearer', api_key_count: 2, invalid_api_key_count: 0, model_count: modelCount,
+    preferred_protocol: 'chat_completions', supported_protocols: ['chat_completions'],
+  };
+}
+
+function renderPage(): void {
+  render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {} } });
+}
+
+beforeEach(() => {
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('alpha', 'Alpha Cloud', true, 4), provider('beta', 'Beta Gateway', false, 2)]);
+  vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([preset]);
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
+    providers: {
+      rows: [
+        { provider: 'alpha', requests: 10, successes: 10, success_rate: 100, average_latency_ms: 220, input_tokens: 0, output_tokens: 0 },
+        { provider: 'beta', requests: 90, successes: 81, success_rate: 90, average_latency_ms: 440, input_tokens: 0, output_tokens: 0 },
+      ],
+      truncated: false,
+    },
+  }));
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('v2 providers list', () => {
+  test('renders sketch-style metrics, filters and cards', async () => {
+    renderPage();
+    expect(await screen.findByText('Alpha Cloud')).toBeTruthy();
+    expect(document.querySelector('.prov-grid')).not.toBeNull();
+    expect(document.querySelectorAll('dl.metrics > .metric').length).toBe(4);
+    expect(screen.getByPlaceholderText('Search providers...')).toBeTruthy();
+  });
+
+  test('switches to the eight-column table view', async () => {
+    renderPage();
+    await screen.findByText('Alpha Cloud');
+    await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    expect(document.querySelector('.prov-grid')).toBeNull();
+    expect(document.querySelectorAll('thead th').length).toBe(8);
+  });
+
+  test('filters by search text and status', async () => {
+    renderPage();
+    await screen.findByText('Alpha Cloud');
+    await fireEvent.input(screen.getByPlaceholderText('Search providers...'), { target: { value: 'Beta' } });
+    await waitFor(() => expect(screen.queryByText('Alpha Cloud')).toBeNull());
+    expect(screen.getByText('Beta Gateway')).toBeTruthy();
+    await fireEvent.input(screen.getByPlaceholderText('Search providers...'), { target: { value: '' } });
+    await fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'disabled' } });
+    await waitFor(() => expect(screen.queryByText('Alpha Cloud')).toBeNull());
+    expect(screen.getByText('Beta Gateway')).toBeTruthy();
+  });
+
+  test('sorts providers by request volume', async () => {
+    renderPage();
+    await screen.findByText('Alpha Cloud');
+    await fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'requests' } });
+    await waitFor(() => {
+      const cards = [...document.querySelectorAll('.prov-grid .card-title')].map((node) => node.textContent?.trim());
+      expect(cards[0]).toBe('Beta Gateway');
+    });
+  });
+});

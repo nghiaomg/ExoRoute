@@ -20,12 +20,12 @@
 </script>
 
 <section class="panel">
-  <div class="sec-head"><div><h2>{tr('Recent Requests')}</h2><p>{tr('Latest gateway traffic.')}</p></div><button class="btn btn--sm" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</button></div>
+  <div class="sec-head"><div><h2>{tr('Recent requests')}</h2><p>{tr('Latest gateway traffic.')}</p></div><button class="text-link" type="button" onclick={() => onNavigate('requests')}>{tr('View all')}</button></div>
   <div class="filters">
     <div class="seg" role="group" aria-label={tr('Filter by status')}>{#each [{ key: 'all', label: tr('All') }, { key: 'success', label: tr('Success') }, { key: 'errors', label: tr('Errors') }] as pill (pill.key)}<button type="button" aria-pressed={status === pill.key} onclick={() => (status = pill.key as RequestFilter)}>{pill.label}</button>{/each}</div>
     <input class="input field--inline" type="search" bind:value={query} aria-label={tr('Filter by model')} placeholder={tr('Filter by model')} />
   </div>
-  <div class="table-wrap"><table><thead><tr><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th><th scope="col">{tr('Combo')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Latency')}</th></tr></thead><tbody>
+  <div class="table-wrap"><table><thead><tr><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th><th scope="col">{tr('Combo')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Latency')}</th><th scope="col">{tr('Cache')}</th></tr></thead><tbody>
     {#each visible as request, index (rowKey(request, index))}
       <tr data-clickable onclick={() => (selected = request)} tabindex="0">
         <td><span class="code code--{outcome(request)}">{statusText(request)}</span></td>
@@ -33,8 +33,9 @@
         <td class="mono">{request.route_alias ?? '—'}</td>
         <td class="num">{formatTokenCount(request.input_tokens, locale)} / {formatTokenCount(request.output_tokens, locale)}</td>
         <td class="num">{latency(request)}</td>
+        <td>{(request.cached_tokens ?? 0) > 0 ? tr('Cache hit') : '—'}</td>
       </tr>
-    {:else}<tr><td colspan="5" class="empty">{totalRequests === 0 ? tr('No requests recorded yet') : tr('No requests match your filter')}</td></tr>{/each}
+    {:else}<tr><td colspan="6" class="empty">{totalRequests === 0 ? tr('No requests recorded yet') : tr('No requests match your filter')}</td></tr>{/each}
   </tbody></table></div>
 </section>
 
