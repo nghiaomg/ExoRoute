@@ -3154,4 +3154,13 @@ export const hi: Catalog = {
   "Routing combos": "कॉम्बो रूटिंग",
   "Token volume": "टोकन मात्रा",
   "Protocol": "प्रोटोकॉल",
+  "Gateway & logs": "गेटवे और लॉग",
+  "Bind address, default combo and request log lifecycle.": "श्रवण पता, डिफ़ॉल्ट कॉम्बो और अनुरोध लॉग जीवनचक्र।",
+  "Listen host": "श्रवण होस्ट",
+  "Only loopback addresses are accepted.": "केवल लूपबैक पते स्वीकार किए जाते हैं।",
+  "TCP port from 1024 to 65535.": "TCP पोर्ट 1024 से 65535।",
+  "Local LMDB storage path.": "स्थानीय LMDB संग्रहण पथ।",
+  "Admin API authentication.": "एडमिन API प्रमाणीकरण।",
+  "Current local endpoint": "वर्तमान स्थानीय एंडपॉइंट",
+  "Host and port changes require a restart of the ExoRoute process.": "होस्ट/पोर्ट परिवर्तन के लिए ExoRoute पुनः प्रारंभ आवश्यक है।",
 };

@@ -3153,4 +3153,13 @@ export const ja: Catalog = {
   "Routing combos": "コンボのルーティング",
   "Token volume": "トークン量",
   "Protocol": "プロトコル",
+  "Gateway & logs": "ゲートウェイとログ",
+  "Bind address, default combo and request log lifecycle.": "リスナーアドレス、デフォルトコンボ、リクエストログのライフサイクル。",
+  "Listen host": "リッスンホスト",
+  "Only loopback addresses are accepted.": "ループバックアドレスのみ許可されます。",
+  "TCP port from 1024 to 65535.": "TCP ポートは 1024 ～ 65535。",
+  "Local LMDB storage path.": "ローカル LMDB 保存パス。",
+  "Admin API authentication.": "管理 API 認証。",
+  "Current local endpoint": "現在のローカルエンドポイント",
+  "Host and port changes require a restart of the ExoRoute process.": "ホスト/ポートの変更は ExoRoute の再起動後に有効です。",
 };

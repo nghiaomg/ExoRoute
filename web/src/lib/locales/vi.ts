@@ -3148,4 +3148,13 @@ export const vi: Record<TranslationKey, string> = {
   "Routing combos": "Định tuyến combo",
   "Token volume": "Lượng token",
   "Protocol": "Giao thức",
+  "Gateway & logs": "Gateway & nhật ký",
+  "Bind address, default combo and request log lifecycle.": "Địa chỉ listener, combo mặc định và vòng đời nhật ký yêu cầu.",
+  "Listen host": "Host lắng nghe",
+  "Only loopback addresses are accepted.": "Chỉ chấp nhận địa chỉ loopback.",
+  "TCP port from 1024 to 65535.": "Cổng TCP từ 1024 đến 65535.",
+  "Local LMDB storage path.": "Đường dẫn lưu LMDB cục bộ.",
+  "Admin API authentication.": "Xác thực Admin API.",
+  "Current local endpoint": "Endpoint cục bộ hiện tại",
+  "Host and port changes require a restart of the ExoRoute process.": "Thay đổi host/cổng chỉ có hiệu lực sau khi khởi động lại tiến trình ExoRoute.",
 };
