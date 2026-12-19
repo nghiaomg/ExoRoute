@@ -71,6 +71,31 @@ fn chat_responses_maps_thinking_aliases_without_forwarding_them() {
 }
 
 #[test]
+fn reasoning_object_with_unrepresentable_fields_is_normalized_for_responses() {
+    let budget = json!({
+        "model":"alias",
+        "messages":[{"role":"user","content":"hello"}],
+        "reasoning":{"type":"enabled","budget_tokens":4096}
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &budget).expect("reasoning parses");
+    let encoded = encode_request(Protocol::Responses, &canonical, "gpt-5.6-luna")
+        .expect("reasoning aliases translate to Responses");
+    assert_eq!(encoded["reasoning"], json!({"effort":"medium"}));
+    assert!(encoded["reasoning"].get("type").is_none());
+    assert!(encoded["reasoning"].get("budget_tokens").is_none());
+
+    let disabled = json!({
+        "model":"alias",
+        "messages":[{"role":"user","content":"hello"}],
+        "reasoning":{"type":"disabled"}
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &disabled).expect("reasoning parses");
+    let encoded = encode_request(Protocol::Responses, &canonical, "gpt-5.6-luna")
+        .expect("disabled reasoning translates to Responses");
+    assert_eq!(encoded["reasoning"], json!({"effort":"none"}));
+}
+
+#[test]
 fn chat_responses_accepts_codex_reasoning_effort_values() {
     // The Codex model tier rejects "minimal" upstream with an invalid_request
     // error, so the closest supported effort is sent instead.
