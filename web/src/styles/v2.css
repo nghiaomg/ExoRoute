@@ -123,31 +123,35 @@ a { color: inherit; }
 .side-group { display: grid; gap: 6px; }
 .side-label { padding: 0 10px; font-size: 12px; color: var(--ink-2); }
 .nav { display: grid; gap: 2px; }
-.nav a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; }
-.nav a:hover { color: var(--ink); background: var(--hover); }
-.nav a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--ink); }
+.nav ul { display: grid; gap: 2px; }
+.nav a, .nav button {
+  display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px;
+  background: none; color: var(--ink-2); font: inherit; text-align: left; text-decoration: none;
+}
+.nav a:hover, .nav button:hover { color: var(--ink); background: var(--hover); }
+.nav a[aria-current="page"], .nav button[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--ink); }
 .side-foot { margin-top: auto; height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); text-align: left; }
 .side-foot:hover { color: var(--ink); background: var(--hover); }
-.side-note { padding: 0 10px; color: var(--ink-3); font-size: 11px; line-height: 1.5; }
 .side-overlay { display: none; }
 
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar {
-    position: fixed; inset: 0 auto 0 0; width: 248px; height: 100vh;
-    transform: translateX(-102%); transition: transform 180ms ease;
-    box-shadow: var(--shadow); border-right: 1px solid var(--rule);
+    position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center;
+    gap: 12px 20px; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--rule);
   }
-  .sidebar.open { transform: translateX(0); }
-  .side-overlay.open { display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: rgba(10, 12, 16, 0.42); }
-  .side-group { display: grid; }
+  .side-group { display: flex; align-items: center; gap: 10px; }
+  .side-label { display: none; }
+  .nav { display: flex; gap: 4px; }
+  .nav ul { display: flex; gap: 4px; }
+  .nav a, .nav button { width: auto; }
+  .side-foot { margin-top: 0; margin-left: auto; }
 }
 
 .main-col { min-width: 0; }
 .topbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   padding: 14px 32px; border-bottom: 1px solid var(--rule); background: var(--paper);
-  position: sticky; top: 0; z-index: 20;
 }
 .search {
   display: flex; align-items: center; gap: 8px;
@@ -182,7 +186,7 @@ a { color: inherit; }
   .search { order: 3; flex-basis: 100%; }
 }
 
-.content { display: grid; gap: 36px; width: 100%; padding: 32px; }
+.content { display: grid; gap: 40px; width: 100%; padding: 32px; }
 .content--tight { gap: 22px; }
 @media (max-width: 900px) { .content { padding: 20px 16px; gap: 26px; } }
 
@@ -261,7 +265,7 @@ a { color: inherit; }
 @media (min-width: 960px) { .split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
 .split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 959px) { .split--even { grid-template-columns: 1fr; } }
-.stack { display: grid; gap: 28px; }
+.stack { display: grid; gap: 36px; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -716,10 +720,6 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .tl-dot--ok { background: var(--ok); } .tl-dot--warn { background: var(--warn); } .tl-dot--fail { background: var(--fail); } .tl-dot--accent { background: var(--accent); }
 .tl-title { font-size: 13px; font-weight: 500; }
 .tl-sub { margin-top: 2px; color: var(--ink-2); font-size: 11.5px; line-height: 1.45; }
-@media (max-width: 900px) {
-  .side-overlay.open { display: block; }
-}
-
 .docs-article h2[id], .docs-article h3[id] { scroll-margin-top: 84px; }
 .docs-page h2 { letter-spacing: -0.01em; }
 .docs-section-title { display: grid; gap: 4px; }

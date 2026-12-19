@@ -88,6 +88,46 @@ export function modelTraffic(stats: RequestStatistics): TrafficRow[] {
     }));
 }
 
+export type TopModelRow = {
+  key: string;
+  model: string;
+  provider: string;
+  requests: number;
+  share: number;
+  successRate: number;
+  tokens: number;
+  latencyMs: number | null;
+};
+
+export function topModelRows(stats: RequestStatistics, recent: RequestLog[]): TopModelRow[] {
+  const samples = new Map<string, { total: number; count: number }>();
+  for (const request of recent) {
+    if (!request.model || request.duration_ms == null || !Number.isFinite(request.duration_ms)) continue;
+    const key = `${request.model}:${request.provider_id ?? ''}`;
+    const sample = samples.get(key) ?? { total: 0, count: 0 };
+    sample.total += request.duration_ms;
+    sample.count += 1;
+    samples.set(key, sample);
+  }
+  const total = stats.model_breakdown.reduce((sum, row) => sum + row.requests, 0);
+  return [...stats.model_breakdown]
+    .sort((a, b) => b.requests - a.requests)
+    .slice(0, 6)
+    .map((row, index) => {
+      const sample = samples.get(`${row.model}:${row.provider ?? ''}`);
+      return {
+        key: `${row.model}:${row.provider ?? ''}:${index}`,
+        model: row.model,
+        provider: row.provider ?? '—',
+        requests: row.requests,
+        share: shareOf(row.requests, total),
+        successRate: Math.round(row.success_rate),
+        tokens: row.input_tokens + row.output_tokens,
+        latencyMs: sample && sample.count > 0 ? Math.round(sample.total / sample.count) : null,
+      };
+    });
+}
+
 export type StatusGroups = { ok: number; client: number; server: number; other: number };
 
 export function statusGroups(stats: RequestStatistics | null): StatusGroups {

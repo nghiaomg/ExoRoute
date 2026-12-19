@@ -13,6 +13,7 @@
   import { createAppStore } from './app.store.svelte';
   import { isApiKeyDetailRoute } from './lib/app-router';
   import { isDocsPage, type DashboardPage, type DocsPage, type Page } from './lib/navigation';
+  import { themeScheme } from './lib/theme';
 
   const store = createAppStore();
   onMount(() => store.mount());
@@ -64,7 +65,7 @@
 {:else if store.currentPage === 'login'}
   <LoginPage tr={store.tr} preferences={store.preferences} session={{ mustChangePassword: store.mustChangePassword, currentPassword: store.currentPassword, sessionCheckStatus: store.authBootstrap === 'unavailable' ? store.sessionCheckStatus : null, sessionRetryAfterSeconds: store.sessionRetryAfterSeconds }} actions={{ onLogin: store.onLogin, onPasswordChanged: store.onPasswordChanged, onKeyPortalLogin: store.onKeyPortalLogin, onRetrySessionCheck: store.retryAuthBootstrap }} />
 {:else if store.useDashboardShell}
-  <DashboardAppShell shell={{ page: isApiKeyDetailRoute(store.currentPage) ? 'api-keys' : (store.currentPage as DashboardPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, tr: store.tr, locale: store.locale }} actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onRefresh: store.refreshCurrentPage }}>
+  <DashboardAppShell shell={{ page: isApiKeyDetailRoute(store.currentPage) ? 'api-keys' : (store.currentPage as DashboardPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, theme: themeScheme(store.theme), tr: store.tr, locale: store.locale }} actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onThemeToggle: store.toggleTheme }}>
     {#if store.providerOAuthNotice}
       <div class="provider-oauth-callback-banner" class:success={store.providerOAuthNoticeTone === 'success'} class:error={store.providerOAuthNoticeTone === 'error'} role={store.providerOAuthNoticeTone === 'error' ? 'alert' : 'status'}>
         <span>{store.providerOAuthNotice}</span>
