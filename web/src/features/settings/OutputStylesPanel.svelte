@@ -1,7 +1,6 @@
 <script lang="ts">
-  import Button from "../../components/ui/Button.svelte";
   import { onDestroy, onMount } from 'svelte';
-  import { LoaderCircle, RotateCcw, Save, Sparkles } from '@lucide/svelte';
+  import { LoaderCircle } from '@lucide/svelte';
   import Checkbox from '../../components/ui/Checkbox.svelte';
   import SelectOptions from '../../components/ui/SelectOptions.svelte';
   import { type Translate } from '../../lib/format';
@@ -15,68 +14,30 @@
   onDestroy(() => { unmount(); store.dispose(); });
 </script>
 
-<section class="settings-panel settings-wide resource-limits-panel output-styles-panel">
-  <div class="panel-heading">
-    <span class="panel-icon violet-panel"><Sparkles size={17} /></span>
-    <div>
-      <h2>{tr('Output styles')}</h2>
-    </div>
-  </div>
+<div class="banner banner--info"><div class="banner-body"><strong>{tr('Output styles are global and disabled by default.')}</strong><p>{tr('When enabled, English guidance is injected once into the system/developer context. Responses and tools are not rewritten.')}</p></div></div>
 
+<section class="surface settings-card">
+  <div class="sec-head"><div><h2>{tr('Output styles')}</h2><p>{tr('Choose up to three styles with lite, full or ultra intensity.')}</p></div><span class="badge badge--off">{tr('Revision {revision}', { revision: store.snapshot?.revision ?? 0 })}</span></div>
   {#if store.busy === 'loading' && store.snapshot === null}
-    <div class="resource-limits-state" aria-live="polite"><LoaderCircle size={15} class="spin" />{tr('Loading output styles…')}</div>
+    <p class="empty">{tr('Loading output styles…')}</p>
   {:else if store.errorMessage && store.snapshot === null}
-    <div class="resource-limits-state resource-limits-error" role="alert">
-      <span>{store.errorMessage}</span>
-      <Button class="secondary-button compact" type="button" onclick={store.load}>{tr('Retry')}</Button>
-    </div>
+    <div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={store.load}>{tr('Retry')}</button></div>
   {:else if store.snapshot}
-    <div class="resource-limits-content output-styles-content">
-      {#if store.errorMessage}
-        <div class="resource-limits-error" role="alert">
-          <span>{store.errorMessage}</span>
-          {#if store.reloadConflict}<Button class="secondary-button compact" type="button" onclick={store.reloadLatest}>{tr('Reload latest output styles')}</Button>{/if}
-        </div>
-      {/if}
-      {#if store.successMessage}<div class="resource-limits-success" role="status">{store.successMessage}</div>{/if}
-
-      <form class="output-styles-form" onsubmit={store.save}>
-        <div class="output-styles-list">
-          {#each store.catalog as item}
-            <div class="output-style-row">
-              <Checkbox
-                checked={store.draft[item.id] !== null}
-                ariaLabel={tr(item.label)}
-                onCheckedChange={(checked) => store.toggleStyle(item.id, checked === true)}
-              />
-              <div class="output-style-copy">
-                <strong>{tr(item.label)}</strong>
-                <small>{tr(item.description)}</small>
-              </div>
-              <div class="output-style-level">
-                <span>{tr('style level')}</span>
-                <SelectOptions
-                 
-                  items={store.styleLevelItems}
-                  value={store.draft[item.id] ?? 'full'}
-                 
-                  class="output-style-level-select"
-                  onValueChange={(next) => store.selectLevel(item.id, next)}
-                display={{ ariaLabel: `${tr(item.label)} ${tr('style level')}`, disabled: store.busy !== '' || store.draft[item.id] === null }} />
-              </div>
-            </div>
-          {/each}
-        </div>
-
-        <div class="resource-limits-actions">
-          <Button class="primary-button" type="submit" disabled={store.busy !== '' || !store.hasChanges}>
-            {#if store.busy === 'saving'}<LoaderCircle size={14} class="spin" />{tr('Saving…')}{:else}<Save size={14} />{tr('Save output styles')}{/if}
-          </Button>
-          <Button class="secondary-button" type="button" onclick={store.resetToDefault} disabled={store.busy !== '' || !store.snapshot.overridden}>
-            {#if store.busy === 'resetting'}<LoaderCircle size={14} class="spin" />{tr('Resetting…')}{:else}<RotateCcw size={14} />{tr('Reset to default')}{/if}
-          </Button>
-        </div>
-      </form>
+    {#if store.errorMessage}<div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.errorMessage}</p></div>{#if store.reloadConflict}<button class="btn btn--sm" type="button" onclick={store.reloadLatest}>{tr('Reload latest output styles')}</button>{/if}</div>{/if}
+    {#if store.successMessage}<div class="banner banner--ok" role="status"><div class="banner-body"><p>{store.successMessage}</p></div></div>{/if}
+    <div class="style-list">
+      {#each store.catalog as item (item.id)}
+        <article class="style-card" class:is-on={store.draft[item.id] !== null}>
+          <div class="style-head"><div><h3>{tr(item.label)}</h3><p>{tr(item.description)}</p></div><Checkbox checked={store.draft[item.id] !== null} ariaLabel={tr(item.label)} onCheckedChange={(checked) => store.toggleStyle(item.id, checked === true)} /></div>
+          <div class="style-levels"><SelectOptions items={store.styleLevelItems} value={store.draft[item.id] ?? 'full'} class="output-style-level-select" onValueChange={(next) => store.selectLevel(item.id, next)} display={{ ariaLabel: `${tr(item.label)} ${tr('style level')}`, disabled: store.busy !== '' || store.draft[item.id] === null }} /></div>
+        </article>
+      {/each}
+    </div>
+    <div class="save-bar" hidden={!store.hasChanges}>
+      <span class="dirty-note"><span class="tab-dot"></span>{tr('Unsaved changes')}</span><span class="spacer"></span>
+      <button class="btn btn--ghost" type="button" onclick={store.resetToDefault}>{tr('Back to default')}</button>
+      <button class="btn" type="button" onclick={store.reloadLatest}>{tr('Discard')}</button>
+      <button class="btn btn--solid" type="button" onclick={() => void store.save(new SubmitEvent('submit'))} disabled={store.busy !== ''}>{#if store.busy === 'saving'}<LoaderCircle size={14} class="spin" />{/if}{tr('Save styles')}</button>
     </div>
   {/if}
 </section>

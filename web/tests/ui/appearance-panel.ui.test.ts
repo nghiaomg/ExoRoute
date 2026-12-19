@@ -1,113 +1,52 @@
-import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import AppearancePanel from '../../src/features/settings/AppearancePanel.svelte';
-import { THEMES } from '../../src/lib/theme';
 import type { Translate } from '../../src/lib/format';
 
-const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
+const tr: Translate = (key) => key;
 
-function renderAppearance(themePreference: 'system' | 'light' | 'dark' | 'tokyo-night' = 'system') {
-  const onThemeChange = vi.fn();
+function renderAppearance(themePreference: 'system' | 'light' = 'system') {
   const onThemePreferenceChange = vi.fn();
-  const result = render(AppearancePanel, {
+  const onLocaleChange = vi.fn();
+  const onDensityChange = vi.fn();
+  render(AppearancePanel, {
     props: {
       tr,
-      theme: themePreference === 'system' ? 'dark' : themePreference,
+      locale: 'en',
+      theme: 'light',
       themePreference,
-      onThemeChange,
+      density: 'comfortable',
       onThemePreferenceChange,
+      onLocaleChange,
+      onDensityChange,
     },
   });
-  return { ...result, onThemeChange, onThemePreferenceChange };
+  return { onThemePreferenceChange, onLocaleChange, onDensityChange };
 }
 
-describe('appearance theme radio group', () => {
-  test('exposes the selected System preference and only one tab stop', () => {
+describe('appearance panel', () => {
+  test('offers only System and Classic theme radios', () => {
     renderAppearance();
-
     const group = screen.getByRole('radiogroup', { name: 'Theme' });
     const radios = within(group).getAllByRole('radio');
-    const selected = screen.getByRole('radio', { name: 'System theme' });
-
-    expect(radios).toHaveLength(10);
-    expect(selected.getAttribute('aria-checked')).toBe('true');
-    expect(selected.getAttribute('tabindex')).toBe('0');
-    expect(radios.filter((radio) => radio.getAttribute('tabindex') === '0')).toEqual([selected]);
-    expect(screen.getByText('Currently dark')).toBeTruthy();
-    expect(screen.getByText('Follow your operating system appearance setting.')).toBeTruthy();
+    expect(radios).toHaveLength(2);
+    expect(radios.map((radio) => radio.getAttribute('value'))).toEqual(['system', 'light']);
+    expect(screen.getByRole('radio', { name: /System theme/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Classic/ })).toBeTruthy();
+    expect(screen.queryByText(/Tokyo Night|Claude|Catppuccin/)).toBeNull();
   });
 
-  test('keyboard arrows, Home, and End move focus and update the roving tab stop', async () => {
-    const { onThemeChange, onThemePreferenceChange } = renderAppearance('light');
-    const light = screen.getByRole('radio', { name: 'Classic Light' });
-    light.focus();
-
-    await fireEvent.keyDown(light, { key: 'ArrowRight' });
-    const dark = screen.getByRole('radio', { name: 'Classic Dark' });
-    expect(document.activeElement).toBe(dark);
-    expect(dark.getAttribute('aria-checked')).toBe('false');
-    expect(dark.getAttribute('tabindex')).toBe('0');
-    expect(onThemeChange).toHaveBeenLastCalledWith('dark');
-
-    await fireEvent.keyDown(dark, { key: 'Home' });
-    const system = screen.getByRole('radio', { name: 'System theme' });
-    expect(document.activeElement).toBe(system);
-    expect(system.getAttribute('aria-checked')).toBe('false');
-    expect(system.getAttribute('tabindex')).toBe('0');
-    expect(onThemePreferenceChange).toHaveBeenLastCalledWith('system');
-
-    await fireEvent.keyDown(system, { key: 'End' });
-    const claudeDark = screen.getByRole('radio', { name: /Claude Dark/ });
-    expect(document.activeElement).toBe(claudeDark);
-    expect(claudeDark.getAttribute('aria-checked')).toBe('false');
-    expect(claudeDark.getAttribute('tabindex')).toBe('0');
-    expect(onThemeChange).toHaveBeenLastCalledWith('claude-dark');
+  test('selecting a theme routes through the preference callback', async () => {
+    const { onThemePreferenceChange } = renderAppearance('system');
+    await fireEvent.click(screen.getByRole('radio', { name: /Classic/ }));
+    expect(onThemePreferenceChange).toHaveBeenCalledWith('light');
   });
 
-  test('pointer selection routes System and explicit themes through their respective callbacks', async () => {
-    const { onThemeChange, onThemePreferenceChange } = renderAppearance('dark');
-
-    await fireEvent.click(screen.getByRole('radio', { name: 'System theme' }));
-    expect(onThemePreferenceChange).toHaveBeenCalledWith('system');
-
-    await fireEvent.click(screen.getByRole('radio', { name: 'Tokyo Night' }));
-    expect(onThemeChange).toHaveBeenCalledWith('tokyo-night');
-  });
-
-  test('reduced-motion preference disables theme-card transitions and hover transform', () => {
-    const css = readFileSync('src/styles/v2.css', 'utf8');
-    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    const reducedMotion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reducedMotion).toContain('.appearance-theme-card { transition: none; }');
-    expect(reducedMotion).toContain('.appearance-theme-card:hover { transform: none; }');
-  });
-
-  test('each preview renders flat geometry from the theme catalog', () => {
-    renderAppearance();
-    for (const theme of THEMES) {
-      const radio = screen.getByRole('radio', { name: theme.name });
-      const preview = radio.querySelector('.appearance-theme-preview') as HTMLElement;
-      expect(preview, `${theme.id} preview`).toBeTruthy();
-      expect(preview.style.getPropertyValue('--preview-canvas')).toBe(theme.swatches[0]);
-      expect(preview.style.getPropertyValue('--preview-surface')).toBe(theme.swatches[1]);
-      expect(preview.style.getPropertyValue('--preview-accent')).toBe(theme.swatches[2]);
-      expect(preview.style.getPropertyValue('--preview-text')).toBe(theme.swatches[3]);
-      expect(preview.style.getPropertyValue('--preview-radius')).toBe(theme.previewRadius);
-      expect(preview.style.getPropertyValue('--preview-accent-contrast')).toBe(theme.previewAccentContrast);
-      expect(preview.querySelector('.appearance-theme-preview-surface')).toBeTruthy();
-      expect(preview.querySelector('.appearance-theme-preview-lines')).toBeTruthy();
-      expect(preview.querySelector('.appearance-theme-preview-accent')?.textContent).toContain('Aa');
-    }
-    const systemPreview = screen.getByRole('radio', { name: 'System theme' })
-      .querySelector('.system-theme-preview');
-    expect(systemPreview?.querySelector('.system-theme-light')).toBeTruthy();
-    expect(systemPreview?.querySelector('.system-theme-dark')).toBeTruthy();
-  });
-
-  test('preview styles use no drop shadows', () => {
-    const css = readFileSync('src/features/settings/AppearancePanel.svelte', 'utf8');
-    const styleBlock = css.slice(css.indexOf('<style>'));
-    expect(styleBlock).not.toMatch(/box-shadow:\s*(?!none)/);
+  test('locale and density are segmented controls', async () => {
+    const { onLocaleChange, onDensityChange } = renderAppearance();
+    await fireEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
+    expect(onLocaleChange).toHaveBeenCalledWith('vi');
+    await fireEvent.click(screen.getByRole('button', { name: 'Compact' }));
+    expect(onDensityChange).toHaveBeenCalledWith('compact');
   });
 });

@@ -6,7 +6,7 @@
   import type { Translate } from '../../lib/format';
   import { showDashboardToast } from '../../lib/dashboard-ui';
   import type { DocsPage, Page } from '../../lib/navigation';
-  import { THEMES, type ThemeId, type ThemePreference } from '../../lib/theme';
+  import type { ThemeId, ThemePreference } from '../../lib/theme';
   import { docsCopy } from './docsCopy';
   import { DASHBOARD_VERSION } from '../../lib/version';
   import './docs-v2.css';
@@ -15,7 +15,7 @@
   interface Props { page: DocsPage; locale: Locale; preferences: Preferences; providerCount?: number; gatewayAddress?: string; onNavigate: (page: Page) => void; onExitDocs: () => void; children?: import('svelte').Snippet }
   let { page, locale, preferences, providerCount = 0, gatewayAddress = '127.0.0.1:8686', onNavigate, onExitDocs, children }: Props = $props();
   let tr: Translate = $derived((key, vars) => t(locale, key, vars));
-  const themeItems = $derived([{ label: tr('System theme'), value: 'system' }, ...THEMES.map((theme) => ({ label: theme.name, value: theme.id }))]);
+  const themeItems = $derived([{ label: tr('System theme'), value: 'system' }, { label: tr('Classic'), value: 'light' }]);
   let copy = $derived(docsCopy(locale));
   let menuOpen = $state(false);
   let query = $state('');
@@ -37,7 +37,7 @@
   <aside class="docs-sidebar" class:open={menuOpen} aria-label={copy.shell.menu}>
     <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
     <div class="side-group"><span class="side-label">{copy.shell.documentation}</span><nav class="nav">{#each visible as item (item)}<button type="button" aria-current={page === item ? 'page' : undefined} onclick={(e) => navigate(e, item)}>{copy.nav[item].label}</button>{:else}<span class="side-note">{tr('No matching documentation sections')}</span>{/each}</nav></div>
-    <div class="side-group"><label class="search"><input type="search" bind:value={query} placeholder={tr('Search documentation…')} aria-label={tr('Search documentation…')} /></label><select class="select" aria-label={tr('All themes')} value={preferences.themePreference} onchange={(event) => preferences.setThemePreference(event.currentTarget.value as ThemePreference)}><option value="system">{tr('System theme')}</option>{#each THEMES as theme}<option value={theme.id}>{theme.name}</option>{/each}</select><button class="btn btn--sm" type="button" onclick={() => { menuOpen = false; onExitDocs(); }}>← {copy.shell.backToDashboard}</button></div>
+    <div class="side-group"><label class="search"><input type="search" bind:value={query} placeholder={tr('Search documentation…')} aria-label={tr('Search documentation…')} /></label><select class="select" aria-label={tr('All themes')} value={preferences.themePreference} onchange={(event) => preferences.setThemePreference(event.currentTarget.value as ThemePreference)}><option value="system">{tr('System theme')}</option><option value="light">{tr('Classic')}</option></select><button class="btn btn--sm" type="button" onclick={() => { menuOpen = false; onExitDocs(); }}>← {copy.shell.backToDashboard}</button></div>
     <span class="side-note">{tr('Gateway local-first')} · {gatewayAddress}</span>
   </aside>
   <button class="docs-scrim" class:open={menuOpen} type="button" aria-label={tr('Close documentation navigation')} hidden={!menuOpen} onclick={() => (menuOpen = false)}></button>

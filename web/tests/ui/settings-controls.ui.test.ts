@@ -151,7 +151,7 @@ describe('the output styles panel', () => {
 
     expect(select.hasAttribute('disabled')).toBe(false);
     await chooseOption(select, 'Ultra');
-    await fireEvent.click(screen.getByRole('button', { name: 'Save output styles' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Save styles' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0][0]).toEqual([{ id: 'terse-prose', level: 'ultra' }]);

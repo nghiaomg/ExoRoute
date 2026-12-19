@@ -27,118 +27,30 @@ export interface ThemeDefinition {
 
 export type ThemePreference = ThemeId | 'system';
 
-export type ThemeId =
-  | 'light'
-  | 'dark'
-  | 'tokyo-night'
-  | 'catppuccin'
-  | 'linear'
-  | 'cyber-neon'
-  | 'minimal-light'
-  | 'claude-light'
-  | 'claude-dark';
+export type ThemeId = 'light' | 'dark';
 
 export const THEMES: readonly ThemeDefinition[] = [
   {
     id: 'light',
     scheme: 'light',
-    name: 'Classic Light',
+    name: 'Classic',
     styleTag: 'Classic',
-    descriptionKey: 'The default light dashboard with warm orange accents.',
+    descriptionKey: 'The classic light dashboard.',
     metaColor: '#f6f7fb',
-    swatches: ['#f6f7fb', '#ffffff', '#f97316', '#222538'],
+    swatches: ['#f6f7fb', '#ffffff', '#15171a', '#15171a'],
     previewRadius: '8px',
     previewAccentContrast: '#111827',
   },
   {
     id: 'dark',
     scheme: 'dark',
-    name: 'Classic Dark',
-    styleTag: 'Minimal',
-    descriptionKey: 'Near-black dark with electric blue primary and violet accents.',
-    metaColor: '#050505',
-    swatches: ['#050505', '#0d0d0d', '#1677ff', '#f5f5f5'],
-    previewRadius: '10px',
-    previewAccentContrast: '#111827',
-  },
-  {
-    id: 'tokyo-night',
-    scheme: 'dark',
-    name: 'Tokyo Night',
-    styleTag: 'IDE Terminal',
-    descriptionKey: 'Cool Tokyo-night blues for long developer sessions.',
-    metaColor: '#181818',
-    swatches: ['#181818', '#181818', '#7aa2f7', '#c0caf5'],
-    previewRadius: '6px',
-    previewAccentContrast: '#0b1220',
-  },
-  {
-    id: 'catppuccin',
-    scheme: 'dark',
-    name: 'Catppuccin Mocha',
-    styleTag: 'Cozy Pastels',
-    descriptionKey: 'Soft dark pastels that stay easy on the eyes.',
-    metaColor: '#181818',
-    swatches: ['#181818', '#181818', '#89b4fa', '#cdd6f4'],
-    previewRadius: '10px',
-    previewAccentContrast: '#11111b',
-  },
-  {
-    id: 'linear',
-    scheme: 'dark',
-    name: 'Linear',
-    styleTag: 'Precision SaaS',
-    descriptionKey: 'Quiet greys with a single indigo accent.',
-    metaColor: '#181818',
-    swatches: ['#181818', '#181818', '#5e6ad2', '#e5e5e5'],
-    previewRadius: '6px',
-    previewAccentContrast: '#ffffff',
-  },
-  {
-    id: 'cyber-neon',
-    scheme: 'dark',
-    name: 'Cyber Neon',
-    styleTag: 'Cyberpunk HUD',
-    descriptionKey: 'High-energy neon glow on deep space black.',
-    metaColor: '#181818',
-    swatches: ['#181818', '#181818', '#00f5d5', '#e0e0ff'],
-    previewRadius: '3px',
-    previewAccentContrast: '#052019',
-  },
-  {
-    id: 'minimal-light',
-    scheme: 'light',
-    name: 'Minimal Light',
-    styleTag: 'Swiss Minimal',
-    descriptionKey: 'A clean light theme for bright rooms and screenshots.',
-    metaColor: '#f8fafc',
-    swatches: ['#f8fafc', '#ffffff', '#3b82f6', '#0f172a'],
+    name: 'Dark',
+    styleTag: 'Classic',
+    descriptionKey: 'The classic dark dashboard.',
+    metaColor: '#0f1115',
+    swatches: ['#0f1115', '#161920', '#eceef2', '#eceef2'],
     previewRadius: '8px',
-    previewAccentContrast: '#0f172a',
-  },
-  {
-    toggleId: 'claude-dark',
-    id: 'claude-light',
-    scheme: 'light',
-    name: 'Claude Light',
-    styleTag: 'Warm Editorial',
-    descriptionKey: 'Warm cream canvas, serif reading text, and a coral accent.',
-    metaColor: '#faf9f5',
-    swatches: ['#faf9f5', '#ffffff', '#b85c38', '#141413'],
-    previewRadius: '12px',
-    previewAccentContrast: '#ffffff',
-  },
-  {
-    toggleId: 'claude-light',
-    id: 'claude-dark',
-    scheme: 'dark',
-    name: 'Claude Dark',
-    styleTag: 'Warm Editorial',
-    descriptionKey: 'Warm-black canvas with a coral accent and serif reading text.',
-    metaColor: '#181715',
-    swatches: ['#181715', '#252320', '#d97757', '#faf9f5'],
-    previewRadius: '12px',
-    previewAccentContrast: '#181715',
+    previewAccentContrast: '#0f1115',
   },
 ];
 
