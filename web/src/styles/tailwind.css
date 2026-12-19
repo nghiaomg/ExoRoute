@@ -1,0 +1,31 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-line: var(--rule);
+  --color-line-strong: var(--rule-strong);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-2);
+  --color-surface-popover: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-2);
+  --color-text-dim: var(--ink-2);
+  --color-dash-body: var(--ink);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent);
+  --color-accent-deep: var(--accent);
+  --color-accent-strong: var(--accent);
+  --color-db-tint: var(--hover);
+  --color-db-tint-strong: var(--hover);
+  --color-db-accent-tint: var(--accent-tint);
+  --color-db-danger: var(--fail);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-fail: var(--fail);
+  --color-paper: var(--paper);
+  --radius-control: var(--radius-sm);
+  --control-height: 34px;
+  --control-height-compact: 28px;
+  --control-height-touch: 40px;
+  --focus-ring: var(--focus);
+}
