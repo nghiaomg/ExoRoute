@@ -47,7 +47,7 @@
 
   
   const controlClass =
-    'h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!';
+    'h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!';
 
   const uid = Math.random().toString(36).slice(2, 10);
 
@@ -59,7 +59,7 @@
 
 <label class="field block {className}">
   {#if label}
-    <span class="text-xs font-semibold text-ink">{label}</span>{#if required}<span aria-hidden="true" class="text-db-danger"> *</span>{/if}
+    <span class="text-xs font-semibold text-ink">{label}</span>{#if required}<span aria-hidden="true" class="text-[var(--fail)]"> *</span>{/if}
   {/if}
   <input
     class={controlClass}
@@ -82,6 +82,6 @@
     <small id={helperId} class="text-xs leading-normal text-muted">{helperText}</small>
   {/if}
   {#if errorText}
-    <small id={errorId} role="alert" class="text-xs leading-normal text-db-danger">{errorText}</small>
+    <small id={errorId} role="alert" class="text-xs leading-normal text-[var(--fail)]">{errorText}</small>
   {/if}
 </label>

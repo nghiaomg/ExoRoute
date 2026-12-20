@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { COMBO_STRATEGIES } from '../../lib/api';
-  import { showDashboardToast } from '../../lib/dashboard-ui';
   import type { DashboardPage } from '../../lib/navigation';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
@@ -18,7 +17,7 @@
   onDestroy(() => store.dispose());
 </script>
 
-<div class="page-head"><div><h1>{tr('Combos')}</h1><p class="lede">{tr('Route models across providers with fallback chains and strategies.')}</p></div><div class="actions"><button class="btn" type="button" onclick={() => showDashboardToast(tr('Import is available in the legacy combo editor'))}>{tr('Import')}</button><button class="btn btn--solid" type="button" onclick={() => store.openComboDialog(null)}>{tr('New combo')}</button></div></div>
+<div class="page-head"><div><h1>{tr('Combos')}</h1><p class="lede">{tr('Route models across providers with fallback chains and strategies.')}</p></div><div class="actions"><button class="btn btn--solid" type="button" onclick={() => store.openComboDialog(null)}>{tr('New combo')}</button></div></div>
 
 {#if store.errorMessage}
   <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr('Could not load combos')}</strong><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={store.load}>{tr('Retry')}</button></div>

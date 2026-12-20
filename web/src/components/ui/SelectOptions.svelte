@@ -60,7 +60,7 @@ const ariaInvalid = $derived(display.ariaInvalid);
   {#if label}<span class="text-xs font-semibold text-ink">{label}</span>{/if}
   <div class="relative flex w-full items-center">
     <select
-      class={`min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-line bg-db-tint py-1.5 ps-3 pe-9 text-dash-body text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${className}`}
+      class={`min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-[var(--rule)] bg-[var(--surface-2)] py-1.5 ps-3 pe-9 text-dash-body text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${className}`}
       {disabled}
       aria-label={ariaLabel || label || undefined}
       aria-describedby={ariaDescribedBy}

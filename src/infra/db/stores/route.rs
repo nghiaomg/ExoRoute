@@ -35,8 +35,6 @@ pub trait RouteStore {
         combo_id: &str,
         limit: usize,
     ) -> Result<Vec<(String, String)>, StorageError>;
-    /// Bounded scan of every route target (combo model catalog build).
-    fn all_route_target_rows(&self, limit: usize) -> Result<Vec<(String, Record)>, StorageError>;
 }
 
 /// Route/combo writes; used inside caller-owned write transactions so
@@ -169,9 +167,6 @@ impl RouteStore for ReadTxn<'_, '_> {
         let prefix = route_target_combo_index_prefix(combo_id)?;
         self.scan_prefix::<String>(Table::RouteTargetComboIndex, &prefix, limit)
     }
-    fn all_route_target_rows(&self, limit: usize) -> Result<Vec<(String, Record)>, StorageError> {
-        self.scan_prefix::<Record>(Table::RouteTargets, "", limit)
-    }
 }
 impl RouteStore for WriteTxn<'_, '_> {
     fn route_record(&self, route_id: &str) -> Result<Option<Record>, StorageError> {
@@ -220,9 +215,6 @@ impl RouteStore for WriteTxn<'_, '_> {
     ) -> Result<Vec<(String, String)>, StorageError> {
         let prefix = route_target_combo_index_prefix(combo_id)?;
         self.scan_prefix::<String>(Table::RouteTargetComboIndex, &prefix, limit)
-    }
-    fn all_route_target_rows(&self, limit: usize) -> Result<Vec<(String, Record)>, StorageError> {
-        self.scan_prefix::<Record>(Table::RouteTargets, "", limit)
     }
 }
 impl RouteStoreMut for WriteTxn<'_, '_> {
