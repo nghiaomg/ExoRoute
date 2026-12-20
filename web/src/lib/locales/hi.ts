@@ -3204,4 +3204,8 @@ export const hi: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "lite, full या ultra स्तर तक तीन शैलियाँ चुनें।",
   "Back to default": "डिफ़ॉल्ट पर लौटें",
   "Save styles": "शैलियाँ सहेजें",
+  "Select a provider and model for this target.": "इस लक्ष्य के लिए प्रदाता और मॉडल चुनें।",
+  "Keep editing": "संपादन जारी रखें",
+  "Restart the combo after every target fails.": "सभी लक्ष्य विफल होने पर कॉम्बो पुनः प्रारंभ करें।",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "प्रदाता ने पिछला प्रयास संसाधित कर लिया हो सकता है; 400 और 413 पुनः प्रयास रोकते हैं।",
 };

@@ -3203,4 +3203,8 @@ export const id: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "Pilih hingga tiga gaya dengan level lite, full, atau ultra.",
   "Back to default": "Kembali ke default",
   "Save styles": "Simpan gaya",
+  "Select a provider and model for this target.": "Pilih penyedia dan model untuk target ini.",
+  "Keep editing": "Lanjut mengedit",
+  "Restart the combo after every target fails.": "Mulai ulang combo setelah semua target gagal.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Penyedia mungkin telah memproses percobaan sebelumnya; 400 dan 413 menghentikan percobaan ulang.",
 };
