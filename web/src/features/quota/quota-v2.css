@@ -27,7 +27,7 @@
   background: var(--hover);
 }
 
-.quota-page article[id^='quota-card-'].bg-db-accent-tint {
+.quota-page article[id^='quota-card-'].bg-[var(--accent-tint)] {
   background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 

@@ -152,16 +152,6 @@ fn combo_routes() -> Router<AppState> {
                 .patch(combos::update_combo_enabled)
                 .delete(combos::delete_combo),
         )
-        // Retain the legacy management endpoints for existing dashboard builds.
-        .route(
-            "/api/v1/admin/routes",
-            get(combos::list_routes).post(combos::create_route),
-        )
-        .route(
-            "/api/v1/admin/routes/{id}",
-            put(combos::update_route).delete(combos::delete_route),
-        )
-        .route("/api/v1/admin/models", get(combos::list_models))
         .route("/api/v1/admin/models/test", post(model_probes::test_models))
 }
 

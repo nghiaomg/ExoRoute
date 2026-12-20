@@ -110,7 +110,7 @@
       </section>
     {:else}
       <section class="grid min-h-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-[2%] max-nav:grid-cols-2 max-nav:gap-2" role="status" aria-label={store.tr('Loading {page}…', { page: store.pageTitle })}>
-        {#each [0, 1, 2, 3] as i (i)}<div class="min-w-0 min-h-[112px] rounded-[17px] border border-line bg-surface p-[12px]" style="min-height:112px"></div>{/each}
+        {#each [0, 1, 2, 3] as i (i)}<div class="min-w-0 min-h-[112px] rounded-[17px] border border-[var(--rule)] bg-surface p-[12px]" style="min-height:112px"></div>{/each}
       </section>
     {/if}
   </DashboardAppShell>

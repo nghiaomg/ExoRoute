@@ -63,7 +63,7 @@
       </label>
     </div>
 
-    <div class="grid gap-2.5 rounded-[13px] border border-line bg-db-tint p-3.5">
+    <div class="grid gap-2.5 rounded-[13px] border border-[var(--rule)] bg-[var(--surface-2)] p-3.5">
       <div class="flex items-baseline gap-2.5">
         <strong class="text-xs font-semibold text-ink">{tr('Targets')}</strong>
         <span class="text-muted text-xs">{tr('Tries each target in order on failure.')}</span>

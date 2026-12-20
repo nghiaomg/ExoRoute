@@ -9,26 +9,6 @@ mod references;
 mod storage;
 mod validation;
 
-const COMBO_MODEL_TTL: std::time::Duration = std::time::Duration::from_secs(2);
-
-fn invalidate_combo_models(gates: &crate::state::GatewayGates) {
-    gates
-        .combo_models
-        .epoch
-        .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-}
-
-async fn cached_combo_models(
-    gates: &crate::state::GatewayGates,
-    key: &str,
-    epoch: u64,
-) -> Option<std::sync::Arc<Vec<serde_json::Value>>> {
-    let guard = gates.combo_models.cache.lock().await;
-    let (cached_key, cached_epoch, stored_at, models) = guard.as_ref()?;
-    (cached_key == key && *cached_epoch == epoch && stored_at.elapsed() <= COMBO_MODEL_TTL)
-        .then(|| std::sync::Arc::clone(models))
-}
-
 use references::{
     MAX_DELETE_BLOCKERS_NAMED, PendingCombo, ensure_reference_graph, referencing_combo_names,
     validate_combo_references,
@@ -156,12 +136,6 @@ pub(super) struct ComboListQuery {
     pub(super) limit: Option<usize>,
 }
 
-pub(super) async fn list_routes(
-    State(state): State<crate::state::AdminRuntime>,
-    Query(query): Query<ComboListQuery>,
-) -> ApiResult {
-    list_items(&state, false, query).await
-}
 
 pub(super) async fn list_combos(
     State(state): State<crate::state::AdminRuntime>,
@@ -312,15 +286,6 @@ pub(crate) fn stored_retry_until_success(record: &Record) -> Result<bool, Storag
     record.route_retry_until_success()
 }
 
-pub(super) async fn create_route(
-    State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
-    Json(input): Json<ComboInput>,
-) -> ApiResult {
-    // Legacy routes share the gateway's 32-target expansion cap; allowing
-    // 10k here only produced records the gateway would refuse to route.
-    create_item(&state, &gates, input, Some(MAX_ROUTE_TARGETS)).await
-}
 
 pub(super) async fn create_combo(
     State(state): State<crate::state::AdminRuntime>,
@@ -430,7 +395,6 @@ pub(super) async fn import_combos(
                 internal(error)
             }
         })?;
-    invalidate_combo_models(&gates);
     Ok(Json(
         json!({"ok":true,"created":created_ids.len(),"ids":created_ids}),
     ))
@@ -497,7 +461,6 @@ async fn create_item(
                 internal(error)
             }
         })?;
-    invalidate_combo_models(gates);
     let combo_id = input.id;
     Ok(Json(
         json!({"ok":true,"id":combo_id.clone(),"combo_id":combo_id}),
@@ -560,14 +523,6 @@ pub(super) async fn update_combo_enabled(
     }
 }
 
-pub(super) async fn update_route(
-    State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
-    Path(id): Path<String>,
-    Json(input): Json<ComboInput>,
-) -> ApiResult {
-    update_item(&state, &gates, id, input, Some(MAX_ROUTE_TARGETS)).await
-}
 
 pub(super) async fn update_combo(
     State(state): State<crate::state::AdminRuntime>,
@@ -652,17 +607,9 @@ async fn update_item(
         return Err(fail(StatusCode::NOT_FOUND, "combo not found"));
     }
     gates.clear_route_runtime_state(&id).await;
-    invalidate_combo_models(gates);
     Ok(Json(json!({"ok":true})))
 }
 
-pub(super) async fn delete_route(
-    State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
-    Path(id): Path<String>,
-) -> ApiResult {
-    delete_item(&state, &gates, id).await
-}
 
 pub(super) async fn delete_combo(
     State(state): State<crate::state::AdminRuntime>,
@@ -741,8 +688,7 @@ async fn delete_item(
         DeleteOutcome::Referenced => Err(delete_blocked_error(state, &route_id).await),
         DeleteOutcome::Deleted => {
             gates.clear_route_runtime_state(&route_id).await;
-            invalidate_combo_models(gates);
-            Ok(Json(json!({"ok":true})))
+                    Ok(Json(json!({"ok":true})))
         }
     }
 }
@@ -791,105 +737,7 @@ async fn delete_blocked_error(
     fail(StatusCode::CONFLICT, message)
 }
 
-async fn build_combo_models(
-    state: &crate::state::AdminRuntime,
-) -> Result<Vec<serde_json::Value>, StorageError> {
-    state
-        .db
-        .read(|transaction| {
-            let targets = transaction.all_route_target_rows(100_001)?;
-            if targets.len() > 100_000 {
-                return Err(StorageError::Busy);
-            }
-            let mut routes = std::collections::HashMap::<String, Record>::new();
-            let mut providers = std::collections::HashMap::<String, Record>::new();
-            let mut models = Vec::with_capacity(targets.len());
-            for (target_key, target) in targets {
-                let route_id = target.text("route_id")?.to_owned();
-                // A nested combo reference has no provider of its own, and its
-                // targets are listed under the combo it points at, so the model
-                // list stays complete without expanding references here.
-                let Some(provider_id) = target.optional_text("provider_id")? else {
-                    continue;
-                };
-                let provider_id = provider_id.to_owned();
-                if !routes.contains_key(&route_id)
-                    && let Some(route) = transaction.route_record(&route_id)?
-                {
-                    routes.insert(route_id.clone(), route);
-                }
-                if !providers.contains_key(&provider_id)
-                    && let Some(provider) = transaction.provider_record(&provider_id)?
-                {
-                    providers.insert(provider_id.clone(), provider);
-                }
-                let (Some(route), Some(provider)) =
-                    (routes.get(&route_id), providers.get(&provider_id))
-                else {
-                    continue;
-                };
-                if !route.boolean("enabled")?
-                    || !target.boolean("enabled")?
-                    || !provider.boolean("enabled")?
-                {
-                    continue;
-                }
-                let route_name = route.text("name")?.to_owned();
-                let priority = target.integer("priority")?;
-                models.push((
-                    route_name.clone(),
-                    priority,
-                    target_key,
-                    json!({
-                        "combo_id": route_id,
-                        "combo_name": route_name,
-                        "route_id": route_id,
-                        "route_name": route.text("name")?,
-                        "provider_id": provider_id,
-                        "provider_name": provider.text("name")?,
-                        "model": target.text("model")?,
-                        "enabled": target.boolean("enabled")?
-                    }),
-                ));
-            }
-            models.sort_by(|left, right| {
-                left.0
-                    .cmp(&right.0)
-                    .then_with(|| left.1.cmp(&right.1))
-                    .then_with(|| left.2.cmp(&right.2))
-            });
-            Ok(models
-                .into_iter()
-                .map(|(_, _, _, value)| value)
-                .collect::<Vec<_>>())
-        })
-        .await
-}
 
-pub(super) async fn list_models(
-    State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
-) -> ApiResult {
-    let epoch = gates
-        .combo_models
-        .epoch
-        .load(std::sync::atomic::Ordering::Acquire);
-    let cache_key = format!("{}|{epoch}", state.config.database_path.display());
-    if let Some(models) = cached_combo_models(&gates, &cache_key, epoch).await {
-        return Ok(Json(json!({"models":models.as_ref()})));
-    }
-    let models = std::sync::Arc::new(build_combo_models(&state).await.map_err(internal)?);
-    {
-        let mut guard = gates.combo_models.cache.lock().await;
-        *guard = Some((
-            cache_key,
-            epoch,
-            std::time::Instant::now(),
-            std::sync::Arc::clone(&models),
-        ));
-    }
-    Ok(Json(json!({"models":models.as_ref()})))
-}
 
 #[cfg(test)]
 mod tests;

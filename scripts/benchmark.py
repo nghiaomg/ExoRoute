@@ -335,7 +335,7 @@ def main() -> int:
         admin_request(
             gateway_port,
             admin_token,
-            "/api/v1/admin/routes",
+            "/api/v1/admin/combos",
             "POST",
             {
                 "id": "bench-route",
