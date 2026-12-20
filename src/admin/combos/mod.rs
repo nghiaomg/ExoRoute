@@ -295,7 +295,7 @@ pub(super) async fn create_combo(
 
 pub(super) async fn import_combos(
     State(state): State<crate::state::AdminRuntime>,
-    State(gates): State<crate::state::GatewayGates>,
+    State(_gates): State<crate::state::GatewayGates>,
     Json(input): Json<ComboBatchImportInput>,
 ) -> ApiResult {
     if input.combos.is_empty() || input.combos.len() > 100 {
@@ -400,7 +400,7 @@ pub(super) async fn import_combos(
 
 async fn create_item(
     state: &crate::state::AdminRuntime,
-    gates: &crate::state::GatewayGates,
+    _gates: &crate::state::GatewayGates,
     mut input: ComboInput,
     max_targets: Option<usize>,
 ) -> ApiResult {
