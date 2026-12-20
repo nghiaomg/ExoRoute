@@ -69,15 +69,9 @@ pub(super) async fn discover_models(
         if seen.insert(model.clone()) {
             models.push(model);
             if models.len() >= MAX_API_MODELS {
-                return Ok(ModelDiscoveryResult::Available {
-                    models,
-                    truncated: true,
-                });
+                return Ok(ModelDiscoveryResult::available(models, true));
             }
         }
     }
-    Ok(ModelDiscoveryResult::Available {
-        models,
-        truncated: page.has_more,
-    })
+    Ok(ModelDiscoveryResult::available(models, page.has_more))
 }

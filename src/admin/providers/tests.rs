@@ -72,6 +72,7 @@ async fn import_models(state: &AppState, models: &[&str], authoritative: bool) -
         state.db(),
         "provider",
         &model_names(models),
+        &std::collections::BTreeMap::new(),
         ProviderModelSource::Import,
         authoritative,
     )

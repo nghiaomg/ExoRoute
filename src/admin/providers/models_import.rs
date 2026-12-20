@@ -167,6 +167,7 @@ async fn import_oauth_models(
                     &state.db,
                     id,
                     &models,
+                    &std::collections::BTreeMap::new(),
                     ProviderModelSource::Import,
                     provider_adapters::capabilities(adapter_id)
                         .is_some_and(|caps| caps.model_catalog_authoritative),
@@ -217,14 +218,26 @@ async fn import_public_catalog_models(
     )
     .await
     .map_err(|message| fail(StatusCode::BAD_GATEWAY, message))?;
-    let provider_adapters::ModelDiscoveryResult::Available { models, truncated } = discovery else {
+    let provider_adapters::ModelDiscoveryResult::Available {
+        models,
+        protocols,
+        truncated,
+    } = discovery
+    else {
         return Err(fail(
             StatusCode::BAD_GATEWAY,
             "Cline model catalog is unavailable",
         ));
     };
-    let outcome =
-        store_provider_models(&state.db, id, &models, ProviderModelSource::Import, false).await?;
+    let outcome = store_provider_models(
+        &state.db,
+        id,
+        &models,
+        &protocols,
+        ProviderModelSource::Import,
+        false,
+    )
+    .await?;
     Ok(Json(json!({
         "models": models,
         "available": true,
@@ -306,11 +319,16 @@ async fn import_credential_probed_models(
         )
         .await
         {
-            Ok(provider_adapters::ModelDiscoveryResult::Available { models, truncated }) => {
+            Ok(provider_adapters::ModelDiscoveryResult::Available {
+                models,
+                protocols,
+                truncated,
+            }) => {
                 let outcome = store_provider_models(
                     &state.db,
                     id,
                     &models,
+                    &protocols,
                     ProviderModelSource::Import,
                     provider_adapters::capabilities(adapter_id)
                         .is_some_and(|caps| caps.model_catalog_authoritative),

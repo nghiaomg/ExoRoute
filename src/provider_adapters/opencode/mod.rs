@@ -1,6 +1,7 @@
 use super::*;
 
 mod auth;
+mod catalog;
 mod client;
 mod routing;
 #[cfg(test)]
@@ -121,6 +122,10 @@ impl RequestAuthAdapter for OpenCodeGoAdapter {
 }
 
 impl DiscoveryAdapter for OpenCodeGoAdapter {
+    fn discovered_model_protocol(&self, entry: &Value) -> Option<UpstreamProtocol> {
+        catalog::discovered_model_protocol(OPENCODE_GO_ADAPTER_ID, entry)
+    }
+
     fn allows_catalog_passthrough(&self) -> bool {
         true
     }
@@ -274,6 +279,10 @@ impl RequestAuthAdapter for OpenCodeZenAdapter {
 }
 
 impl DiscoveryAdapter for OpenCodeZenAdapter {
+    fn discovered_model_protocol(&self, entry: &Value) -> Option<UpstreamProtocol> {
+        catalog::discovered_model_protocol(OPENCODE_ZEN_ADAPTER_ID, entry)
+    }
+
     fn allows_catalog_passthrough(&self) -> bool {
         true
     }

@@ -130,6 +130,7 @@ async fn merge_discovered_models(
     state: &AppState,
     provider_id: &str,
     discovered: Vec<String>,
+    protocols: &BTreeMap<String, UpstreamProtocol>,
 ) -> Result<usize, StorageError> {
     let config = state.providers_yaml_snapshot();
     let removed = config
@@ -158,6 +159,7 @@ async fn merge_discovered_models(
     }
 
     let provider_id = provider_id.to_owned();
+    let protocols = protocols.clone();
     state
         .db()
         .write(move |transaction| {
@@ -172,20 +174,29 @@ async fn merge_discovered_models(
             if rows.len() > MAX_SYNC_MODELS {
                 return Err(StorageError::Busy);
             }
-            let existing = rows
-                .into_iter()
-                .map(|(_, model)| model)
-                .collect::<HashSet<_>>();
             let adapter_id = provider.text("adapter_id")?.to_owned();
-            let preferred = provider.text("preferred_protocol")?;
-            let protocol_field = preferred
-                .parse::<UpstreamProtocol>()
-                .ok()
-                .filter(|protocol| {
+            let protocol_for = |model: &str| {
+                protocols.get(model).copied().filter(|protocol| {
                     provider_adapters::supports_upstream_protocol(&adapter_id, *protocol)
                 })
-                .map(|protocol| Field::Text(protocol.as_str().to_owned()))
-                .unwrap_or(Field::Null);
+            };
+            let mut existing = HashSet::with_capacity(rows.len());
+            for (_, model) in rows {
+                existing.insert(model.clone());
+                let Some(protocol) = protocol_for(&model) else {
+                    continue;
+                };
+                let mut record = transaction
+                    .provider_model_record(&provider_id, &model)?
+                    .ok_or(StorageError::NotFound)?;
+                if matches!(record.optional_text("source")?, None | Some(IMPORT_SOURCE)) {
+                    record.insert(
+                        "upstream_protocol",
+                        Field::Text(protocol.as_str().to_owned()),
+                    );
+                    transaction.put_provider_model(&provider_id, &model, &record)?;
+                }
+            }
             let mut added = 0_i64;
             for model in &models {
                 if existing.contains(model) {
@@ -194,7 +205,12 @@ async fn merge_discovered_models(
                 let record = Record::new()
                     .with("provider_id", Field::Text(provider_id.clone()))
                     .with("model", Field::Text(model.clone()))
-                    .with("upstream_protocol", protocol_field.clone())
+                    .with(
+                        "upstream_protocol",
+                        protocol_for(model)
+                            .map(|protocol| Field::Text(protocol.as_str().to_owned()))
+                            .unwrap_or(Field::Null),
+                    )
                     .with("source", Field::Text(IMPORT_SOURCE.to_owned()));
                 transaction.put_provider_model(&provider_id, model, &record)?;
                 transaction.put_provider_model_index(&provider_id, model)?;
@@ -284,8 +300,10 @@ pub(crate) async fn sync_opencode_models(state: &AppState) -> Result<usize, Stri
             )
             .await
             {
-                Ok(ModelDiscoveryResult::Available { models, .. }) => {
-                    discovered = Some(models);
+                Ok(ModelDiscoveryResult::Available {
+                    models, protocols, ..
+                }) => {
+                    discovered = Some((models, protocols));
                     break;
                 }
                 Ok(ModelDiscoveryResult::Unsupported) => {
@@ -303,7 +321,7 @@ pub(crate) async fn sync_opencode_models(state: &AppState) -> Result<usize, Stri
                 }
             }
         }
-        let Some(models) = discovered else {
+        let Some((models, protocols)) = discovered else {
             if provider.key_ids.is_empty() {
                 tracing::warn!(
                     provider_id = %provider.id,
@@ -312,7 +330,7 @@ pub(crate) async fn sync_opencode_models(state: &AppState) -> Result<usize, Stri
             }
             continue;
         };
-        match merge_discovered_models(state, &provider.id, models).await {
+        match merge_discovered_models(state, &provider.id, models, &protocols).await {
             Ok(added) => {
                 total = total.saturating_add(added);
                 if added > 0 {
@@ -411,8 +429,10 @@ mod tests {
             "/v1/models",
             get(|| async {
                 Json(json!({"data":[
-                    {"id":"existing-model"},
-                    {"id":"brand-new-model"},
+                    {"id":"existing-model","api":{"messages":{}}},
+                    {"id":"brand-new-model","api":{"messages":{"base_url":"https://opencode.ai/inference/go/anthropic/v1"}}},
+                    {"id":"responses-model","recommended_api":"responses","api":{"chat-completions":{},"responses":{}}},
+                    {"id":"unsupported-model","api":{"generate-content":{}}},
                     {"id":"removed-by-config"},
                     {"id":""},
                 ]}))
@@ -470,16 +490,27 @@ mod tests {
         state.reload_provider_presets().expect("reload catalog");
 
         let added = sync_opencode_models(&state).await.expect("sync succeeds");
-        assert_eq!(added, 1);
+        assert_eq!(added, 3);
         let models = saved_models(&database).await;
         assert!(models.contains(&"existing-model".to_owned()));
         assert!(models.contains(&"brand-new-model".to_owned()));
+        assert!(models.contains(&"responses-model".to_owned()));
+        assert!(models.contains(&"unsupported-model".to_owned()));
         assert!(!models.contains(&"removed-by-config".to_owned()));
         assert!(!models.iter().any(|model| model.is_empty()));
         assert_eq!(
             model_protocol(&database, "brand-new-model").await,
-            Some("chat_completions".to_owned())
+            Some("messages".to_owned())
         );
+        assert_eq!(
+            model_protocol(&database, "existing-model").await,
+            Some("messages".to_owned())
+        );
+        assert_eq!(
+            model_protocol(&database, "responses-model").await,
+            Some("responses".to_owned())
+        );
+        assert_eq!(model_protocol(&database, "unsupported-model").await, None);
         assert_eq!(
             state
                 .resolve_model_pricing("opencode", OPENCODE_GO_ADAPTER_ID, "existing-model")
