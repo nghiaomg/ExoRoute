@@ -29,7 +29,6 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
 
   let sessions = $state<Session[]>([]);
   let activeSessionId = $state<number | null>(null);
-  let conversationSearch = $state('');
   let modelOptions = $state<WorkspaceChatModelOption[]>([]);
   let selectedModel = $state('');
   let messagesEl: HTMLElement;
@@ -82,13 +81,6 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
 
   const activeSession = $derived(sessions.find((s) => s.id === activeSessionId) ?? null);
   const messages = $derived(activeSession?.messages ?? []);
-  const filteredSessions = $derived(
-    conversationSearch.trim()
-      ? sessions.filter((session) =>
-          `${session.title} ${session.modelLabel}`.toLowerCase().includes(conversationSearch.trim().toLowerCase()),
-        )
-      : sessions,
-  );
 
   function selectedOption(): WorkspaceChatModelOption | undefined {
     return modelOptions.find((m) => m.id === selectedModel);
@@ -314,5 +306,5 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   }
 
   function dispose() { streamController?.abort(); }
-  return { dispose, loadChatParameters, saveChatParameters, loadModels, send, stop, newChat, selectSession, autoGrow, onKeydown, onAttach, selectedOption, modelLabel, resetChatParameters, get sessions() { return sessions; }, set sessions(value: typeof sessions) { sessions = value; }, get activeSessionId() { return activeSessionId; }, set activeSessionId(value: typeof activeSessionId) { activeSessionId = value; }, get conversationSearch() { return conversationSearch; }, set conversationSearch(value: typeof conversationSearch) { conversationSearch = value; }, get modelOptions() { return modelOptions; }, set modelOptions(value: typeof modelOptions) { modelOptions = value; }, get selectedModel() { return selectedModel; }, set selectedModel(value: typeof selectedModel) { selectedModel = value; }, get composerText() { return composerText; }, set composerText(value: typeof composerText) { composerText = value; }, get streaming() { return streaming; }, set streaming(value: typeof streaming) { streaming = value; }, get paramsOpen() { return paramsOpen; }, set paramsOpen(value: typeof paramsOpen) { paramsOpen = value; }, get temperature() { return temperature; }, set temperature(value: typeof temperature) { temperature = value; }, get maxTokens() { return maxTokens; }, set maxTokens(value: typeof maxTokens) { maxTokens = value; }, get systemPrompt() { return systemPrompt; }, set systemPrompt(value: typeof systemPrompt) { systemPrompt = value; }, get streamEnabled() { return streamEnabled; }, set streamEnabled(value: typeof streamEnabled) { streamEnabled = value; }, get pendingAttachments() { return pendingAttachments; }, set pendingAttachments(value: typeof pendingAttachments) { pendingAttachments = value; }, get messagesEl() { return messagesEl; }, set messagesEl(v: HTMLElement) { messagesEl = v; }, get inputEl() { return inputEl; }, set inputEl(v: HTMLTextAreaElement) { inputEl = v; }, get fileInput() { return fileInput; }, set fileInput(v: HTMLInputElement | null) { fileInput = v; }, get activeSession() { return activeSession; }, get messages() { return messages; }, get filteredSessions() { return filteredSessions; }, get modelItems() { return modelItems; } };
+  return { dispose, loadChatParameters, saveChatParameters, loadModels, send, stop, newChat, selectSession, autoGrow, onKeydown, onAttach, selectedOption, modelLabel, resetChatParameters, get sessions() { return sessions; }, set sessions(value: typeof sessions) { sessions = value; }, get activeSessionId() { return activeSessionId; }, set activeSessionId(value: typeof activeSessionId) { activeSessionId = value; }, get modelOptions() { return modelOptions; }, set modelOptions(value: typeof modelOptions) { modelOptions = value; }, get selectedModel() { return selectedModel; }, set selectedModel(value: typeof selectedModel) { selectedModel = value; }, get composerText() { return composerText; }, set composerText(value: typeof composerText) { composerText = value; }, get streaming() { return streaming; }, set streaming(value: typeof streaming) { streaming = value; }, get paramsOpen() { return paramsOpen; }, set paramsOpen(value: typeof paramsOpen) { paramsOpen = value; }, get temperature() { return temperature; }, set temperature(value: typeof temperature) { temperature = value; }, get maxTokens() { return maxTokens; }, set maxTokens(value: typeof maxTokens) { maxTokens = value; }, get systemPrompt() { return systemPrompt; }, set systemPrompt(value: typeof systemPrompt) { systemPrompt = value; }, get streamEnabled() { return streamEnabled; }, set streamEnabled(value: typeof streamEnabled) { streamEnabled = value; }, get pendingAttachments() { return pendingAttachments; }, set pendingAttachments(value: typeof pendingAttachments) { pendingAttachments = value; }, get messagesEl() { return messagesEl; }, set messagesEl(v: HTMLElement) { messagesEl = v; }, get inputEl() { return inputEl; }, set inputEl(v: HTMLTextAreaElement) { inputEl = v; }, get fileInput() { return fileInput; }, set fileInput(v: HTMLInputElement | null) { fileInput = v; }, get activeSession() { return activeSession; }, get messages() { return messages; }, get modelItems() { return modelItems; } };
 }
