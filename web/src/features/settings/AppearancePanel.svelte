@@ -1,115 +1,42 @@
 <script lang="ts">
-  import Button from "../../components/ui/Button.svelte";
-  import { Check, Palette } from '@lucide/svelte';
-  import { THEMES, type ThemeId, type ThemePreference } from '../../lib/theme';
-  import { type Translate } from '../../lib/format';
-  import { focusElementById } from '../../lib/browser';
+  import type { Translate } from '../../lib/format';
+  import type { Locale } from '../../lib/i18n';
+  import type { ThemeId, ThemePreference } from '../../lib/theme';
 
-  let {
-    tr,
-    theme,
-    themePreference,
-    onThemeChange,
-    onThemePreferenceChange,
-  }: {
+  interface Props {
     tr: Translate;
     theme: ThemeId;
     themePreference: ThemePreference;
-    onThemeChange: (id: ThemeId) => void;
+    locale: Locale;
     onThemePreferenceChange: (preference: ThemePreference) => void;
-  } = $props();
-
-  let focusedPreference = $state<ThemePreference | undefined>(undefined);
-  const effectiveFocus = $derived(focusedPreference ?? themePreference);
-  $effect(() => { if (focusedPreference === undefined) { void themePreference; } });
-
-  const entries: Array<{ preference: ThemePreference; theme: (typeof THEMES)[number] | null }> = [
-    { preference: 'system', theme: null },
-    ...THEMES.map((definition) => ({ preference: definition.id as ThemePreference, theme: definition })),
+    onLocaleChange: (locale: Locale) => void;
+    density: 'comfortable' | 'compact';
+    onDensityChange: (density: 'comfortable' | 'compact') => void;
+  }
+  let { tr, theme, themePreference, locale, density, onThemePreferenceChange, onLocaleChange, onDensityChange }: Props = $props();
+  const locales: Array<{ id: Locale; label: string }> = [
+    { id: 'vi', label: 'Tiếng Việt' },
+    { id: 'en', label: 'English' },
   ];
-
-  function select(preference: ThemePreference): void {
-    focusedPreference = preference;
-    if (preference === 'system') onThemePreferenceChange('system');
-    else onThemeChange(preference);
-  }
-
-  function moveFocus(event: KeyboardEvent, currentIndex: number): void {
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % entries.length;
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + entries.length) % entries.length;
-    else if (event.key === 'Home') nextIndex = 0;
-    else if (event.key === 'End') nextIndex = entries.length - 1;
-    if (nextIndex === null) return;
-    event.preventDefault();
-    const preference = entries[nextIndex].preference;
-    focusedPreference = preference;
-    select(preference);
-    focusElementById(`theme-choice-${preference}`);
-  }
-
-  function isSelected(preference: ThemePreference): boolean {
-    return themePreference === preference;
-  }
+  const densities = ['comfortable', 'compact'] as const;
 </script>
 
-<section class="settings-panel">
-  <div class="panel-heading">
-    <span class="panel-icon"><Palette size={17} /></span>
-    <div>
-      <h2>{tr('Appearance')}</h2>
-      <p>{tr('Pick the dashboard color theme. The choice is saved in this browser only.')}</p>
+<div class="settings-shell">
+  <section class="surface settings-card">
+    <div class="sec-head"><div><h2>{tr('Theme')}</h2><p>{tr('Applied immediately across the dashboard and remembered in this browser.')}</p></div></div>
+    <div class="option-row" role="radiogroup" aria-label={tr('Theme')}>
+      <label class="option-card"><input type="radio" name="themePref" value="system" checked={themePreference === 'system'} onchange={() => onThemePreferenceChange('system')} /><span><strong>{tr('System theme')}</strong><br /><small class="muted">{tr('Follow your operating system appearance setting.')}</small></span></label>
+      <label class="option-card"><input type="radio" name="themePref" value="light" checked={themePreference === 'light'} onchange={() => onThemePreferenceChange('light')} /><span><strong>{tr('Classic')}</strong><br /><small class="muted">{tr('The classic light dashboard.')}</small></span></label>
     </div>
-  </div>
-  <div class="appearance-theme-grid" role="radiogroup" aria-label={tr('Theme')} tabindex="-1" onkeydown={(event) => {
-    const target = event.target as HTMLElement;
-    const index = entries.findIndex((entry) => `theme-choice-${entry.preference}` === target.id);
-    if (index >= 0) moveFocus(event, index);
-  }}>
-    {#each entries as entry, index (entry.preference)}
-      <Button
-        id="theme-choice-{entry.preference}"
-        type="button"
-        class="appearance-theme-card"
-        stateClasses={{ 'system-choice': entry.preference === 'system', selected: isSelected(entry.preference), 'theme-preview-catppuccin': entry.preference === 'catppuccin', 'theme-preview-cyber-neon': entry.preference === 'cyber-neon', 'theme-preview-linear': entry.preference === 'linear', 'theme-preview-tokyo-night': entry.preference === 'tokyo-night', 'theme-preview-minimal-light': entry.preference === 'minimal-light' }}
+  </section>
 
-        role="radio"
-        aria-label={entry.preference === 'system' ? tr('System theme') : entry.theme?.name}
-        aria-checked={isSelected(entry.preference)}
-        tabindex={effectiveFocus === entry.preference ? 0 : -1}
-        onclick={() => select(entry.preference)}
-      >
-        {#if entry.theme}
-          <span
-            class="appearance-theme-preview"
-            style="--preview-canvas: {entry.theme.swatches[0]}; --preview-surface: {entry.theme.swatches[1]}; --preview-accent: {entry.theme.swatches[2]}; --preview-text: {entry.theme.swatches[3]}; --preview-radius: {entry.theme.previewRadius}; --preview-accent-contrast: {entry.theme.previewAccentContrast};"
-            aria-hidden="true"
-          >
-            <span class="appearance-theme-preview-surface"></span>
-            <span class="appearance-theme-preview-lines"></span>
-            <span class="appearance-theme-preview-accent">Aa</span>
-          </span>
-          <span class="appearance-theme-name">
-            {entry.theme.name}
-            <span class="appearance-theme-style-tag">{tr(entry.theme.styleTag)}</span>
-            {#if isSelected(entry.preference)}<span class="appearance-theme-check"><Check size={13} strokeWidth={2.5} /></span>{/if}
-          </span>
-          <span class="appearance-theme-desc">{tr(entry.theme.descriptionKey)}</span>
-        {:else}
-          <span class="appearance-theme-preview system-theme-preview" aria-hidden="true">
-            <span class="system-theme-light"></span><span class="system-theme-dark"></span>
-            <span class="appearance-theme-preview-lines"></span>
-            <span class="appearance-theme-preview-accent">Aa</span>
-          </span>
-          <span class="appearance-theme-name">
-            {tr('System theme')}
-            <span class="appearance-theme-style-tag">{tr(theme === 'dark' ? 'Currently dark' : 'Currently light')}</span>
-            {#if isSelected('system')}<span class="appearance-theme-check"><Check size={13} strokeWidth={2.5} /></span>{/if}
-          </span>
-          <span class="appearance-theme-desc">{tr('Follow your operating system appearance setting.')}</span>
-        {/if}
-      </Button>
-    {/each}
-  </div>
-</section>
-
+  <section class="surface settings-card">
+    <div class="sec-head"><div><h2>{tr('Language & density')}</h2><p>{tr('Interface language and display spacing.')}</p></div></div>
+    <div class="form-grid">
+      <div class="field"><span class="field-label">{tr('Interface language')}</span><div class="seg" role="group" aria-label={tr('Interface language')}>{#each locales as item (item.id)}<button type="button" data-locale={item.id} aria-pressed={locale === item.id} onclick={() => onLocaleChange(item.id)}>{item.label}</button>{/each}</div></div>
+      <div class="field"><span class="field-label">{tr('Display density')}</span><div class="seg" role="group" aria-label={tr('Display density')}>{#each densities as item (item)}<button type="button" data-density={item} aria-pressed={density === item} onclick={() => onDensityChange(item)}>{tr(item === 'compact' ? 'Compact' : 'Comfortable')}</button>{/each}</div></div>
+    </div>
+    <div class="row mt-16"><button class="btn btn--sm" type="button" onclick={() => { onThemePreferenceChange('system'); onLocaleChange('vi'); onDensityChange('comfortable'); }}>{tr('Reset appearance')}</button></div>
+    <p class="small muted">{tr('Classic theme follows this browser appearance.')} ({theme})</p>
+  </section>
+</div>

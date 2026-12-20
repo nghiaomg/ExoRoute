@@ -91,7 +91,7 @@
       {:else if store.currentPage === 'requests'}
         <store.activeFeature tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange}></store.activeFeature>
       {:else if store.currentPage === 'settings'}
-        <store.activeFeature tr={store.tr} theme={store.theme} themePreference={store.themePreference} onThemeChange={store.changeTheme} onThemePreferenceChange={store.changeThemePreference} onNavigate={store.navigateTo} onAuthenticationReset={store.handleAuthenticationReset}></store.activeFeature>
+        <store.activeFeature tr={store.tr} locale={store.locale} theme={store.theme} themePreference={store.themePreference} density={store.preferences.density} onThemeChange={store.changeTheme} onThemePreferenceChange={store.changeThemePreference} onLocaleChange={store.changeLocale} onDensityChange={store.changeDensity} onNavigate={store.navigateTo} onAuthenticationReset={store.handleAuthenticationReset}></store.activeFeature>
       {:else if store.currentPage === 'api-keys' || isApiKeyDetailRoute(store.currentPage)}
         <store.activeFeature tr={store.tr} locale={store.locale} page={store.currentPage} onNavigate={store.navigateTo}></store.activeFeature>
       {:else if store.currentPage === 'help'}

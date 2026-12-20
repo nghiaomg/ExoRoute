@@ -7,6 +7,7 @@ import { syncWithLocation as syncLocationEffects, signedInDestinationFrom, start
 import { isDashboardPage, loginRedirectTarget, loginReturnPage, pageTitleFor, shouldPushPath } from './app.routing';
 import { featureComponentLoader, pageTitle as registryPageTitle, pageUsesShell } from './app/feature-registry';
 import { getStoredLocale, t, type Locale } from './lib/i18n';
+import { storageGet, storageSet } from './lib/storage';
 import { reloadPage } from './lib/browser';
 import { currentPathname, currentSearch, pushPath, replacePath } from './lib/router';
 import { isDocsPage, pageAfterLogin, pagePaths, type DashboardPage, type DashboardPageRoute, type DocsPage, type FeatureActionRequest, type Page } from './lib/navigation';
@@ -17,6 +18,8 @@ export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 
 export function createAppStore() {
   let locale = $state<Locale>('en');
+  let density = $state<'comfortable' | 'compact'>(storageGet('exoroute-density') === 'compact' ? 'compact' : 'comfortable');
+  if (typeof document !== 'undefined') document.documentElement.dataset.density = density;
   let themePreference = $state<ThemePreference>('system');
   let theme = $state<ThemeId>('light');
   const storedThemePreference = typeof window !== 'undefined' ? getStoredThemePreference() : 'system';
@@ -46,7 +49,7 @@ export function createAppStore() {
   let providerOAuthNoticeTone = $state<'info' | 'success' | 'error'>('info');
 
   const tr: Translate = $derived((key: string, vars?: Record<string, string | number>) => t(locale, key, vars));
-  const preferences = $derived({ locale, theme, themePreference, scheme: themeScheme(theme), setLocale: changeLocale, toggleTheme, setTheme: changeTheme, setThemePreference: changeThemePreference });
+  const preferences = $derived({ locale, theme, themePreference, density, scheme: themeScheme(theme), setLocale: changeLocale, toggleTheme, setTheme: changeTheme, setThemePreference: changeThemePreference, setDensity: changeDensity });
   const gateway = $derived({ state: connectionState, address: gatewayAddress });
   const pageTitle = $derived(pageTitleFor(currentPage, mustChangePassword, (key) => tr(key)));
   const useDashboardShell = $derived(dashboardPage(currentPage) && pageUsesShell(currentPage as DashboardPageRoute));
@@ -88,6 +91,12 @@ export function createAppStore() {
   function changeThemePreference(next: ThemePreference): void {
     themePreference = next;
     theme = applyThemePreferenceAndStore(next);
+  }
+
+  function changeDensity(next: 'comfortable' | 'compact'): void {
+    density = next;
+    storageSet('exoroute-density', next);
+    if (typeof document !== 'undefined') document.documentElement.dataset.density = next;
   }
 
   function changeLocale(nextLocale: Locale): void {
@@ -304,6 +313,7 @@ export function createAppStore() {
     changeLocale,
     changeTheme,
     changeThemePreference,
+    changeDensity,
     toggleTheme,
     dashboardPage,
     signedInDestination,

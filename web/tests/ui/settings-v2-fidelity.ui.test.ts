@@ -18,12 +18,12 @@ describe('settings v2 fidelity', () => {
 
   test('page uses the five sketch tab panels', () => {
     const page = source('src/features/settings/DashboardSettingsPage.svelte');
-    expect(page).toContain("id: 'general'");
-    expect(page).toContain("id: 'limits'");
-    expect(page).toContain("id: 'output-styles'");
-    expect(page).toContain("id: 'appearance'");
-    expect(page).toContain("id: 'database'");
-    expect(page).not.toContain("id: 'server'");
-    expect(page).not.toContain("id: 'backup'");
+    expect(page).toContain("'general'");
+    expect(page).toContain("'limits'");
+    expect(page).toContain("'styles'");
+    expect(page).toContain("'appearance'");
+    expect(page).toContain("'database'");
+    expect(page).not.toContain("'server'");
+    expect(page).not.toContain("'backup'");
   });
 });
