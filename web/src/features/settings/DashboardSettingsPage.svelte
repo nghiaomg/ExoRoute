@@ -10,7 +10,6 @@
   import OutputStylesPanel from './OutputStylesPanel.svelte';
   import SettingsGeneralPanel from './SettingsGeneralPanel.svelte';
   import { createSettingsStore, type SettingsTab } from './settings.store.svelte';
-  import './settings-v2.css';
 
   interface Props {
     tr: Translate;
@@ -35,15 +34,15 @@
 
 <div class="page-head"><div><h1>{tr('Settings')}</h1><p class="lede">{tr('Configure the gateway, resource limits, output styles, appearance and local database backup.')}</p></div></div>
 
-<div class="settings-view settings-shell">
-  <div class="tabs settings-tabs" role="tablist" aria-label={tr('Settings groups')}>
-    {#each tabOrder as tab (tab)}<button class="tab" type="button" role="tab" aria-selected={store.activeTab === tab} aria-controls="panel-{tab}" onclick={() => store.selectTab(tab)}>{tr(tabLabels[tab])}</button>{/each}
+<div class="grid gap-[18px]">
+  <div class="tabs" role="tablist" aria-label={tr('Settings groups')}>
+    {#each tabOrder as tab (tab)}<button class="tab inline-flex items-center gap-1.5" type="button" role="tab" aria-selected={store.activeTab === tab} aria-controls="panel-{tab}" onclick={() => store.selectTab(tab)}>{tr(tabLabels[tab])}</button>{/each}
   </div>
 
   {#if store.error}<div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.error}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.loadPublicSettings()}>{tr('Retry')}</button></div>
   {:else if store.loading}<p class="empty">{tr('Loading…')}</p>
   {:else}
-    <div class="tab-panel" id="panel-{store.activeTab}" role="tabpanel" aria-label={tr(tabLabels[store.activeTab])}>
+    <div class="grid gap-[18px]" id="panel-{store.activeTab}" role="tabpanel" aria-label={tr(tabLabels[store.activeTab])}>
       {#if store.activeTab === 'general'}
         <SettingsGeneralPanel {tr} />
       {:else if store.activeTab === 'limits'}

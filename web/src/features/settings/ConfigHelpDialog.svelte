@@ -23,30 +23,30 @@
   actions={{ onClose: onClose }}
 >
   {#if help}
-    <div class="config-help-modal">
-      <div class="config-help-desc-box">
+    <div class="grid gap-3">
+      <div class="rounded-[9px] border border-line bg-surface-sunken px-3 py-2.5 text-[12.5px] leading-normal text-ink">
         <p>{tr(help.descKey)}</p>
       </div>
 
-      <div class="config-help-violation-box">
-        <div class="violation-header">
-          <span class="violation-badge">{help.httpStatus}</span>
-          <code class="violation-code">{help.errorCode}</code>
+      <div class="grid gap-2 rounded-[9px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-surface-sunken px-3 py-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="rounded-full bg-[var(--fail-bg)] px-1.5 py-0.5 text-[10px] text-fail">{help.httpStatus}</span>
+          <code class="overflow-auto rounded-[7px] bg-surface-sunken px-2.5 py-2 font-mono text-[11.5px] leading-normal text-ink">{help.errorCode}</code>
         </div>
-        <div class="violation-body">
-          <strong class="violation-label">{tr('Violation:')}</strong>
-          <span class="violation-text">{tr(help.violationKey)}</span>
+        <div class="flex flex-wrap gap-2 text-xs leading-normal text-muted">
+          <strong class="font-semibold text-fail">{tr('Violation:')}</strong>
+          <span>{tr(help.violationKey)}</span>
         </div>
       </div>
 
-      <div class="config-help-meta-row">
-        <div class="meta-item">
-          <span class="meta-label">{tr('Default:')}</span>
-          <strong class="meta-val">{help.defaultVal}</strong>
+      <div class="flex flex-wrap gap-2">
+        <div class="grid min-w-0 gap-0.5">
+          <span class="text-[11px] uppercase tracking-[0.04em] text-muted">{tr('Default:')}</span>
+          <strong class="wrap-anywhere text-[12.5px] text-ink">{help.defaultVal}</strong>
         </div>
-        <div class="meta-item">
-          <span class="meta-label">{tr('Allowed range:')}</span>
-          <strong class="meta-val">{help.safeRange}</strong>
+        <div class="grid min-w-0 gap-0.5">
+          <span class="text-[11px] uppercase tracking-[0.04em] text-muted">{tr('Allowed range:')}</span>
+          <strong class="wrap-anywhere text-[12.5px] text-ink">{help.safeRange}</strong>
         </div>
       </div>
 
