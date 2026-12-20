@@ -1390,6 +1390,8 @@ export const ko: Catalog = {
   "Saved Models": "저장된 모델",
   "Quick Overview": "빠른 개요",
   "Copy URL": "URL 복사",
+  'Latency covers the full upstream response, including streaming time.': '지연 시간은 스트리밍 시간을 포함해 업스트림 응답이 끝날 때까지의 전체 시간입니다.',
+  'Open dependent combo {name}': '종속 콤보 {name} 열기',
   "URL copied": "URL 복사됨",
   "Copy model ID": "모델 ID 복사",
   "Model ID copied": "모델 ID가 복사되었습니다.",

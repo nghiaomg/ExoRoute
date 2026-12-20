@@ -43,7 +43,7 @@ describe('provider detail workspace', () => {
     const { default: ProviderKeysCard } = await import('../../src/features/providers/ProviderKeysCard.svelte');
     render(ProviderKeysCard, { props: { provider, tr, locale: 'en', onProviderChanged: vi.fn(), onAddKey: vi.fn() } });
     await screen.findByText('Add a key to start sending requests');
-    expect(screen.getAllByRole('button', { name: /\+ Add API key/ }).length).toBe(2);
+    expect(screen.getAllByRole('button', { name: /Add API key/ }).length).toBe(2);
   });
   test('model input shows prefix addon and strips duplicate prefix', async () => {
     modelsMock.mockResolvedValue({ models: ['qwen-max'], manual_models: [], has_more: false });

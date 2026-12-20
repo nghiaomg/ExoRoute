@@ -26,7 +26,7 @@
         ? 'Each request starts at the next enabled key, then falls back to the following keys.'
         : 'Keys are tried in this order. The first enabled key serves requests and the following keys are fallbacks.')}</p>
     </div>
-    <div class="key-header-actions"><Button class="primary-button compact" type="button" onclick={onAddKey}>+ {tr('Add API key')}</Button><Button class="secondary-button compact" type="button" disabled={store.loading} onclick={store.load}><RefreshCw size={14} />{tr('Refresh keys')}</Button></div>
+    <div class="key-header-actions"><Button class="secondary-button compact" size="compact" type="button" onclick={onAddKey}><KeyRound size={14} />{tr('Add API key')}</Button><Button class="secondary-button compact" size="compact" type="button" disabled={store.loading} onclick={store.load}><RefreshCw size={14} />{tr('Refresh keys')}</Button></div>
   </div>
 
   {#if store.isFreebuff}
@@ -99,4 +99,11 @@
     </div>
   </div>
 </Dialog>
+
+<style>
+  .key-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .key-header-actions :global(button) { min-height: 30px; transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
+  .key-header-actions :global(button:hover:not(:disabled)) { background: var(--hover); color: var(--accent); border-color: var(--rule-strong); }
+  .key-header-actions :global(button:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
 

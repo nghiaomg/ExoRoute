@@ -1579,6 +1579,8 @@ export const en = {
   'Saved Models': 'Saved Models',
   'Quick Overview': 'Quick Overview',
   'Copy URL': 'Copy URL',
+  'Latency covers the full upstream response, including streaming time.': 'Latency covers the full upstream response, including streaming time.',
+  'Open dependent combo {name}': 'Open dependent combo {name}',
   'URL copied': 'URL copied',
   'Copy model ID': 'Copy model ID',
   'Model ID copied': 'Model ID copied',

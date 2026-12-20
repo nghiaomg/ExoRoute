@@ -1390,6 +1390,8 @@ export const hi: Catalog = {
   "Saved Models": "सहेजे गए मॉडल",
   "Quick Overview": "त्वरित अवलोकन",
   "Copy URL": "यूआरएल कॉपी करें",
+  'Latency covers the full upstream response, including streaming time.': 'विलंबता में स्ट्रीमिंग समय सहित संपूर्ण अपस्ट्रीम प्रतिक्रिया का समय शामिल है।',
+  'Open dependent combo {name}': 'निर्भर कॉम्बो {name} खोलें',
   "URL copied": "यूआरएल कॉपी किया गया",
   "Copy model ID": "मॉडल आईडी कॉपी करें",
   "Model ID copied": "मॉडल आईडी की प्रतिलिपि बनाई गई",

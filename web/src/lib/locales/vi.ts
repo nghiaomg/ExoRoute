@@ -1491,6 +1491,8 @@ export const vi: Record<TranslationKey, string> = {
   'Saved Models': 'Mô hình đã lưu',
   'Quick Overview': 'Tổng quan nhanh',
   'Copy URL': 'Sao chép URL',
+  'Latency covers the full upstream response, including streaming time.': 'Độ trễ tính đến khi phản hồi kết thúc, gồm cả thời gian streaming.',
+  'Open dependent combo {name}': 'Mở combo phụ thuộc {name}',
   'URL copied': 'Đã sao chép URL',
   'Copy model ID': 'Sao chép mã model',
   'Model ID copied': 'Đã sao chép mã model',

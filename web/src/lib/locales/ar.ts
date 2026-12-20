@@ -1390,6 +1390,8 @@ export const ar: Catalog = {
   "Saved Models": "النماذج المحفوظة",
   "Quick Overview": "نظرة عامة سريعة",
   "Copy URL": "نسخ عنوان URL",
+  'Latency covers the full upstream response, including streaming time.': 'تشمل زمن الاستجابة كل الرد من المزوّد، بما في ذلك زمن البث المتصل.',
+  'Open dependent combo {name}': 'فتح المزيج التابع {name}',
   "URL copied": "تم نسخ عنوان URL",
   "Copy model ID": "نسخ معرف النموذج",
   "Model ID copied": "تم نسخ معرف النموذج",

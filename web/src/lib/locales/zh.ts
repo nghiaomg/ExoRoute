@@ -1376,6 +1376,8 @@ export const zh: Catalog = {
   'Saved Models': '已保存的模型',
   'Quick Overview': '快速概览',
   'Copy URL': '复制 URL',
+  'Latency covers the full upstream response, including streaming time.': '延迟从发送请求计入，直到上游响应结束，包含流式传输时间。',
+  'Open dependent combo {name}': '打开依赖的组合 {name}',
   'URL copied': '已复制 URL',
   'Copy model ID': '复制模型 ID',
   'Model ID copied': '已复制模型 ID',
