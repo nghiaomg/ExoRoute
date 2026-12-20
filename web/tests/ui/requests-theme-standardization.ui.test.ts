@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('requests design-system standardization', () => {
   test('the detail view uses semantic dialog and canonical spacing', () => {
     const text = source('src/components/ui/RequestDetailDrawer.svelte');
-    expect(text).toContain('<dialog class="modal');
+    expect(text).toMatch(/<dialog\s+[^>]*class="modal modal--drawer request-detail-drawer"/);
     expect(text).toContain('class="modal-head"');
     expect(text).toContain('class="modal-body"');
     expect(source('src/features/requests/DashboardRequestsPage.svelte')).toContain('RequestDetailDrawer');
