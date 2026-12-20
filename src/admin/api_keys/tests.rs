@@ -140,6 +140,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_provider_ids: Some(vec![" provider-a ".to_owned(), "provider-a".to_owned()]),
             allowed_models: Some(vec![" coding ".to_owned(), "gpt-4*".to_owned()]),
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -175,6 +176,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_provider_ids: Some(Vec::new()),
             allowed_models: Some(vec!["coding".to_owned()]),
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -197,6 +199,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_provider_ids: Some(Vec::new()),
             allowed_models: None,
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -214,6 +217,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_provider_ids: None,
             allowed_models: None,
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -233,6 +237,7 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
             allowed_provider_ids: Some(vec!["missing-provider".to_owned()]),
             allowed_models: None,
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -251,6 +256,7 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
             allowed_provider_ids: None,
             allowed_models: Some(vec!["gp*t".to_owned()]),
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -456,6 +462,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_provider_ids: None,
             allowed_models: None,
             max_cost_micro_usd: None,
+            rpm: None,
             expires_at: Some("not-a-date".to_owned()),
         }),
     )
@@ -470,12 +477,14 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_provider_ids: None,
             allowed_models: None,
             max_cost_micro_usd: Some(1_000_000),
+            rpm: Some(60),
             expires_at: Some("2099-01-01T00:00:00Z".to_owned()),
         }),
     )
     .await
     .expect("create budgeted key");
     assert_eq!(created["max_cost_micro_usd"], json!(1_000_000));
+    assert_eq!(created["rpm"], json!(60));
     assert_eq!(created["spent_cost_micro_usd"], json!(0));
     assert_eq!(created["expires_at"], json!("2099-01-01T00:00:00Z"));
 
@@ -490,6 +499,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_provider_ids: None,
             allowed_models: None,
             max_cost_micro_usd: Some(Some(0)),
+            rpm: None,
             expires_at: None,
         }),
     )
@@ -507,12 +517,14 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_provider_ids: None,
             allowed_models: None,
             max_cost_micro_usd: Some(None),
+            rpm: Some(Some(120)),
             expires_at: Some(None),
         }),
     )
     .await
     .expect("clear budget and expiry");
     assert!(updated["max_cost_micro_usd"].is_null());
+    assert_eq!(updated["rpm"], json!(120));
     assert!(updated["expires_at"].is_null());
     assert!(updated["spent_cost_micro_usd"].is_number());
 }

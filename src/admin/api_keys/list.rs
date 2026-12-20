@@ -166,6 +166,7 @@ pub(crate) fn api_key_json(
         "last_used_at": record.optional_text("last_used_at")?,
         "request_count": request_count,
         "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd")?.and_then(|value| u64::try_from(value).ok()),
+        "rpm": record.optional_integer("rpm")?.and_then(|value| u64::try_from(value).ok()),
         "spent_cost_micro_usd": spent_cost_micro_usd,
         "expires_at": record.optional_text("expires_at")?,
         "allowed_provider_ids": allowed_provider_ids,
@@ -394,6 +395,7 @@ pub(crate) struct ApiKeyInput {
     pub(super) allowed_models: Option<Vec<String>>,
     pub(super) max_cost_micro_usd: Option<u64>,
     pub(super) expires_at: Option<String>,
+    pub(super) rpm: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -404,6 +406,17 @@ pub(crate) struct ApiKeyUpdateInput {
     pub(super) allowed_models: Option<Vec<String>>,
     pub(super) max_cost_micro_usd: Option<Option<u64>>,
     pub(super) expires_at: Option<Option<String>>,
+    pub(super) rpm: Option<Option<u64>>,
+}
+
+pub(super) fn validated_rpm(value: Option<u64>) -> Result<Option<u64>, String> {
+    let Some(rpm) = value else {
+        return Ok(None);
+    };
+    if !(1..=10_000).contains(&rpm) {
+        return Err("rpm must be between 1 and 10000".to_owned());
+    }
+    Ok(Some(rpm))
 }
 
 pub(super) fn validated_api_key_name(raw: &str) -> Result<String, String> {

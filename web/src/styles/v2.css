@@ -103,7 +103,7 @@ a { color: inherit; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
 .small { font-size: 12px; }
-.text-link { color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
+.text-link { padding: 0; border: 0; background: none; color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
 .text-link:hover { text-decoration: underline; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
