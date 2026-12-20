@@ -22,7 +22,6 @@ export function createModelTestsStore(getTr: () => Translate, getProvider: () =>
     let listContainer = $state<HTMLElement | null>(null);
     let scrollTicking = false;
     let toast = $state<ModelTestToast | null>(null);
-    let toastTimer: ReturnType<typeof setTimeout> | undefined;
     let copiedModelKey = $state('');
     let copyTimer: ReturnType<typeof setTimeout> | undefined;
     let deletingModelKey = $state('');
@@ -106,17 +105,10 @@ export function createModelTestsStore(getTr: () => Translate, getProvider: () =>
     }
 
     function showToast(tone: ModelTestToast['tone'], title: string, message: string): void {
-      if (toastTimer) clearTimeout(toastTimer);
       toast = { tone, title, message };
-      toastTimer = setTimeout(() => {
-        toast = null;
-        toastTimer = undefined;
-      }, 6000);
     }
 
     function dismissToast(): void {
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = undefined;
       toast = null;
     }
 
@@ -222,7 +214,7 @@ export function createModelTestsStore(getTr: () => Translate, getProvider: () =>
     }
   function syncModels(): void { const list = models(); const key = query + '|' + list.map(modelTestKey).join(','); if (paginationResetKey !== key) { paginationResetKey = key; displayLimit = INITIAL_RENDER_COUNT; } pruneRemovedModels(list); }
   function mount() { syncModels(); return () => dispose(); }
-  function dispose() { if (toastTimer) clearTimeout(toastTimer); if (copyTimer) clearTimeout(copyTimer); if (confirmDeleteTimer) clearTimeout(confirmDeleteTimer); }
+  function dispose() { if (copyTimer) clearTimeout(copyTimer); if (confirmDeleteTimer) clearTimeout(confirmDeleteTimer); }
   return { mount, dispose, syncModels, modelTestKey, loadMore, handleScroll, setupObserver, pruneRemovedModels, toggleModel, toggleVisibleModels, showToast, dismissToast, testModels, testSelected, handleDeleteClick, copyModelId, get query() { return query; }, set query(value: typeof query) { query = value; }, get modelTestStates() { return modelTestStates; }, set modelTestStates(value: typeof modelTestStates) { modelTestStates = value; }, get selectedModelKeys() { return selectedModelKeys; }, set selectedModelKeys(value: typeof selectedModelKeys) { selectedModelKeys = value; }, get displayLimit() { return displayLimit; }, set displayLimit(value: typeof displayLimit) { displayLimit = value; }, get listContainer() { return listContainer; }, set listContainer(value: typeof listContainer) { listContainer = value; }, get toast() { return toast; }, set toast(value: typeof toast) { toast = value; }, get copiedModelKey() { return copiedModelKey; }, set copiedModelKey(value: typeof copiedModelKey) { copiedModelKey = value; }, get deletingModelKey() { return deletingModelKey; }, set deletingModelKey(value: typeof deletingModelKey) { deletingModelKey = value; }, get confirmingDeleteKey() { return confirmingDeleteKey; }, set confirmingDeleteKey(value: typeof confirmingDeleteKey) { confirmingDeleteKey = value; }, get modelPrefix() { return modelPrefix; }, get manualModelSet() { return manualModelSet; }, get filteredModels() { return filteredModels; }, get visibleModels() { return visibleModels; }, get visibleKeys() { return visibleKeys; }, get selectedKeysSet() { return selectedKeysSet; }, get selectedVisibleCount() { return selectedVisibleCount; }, get allVisibleSelected() { return allVisibleSelected; }, get selectedPendingCount() { return selectedPendingCount; }, get selectedTestableCount() { return selectedTestableCount; }, INITIAL_RENDER_COUNT, CHUNK_SIZE };
 }
 
