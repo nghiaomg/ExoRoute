@@ -1347,6 +1347,8 @@ export const ja: Catalog = {
   'Saved Models': '保存済みモデル',
   'Quick Overview': 'クイック概要',
   'Copy URL': 'URL をコピー',
+  'Latency covers the full upstream response, including streaming time.': 'レイテンシーはストリーミング時間を含む、アップストリーム応答全体の所要時間です。',
+  'Open dependent combo {name}': '依存コンボ {name} を開く',
   'URL copied': 'URL をコピーしました',
   'Copy model ID': 'モデル ID をコピー',
   'Model ID copied': 'モデル ID をコピーしました',

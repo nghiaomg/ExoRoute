@@ -1390,6 +1390,8 @@ export const fr: Catalog = {
   "Saved Models": "Modèles enregistrés",
   "Quick Overview": "Aperçu rapide",
   "Copy URL": "Copier l'URL",
+  'Latency covers the full upstream response, including streaming time.': 'La latence couvre toute la réponse en amont, y compris le temps de diffusion en continu.',
+  'Open dependent combo {name}': 'Ouvrir le combo dépendant {name}',
   "URL copied": "URL copiée",
   "Copy model ID": "Copier l'ID du modèle",
   "Model ID copied": "ID du modèle copié",

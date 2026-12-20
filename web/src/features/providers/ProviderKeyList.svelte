@@ -50,6 +50,14 @@
       && key.last_error === deferredClineApiKeyTest;
   }
 
+  function keyStatus(key: ProviderKey): string {
+    if (key.invalid) return 'Invalid';
+    if (key.credential_type === 'oauth') return 'Disabled';
+    if (isDeferredClineApiKeyTest(key)) return 'Not tested';
+    if (key.last_test_passed === false) return 'Test failed';
+    return key.enabled ? 'Ready' : 'Disabled';
+  }
+
   function keyErrorMessage(message: string): string {
     const openRouterStatus = message.match(/^OpenRouter API key could not be verified (HTTP (d+))$/);
     if (openRouterStatus) return tr('OpenRouter API key could not be verified (HTTP {status}).', { status: openRouterStatus[1] });
@@ -179,8 +187,11 @@
       </div>
       <div class="provider-key-controls">
         {#if key.credential_type !== 'oauth' || !key.enabled || key.invalid}
-          <span class="provider-key-status" class:invalid={key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}>
-            {tr(key.invalid ? 'Invalid' : key.credential_type === 'oauth' ? 'Disabled' : isDeferredClineApiKeyTest(key) ? 'Not tested' : key.last_test_passed === false ? 'Test failed' : key.enabled ? 'Ready' : 'Disabled')}
+          {@const status = keyStatus(key)}
+          {@const isInvalid = key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}
+          <span class="provider-key-status" class:invalid={isInvalid}>
+            {#if status === 'Ready'}<Check size={11} aria-hidden="true" />{:else if isInvalid}<X size={11} aria-hidden="true" />{:else}<PowerOff size={11} aria-hidden="true" />{/if}
+            {tr(status)}
           </span>
         {/if}
         {#if onMove}
@@ -200,3 +211,11 @@
     </article>
   {/each}
 </div>
+
+<style>
+  .provider-key-status { display: inline-flex; align-items: center; gap: 4px; }
+  .provider-key-controls :global(.row-icon) { transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
+  .provider-key-controls :global(.row-icon:hover:not(:disabled)) { background: var(--hover); color: var(--accent); border-color: var(--rule-strong); }
+  .provider-key-controls :global(.row-icon:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .provider-key-controls :global(.row-icon.danger-hover:hover:not(:disabled)) { color: var(--fail); border-color: color-mix(in srgb, var(--fail) 35%, var(--rule)); background: var(--fail-bg); }
+</style>

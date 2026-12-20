@@ -1347,6 +1347,8 @@ export const id: Catalog = {
   'Saved Models': 'Model tersimpan',
   'Quick Overview': 'Ringkasan singkat',
   'Copy URL': 'Salin URL',
+  'Latency covers the full upstream response, including streaming time.': 'Latensi mencakup seluruh respons upstream, termasuk waktu streaming.',
+  'Open dependent combo {name}': 'Buka combo dependen {name}',
   'URL copied': 'URL disalin',
   'Copy model ID': 'Salin ID model',
   'Model ID copied': 'ID model disalin',
