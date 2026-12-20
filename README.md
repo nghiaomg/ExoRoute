@@ -146,6 +146,10 @@ Every flag has a short form. Command line values win over environment, `.env`, a
 
 `./exoroute -d` starts in the background and writes the PID to `~/.exoroute/exoroute.pid`. Pass `-P /path/to/pid` (or `--pid-file`) to use another location.
 
+### One instance per port
+
+Each listen port has one owner. Starting ExoRoute on a port already held by an ExoRoute instance stops that recorded process first, then replaces it. The per-port record lives at `~/.exoroute/exoroute-<port>.pid`; a foreign process holding the port is reported and never killed. Use `-p <another port>` with a separate `--data-dir` or `--database` to run independent instances side by side; one process owns each LMDB environment.
+
 ### Reverse Proxy Note (A14-10)
 
 `EXOROUTE_TRUST_PROXY_HEADERS=true` accepts `X-Forwarded-For` **only when the direct TCP peer is loopback** (`127.0.0.1` or `::1`). The value must be exactly one valid IP address: header chains (multiple header lines or comma-separated lists) are rejected and the peer address is used instead. If you put ExoRoute behind a TLS reverse proxy on the same host, that proxy **must overwrite** `X-Forwarded-For` with the real client address (for nginx: `proxy_set_header X-Forwarded-For $remote_addr;`) rather than appending to a client-supplied value — otherwise a client can spoof the address used for per-client rate limits and session checks. Leave the setting off for direct connections.
