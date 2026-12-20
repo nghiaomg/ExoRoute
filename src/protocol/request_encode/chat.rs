@@ -11,7 +11,11 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
     }) {
         return Err("Chat Completions cannot represent document inputs or media in system/developer messages".to_owned());
     }
-    let messages: Vec<Value> = request.messages.iter().map(encode_chat_message).collect();
+    let messages: Vec<Value> = request
+        .messages
+        .iter()
+        .flat_map(encode_chat_messages)
+        .collect();
     let tools: Vec<Value> = request.tools.iter().map(|tool| json!({"type":"function","function":{"name":tool.name,"description":tool.description,"parameters":tool.parameters}})).collect();
     let mut result = json!({"model":model,"messages":messages,"stream":request.stream});
     // Only Chat-sourced requests carry Chat-shaped options. Other
@@ -123,6 +127,158 @@ pub(crate) fn encode_chat_message(message: &Message) -> Value {
         result["name"] = json!(name);
     }
     result
+}
+
+/// A tool result reached a canonical message as a content block, not necessarily
+/// as a Chat `tool` turn. Emit one `tool` message per result so the upstream sees
+/// the same `tool_call_id` pairing regardless of the client protocol; any other
+/// blocks keep their original role in a separate turn.
+pub(crate) fn encode_chat_messages(message: &Message) -> Vec<Value> {
+    if !message
+        .content
+        .iter()
+        .any(|block| matches!(block, ContentBlock::ToolResult { .. }))
+    {
+        return vec![encode_chat_message(message)];
+    }
+    let mut encoded = Vec::new();
+    let mut pending: Vec<&ContentBlock> = Vec::new();
+    for block in &message.content {
+        if let ContentBlock::ToolResult {
+            tool_call_id,
+            content,
+        } = block
+        {
+            flush_chat_text(message, &pending, &mut encoded);
+            pending.clear();
+            let output = content
+                .iter()
+                .filter_map(|block| {
+                    if let ContentBlock::Text { text } = block {
+                        Some(text.as_str())
+                    } else {
+                        None
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            encoded.push(json!({
+                "role":"tool",
+                "tool_call_id":tool_call_id,
+                "content":output
+            }));
+        } else {
+            pending.push(block);
+        }
+    }
+    flush_chat_text(message, &pending, &mut encoded);
+    if encoded.is_empty() {
+        encoded.push(encode_chat_message(message));
+    }
+    attach_chat_metadata(message, &mut encoded);
+    encoded
+}
+
+fn flush_chat_text(message: &Message, blocks: &[&ContentBlock], encoded: &mut Vec<Value>) {
+    if blocks.is_empty() {
+        return;
+    }
+    let visible: Vec<&ContentBlock> = blocks
+        .iter()
+        .copied()
+        .filter(|block| {
+            !matches!(message.role, Role::Assistant)
+                || !matches!(block, ContentBlock::Reasoning { .. })
+        })
+        .collect();
+    if visible.len() == 1
+        && let ContentBlock::Text { text } = visible[0]
+        && !text.is_empty()
+    {
+        encoded.push(json!({
+            "role": chat_text_role(message),
+            "content": text
+        }));
+        return;
+    }
+    let parts: Vec<Value> = visible
+        .iter()
+        .filter_map(|block| content_to_chat_request(block))
+        .filter(|part| !chat_content_part_is_empty(part))
+        .collect();
+    if parts.is_empty() {
+        return;
+    }
+    encoded.push(json!({"role":chat_text_role(message),"content":parts}));
+}
+
+fn chat_text_role(message: &Message) -> &'static str {
+    if matches!(message.role, Role::Tool) {
+        "user"
+    } else {
+        message.role.as_str()
+    }
+}
+
+fn attach_chat_metadata(message: &Message, encoded: &mut Vec<Value>) {
+    let assistant = matches!(message.role, Role::Assistant);
+    let calls: Vec<Value> = message
+        .content
+        .iter()
+        .filter_map(|block| match block {
+            ContentBlock::ToolCall {
+                id,
+                name,
+                arguments,
+            } => Some(json!({
+                "id":id,
+                "type":"function",
+                "function":{"name":name,"arguments":arguments.to_string()}
+            })),
+            _ => None,
+        })
+        .collect();
+    let reasoning = message
+        .content
+        .iter()
+        .filter_map(|block| {
+            if let ContentBlock::Reasoning { text } = block {
+                Some(text.as_str())
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    if calls.is_empty() && reasoning.is_empty() && message.name.is_none() {
+        return;
+    }
+    if !encoded
+        .iter()
+        .any(|value| value.get("role").and_then(Value::as_str) != Some("tool"))
+    {
+        if !assistant {
+            return;
+        }
+        encoded.insert(0, json!({"role":"assistant"}));
+    }
+    let Some(target) = encoded
+        .iter_mut()
+        .find(|value| value.get("role").and_then(Value::as_str) != Some("tool"))
+    else {
+        return;
+    };
+    if assistant {
+        if !calls.is_empty() {
+            target["tool_calls"] = json!(calls);
+        }
+        if !reasoning.is_empty() {
+            target["reasoning_content"] = json!(reasoning);
+        }
+    }
+    if let Some(name) = &message.name {
+        target["name"] = json!(name);
+    }
 }
 
 /// True when a Chat Completions content part encodes no text at all.

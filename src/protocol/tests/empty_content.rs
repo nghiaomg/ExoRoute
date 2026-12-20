@@ -108,12 +108,13 @@ fn empty_tool_result_output_never_encodes_an_empty_content_part() {
     )
     .expect("Anthropic history converts to Chat Completions");
     assert_chat_content_is_schema_valid(&chat);
-    // system, user, assistant(tool_calls), user(tool_result), assistant(tool_calls)
-    assert_eq!(chat["messages"][3]["role"], "user");
+    // system, user, assistant(tool_calls), tool(tool_result), assistant(tool_calls)
+    assert_eq!(chat["messages"][3]["role"], "tool");
+    assert_eq!(chat["messages"][3]["tool_call_id"], "toolu_1");
     assert_eq!(
         chat["messages"][3]["content"],
         json!(""),
-        "an empty tool result must not be encoded as an array holding an empty string"
+        "an empty tool result keeps its pairing without an empty content part"
     );
     assert!(
         chat["messages"][2].get("content").is_none(),
@@ -139,12 +140,12 @@ fn empty_tool_result_output_never_encodes_an_empty_content_part() {
     );
 }
 
-/// A tool_result decoded inside an Anthropic user message must never reach a
-/// Chat Completions provider as `content: ["output"]` — a bare string inside the
-/// content array, which strict OpenAI-family validators reject with an HTTP 400
-/// "invalid request error".
+/// A tool_result decoded inside an Anthropic user message must reach a Chat
+/// Completions provider as a `tool` turn carrying its call id; encoding it as
+/// user text leaves the preceding call without an output and strict OpenAI-family
+/// validators answer HTTP 400.
 #[test]
-fn non_empty_tool_results_encode_as_text_parts() {
+fn non_empty_tool_results_keep_chat_tool_pairing() {
     let input = json!({
         "model":"mimo-v2.6-flash",
         "messages":[
@@ -166,14 +167,11 @@ fn non_empty_tool_results_encode_as_text_parts() {
     )
     .expect("Anthropic history converts to Chat Completions");
     assert_chat_content_is_schema_valid(&chat);
-    assert_eq!(
-        chat["messages"][2]["content"],
-        json!([
-            {"type":"text","text":"src\nCargo.toml"},
-            {"type":"text","text":"now read Cargo.toml"}
-        ]),
-        "tool_result output must encode as a text part object, not a bare string"
-    );
+    assert_eq!(chat["messages"][2]["role"], "tool");
+    assert_eq!(chat["messages"][2]["tool_call_id"], "toolu_1");
+    assert_eq!(chat["messages"][2]["content"], json!("src\nCargo.toml"));
+    assert_eq!(chat["messages"][3]["role"], "user");
+    assert_eq!(chat["messages"][3]["content"], json!("now read Cargo.toml"));
 
     let messages = encode_upstream_request_with_thinking(
         UpstreamProtocol::Messages,

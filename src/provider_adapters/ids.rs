@@ -35,6 +35,7 @@ pub const CEREBRAS_ADAPTER_ID: &str = "cerebras";
 pub const DASHSCOPE_ADAPTER_ID: &str = "dashscope";
 pub const TOGETHER_ADAPTER_ID: &str = "together";
 pub const FIREWORKS_ADAPTER_ID: &str = "fireworks";
+pub const SUBQ_ADAPTER_ID: &str = "subq";
 
 // Compatibility adapters and cloud transports also have stable ids; keeping
 // them here means the registry is the only place that enumerates providers.

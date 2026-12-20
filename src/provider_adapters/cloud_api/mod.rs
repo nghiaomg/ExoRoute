@@ -55,6 +55,7 @@ mod groq;
 mod mistral;
 mod openai;
 mod perplexity;
+mod subq;
 mod together;
 mod xai;
 
@@ -68,5 +69,6 @@ pub(super) use groq::GROQ_ADAPTER;
 pub(super) use mistral::MISTRAL_ADAPTER;
 pub(super) use openai::OPENAI_ADAPTER;
 pub(super) use perplexity::PERPLEXITY_ADAPTER;
+pub(super) use subq::SUBQ_ADAPTER;
 pub(super) use together::TOGETHER_ADAPTER;
 pub(super) use xai::XAI_ADAPTER;

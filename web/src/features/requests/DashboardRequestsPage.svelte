@@ -7,6 +7,8 @@
   import type { RequestLiveRow, RequestLog } from '../../lib/types';
   import { isLiveRequest } from '../../lib/types';
   import { requestIdentity } from './request.state';
+  import { modelLogoSrc } from './model-vendor';
+  import { providerLogo } from '../../lib/provider-logo';
   import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu.svelte';
   import RequestDetailDrawer from '../../components/ui/RequestDetailDrawer.svelte';
   import { createRequestsStore, RANGE_LABEL, RANGE_OPTIONS, type ConnectionState } from './requests.store.svelte';
@@ -35,6 +37,8 @@
   }
   function statusText(row: RequestLog | RequestLiveRow): string { return isLiveRequest(row) ? tr('LIVE') : row.status ? String(row.status) : '—'; }
   function providerLabel(row: RequestLog | RequestLiveRow): string { return (row.provider_id && store.providerNameById.get(row.provider_id)) || row.provider_id || '—'; }
+  const providerLogoById = $derived(new Map(store.providers.map((p) => [p.id, providerLogo(p.logo_url, p.adapter_id, p.id, p.name)])));
+  function rowLogoSrc(row: RequestLog | RequestLiveRow): string | null { return (row.provider_id && providerLogoById.get(row.provider_id)) || modelLogoSrc(row.model); }
   function proxyLabel(row: RequestLog | RequestLiveRow): string { return row.proxy_name?.trim() || row.proxy_id?.trim() || ''; }
   function clearFilter(key: 'search' | 'status' | 'provider' | 'model' | 'key' | 'endpoint'): void {
     if (key === 'search') store.search = '';
@@ -115,7 +119,7 @@
       <tr data-clickable onclick={() => store.openDetail(row)} tabindex="0">
         <td class="mono">{timeLabel(row)}</td>
         <td><span class="status-code badge {statusClass(row)}">{statusText(row)}</span></td>
-        <td><div class="req-model"><strong>{row.model}</strong>{#if row.request_id}<small class="req-id">{row.request_id}</small>{/if}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</div></td>
+        <td><div class="req-model">{#if rowLogoSrc(row)}<img class="req-model-logo" src={rowLogoSrc(row)} alt="" loading="lazy" referrerpolicy="no-referrer" />{/if}<div class="req-model-text"><strong>{row.model}</strong>{#if row.request_id}<small class="req-id">{row.request_id}</small>{/if}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</div></div></td>
         {#if !store.hiddenColumns.provider}<td>{providerLabel(row)}</td>{/if}
         {#if !store.hiddenColumns.key}<td>{row.api_key_name || '—'}</td>{/if}
         <td class="num">{durationLabel(row)}</td>

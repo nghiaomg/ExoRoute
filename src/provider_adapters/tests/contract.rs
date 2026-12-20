@@ -1,4 +1,4 @@
-//! L-12 contract test: one parameterised sweep over all 44 registered
+//! L-12 contract test: one parameterised sweep over all 45 registered
 //! adapters. Every adapter must satisfy the same observable contract
 //! against its own preset metadata: a usable endpoint for each declared
 //! upstream protocol, acceptance of each declared auth type, and a
@@ -65,9 +65,9 @@ fn contract_model(adapter_id: &str) -> &'static str {
 }
 
 #[test]
-fn registry_contains_exactly_44_adapters_with_unique_ids() {
+fn registry_contains_exactly_45_adapters_with_unique_ids() {
     let adapters = registry::adapters();
-    assert_eq!(adapters.len(), 44, "ADAPTERS must register 44 adapters");
+    assert_eq!(adapters.len(), 45, "ADAPTERS must register 45 adapters");
     let mut ids = HashSet::new();
     for registered in adapters {
         let id = registered.adapter_id();
