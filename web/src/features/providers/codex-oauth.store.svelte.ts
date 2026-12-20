@@ -26,7 +26,6 @@ export function createCodexOAuthStore(getTr: () => Translate, getProviderId: () 
     let callbackSubmitting = $state(false);
     let callbackError = $state('');
     let pollTimer: ReturnType<typeof setTimeout> | undefined;
-    let toastTimer: ReturnType<typeof setTimeout> | undefined;
     let copyAuthTimer: ReturnType<typeof setTimeout> | undefined;
     let authUrlCopied = $state(false);
     let toast = $state<OAuthToast | null>(null);
@@ -48,17 +47,10 @@ export function createCodexOAuthStore(getTr: () => Translate, getProviderId: () 
     }
 
     function showToast(tone: OAuthToast['tone'], title: string, message: string): void {
-      if (toastTimer) clearTimeout(toastTimer);
       toast = { tone, title, message };
-      toastTimer = setTimeout(() => {
-        toast = null;
-        toastTimer = undefined;
-      }, 4000);
     }
 
     function dismissToast(): void {
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = undefined;
       toast = null;
     }
 
@@ -263,7 +255,7 @@ export function createCodexOAuthStore(getTr: () => Translate, getProviderId: () 
     }
   function syncOpen(): void { if (open() && (!wasOpen || activeProviderId !== providerId())) { wasOpen = true; activeProviderId = providerId(); stopPolling(); panelState = 'idle'; flowId = ''; authorizationUrl = ''; oauthStateValue = ''; notice = ''; callbackDialogOpen = false; callbackInput = ''; callbackError = ''; } else if (!open()) { wasOpen = false; callbackDialogOpen = false; callbackInput = ''; callbackError = ''; stopPolling(); } }
   function mount() { syncOpen(); return () => dispose(); }
-  function dispose() { generation += 1; clearTimer(); if (toastTimer) clearTimeout(toastTimer); if (copyAuthTimer) clearTimeout(copyAuthTimer); }
+  function dispose() { generation += 1; clearTimer(); if (copyAuthTimer) clearTimeout(copyAuthTimer); }
   return { mount, dispose, syncOpen, clearTimer, stopPolling, showToast, dismissToast, copyAuthUrl, openCallbackDialog, closeCallbackDialog, callbackUrlForSubmission, submitCallback, connect, pollStatus, importCliLogin, get panelState() { return panelState; }, set panelState(value: typeof panelState) { panelState = value; }, get flowId() { return flowId; }, set flowId(value: typeof flowId) { flowId = value; }, get authorizationUrl() { return authorizationUrl; }, set authorizationUrl(value: typeof authorizationUrl) { authorizationUrl = value; }, get oauthStateValue() { return oauthStateValue; }, set oauthStateValue(value: typeof oauthStateValue) { oauthStateValue = value; }, get notice() { return notice; }, set notice(value: typeof notice) { notice = value; }, get noticeTone() { return noticeTone; }, set noticeTone(value: typeof noticeTone) { noticeTone = value; }, get callbackDialogOpen() { return callbackDialogOpen; }, set callbackDialogOpen(value: typeof callbackDialogOpen) { callbackDialogOpen = value; }, get callbackInput() { return callbackInput; }, set callbackInput(value: typeof callbackInput) { callbackInput = value; }, get callbackSubmitting() { return callbackSubmitting; }, set callbackSubmitting(value: typeof callbackSubmitting) { callbackSubmitting = value; }, get callbackError() { return callbackError; }, set callbackError(value: typeof callbackError) { callbackError = value; }, get authUrlCopied() { return authUrlCopied; }, set authUrlCopied(value: typeof authUrlCopied) { authUrlCopied = value; }, get toast() { return toast; }, set toast(value: typeof toast) { toast = value; }, get isAntigravityProvider() { return isAntigravityProvider; }, dashboardUsesRemoteHost, get cliImportOpen() { return cliImportOpen; }, set cliImportOpen(value: typeof cliImportOpen) { cliImportOpen = value; }, get cliImportContent() { return cliImportContent; }, set cliImportContent(value: typeof cliImportContent) { cliImportContent = value; }, get cliImportBusy() { return cliImportBusy; }, set cliImportBusy(value: typeof cliImportBusy) { cliImportBusy = value; }, get cliImportError() { return cliImportError; }, set cliImportError(value: typeof cliImportError) { cliImportError = value; } };
 }
 
