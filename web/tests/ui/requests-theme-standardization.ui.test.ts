@@ -12,14 +12,16 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('requests design-system standardization', () => {
   test('the detail view uses semantic dialog and canonical spacing', () => {
-    const text = source('src/features/requests/DashboardRequestsPage.svelte');
-    expect(text).toContain('<dialog class="modal');
+    const text = source('src/components/ui/RequestDetailDrawer.svelte');
+    expect(text).toMatch(/<dialog\s+[^>]*class="modal modal--drawer request-detail-drawer"/);
     expect(text).toContain('class="modal-head"');
     expect(text).toContain('class="modal-body"');
+    expect(source('src/features/requests/DashboardRequestsPage.svelte')).toContain('RequestDetailDrawer');
   });
   test('the visibility menu uses shared classes and theme tokens only', () => {
     const text = source('src/features/requests/DashboardRequestsPage.svelte');
-    expect(text).toContain('req-vis-dropdown');
+    expect(source('src/features/requests/RequestColumnVisibilityMenu.svelte')).toContain('req-vis-dropdown');
+    expect(text).toContain('RequestColumnVisibilityMenu');
     expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
   test('the dialog opens from a row and preserves the label hook', async () => {

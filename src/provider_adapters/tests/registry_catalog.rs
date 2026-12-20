@@ -87,6 +87,7 @@ fn registry_has_unique_ids_and_valid_metadata() {
         (compat::DEEPINFRA_ADAPTER_ID, "dinf"),
         (compat::NOVITA_ADAPTER_ID, "nvt"),
         (compat::GITHUB_MODELS_ADAPTER_ID, "ghm"),
+        (SUBQ_ADAPTER_ID, "subq"),
     ] {
         assert!(adapter_ids.contains(adapter_id), "{adapter_id}");
         assert_eq!(
@@ -136,6 +137,7 @@ fn registry_has_unique_ids_and_valid_metadata() {
     assert!(preset_ids.contains("openrouter"));
     assert!(preset_ids.contains("nvidia_nim"));
     assert!(preset_ids.contains("freebuff"));
+    assert!(preset_ids.contains("subq"));
     assert_eq!(
         capabilities(OPENCODE_GO_ADAPTER_ID)
             .expect("OpenCode Go capability")
@@ -345,7 +347,7 @@ async fn freebuff_static_catalog_does_not_need_a_key_or_upstream_call() {
     .expect("Freebuff static model catalog");
     assert!(matches!(
         discovery,
-        ModelDiscoveryResult::Available { ref models, truncated: false }
+        ModelDiscoveryResult::Available { ref models, truncated: false, .. }
             if models == &[
                 "deepseek/deepseek-v4-flash",
                 "deepseek/deepseek-v4-pro",

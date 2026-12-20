@@ -55,12 +55,12 @@
 
 <label class="field block {className}">
   {#if label}
-    <span class="text-xs font-semibold text-ink">{label}</span>{#if required}<span aria-hidden="true" class="text-db-danger"> *</span>{/if}
+    <span class="text-xs font-semibold text-ink">{label}</span>{#if required}<span aria-hidden="true" class="text-[var(--fail)]"> *</span>{/if}
   {/if}
   <span class="relative block">
     <input
       type={visible ? 'text' : 'password'}
-      class="h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pe-10! text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!"
+      class="h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 pe-10! text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!"
       bind:value
       {placeholder}
       {name}
@@ -93,6 +93,6 @@
     <small id={helperId} class="text-xs leading-normal text-muted">{helperText}</small>
   {/if}
   {#if errorText}
-    <small id={errorId} role="alert" class="text-xs leading-normal text-db-danger">{errorText}</small>
+    <small id={errorId} role="alert" class="text-xs leading-normal text-[var(--fail)]">{errorText}</small>
   {/if}
 </label>

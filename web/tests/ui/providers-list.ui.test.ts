@@ -117,14 +117,13 @@ describe('v2 providers list', () => {
     vi.spyOn(providerApi, 'providers').mockImplementation(async () =>
       created ? [provider('new-provider', 'Alpha Cloud', true, 0)] : [],
     );
-    window.history.replaceState(null, '', '/providers');
+    const onNavigate = vi.fn();
 
-    renderPage();
+    render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {}, onNavigate } });
     await fireEvent.click(await screen.findByRole('button', { name: 'Create Alpha Cloud' }));
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Alpha Cloud' })).toBeTruthy());
-    await waitFor(() => expect(new URL(window.location.href).searchParams.get('id')).toBe('new-provider'));
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('provider-detail:new-provider'));
     expect(document.querySelector('.modal[open]')).toBeNull();
   });
 });

@@ -44,6 +44,19 @@ fn chat_responses_normalizes_omniroute_reasoning_options() {
 }
 
 #[test]
+fn chat_upstream_reasoning_aliases_are_normalized() {
+    let input = json!({
+        "model":"alias",
+        "messages":[{"role":"user","content":"hello"}],
+        "reasoning":{"type":"enabled","budget_tokens":4096}
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &input).expect("reasoning parses");
+    let encoded = encode_request(Protocol::ChatCompletions, &canonical, "deepseek-v4.1-flash")
+        .expect("reasoning aliases translate for Chat upstream");
+    assert_eq!(encoded["reasoning"], json!({"effort":"medium"}));
+}
+
+#[test]
 fn chat_responses_maps_thinking_aliases_without_forwarding_them() {
     let disabled = json!({
         "model":"alias",
@@ -68,6 +81,31 @@ fn chat_responses_maps_thinking_aliases_without_forwarding_them() {
     let budget = encode_request(Protocol::Responses, &budget, "reasoning-model")
         .expect("budget thinking translates");
     assert_eq!(budget["reasoning"], json!({"effort":"medium"}));
+}
+
+#[test]
+fn reasoning_object_with_unrepresentable_fields_is_normalized_for_responses() {
+    let budget = json!({
+        "model":"alias",
+        "messages":[{"role":"user","content":"hello"}],
+        "reasoning":{"type":"enabled","budget_tokens":4096}
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &budget).expect("reasoning parses");
+    let encoded = encode_request(Protocol::Responses, &canonical, "gpt-5.6-luna")
+        .expect("reasoning aliases translate to Responses");
+    assert_eq!(encoded["reasoning"], json!({"effort":"medium"}));
+    assert!(encoded["reasoning"].get("type").is_none());
+    assert!(encoded["reasoning"].get("budget_tokens").is_none());
+
+    let disabled = json!({
+        "model":"alias",
+        "messages":[{"role":"user","content":"hello"}],
+        "reasoning":{"type":"disabled"}
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &disabled).expect("reasoning parses");
+    let encoded = encode_request(Protocol::Responses, &canonical, "gpt-5.6-luna")
+        .expect("disabled reasoning translates to Responses");
+    assert_eq!(encoded["reasoning"], json!({"effort":"none"}));
 }
 
 #[test]

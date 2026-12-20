@@ -10,6 +10,7 @@ import antigravityLogo from '../../../assets/providers/antigravity.webp';
 import devinLogo from '../../../assets/providers/devinai.webp';
 import kiroLogo from '../../../assets/providers/kiro.webp';
 import minimaxLogo from '../../../assets/providers/minimax.webp';
+import subqLogo from '../../../assets/providers/subq.svg';
 import openaiLogo from '../../../assets/models/openai.svg';
 import claudeLogo from '../../../assets/models/claude.svg';
 import geminiLogo from '../../../assets/models/gemini.svg';
@@ -55,6 +56,7 @@ const adapterLogos: Record<string, string> = {
   devin_cli: devinLogo,
   devin_desktop: devinLogo,
   kiro: kiroLogo,
+  subq: subqLogo,
 };
 
 export function providerLogoSrc(value?: string | null): string | null {

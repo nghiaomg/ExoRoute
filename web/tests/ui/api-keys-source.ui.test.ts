@@ -80,20 +80,14 @@ describe('API-key governance', () => {
   // Regression: the range $effect used to read keys/stats/metrics, so every
   // successful load() re-triggered itself and spammed the admin API until
   // 429. Mount must fetch exactly once; a range change exactly once more.
-  test('initial mount loads once and a range change reloads once', async () => {
+  test('initial mount loads once with the reference time window', async () => {
     setup();
     await screen.findByRole('button', { name: 'hao' });
-    await waitFor(() => expect(screen.getAllByText(/9,000/).length).toBeGreaterThan(0));
     expect(apiKeyApi.apiKeys).toHaveBeenCalledTimes(1);
+    expect(apiKeyApi.apiKeys).toHaveBeenLastCalledWith(expect.objectContaining({ range: '1d' }), expect.anything());
     expect(statisticsApi.statistics).toHaveBeenCalledTimes(1);
     expect(providerApi.providers).toHaveBeenCalledTimes(1);
     expect(apiKeyApi.apiKeySummaries).toHaveBeenCalledTimes(1);
-
-    const rangeSelect = screen.getByLabelText('Time window');
-    await fireEvent.change(rangeSelect, { target: { value: '7d' } });
-    await waitFor(() => expect(apiKeyApi.apiKeys).toHaveBeenCalledTimes(2));
-    expect(apiKeyApi.apiKeys).toHaveBeenLastCalledWith(expect.objectContaining({ range: '7d' }), expect.anything());
-    expect(statisticsApi.statistics).toHaveBeenCalledTimes(2);
-    expect(apiKeyApi.apiKeySummaries).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText('Time window')).toBeNull();
   });
 });

@@ -56,6 +56,7 @@ pub(crate) async fn add_manual_provider_model(
         &state.db,
         &id,
         std::slice::from_ref(&model),
+        &std::collections::BTreeMap::new(),
         super::models_store::ProviderModelSource::Manual,
         false,
     )

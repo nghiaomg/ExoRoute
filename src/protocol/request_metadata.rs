@@ -49,6 +49,12 @@ pub(crate) enum ResponsesThinkingIntent {
     Effort(String),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReasoningType {
+    Enabled,
+    Disabled,
+}
+
 pub(crate) fn apply_responses_metadata(
     metadata: &BTreeMap<String, Value>,
     target: &mut Value,
@@ -218,7 +224,9 @@ pub(crate) fn apply_responses_metadata(
     // thinking aliases. Lower-priority aliases are still validated above so a
     // malformed client option cannot be silently accepted.
     if let Some(value) = reasoning {
-        target["reasoning"] = normalize_responses_reasoning(value, model)?;
+        if let Some(normalized) = normalize_reasoning_option(value, model)? {
+            target["reasoning"] = normalized;
+        }
     } else if let Some(value) = reasoning_effort {
         target["reasoning"] = json!({
             "effort": normalize_responses_effort(value, "reasoning_effort", model)?
@@ -398,25 +406,102 @@ pub(crate) fn supports_native_reasoning_effort(model: &str, effort: &str) -> boo
     }
 }
 
-pub(crate) fn normalize_responses_reasoning(value: &Value, model: &str) -> Result<Value, String> {
+fn reasoning_effort_from_budget(
+    value: Option<&Value>,
+    option: &str,
+) -> Result<Option<String>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let budget = value
+        .as_u64()
+        .ok_or_else(|| format!("request option '{option}' must be a non-negative integer"))?;
+    Ok(if budget == 0 {
+        None
+    } else if budget <= 1_024 {
+        Some("low".to_owned())
+    } else if budget <= 10_240 {
+        Some("medium".to_owned())
+    } else if budget < 131_072 {
+        Some("high".to_owned())
+    } else {
+        Some("xhigh".to_owned())
+    })
+}
+
+fn reasoning_type(value: Option<&Value>, option: &str) -> Result<Option<ReasoningType>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let value = value
+        .as_str()
+        .ok_or_else(|| format!("request option '{option}' must be a string"))?
+        .trim()
+        .to_ascii_lowercase();
+    match value.as_str() {
+        "disabled" | "disable" | "off" | "none" => Ok(Some(ReasoningType::Disabled)),
+        "enabled" | "enable" | "on" | "adaptive" | "auto" => Ok(Some(ReasoningType::Enabled)),
+        _ => Err(format!(
+            "request option '{option}' must be one of disabled, enabled or adaptive"
+        )),
+    }
+}
+
+pub(crate) fn normalize_reasoning_option(
+    value: &Value,
+    model: &str,
+) -> Result<Option<Value>, String> {
     match value {
         Value::String(_) => Ok(json!({
             "effort": normalize_responses_effort(value, "reasoning", model)?
-        })),
+        })
+        .into()),
         Value::Object(object) => {
-            let mut normalized = object.clone();
-            if let Some(effort) = object.get("effort") {
-                normalized.insert(
-                    "effort".to_owned(),
-                    Value::String(normalize_responses_effort(
-                        effort,
-                        "reasoning.effort",
-                        model,
-                    )?),
-                );
+            let kind = reasoning_type(object.get("type"), "reasoning.type")?;
+            let effort = match object.get("effort") {
+                Some(value) => Some(normalize_responses_effort(
+                    value,
+                    "reasoning.effort",
+                    model,
+                )?),
+                None => reasoning_effort_from_budget(
+                    object.get("budget_tokens"),
+                    "reasoning.budget_tokens",
+                )?,
+            };
+            if kind == Some(ReasoningType::Disabled) {
+                if effort.is_some_and(|effort| effort != "none") {
+                    return Err(
+                        "request option 'reasoning' disables thinking but also specifies an active effort"
+                            .to_owned(),
+                    );
+                }
+                return Ok(Some(json!({"effort": "none"})));
             }
-            Ok(Value::Object(normalized))
+            for key in object.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "effort" | "summary" | "type" | "budget_tokens"
+                ) {
+                    return Err(format!(
+                        "request option 'reasoning.{key}' cannot be represented by Responses"
+                    ));
+                }
+            }
+            let mut normalized = serde_json::Map::new();
+            if let Some(effort) = effort {
+                normalized.insert("effort".to_owned(), json!(effort));
+            }
+            if let Some(summary) = object.get("summary") {
+                normalized.insert("summary".to_owned(), summary.clone());
+            }
+            Ok(if normalized.is_empty() {
+                None
+            } else {
+                Some(Value::Object(normalized))
+            })
         }
+        Value::Bool(_) => Ok(None),
         _ => Err("request option 'reasoning' must be an object or string".to_owned()),
     }
 }
@@ -433,58 +518,20 @@ pub(crate) fn normalize_responses_thinking_intent(
             ResponsesThinkingIntent::Disabled
         }),
         Value::Object(object) => {
-            let explicit_type = object
-                .get("type")
-                .map(|value| {
-                    value
-                        .as_str()
-                        .ok_or_else(|| format!("request option '{option}.type' must be a string"))
-                        .map(|value| value.trim().to_ascii_lowercase())
-                })
-                .transpose()?;
+            let kind = reasoning_type(object.get("type"), &format!("{option}.type"))?;
 
             let explicit_effort = object
                 .get("effort")
                 .map(|value| normalize_responses_effort(value, &format!("{option}.effort"), model))
                 .transpose()?;
 
-            let budget_effort = object
-                .get("budget_tokens")
-                .map(|value| {
-                    let budget = value.as_u64().ok_or_else(|| {
-                        format!(
-                            "request option '{option}.budget_tokens' must be a non-negative integer"
-                        )
-                    })?;
-                    Ok::<Option<String>, String>(if budget == 0 {
-                        None
-                    } else if budget <= 1_024 {
-                        Some("low".to_owned())
-                    } else if budget <= 10_240 {
-                        Some("medium".to_owned())
-                    } else if budget < 131_072 {
-                        Some("high".to_owned())
-                    } else {
-                        Some("xhigh".to_owned())
-                    })
-                })
-                .transpose()?
-                .flatten();
+            let budget_effort = reasoning_effort_from_budget(
+                object.get("budget_tokens"),
+                &format!("{option}.budget_tokens"),
+            )?;
 
             let requested_effort = explicit_effort.or(budget_effort);
-            let disabled = matches!(
-                explicit_type.as_deref(),
-                Some("disabled" | "disable" | "off" | "none")
-            );
-            let enabled = matches!(
-                explicit_type.as_deref(),
-                Some("enabled" | "enable" | "on" | "adaptive" | "auto")
-            );
-            if explicit_type.is_some() && !disabled && !enabled {
-                return Err(format!(
-                    "request option '{option}.type' must be one of disabled, enabled or adaptive"
-                ));
-            }
+            let disabled = kind == Some(ReasoningType::Disabled);
             if disabled {
                 if requested_effort
                     .as_deref()

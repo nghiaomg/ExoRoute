@@ -64,6 +64,74 @@ async fn model_test_preserves_sanitized_provider_error_body() {
     assert_eq!(requests.len(), 1);
 }
 
+#[tokio::test]
+async fn model_test_rejects_an_empty_success_response() {
+    let provider_body = br#"{"id":"chatcmpl-empty","model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":""},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":0}}"#.to_vec();
+    let (address, server) =
+        spawn_mock_http_server(vec![MockResponse::json(200, provider_body)]).await;
+    let base_url = format!("http://{address}");
+    let (_database, state) = test_state().await;
+    let credential = Some("test-secret".to_owned());
+    let credentials = [credential];
+
+    let outcome = adapter(GENERIC_ADAPTER_ID)
+        .expect("registered adapter")
+        .test_api_key_model(AdapterModelTestRequest {
+            services: &state,
+            base_url: &base_url,
+            provider_id: "provider",
+            model: "test-model",
+            auth_type: "bearer",
+            auth_header: None,
+            custom_headers: &BTreeMap::new(),
+            protocol: Protocol::ChatCompletions,
+            credentials: &credentials,
+            proxy_endpoints: &[],
+        })
+        .await;
+    let _ = server.await.expect("model test mock server");
+
+    assert!(
+        !outcome.test_passed(),
+        "an empty completion must not pass a model test"
+    );
+    assert!(
+        outcome.message.contains("without content"),
+        "{}",
+        outcome.message
+    );
+}
+
+#[tokio::test]
+async fn model_test_accepts_a_response_with_content() {
+    let provider_body = br#"{"id":"chatcmpl-ok","model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":"OK"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":1}}"#.to_vec();
+    let (address, server) =
+        spawn_mock_http_server(vec![MockResponse::json(200, provider_body)]).await;
+    let base_url = format!("http://{address}");
+    let (_database, state) = test_state().await;
+    let credential = Some("test-secret".to_owned());
+    let credentials = [credential];
+
+    let outcome = adapter(GENERIC_ADAPTER_ID)
+        .expect("registered adapter")
+        .test_api_key_model(AdapterModelTestRequest {
+            services: &state,
+            base_url: &base_url,
+            provider_id: "provider",
+            model: "test-model",
+            auth_type: "bearer",
+            auth_header: None,
+            custom_headers: &BTreeMap::new(),
+            protocol: Protocol::ChatCompletions,
+            credentials: &credentials,
+            proxy_endpoints: &[],
+        })
+        .await;
+    let _ = server.await.expect("model test mock server");
+
+    assert!(outcome.test_passed(), "{}", outcome.message);
+}
+
 #[test]
 fn non_sse_model_test_preserves_provider_diagnostics() {
     let outcome = model_test_non_sse_response(

@@ -3,25 +3,24 @@
   import '../../styles/feature-fixes.css';
   import { formatCount, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
+  import type { DashboardPageRoute } from '../../lib/navigation';
   import { labelProtocol } from '../../lib/labels';
   import type { Provider } from '../../lib/types';
-  import ProviderDetailsPage from './ProviderDetailsPage.svelte';
+  import ProviderDeleteDialog from './ProviderDeleteDialog.svelte';
+  import ProviderKeysDialog from './ProviderKeysDialog.svelte';
   import ProviderPresetSetupDialog from './ProviderPresetSetupDialog.svelte';
   import ProviderCreateDialog from './ProviderCreateDialog.svelte';
+  import ProviderAvatar from './ProviderAvatar.svelte';
   import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderSort } from './providers.catalog';
   import { createProvidersStore, type ConnectionState } from './providers.store.svelte';
 
-  interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void; onProviderCountChange: (count: number) => void }
-  let { tr, locale, onConnectionChange, onProviderCountChange }: Props = $props();
-  const store = createProvidersStore(() => tr, (next) => onConnectionChange(next), (count) => onProviderCountChange(count));
+  interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void; onProviderCountChange: (count: number) => void; onNavigate?: (page: DashboardPageRoute) => void }
+  let { tr, locale, onConnectionChange, onProviderCountChange, onNavigate = () => {} }: Props = $props();
+  const store = createProvidersStore(() => tr, (next) => onConnectionChange(next), (count) => onProviderCountChange(count), (id) => onNavigate(`provider-detail:${id}`));
   let disposeMount = () => {};
   onMount(() => { disposeMount = store.mount(); });
   onDestroy(() => { disposeMount(); store.dispose(); });
 
-  function initials(name: string): string {
-    const parts = name.trim().split(/\s+/);
-    return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase() || '?';
-  }
   function categoryLabel(entry: ProviderCatalogEntry): string {
     return tr(CATEGORY_LABEL_KEYS[presetCategory(entry.preset)]);
   }
@@ -41,9 +40,6 @@
   }
 </script>
 
-{#if store.detailLive}
-  <ProviderDetailsPage provider={store.detailLive} {tr} {locale} onBack={() => store.closeDetail()} onManageKeys={(provider) => void store.openKeys(provider)} onProviderChanged={() => void store.load()} onProviderUpdated={(updated) => { store.providers = store.providers.map((p) => (p.id === updated.id ? updated : p)); }} onDelete={(provider) => store.openDelete(provider)} />
-{:else}
   <div class="page-head">
     <div><h1>{tr('Providers')}</h1><p class="lede">{tr('Manage upstream AI providers, credentials, and synced models.')}</p></div>
     <div class="actions">
@@ -109,7 +105,13 @@
               <tr class:data-clickable={Boolean(provider)} tabindex={provider ? 0 : undefined} onclick={provider ? () => store.openDetail(provider) : undefined} onkeydown={(event) => { if (provider && event.key === 'Enter') store.openDetail(provider); }}>
                 <td>
                   <div class="td-provider">
-                    <span class="icon-tile" aria-hidden="true">{initials(provider?.name ?? entry.preset.name)}</span>
+                    <ProviderAvatar
+                      name={provider?.name ?? entry.preset.name}
+                      logoUrl={provider?.logo_url ?? entry.preset.default_logo_url}
+                      adapterId={provider?.adapter_id ?? entry.preset.adapter_id}
+                      providerId={provider?.id ?? `preset:${entry.preset.id}`}
+                      className="provider-avatar--table"
+                    />
                     <div style="min-width:0"><strong style="display:block;font-weight:600">{provider?.name ?? entry.preset.name}</strong><span class="mono small muted">{provider?.id ?? entry.preset.adapter_id} · {categoryLabel(entry)}</span></div>
                   </div>
                 </td>
@@ -142,7 +144,13 @@
             <article class="card">
               <div class="card-head">
                 <div class="row">
-                  <span class="icon-tile" class:icon-tile--accent={provider?.enabled} aria-hidden="true">{initials(provider?.name ?? entry.preset.name)}</span>
+                  <ProviderAvatar
+                    name={provider?.name ?? entry.preset.name}
+                    logoUrl={provider?.logo_url ?? entry.preset.default_logo_url}
+                    adapterId={provider?.adapter_id ?? entry.preset.adapter_id}
+                    providerId={provider?.id ?? `preset:${entry.preset.id}`}
+                    className="provider-avatar--card"
+                  />
                   <div style="min-width:0">
                     <h3 class="card-title"><span class="truncate">{provider?.name ?? entry.preset.name}</span></h3>
                     <p class="card-sub"><span class="mono">{provider?.id ?? entry.preset.adapter_id}</span> · {categoryLabel(entry)}</p>
@@ -173,26 +181,12 @@
       {/if}
     </section>
   {/if}
-{/if}
 
 {#if store.createDialogOpen}<ProviderCreateDialog bind:open={store.createDialogOpen} presets={store.presets} {tr} onSaved={(providerId) => { store.createDialogOpen = false; void store.finishPresetSetup(providerId); }} />{/if}
 {#if store.setupPreset}<ProviderPresetSetupDialog bind:open={store.setupDialogOpen} preset={store.setupPreset} {tr} onClose={() => { store.setupPresetId = null; }} onCreated={(providerId) => { store.setupPresetId = null; store.setupDialogOpen = false; void store.finishPresetSetup(providerId); }} />{/if}
 
-<dialog class="modal" open={store.keysOpen} onclose={() => (store.keysOpen = false)}>
-  <div class="modal-head"><div><h2>{tr('API keys')}</h2><p>{tr('Credentials for')} {store.keysProvider?.name ?? tr('provider')}</p></div></div>
-  <div class="modal-body">
-    {#if store.keysLoading}<p class="form-note">{tr('Loading keys…')}</p>{:else if store.keys.length === 0}<p class="form-note">{tr('No keys configured.')}</p>{:else}
-      {#each store.keys as key (key.id)}<div class="card"><div class="card-head"><div class="card-title">{key.name || tr('Unnamed key')}</div><button class="btn btn--sm btn--danger" type="button" title={tr('Remove key')} onclick={() => store.removeKey(key)}>×</button></div><p class="card-sub">{key.enabled ? (key.invalid ? tr('marked invalid') : tr('healthy')) : tr('disabled')} · {store.fmtLastUsed(key)}</p></div>{/each}
-    {/if}
-    <form onsubmit={(event) => { event.preventDefault(); void store.addKey(); }}><label class="field"><span>{tr('Paste a new API key…')}</span><input class="input" type="password" bind:value={store.newKey} autocomplete="off" /></label><button class="btn btn--solid" type="submit" disabled={store.keyBusy || !store.newKey.trim()}>{store.keyBusy ? tr('Testing…') : tr('Add key')}</button></form>
-  </div>
-  <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.keysOpen = false)}>{tr('Close')}</button></div>
-</dialog>
-
-<dialog class="modal" open={store.deleteOpen} onclose={() => (store.deleteOpen = false)}>
-  <div class="modal-head"><div><h2>{tr('Delete provider?')}</h2><p>{tr('This removes {name} and its credentials. Combos referencing it will lose that target.', { name: store.deleteTarget?.name ?? tr('the provider') })}</p></div></div>
-  <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.deleteOpen = false)}>{tr('Cancel')}</button><button class="btn btn--danger" type="button" onclick={() => void store.confirmDelete()} disabled={store.deleteBusy}>{store.deleteBusy ? tr('Deleting…') : tr('Delete provider')}</button></div>
-</dialog>
+<ProviderKeysDialog {tr} {store} />
+<ProviderDeleteDialog {tr} {store} />
 
 <dialog class="modal modal--drawer" open={store.testOpen} onclose={() => (store.testOpen = false)}>
   <div class="modal-head"><div><h2>{tr('Connection test')}</h2><p>{tr('Test all')}</p></div></div>

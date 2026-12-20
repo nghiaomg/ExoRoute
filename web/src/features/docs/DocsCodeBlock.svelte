@@ -43,7 +43,7 @@
       <span>{sample.label}</span>
       <code>{sample.language}</code>
     </div>
-    <Button class="docs-copy-button" type="button" onclick={copyCode} aria-label={copied ? copiedLabel : copyLabel}>
+    <Button class="docs-copy-button" type="button" onclick={copyCode} aria-label={`${copyLabel}: ${sample.label}`} title={copied ? copiedLabel : copyLabel} stateClasses={{ copied, failed: copyFailed }} aria-live="polite">
       {#if copied}
         <Check size={14} />{copiedLabel}
       {:else if copyFailed}

@@ -109,14 +109,6 @@ impl ModelSnapshotCache {
     }
 }
 
-type ComboModelsCache = Mutex<Option<(String, u64, Instant, Arc<Vec<Value>>)>>;
-
-#[derive(Clone)]
-pub(crate) struct ComboModelsCacheInner {
-    pub epoch: Arc<AtomicU64>,
-    pub cache: Arc<ComboModelsCache>,
-}
-
 #[derive(Clone)]
 pub(crate) struct GatewayGates {
     pub(crate) db: Database,
@@ -140,7 +132,6 @@ pub(crate) struct GatewayGates {
     pub(crate) stream_cancellations: Arc<StdRwLock<HashMap<String, watch::Sender<bool>>>>,
     pub(crate) next_circuit_probe_id: Arc<AtomicU64>,
     pub(crate) model_snapshots: Arc<ModelSnapshotCache>,
-    pub(crate) combo_models: ComboModelsCacheInner,
     pub(crate) runtime: crate::state::RuntimeState,
     pub(crate) providers: crate::state::ProviderRuntime,
     pub(crate) upstream_live_count: tokio::sync::watch::Sender<usize>,
@@ -209,10 +200,6 @@ impl GatewayGates {
             stream_cancellations: Arc::new(StdRwLock::new(HashMap::new())),
             next_circuit_probe_id: Arc::new(AtomicU64::new(1)),
             model_snapshots: Arc::new(ModelSnapshotCache::default()),
-            combo_models: ComboModelsCacheInner {
-                epoch: Arc::new(AtomicU64::new(1)),
-                cache: Arc::new(Mutex::new(None)),
-            },
             runtime,
             providers,
             upstream_live_count: tokio::sync::watch::channel(0_usize).0,

@@ -42,6 +42,7 @@ async function renderDialog(providers: { id: string; name: string; enabled: bool
     props: { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {} },
   });
   await fireEvent.click(await screen.findByRole('button', { name: 'New combo' }));
+  await fireEvent.click(await screen.findByRole('button', { name: /Add target/ }));
 }
 
 /** Type one key at a time on the focused element, like a real user. */

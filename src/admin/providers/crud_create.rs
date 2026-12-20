@@ -271,6 +271,7 @@ pub(crate) async fn create_provider(
             &state.db,
             &id,
             &default_models,
+            &std::collections::BTreeMap::new(),
             super::models_store::ProviderModelSource::Import,
             false,
         )

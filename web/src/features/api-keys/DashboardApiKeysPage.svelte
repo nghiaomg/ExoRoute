@@ -6,13 +6,11 @@
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import type { GatewayApiKey } from '../../lib/types';
-  import ApiKeyBreakdown from './ApiKeyBreakdown.svelte';
   import ApiKeyDetailPage from './ApiKeyDetailPage.svelte';
   import ApiKeyFormDialog from './ApiKeyFormDialog.svelte';
-  import ApiKeyInspector from './ApiKeyInspector.svelte';
   import ApiKeyRowMenu from './ApiKeyRowMenu.svelte';
   import ApiKeySecretDialog from './ApiKeySecretDialog.svelte';
-  import { EMPTY_METRICS, isStale } from './api-keys.data';
+  import { isStale } from './api-keys.data';
   import { createApiKeysStore } from './api-keys.store.svelte';
   import '../../styles/feature-fixes.css';
 
@@ -62,7 +60,6 @@
       <div class="metric"><dt>{tr('Spend this month')}</dt><dd>{formatCostMicroUsd(store.monthlySpend, locale)}</dd><p class="sub">{store.limitedBudget ? `${tr('Cost')} ${formatCostMicroUsd(store.limitedBudget, locale)}` : tr('No limit')}</p></div>
       <div class="metric"><dt>{tr('Unlimited budget')}</dt><dd>{store.unlimitedKeys}</dd><p class="sub">{store.keys.length - store.unlimitedKeys} {tr('Keys')}</p></div>
     </dl>
-    <ApiKeyBreakdown tr={tr} {locale} keys={store.keys} range={store.range} onRangeChange={(r) => void store.changeRange(r)} onInspect={(key) => onNavigate(`api-key-detail:${key.id}`)} />
     <section class="panel">
       <div class="sec-head"><div><h2>{tr('API keys')}</h2><p>{store.visibleKeys.length} {tr('API keys')}</p></div></div>
       <div class="filters">
@@ -70,7 +67,7 @@
         <label class="field field--inline" style="flex:0 1 180px">
           <span class="sr-only">{tr('Filter keys')}</span>
           <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter keys')}>
-            <option value="all">{tr('All statuses')}</option><option value="active">{tr('Active')}</option><option value="paused">{tr('Paused keys')}</option><option value="expired">{tr('Expired')}</option><option value="erroring">{tr('Keys with errors')}</option><option value="stale">{tr('Stale keys')}</option>
+            <option value="all">{tr('All statuses')}</option><option value="active">{tr('Active')}</option><option value="paused">{tr('Paused keys')}</option><option value="expired">{tr('Expired')}</option>
           </select>
         </label>
         <button class="btn btn--sm btn--ghost" type="button" style="align-self:flex-end" hidden={!store.searchQuery.trim() && store.statusFilter === 'all' && store.scopeFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
@@ -87,7 +84,7 @@
               <td><div class="key-name-cell"><strong><button type="button" class="text-link" onclick={() => store.openEdit(key)}>{key.name}</button></strong><span class="mono">{key.id.slice(0, 8)}…</span></div></td>
               <td><span class="badge {status.badge}">{status.label}</span>{#if isStale(key)} <span class="badge badge--warn">{tr('Stale')}</span>{/if}</td>
               <td><div class="pill-row">{#each scopeChips(key) as chip (chip)}<span class="chip">{chip}</span>{/each}</div></td>
-              <td class="num">—</td>
+              <td class="num">{key.rpm ?? '—'}</td>
               <td>
                 <div class="budget-cell">
                   {#if budget.pct === null}
@@ -114,11 +111,9 @@
   {/if}
 {/if}
 
-<ApiKeyInspector tr={tr} {locale} apiKey={store.inspectorKey} metrics={store.inspectorKey ? store.metrics[store.inspectorKey.id] ?? EMPTY_METRICS : EMPTY_METRICS} onClose={() => (store.inspectorKeyId = null)} {onNavigate} />
-
-<ApiKeyFormDialog tr={tr} open={store.keyDialogOpen} editing={false} bind:name={store.newName} enabled={true} bind:budget={store.newBudget} bind:expiresAt={store.newExpiresAt} providers={store.providerOptions} bind:selectedProviderIds={store.newProviders} bind:modelRules={store.newModels} busy={store.busy} error={store.error} onSubmit={store.submitCreate} onClose={() => (store.keyDialogOpen = false)} />
+<ApiKeyFormDialog tr={tr} open={store.keyDialogOpen} editing={false} bind:name={store.newName} enabled={true} bind:budget={store.newBudget} bind:expiresAt={store.newExpiresAt} bind:rpm={store.newRpm} providers={store.providerOptions} bind:selectedProviderIds={store.newProviders} bind:modelRules={store.newModels} busy={store.busy} error={store.error} onSubmit={store.submitCreate} onClose={() => (store.keyDialogOpen = false)} />
 <ApiKeySecretDialog tr={tr} open={store.secretDialogOpen} name={store.createdKey?.name ?? ''} secret={store.createdKey?.key ?? ''} onClose={store.closeSecret} onCopy={() => void store.copyValue(store.createdKey?.key ?? '', tr('API key'))} />
-<ApiKeyFormDialog tr={tr} open={store.editDialogOpen} editing={true} bind:name={store.editName} bind:enabled={store.editEnabled} bind:budget={store.editBudget} bind:expiresAt={store.editExpiresAt} providers={store.providerOptions} bind:selectedProviderIds={store.editProviders} bind:modelRules={store.editModels} busy={store.busy} error={store.error} onSubmit={store.submitEdit} onClose={() => (store.editDialogOpen = false)} />
+<ApiKeyFormDialog tr={tr} open={store.editDialogOpen} editing={true} bind:name={store.editName} bind:enabled={store.editEnabled} bind:budget={store.editBudget} bind:expiresAt={store.editExpiresAt} bind:rpm={store.editRpm} providers={store.providerOptions} bind:selectedProviderIds={store.editProviders} bind:modelRules={store.editModels} busy={store.busy} error={store.error} onSubmit={store.submitEdit} onClose={() => (store.editDialogOpen = false)} />
 
 <dialog class="modal" open={store.rotateDialogOpen} onclose={() => (store.rotateDialogOpen = false)}><div class="modal-head"><div><h2>{tr('Rotate API key?')}</h2><p>{tr('Rotate this key from the keys table to replace its secret without changing its id or scope.')}</p></div></div><div class="modal-actions"><button class="btn" type="button" onclick={() => (store.rotateDialogOpen = false)}>{tr('Cancel')}</button><button class="btn btn--solid" type="button" onclick={() => void store.runRotate()} disabled={store.busy}>{tr('Rotate key')}</button></div></dialog>
 

@@ -25,6 +25,7 @@ pub(crate) async fn create_api_key(
             "max_cost_micro_usd is out of range",
         ));
     }
+    let rpm = validated_rpm(input.rpm).map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     let scope = validated_scope(
         &state.db,
         input.allowed_provider_ids.as_deref().unwrap_or_default(),
@@ -61,6 +62,12 @@ pub(crate) async fn create_api_key(
                 .as_deref()
                 .map(|value| Field::Text(value.to_owned()))
                 .unwrap_or(Field::Null),
+        )
+        .with(
+            "rpm",
+            rpm.and_then(|value| i64::try_from(value).ok())
+                .map(Field::I64)
+                .unwrap_or(Field::Null),
         );
     scope.write_to_record(&mut record).map_err(internal)?;
     let stored_id = id.clone();
@@ -82,6 +89,7 @@ pub(crate) async fn create_api_key(
         "allowed_provider_ids":scope.allowed_provider_ids(),
         "allowed_models":scope.stored_model_rules(),
         "max_cost_micro_usd":input.max_cost_micro_usd,
+        "rpm":rpm,
         "spent_cost_micro_usd":0,
         "expires_at":input.expires_at,
         "scope_restricted":!scope.is_unrestricted(),
@@ -123,6 +131,7 @@ pub(crate) async fn rotate_api_key(
     Ok(Json(json!({
         "spent_cost_micro_usd": spent,
         "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd").ok().flatten().and_then(|value| u64::try_from(value).ok()),
+        "rpm": record.optional_integer("rpm").ok().flatten().and_then(|value| u64::try_from(value).ok()),
         "expires_at": record.optional_text("expires_at").ok().flatten(),
         "id": key_id,
         "name": name,
@@ -170,6 +179,12 @@ pub(crate) async fn update_api_key(
             "max_cost_micro_usd is out of range",
         ));
     }
+    let rpm = match input.rpm {
+        Some(value) => {
+            Some(validated_rpm(value).map_err(|message| fail(StatusCode::BAD_REQUEST, message))?)
+        }
+        None => None,
+    };
     let scope = match (&input.allowed_provider_ids, &input.allowed_models) {
         (None, None) => None,
         (Some(providers), Some(models)) => {
@@ -188,6 +203,7 @@ pub(crate) async fn update_api_key(
     let enabled = input.enabled;
     let max_cost = input.max_cost_micro_usd;
     let expires = input.expires_at;
+    let rpm = rpm.flatten();
     let update_id = id.clone();
     let spent_id = id.clone();
     let updated = state
@@ -217,6 +233,12 @@ pub(crate) async fn update_api_key(
                 record.insert(
                     "expires_at",
                     expires.clone().map(Field::Text).unwrap_or(Field::Null),
+                );
+            }
+            if let Some(rpm) = rpm {
+                record.insert(
+                    "rpm",
+                    i64::try_from(rpm).map(Field::I64).unwrap_or(Field::Null),
                 );
             }
             transaction.put_api_key(&update_id, &record)?;

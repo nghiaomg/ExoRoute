@@ -25,6 +25,8 @@
 .provider-avatar-fallback { letter-spacing: -0.02em; }
 .has-image { padding: 0; overflow: hidden; }
 .detail-avatar { width: 42px; height: 42px; }
+.provider-avatar--card { width: 38px; height: 38px; border-radius: 10px; font-size: 14px; }
+.provider-avatar--table { width: 30px; height: 30px; border-radius: 8px; font-size: 11px; }
 .detail-actions, .key-header-actions, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .detail-delete-btn { border-color: color-mix(in srgb, var(--fail) 35%, var(--rule)); color: var(--fail); }
 .connection-result { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 11.5px; }
@@ -61,7 +63,8 @@
 .provider-key-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
 .provider-key-ban-notice { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--rule)); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--ink); font-size: 12px; }
 
-.provider-model-section, .provider-model-section-heading, .codex-accounts-section, .provider-model-empty { display: grid; gap: 10px; }
+.provider-model-section, .codex-accounts-section, .provider-model-empty { display: grid; gap: 10px; }
+.provider-model-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .provider-model-card, .model-card-header, .model-card-info, .model-card-footer, .model-card-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .model-card-info { display: grid; gap: 2px; }
 .model-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--accent); }

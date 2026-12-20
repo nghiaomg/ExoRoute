@@ -1,4 +1,4 @@
-//! Registration tables: the 44 adapters and their descriptors.
+//! Registration tables: the 45 adapters and their descriptors.
 //!
 //! This is the single place a new provider is registered. The descriptor
 //! flags are not a second capability table (O-06/O-09):
@@ -6,7 +6,7 @@
 //! read back from the preset capabilities, and `local_transport` from the
 //! adapter's trait behaviour, so the four tables (ids, adapters,
 //! descriptors, presets) cannot drift apart. The contract test in
-//! `tests/contract.rs` asserts the four cover exactly the same 44 ids.
+//! `tests/contract.rs` asserts the four cover exactly the same 45 ids.
 
 #[cfg(test)]
 use super::super::ANTHROPIC_ADAPTER_ID;
@@ -69,6 +69,8 @@ use super::super::QODER_ADAPTER_ID;
 #[cfg(test)]
 use super::super::QODER_CN_ADAPTER_ID;
 #[cfg(test)]
+use super::super::SUBQ_ADAPTER_ID;
+#[cfg(test)]
 use super::super::TOGETHER_ADAPTER_ID;
 #[cfg(test)]
 use super::super::XAI_ADAPTER_ID;
@@ -102,7 +104,7 @@ use super::super::{
 use serde_json::Value;
 use std::time::Duration;
 
-static ADAPTERS: [&'static dyn ProviderAdapter; 44] = [
+static ADAPTERS: [&'static dyn ProviderAdapter; 45] = [
     &generic::GENERIC_ADAPTER,
     &devin_cli::DEVIN_CLI_ADAPTER,
     &devin_desktop::DEVIN_DESKTOP_ADAPTER,
@@ -145,13 +147,14 @@ static ADAPTERS: [&'static dyn ProviderAdapter; 44] = [
     &compat::OLLAMA_ADAPTER,
     &compat::LM_STUDIO_ADAPTER,
     &compat::VLLM_ADAPTER,
+    &cloud_api::SUBQ_ADAPTER,
     &azure::AZURE_ADAPTER,
     &vertex::VERTEX_ADAPTER,
 ];
 
-// Same 44 concrete adapters, widened once to the narrow gateway view;
+// Same 45 concrete adapters, widened once to the narrow gateway view;
 // kept beside ADAPTERS so the registry stays the single widening point.
-static ADAPTER_REFS: [&'static dyn GatewayAttemptAdapter; 44] = [
+static ADAPTER_REFS: [&'static dyn GatewayAttemptAdapter; 45] = [
     &generic::GENERIC_ADAPTER,
     &devin_cli::DEVIN_CLI_ADAPTER,
     &devin_desktop::DEVIN_DESKTOP_ADAPTER,
@@ -194,6 +197,7 @@ static ADAPTER_REFS: [&'static dyn GatewayAttemptAdapter; 44] = [
     &compat::OLLAMA_ADAPTER,
     &compat::LM_STUDIO_ADAPTER,
     &compat::VLLM_ADAPTER,
+    &cloud_api::SUBQ_ADAPTER,
     &azure::AZURE_ADAPTER,
     &vertex::VERTEX_ADAPTER,
 ];
@@ -267,7 +271,7 @@ pub struct ProviderDescriptor {
 /// The ids every descriptor is derived for, in registration order. Adding a
 /// provider is one entry here plus one entry in `ADAPTERS` above; the
 /// contract test fails until both tables (and the preset catalog) agree.
-static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
+static DESCRIPTOR_ADAPTER_IDS: [&str; 45] = [
     GENERIC_ADAPTER_ID,
     DEVIN_CLI_ADAPTER_ID,
     DEVIN_DESKTOP_ADAPTER_ID,
@@ -310,6 +314,7 @@ static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
     OLLAMA_ADAPTER_ID,
     LM_STUDIO_ADAPTER_ID,
     VLLM_ADAPTER_ID,
+    SUBQ_ADAPTER_ID,
     AZURE_ADAPTER_ID,
     VERTEX_ADAPTER_ID,
 ];

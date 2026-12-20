@@ -1,7 +1,7 @@
 <script lang="ts">
   import Button from "../../components/ui/Button.svelte";
   import { onDestroy, onMount } from 'svelte';
-  import { Check, Copy, Cpu, LoaderCircle, Search, Trash2, X, Zap } from '@lucide/svelte';
+  import { Check, Copy, Cpu, LoaderCircle, Search, Timer, Trash2, X, Zap } from '@lucide/svelte';
   import Checkbox from '../../components/ui/Checkbox.svelte';
   import EmptyState from '../../components/ui/EmptyState.svelte';
   import Input from '../../components/ui/Input.svelte';
@@ -17,17 +17,35 @@
   onMount(() => { unmount = store.mount(); });
   onDestroy(() => { unmount(); store.dispose(); });
   $effect(() => { store.syncModels(); });
+
+  function highlighted(value: string): Array<{ text: string; match: boolean }> {
+    const term = store.query.trim().toLowerCase();
+    if (!term) return [{ text: value, match: false }];
+    const parts: Array<{ text: string; match: boolean }> = [];
+    const haystack = value.toLowerCase();
+    let cursor = 0;
+    while (cursor < value.length) {
+      const found = haystack.indexOf(term, cursor);
+      if (found < 0) break;
+      if (found > cursor) parts.push({ text: value.slice(cursor, found), match: false });
+      parts.push({ text: value.slice(found, found + term.length), match: true });
+      cursor = found + term.length;
+    }
+    if (cursor < value.length) parts.push({ text: value.slice(cursor), match: false });
+    return parts;
+  }
 </script>
 
-<div class="provider-model-filter">
+<div class="provider-model-filter" class:filtered={Boolean(store.query.trim())}>
   <label class="search-box"><Search size={15} /><Input bare bind:value={store.query} placeholder={tr('Search saved models')} aria-label={tr('Search saved models')} /></label>
-  <span class="provider-model-count">
-    {#if store.query.trim()}
+  {#if store.query.trim()}
+    <span class="provider-model-filter-chip">
       {store.filteredModels.length} / {models.length} {tr('saved models')}
-    {:else}
-      {models.length} {tr('saved models')}
-    {/if}
-  </span>
+      <button type="button" aria-label={tr('Clear filters')} title={tr('Clear filters')} onclick={() => (store.query = '')}><X size={12} /></button>
+    </span>
+  {:else}
+    <span class="provider-model-count">{models.length} {tr('saved models')}</span>
+  {/if}
 </div>
 
 {#if store.filteredModels.length}
@@ -106,7 +124,11 @@
         <div class="model-card-info">
           <div class="model-title-wrap">
             <Cpu size={14} class="model-icon" />
-            <strong class="model-name" title={model.model}>{model.model}</strong>
+            <strong class="model-name" title={model.model}>
+              {#each highlighted(model.model) as part}
+                {#if part.match}<mark class="model-match">{part.text}</mark>{:else}{part.text}{/if}
+              {/each}
+            </strong>
             {#if store.manualModelSet.has(model.model)}
               <span class="model-source-chip" title={tr('Manual')}>{tr('Manual')}</span>
             {/if}
@@ -132,7 +154,7 @@
 
           {#if testState?.phase === 'passed'}
             <span class="model-test-chip success" title={testState.message ?? ''}>
-              <Check size={11} />
+              <Timer size={11} class="latency-icon" />
               <span>{testState.latency_ms ?? 0}ms</span>
             </span>
           {:else if testState?.phase === 'failed'}
@@ -203,4 +225,10 @@
     font-size: 12px;
   }
   .provider-model-filter .search-box :global(input::placeholder) { color: var(--ink-2); }
+  .provider-model-filter.filtered { border-color: var(--accent); background: var(--accent-tint); }
+  .provider-model-filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-tint); color: var(--accent); font-size: 11.5px; white-space: nowrap; }
+  .provider-model-filter-chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--accent); cursor: pointer; }
+  .provider-model-filter-chip button:hover { background: var(--hover); }
+  .model-match { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); font-weight: 700; }
+  .model-test-chip :global(.latency-icon) { color: var(--ok); }
 </style>

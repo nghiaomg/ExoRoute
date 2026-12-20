@@ -92,6 +92,8 @@ test('a newly shipped vendor covers its own model ids without a mapping', () => 
 });
 
 test('matching ignores case and separators', () => {
+  assert.equal(pickModelVendor('subq-savant-1.4', new Set(['subq'])), 'subq');
+  assert.equal(pickModelVendor('savant-1.4', new Set(['subq'])), 'subq');
   assert.equal(pickModelVendor('DeepSeek-V4-Pro', shipped), 'deepseek');
   assert.equal(pickModelVendor('Kimi_K2.6', shipped), 'kimi');
   assert.equal(pickModelVendor('  glm-5.3  ', shipped), 'z-ai');

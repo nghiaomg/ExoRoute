@@ -162,7 +162,7 @@ import { measurePanelPlacement } from './select-search.positioning';
 
   function optionClass(item: SelectSearchOption, index: number): string {
     const background = index === activeIndex ? 'bg-surface-sunken' : item.value === value ? 'bg-[color-mix(in_srgb,var(--accent)_8%,var(--surface))]' : 'bg-transparent';
-    const selectedText = item.value === value ? 'font-semibold text-accent-strong' : '';
+    const selectedText = item.value === value ? 'font-semibold text-[var(--accent)]' : '';
     return `flex w-full cursor-pointer appearance-none items-center justify-between gap-2 border-0 px-3 py-1.5 text-left text-xs! leading-snug text-ink transition-colors duration-100 hover:bg-surface-sunken ${background} ${selectedText}`;
   }
 
@@ -195,9 +195,9 @@ import { measurePanelPlacement } from './select-search.positioning';
   }
 
   
-  const fieldInputClass = 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 pe-[32px] text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
-  const fieldButtonClass = 'flex min-h-[var(--control-height)] w-full cursor-pointer items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-left text-xs text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55';
-  const pillFrameClass = 'rounded-[var(--radius-control)] border border-line bg-surface text-xs font-medium text-ink transition-[border-color,outline-color] duration-150 focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
+  const fieldInputClass = 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 pe-[32px] text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
+  const fieldButtonClass = 'flex min-h-[var(--control-height)] w-full cursor-pointer items-center rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-left text-xs text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55';
+  const pillFrameClass = 'rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface text-xs font-medium text-ink transition-[border-color,outline-color] duration-150 focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
   const pillPadClass = $derived(clearable ? 'pe-[32px]' : 'pe-[20px]');
   const pillInputClass = $derived(`${pillFrameClass} h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full py-0 ps-2.5 ${pillPadClass}`);
   const pillButtonClass = $derived(`${pillFrameClass} flex h-[var(--control-height-compact)] min-h-[var(--control-height-compact)] w-full cursor-pointer items-center px-2.5 text-left ${pillPadClass}`);
@@ -253,7 +253,7 @@ import { measurePanelPlacement } from './select-search.positioning';
       bind:this={panelElement}
       role="listbox"
       id={listboxId}
-      class={`absolute z-[99999] overflow-y-auto rounded-[var(--radius-control)] border border-line bg-surface-popover p-1 ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} ${panelAnchorRight ? 'end-0' : 'start-0'} ${panelWidth === null ? 'w-max min-w-full' : ''}`}
+      class={`absolute z-[99999] overflow-y-auto rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface-popover p-1 ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} ${panelAnchorRight ? 'end-0' : 'start-0'} ${panelWidth === null ? 'w-max min-w-full' : ''}`}
       style={`max-height: ${panelMaxHeight}px;${panelWidth !== null ? ` width: ${panelWidth}px;` : ''}`}
     >
       {#each filteredItems as item, index (item.value)}

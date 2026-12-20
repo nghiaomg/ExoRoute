@@ -34,10 +34,9 @@ pub(crate) async fn discover_models(
         .map(|model| (*model).to_owned())
         .collect()
     });
-    Ok(ModelDiscoveryResult::Available {
-        truncated: models.len() >= MAX_CLINE_MODELS,
-        models: models.into_iter().take(MAX_CLINE_MODELS).collect(),
-    })
+    let truncated = models.len() >= MAX_CLINE_MODELS;
+    let models = models.into_iter().take(MAX_CLINE_MODELS).collect();
+    Ok(ModelDiscoveryResult::available(models, truncated))
 }
 
 async fn async_fetch_cline_models(state: &AdapterServices) -> Result<Vec<String>, String> {

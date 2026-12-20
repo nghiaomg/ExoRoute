@@ -64,21 +64,7 @@
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
 }
 
-[data-accent="tokyo-night"] { --accent: #4f7cd1; --accent-ink: #ffffff; --accent-tint: #e8eefb; --bar: #4f7cd1; }
-[data-theme="dark"][data-accent="tokyo-night"] { --accent: #7aa2f7; --accent-ink: #10131c; --accent-tint: #1e2638; --bar: #7aa2f7; }
-[data-accent="catppuccin"] { --accent: #7d5ba6; --accent-ink: #ffffff; --accent-tint: #f1eafa; --bar: #7d5ba6; }
-[data-theme="dark"][data-accent="catppuccin"] { --accent: #cba6f7; --accent-ink: #21172c; --accent-tint: #2a2335; --bar: #cba6f7; }
-[data-accent="linear"] { --accent: #5e6ad2; --accent-ink: #ffffff; --accent-tint: #eceefb; --bar: #5e6ad2; }
-[data-theme="dark"][data-accent="linear"] { --accent: #7c88e8; --accent-ink: #0e1020; --accent-tint: #20233a; --bar: #7c88e8; }
-[data-accent="cyber-neon"] { --accent: #087f70; --accent-ink: #ffffff; --accent-tint: #e0f7f2; --bar: #087f70; }
-[data-theme="dark"][data-accent="cyber-neon"] { --accent: #00f5d5; --accent-ink: #04221d; --accent-tint: #0d2f2a; --bar: #00f5d5; }
-[data-accent="minimal-light"] { --accent: #2563eb; --accent-ink: #ffffff; --accent-tint: #e8efff; --bar: #2563eb; }
-[data-theme="dark"][data-accent="minimal-light"] { --accent: #8ab4ff; --accent-ink: #0b1730; --accent-tint: #1b2740; --bar: #8ab4ff; }
-[data-accent="claude-light"] { --accent: #b85c38; --accent-ink: #ffffff; --accent-tint: #f7e9e1; --bar: #b85c38; }
-[data-theme="dark"][data-accent="claude-light"] { --accent: #d97757; --accent-ink: #20130e; --accent-tint: #33211b; --bar: #d97757; }
-[data-accent="claude-dark"] { --accent: #b85c38; --accent-ink: #ffffff; --accent-tint: #f7e9e1; --bar: #b85c38; }
-[data-theme="dark"][data-accent="claude-dark"] { --accent: #d97757; --accent-ink: #20130e; --accent-tint: #33211b; --bar: #d97757; }
-
+[data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"]
 * { box-sizing: border-box; }
 html { background: var(--paper); }
 body {
@@ -103,7 +89,7 @@ a { color: inherit; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
 .small { font-size: 12px; }
-.text-link { color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
+.text-link { padding: 0; border: 0; background: none; color: var(--ink); font-size: 13px; text-underline-offset: 3px; }
 .text-link:hover { text-decoration: underline; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -425,7 +411,7 @@ dialog.modal {
 }
 dialog.modal--wide { width: min(880px, calc(100vw - 32px)); }
 dialog.modal--drawer { width: min(520px, calc(100vw - 20px)); height: calc(100vh - 24px); margin: 12px 12px 12px auto; max-height: none; }
-dialog.modal::backdrop { background: rgba(10, 12, 16, 0.48); backdrop-filter: blur(2px); }
+dialog.modal::backdrop { background: rgba(10, 12, 16, 0.66); backdrop-filter: blur(3px); }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 0; }
 .modal-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .modal-head p { margin-top: 3px; color: var(--ink-2); font-size: 12px; }
@@ -673,7 +659,9 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .req-table th .sort-ind { color: var(--ink-3); font-size: 10px; margin-left: 2px; }
 .req-table tbody tr { cursor: pointer; }
 .req-id { font: 11.5px var(--mono); color: var(--ink-2); }
-.req-model { display: grid; gap: 1px; min-width: 0; }
+.req-model { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.req-model-text { display: grid; gap: 1px; min-width: 0; }
+.req-model-logo { width: 22px; height: 22px; flex: none; object-fit: contain; }
 .req-model strong { font-weight: 500; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
 .req-model small { color: var(--ink-2); font: 11px var(--mono); }
 .status-code { display: inline-flex; align-items: center; gap: 5px; font: 600 11.5px var(--mono); }

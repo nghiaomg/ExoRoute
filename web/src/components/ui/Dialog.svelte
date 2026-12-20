@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';
   import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
+  import '../../styles/dialog.css';
 
   
   export type DialogVariant = 'standard' | 'wide' | 'drawer';
@@ -109,7 +110,7 @@
 
 {#if open}
   <dialog
-    class="modal {wide ? 'modal-wide' : ''} {drawer ? 'modal-drawer' : ''}"
+    class="modal {wide ? 'modal--wide' : ''} {drawer ? 'modal--drawer' : ''}"
     data-drawer={drawer || undefined}
     {role}
     aria-labelledby={ariaLabelledBy}

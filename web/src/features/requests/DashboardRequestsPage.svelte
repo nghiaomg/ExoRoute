@@ -7,13 +7,17 @@
   import type { RequestLiveRow, RequestLog } from '../../lib/types';
   import { isLiveRequest } from '../../lib/types';
   import { requestIdentity } from './request.state';
-  import { HIDEABLE_REQUEST_COLUMNS } from './request.visibility';
+  import { modelLogoSrc } from './model-logo-source';
+  import { providerLogo } from '../../lib/provider-logo';
+  import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu.svelte';
+  import RequestDetailDrawer from '../../components/ui/RequestDetailDrawer.svelte';
   import { createRequestsStore, RANGE_LABEL, RANGE_OPTIONS, type ConnectionState } from './requests.store.svelte';
+  import './requests-v2.css';
 
   interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void }
   let { tr, locale, onConnectionChange }: Props = $props();
   const store = createRequestsStore(() => tr, (next) => onConnectionChange(next));
-  let hideMenuOpen = $state(false);
+
   function timeLabel(row: RequestLog | RequestLiveRow): string {
     if (isLiveRequest(row)) return tr('now');
     const date = new Date(row.created_at);
@@ -33,12 +37,9 @@
   }
   function statusText(row: RequestLog | RequestLiveRow): string { return isLiveRequest(row) ? tr('LIVE') : row.status ? String(row.status) : '—'; }
   function providerLabel(row: RequestLog | RequestLiveRow): string { return (row.provider_id && store.providerNameById.get(row.provider_id)) || row.provider_id || '—'; }
+  const providerLogoById = $derived(new Map(store.providers.map((p) => [p.id, providerLogo(p.logo_url, p.adapter_id, p.id, p.name)])));
+  function rowLogoSrc(row: RequestLog | RequestLiveRow): string | null { return (row.provider_id && providerLogoById.get(row.provider_id)) || modelLogoSrc(row.model); }
   function proxyLabel(row: RequestLog | RequestLiveRow): string { return row.proxy_name?.trim() || row.proxy_id?.trim() || ''; }
-  function onWindowKeydown(event: KeyboardEvent): void { if (event.key === 'Escape') hideMenuOpen = false; }
-  function onWindowClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    if (hideMenuOpen && !target.closest('.menu-wrap')) hideMenuOpen = false;
-  }
   function clearFilter(key: 'search' | 'status' | 'provider' | 'model' | 'key' | 'endpoint'): void {
     if (key === 'search') store.search = '';
     if (key === 'status') store.statusFilter = 'all';
@@ -51,7 +52,6 @@
   onDestroy(() => { store.dispose(); });
 </script>
 
-<svelte:window onkeydown={onWindowKeydown} onclick={onWindowClick} />
 <div class="page-head">
   <div><h1>{tr('Requests')}</h1><p class="lede">{tr('Inspect gateway traffic and debug failures.')}</p></div>
   <div class="actions">
@@ -59,7 +59,7 @@
     <button class="btn" type="button" onclick={store.exportCsv}>{tr('Export CSV')}</button>
   </div>
 </div>
-<dl class="metrics grid-4">
+<div class="grid-4">
   <StatsCard eyebrow={tr('Traffic')} value={store.stats ? formatCount(store.stats.total_requests, locale) : '—'} title={tr('Requests')} accent="blue" sparkline={store.stats?.series.points.map((point) => point.requests)} sparklineLabel={tr('Requests')} />
   <StatsCard eyebrow={tr('Reliability')} value={store.stats ? `${Math.round(store.stats.success_rate * 10) / 10}%` : '—'} title={tr('Success Rate')} accent="green" sparkline={store.stats?.series.points.map((point) => point.successes)} sparklineLabel={tr('Success Rate')} />
   <StatsCard eyebrow={tr('Performance')} value={store.stats?.average_latency_ms ? Math.round(store.stats.average_latency_ms) : '—'} unit={store.stats?.average_latency_ms ? 'ms' : undefined} title={tr('Avg Latency')} accent="purple" sparkline={store.stats?.series.points.map((point) => Math.round(point.average_latency_ms))} sparklineLabel={tr('Avg Latency')} />
@@ -68,15 +68,12 @@
   <StatsCard eyebrow={tr('Tokens')} value={store.stats ? formatCompactTokenTotal(store.stats.input_tokens, locale) : '—'} title={tr('Input tokens')} accent="blue" sparkline={store.stats?.series.points.map((point) => point.input_tokens)} sparklineLabel={tr('Input tokens')} />
   <StatsCard eyebrow={tr('Tokens')} value={store.stats ? formatCompactTokenTotal(store.stats.output_tokens, locale) : '—'} title={tr('Output tokens')} accent="green" sparkline={store.stats?.series.points.map((point) => point.output_tokens)} sparklineLabel={tr('Output tokens')} />
   <StatsCard eyebrow={tr('Efficiency')} value={store.stats ? formatCompactTokenTotal(store.stats.cached_tokens, locale) : '—'} title={tr('Cached tokens')} accent="violet" />
-</dl>
+</div>
 <section class="panel">
   <div class="sec-head">
     <div><h2>{tr('Requests')}</h2><p>{tr('Showing {count} of {total} requests', { count: store.visibleRows.length, total: store.stats ? formatCount(store.stats.total_requests, locale) : '—' })}</p></div>
     <div class="req-toolbar">
-      <div class="menu-wrap">
-        <button class="btn btn--sm req-vis-trigger" type="button" aria-label={tr('Show or hide columns')} aria-haspopup="menu" aria-expanded={hideMenuOpen} onclick={() => (hideMenuOpen = !hideMenuOpen)}>{tr('Columns')} {#if Object.values(store.hiddenColumns).some(Boolean)}<span class="badge req-vis-badge">{Object.values(store.hiddenColumns).filter(Boolean).length}</span>{/if}</button>
-        {#if hideMenuOpen}<div class="menu req-vis-dropdown col-menu">{#each HIDEABLE_REQUEST_COLUMNS as option (option.id)}<label class="check"><input type="checkbox" aria-label={tr(option.labelKey)} checked={!store.hiddenColumns[option.id]} onchange={() => store.toggleVisibleColumn(option.id)} /><span>{tr(option.labelKey)}</span></label>{/each}</div>{/if}
-      </div>
+      <RequestColumnVisibilityMenu {tr} hiddenColumns={store.hiddenColumns} onToggleColumn={(column) => store.toggleVisibleColumn(column)} />
       <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search && store.statusFilter === 'all' && !store.providerFilter && !store.modelFilter && !store.keyFilter && store.endpointFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
     </div>
   </div>
@@ -122,7 +119,7 @@
       <tr data-clickable onclick={() => store.openDetail(row)} tabindex="0">
         <td class="mono">{timeLabel(row)}</td>
         <td><span class="status-code badge {statusClass(row)}">{statusText(row)}</span></td>
-        <td><div class="req-model"><strong>{row.model}</strong>{#if row.request_id}<small class="req-id">{row.request_id}</small>{/if}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</div></td>
+        <td><div class="req-model">{#if rowLogoSrc(row)}<img class="req-model-logo" src={rowLogoSrc(row)} alt="" loading="lazy" referrerpolicy="no-referrer" />{/if}<div class="req-model-text"><strong>{row.model}</strong>{#if row.request_id}<small class="req-id">{row.request_id}</small>{/if}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</div></div></td>
         {#if !store.hiddenColumns.provider}<td>{providerLabel(row)}</td>{/if}
         {#if !store.hiddenColumns.key}<td>{row.api_key_name || '—'}</td>{/if}
         <td class="num">{durationLabel(row)}</td>
@@ -140,8 +137,4 @@
   </div>
 </section>
 
-<dialog class="modal modal--drawer" open={store.detailOpen} onclose={() => (store.detailOpen = false)}>
-  <div class="modal-head"><div><h2 id="req-dialog-title">{tr('Request detail')}</h2><p>{store.detailRow?.route_alias || store.detailRow?.model || tr('request')}</p></div></div>
-  {#if store.detailRow}<div class="modal-body"><div class="banner {statusClass(store.detailRow) === 'badge--fail' ? 'banner--fail' : 'banner--info'}" role="alert">{statusText(store.detailRow)}{#if store.detailRow.error} · {store.detailRow.error}{/if}</div><div class="card"><div class="card-title">{tr('Request info')}</div><p class="card-sub">{providerLabel(store.detailRow)} · {durationLabel(store.detailRow)}</p></div></div>{/if}
-  <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.detailOpen = false)}>{tr('Close')}</button></div>
-</dialog>
+<RequestDetailDrawer open={store.detailOpen} row={store.detailRow} providerName={store.detailRow ? providerLabel(store.detailRow) : undefined} {tr} {locale} onClose={() => (store.detailOpen = false)} />

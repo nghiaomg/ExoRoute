@@ -10,6 +10,44 @@ fn model_protocol(adapter_id: &str, model: &str) -> Option<UpstreamProtocol> {
 }
 
 #[test]
+fn catalog_protocol_prefers_recommended_api_and_respects_adapter_support() {
+    let mixed = json!({
+        "id": "model",
+        "recommended_api": "responses",
+        "api": {"chat-completions": {}, "responses": {}}
+    });
+    assert_eq!(
+        super::catalog::discovered_model_protocol(OPENCODE_GO_ADAPTER_ID, &mixed),
+        Some(UpstreamProtocol::Responses)
+    );
+
+    let messages = json!({"id": "model", "api": {"messages": {}}});
+    assert_eq!(
+        super::catalog::discovered_model_protocol(OPENCODE_GO_ADAPTER_ID, &messages),
+        Some(UpstreamProtocol::Messages)
+    );
+
+    let google = json!({
+        "id": "model",
+        "recommended_api": "interactions",
+        "api": {"interactions": {}, "generate-content": {}}
+    });
+    assert_eq!(
+        super::catalog::discovered_model_protocol(OPENCODE_GO_ADAPTER_ID, &google),
+        None
+    );
+    assert_eq!(
+        super::catalog::discovered_model_protocol(OPENCODE_ZEN_ADAPTER_ID, &google),
+        Some(UpstreamProtocol::GoogleGenerateContent)
+    );
+
+    assert_eq!(
+        super::catalog::discovered_model_protocol(OPENCODE_GO_ADAPTER_ID, &json!({"id": "model"})),
+        None
+    );
+}
+
+#[test]
 fn endpoints_match_opencode_prefixes_and_google_actions() {
     for (adapter_id, base_url) in [
         (OPENCODE_GO_ADAPTER_ID, "https://opencode.ai/zen/go/v1"),

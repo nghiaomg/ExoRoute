@@ -1,0 +1,36 @@
+.drawer-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.drawer-tabs button { padding: 8px 11px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.drawer-tabs button:hover { color: var(--ink); }
+.drawer-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.json-block { margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); color: var(--ink); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+dialog.modal--drawer.request-detail-drawer[open] {
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  right: 12px;
+  margin: 0;
+  width: min(480px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog.modal--drawer.request-detail-drawer::backdrop { background: rgba(10, 12, 16, 0.48); backdrop-filter: blur(2px); }
+dialog.modal--drawer.request-detail-drawer .modal-head,
+dialog.modal--drawer.request-detail-drawer .modal-body,
+dialog.modal--drawer.request-detail-drawer .modal-actions { min-width: 0; max-width: 100%; }
+dialog.modal--drawer.request-detail-drawer .modal-body { overflow-y: visible; max-height: none; }
+dialog.modal--drawer.request-detail-drawer .json-block { max-width: 100%; overflow-wrap: anywhere; }
+.header-group-title { margin: 14px 0 6px; color: var(--ink-2); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.header-group-title:first-child { margin-top: 0; }
+.timing-stack { display: flex; gap: 2px; height: 14px; margin-bottom: 6px; overflow: hidden; border-radius: 5px; background: var(--track); }
+.timing-stack span { height: 100%; background: var(--accent); }
+.timing-stack span.tone-0 { opacity: 0.9; }
+.timing-stack span.tone-1 { opacity: 0.55; }
+.timing-stack span.tone-2 { opacity: 0.28; }
+.timing-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 12px; }
+.timing-row:last-child { border-bottom: 0; }
+.timing-row .lbl { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+.timing-swatch { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); }
+.error-box { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--fail) 35%, var(--rule)); border-radius: 8px; background: var(--fail-bg); color: var(--fail); font-size: 12.5px; line-height: 1.5; }

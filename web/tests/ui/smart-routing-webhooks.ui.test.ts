@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
-import DashboardSettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
+import WebhookAlertPanel from '../../src/features/settings/WebhookAlertPanel.svelte';
 import { type WebhookSettings, comboApi, settingsApi, statisticsApi, webhookApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayCombo } from '../../src/lib/types';
@@ -48,17 +48,7 @@ function renderCombos() {
 }
 
 function renderSettings() {
-  return render(DashboardSettingsPage, {
-    props: {
-      tr,
-      theme: 'light',
-      themePreference: 'system',
-      onThemeChange: () => {},
-      onThemePreferenceChange: () => {},
-      onNavigate: () => {},
-      onAuthenticationReset: () => {},
-    },
-  });
+  return render(WebhookAlertPanel, { props: { tr } });
 }
 
 describe('M69 smart routing and webhook alerting', () => {

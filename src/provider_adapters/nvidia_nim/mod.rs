@@ -189,7 +189,7 @@ fn parse_nvidia_model_list(value: &Value) -> Result<ModelDiscoveryResult, String
             models.push(model.to_owned());
         }
     }
-    Ok(ModelDiscoveryResult::Available { models, truncated })
+    Ok(ModelDiscoveryResult::available(models, truncated))
 }
 
 impl ProbeAdapter for NvidiaNimAdapter {}
@@ -313,8 +313,9 @@ mod tests {
     #[test]
     fn model_list_accepts_data_and_models_shapes_and_deduplicates() {
         let data = json!({"data":[{"id":"meta/llama-3.1-70b-instruct"},{"id":"meta/llama-3.1-70b-instruct"}]});
-        let ModelDiscoveryResult::Available { models, truncated } =
-            parse_nvidia_model_list(&data).expect("valid data model list")
+        let ModelDiscoveryResult::Available {
+            models, truncated, ..
+        } = parse_nvidia_model_list(&data).expect("valid data model list")
         else {
             panic!("model list should be available");
         };
