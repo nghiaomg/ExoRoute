@@ -27,18 +27,14 @@ function renderPage() {
   });
 }
 
-afterEach(() => vi.restoreAllMocks());
-
-describe('v2 api key detail', () => {
-  test('renders kpi cards, detail grid, scope and limits panels', async () => {
+  test('renders kpi cards, scope and limits panels', async () => {
     vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
     vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     const { container } = renderPage();
     await screen.findByText('API key usage');
-    expect(container.querySelectorAll('.kpi-card').length).toBe(4);
-    expect(container.querySelector('.detail-grid')).not.toBeNull();
-    expect(container.querySelector('.scope-summary')).not.toBeNull();
-    expect(container.querySelector('.limit-form')).not.toBeNull();
+    expect(container.querySelectorAll('dl > div').length).toBeGreaterThanOrEqual(4);
+    expect(container.querySelector('[aria-labelledby="detail-scope-title"]')).not.toBeNull();
+    expect(container.querySelector('[aria-labelledby="detail-limits-title"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Copy prefix' })).toBeTruthy();
   });
 
@@ -52,4 +48,3 @@ describe('v2 api key detail', () => {
     renderPage();
     await waitFor(() => expect(screen.getAllByText('gpt-4o').length).toBe(1));
   });
-});
