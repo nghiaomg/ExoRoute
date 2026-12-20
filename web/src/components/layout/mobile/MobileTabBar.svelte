@@ -7,7 +7,7 @@
 </script>
 
 <nav
-  class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md min-[901px]:hidden"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--rule)] bg-surface/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md min-[901px]:hidden"
   aria-label={tr('Main navigation')}
 >
   <ul class="grid grid-cols-5 gap-0.5">
@@ -15,7 +15,7 @@
       <li class="min-w-0">
         <button
           type="button"
-          class="flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium leading-none transition-colors active:bg-db-tint-strong aria-[current=page]:bg-db-accent-tint aria-[current=page]:text-accent"
+          class="flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium leading-none transition-colors active:bg-[var(--hover)] aria-[current=page]:bg-[var(--accent-tint)] aria-[current=page]:text-accent"
           aria-current={activePage === item.id ? 'page' : undefined}
           aria-label={item.label}
           onclick={() => onSelect(item.id)}
