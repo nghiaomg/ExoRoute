@@ -8,22 +8,13 @@
   import { isLiveRequest } from '../../lib/types';
   import { requestIdentity } from './request.state';
   import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu.svelte';
-  import {
-    curlCommand,
-    headerGroups,
-    REQUEST_DRAWER_TABS,
-    requestDocument,
-    responseDocument,
-    timingSegments,
-    type RequestDrawerTab,
-  } from './request.drawer';
+  import RequestDetailDrawer from '../../components/ui/RequestDetailDrawer.svelte';
   import { createRequestsStore, RANGE_LABEL, RANGE_OPTIONS, type ConnectionState } from './requests.store.svelte';
   import './requests-v2.css';
 
   interface Props { tr: Translate; locale: Locale; onConnectionChange: (state: ConnectionState) => void }
   let { tr, locale, onConnectionChange }: Props = $props();
   const store = createRequestsStore(() => tr, (next) => onConnectionChange(next));
-  let drawerTab = $state<RequestDrawerTab>('request');
 
   function timeLabel(row: RequestLog | RequestLiveRow): string {
     if (isLiveRequest(row)) return tr('now');
@@ -45,7 +36,6 @@
   function statusText(row: RequestLog | RequestLiveRow): string { return isLiveRequest(row) ? tr('LIVE') : row.status ? String(row.status) : '—'; }
   function providerLabel(row: RequestLog | RequestLiveRow): string { return (row.provider_id && store.providerNameById.get(row.provider_id)) || row.provider_id || '—'; }
   function proxyLabel(row: RequestLog | RequestLiveRow): string { return row.proxy_name?.trim() || row.proxy_id?.trim() || ''; }
-  function openDetail(row: RequestLog | RequestLiveRow): void { drawerTab = 'request'; store.openDetail(row); }
   function clearFilter(key: 'search' | 'status' | 'provider' | 'model' | 'key' | 'endpoint'): void {
     if (key === 'search') store.search = '';
     if (key === 'status') store.statusFilter = 'all';
@@ -53,16 +43,6 @@
     if (key === 'model') store.modelFilter = '';
     if (key === 'key') store.keyFilter = '';
     if (key === 'endpoint') store.endpointFilter = 'all';
-  }
-  async function copyDetail(value: string): Promise<void> {
-    const { copyText } = await import('../../lib/clipboard');
-    const { showDashboardToast } = await import('../../lib/dashboard-ui');
-    try {
-      if (!(await copyText(value))) throw new Error('clipboard unavailable');
-      showDashboardToast(tr('Copied to clipboard'));
-    } catch {
-      showDashboardToast(tr('Copy failed'));
-    }
   }
   onMount(() => { void store.loadFirstPage(); });
   onDestroy(() => { store.dispose(); });
@@ -132,7 +112,7 @@
   </div>
   <div class="table-wrap"><table class="req-table"><thead><tr><th scope="col">{tr('Time')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th>{#if !store.hiddenColumns.provider}<th scope="col">{tr('Provider')}</th>{/if}{#if !store.hiddenColumns.key}<th scope="col">{tr('Key')}</th>{/if}<th scope="col" class="num">{tr('Latency')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Cost')}</th></tr></thead><tbody>
     {#each store.visibleRows as row, index (isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`)}
-      <tr data-clickable onclick={() => openDetail(row)} tabindex="0">
+      <tr data-clickable onclick={() => store.openDetail(row)} tabindex="0">
         <td class="mono">{timeLabel(row)}</td>
         <td><span class="status-code badge {statusClass(row)}">{statusText(row)}</span></td>
         <td><div class="req-model"><strong>{row.model}</strong>{#if row.request_id}<small class="req-id">{row.request_id}</small>{/if}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</div></td>
@@ -153,59 +133,4 @@
   </div>
 </section>
 
-<dialog class="modal modal--drawer request-detail-drawer" open={store.detailOpen} onclose={() => (store.detailOpen = false)}>
-  <div class="modal-head">
-    <div style="min-width:0"><h2 id="req-dialog-title">{tr('Request detail')}</h2><p>{store.detailRow?.request_id ?? store.detailRow?.id ?? tr('Request')} · {store.detailRow?.model ?? ''}</p></div>
-  </div>
-  {#if store.detailRow}
-    <div class="modal-body">
-      <div class="drawer-tabs" role="tablist" aria-label={tr('Request detail')}>
-        {#each REQUEST_DRAWER_TABS as tab (tab.id)}
-          <button type="button" role="tab" aria-selected={drawerTab === tab.id} onclick={() => (drawerTab = tab.id)}>{tr(tab.labelKey)}</button>
-        {/each}
-      </div>
-
-      {#if drawerTab === 'request'}
-        <h3 class="field-label mb-8">{tr('Request info')}</h3>
-        <dl class="kv mb-12">
-          <div><dt>{tr('Status')}</dt><dd><span class="code {statusClass(store.detailRow) === 'badge--ok' ? 'code--ok' : 'code--fail'}">{statusText(store.detailRow)}</span></dd></div>
-          <div><dt>{tr('Time')}</dt><dd>{timeLabel(store.detailRow)} · {durationLabel(store.detailRow)}</dd></div>
-          <div><dt>{tr('Model')}</dt><dd class="mono">{store.detailRow.model}</dd></div>
-          <div><dt>{tr('Provider')}</dt><dd>{providerLabel(store.detailRow)}</dd></div>
-          <div><dt>{tr('API key')}</dt><dd>{store.detailRow.api_key_name ?? '—'}</dd></div>
-        </dl>
-        {#if store.detailRow.error}<div class="error-box mb-12">{store.detailRow.error}</div>{/if}
-        <h3 class="field-label mb-8">{tr('Request')}</h3>
-        <pre class="json-block">{JSON.stringify(requestDocument(store.detailRow), null, 2)}</pre>
-      {:else if drawerTab === 'response'}
-        {#if (store.detailRow.status ?? 0) >= 400}<div class="error-box mb-12"><strong>{statusText(store.detailRow)}</strong><br />{store.detailRow.error ?? tr('Response')}</div>{/if}
-        <div class="pill-row mb-12"><span class="chip">{formatCount(store.detailRow.input_tokens ?? 0, locale)} in</span><span class="chip">{formatCount(store.detailRow.output_tokens ?? 0, locale)} out</span><span class="chip">{formatCostMicroUsd(store.detailRow.cost_micro_usd, locale)}</span></div>
-        <pre class="json-block">{JSON.stringify(responseDocument(store.detailRow), null, 2)}</pre>
-      {:else if drawerTab === 'headers'}
-        {#each headerGroups(store.detailRow, providerLabel(store.detailRow)) as group, groupIndex (groupIndex)}
-          <div class="header-group-title">{tr(group.titleKey)}</div>
-          <div class="table-wrap"><table><thead><tr><th scope="col">{tr('Headers')}</th><th scope="col">{tr('Request')}</th></tr></thead><tbody>
-            {#each group.rows as [name, value] (name)}<tr><td class="mono small">{name}</td><td class="mono small wrap">{value}</td></tr>{/each}
-          </tbody></table></div>
-        {/each}
-      {:else}
-        <div class="row row--between mb-8"><strong>{tr('Timing')}</strong><strong class="mono">{durationLabel(store.detailRow)}</strong></div>
-        <div class="timing-stack" role="img" aria-label={tr('Timing')}>
-          {#each timingSegments(store.detailRow) as segment (segment.labelKey)}<span class="tone-{segment.tone}" style="width:{segment.percent}%" title={tr(segment.labelKey)}></span>{/each}
-        </div>
-        {#each timingSegments(store.detailRow) as segment (segment.labelKey)}
-          <div class="timing-row"><span class="lbl"><span class="timing-swatch tone-{segment.tone}"></span>{tr(segment.labelKey)}</span><span class="mono">{segment.ms} ms · {segment.percent}%</span></div>
-        {/each}
-        <div class="divider"></div>
-        <dl class="kv"><div><dt>{tr('Retry')}</dt><dd>{isLiveRequest(store.detailRow) ? '—' : (store.detailRow.status ?? 0) >= 400 ? tr('Failed') : 0}</dd></div></dl>
-        <p class="form-note mt-12">{tr('Timing is estimated from total latency.')}</p>
-      {/if}
-    </div>
-  {/if}
-  <div class="modal-actions">
-    <button class="btn btn--ghost" type="button" onclick={() => void copyDetail(curlCommand(store.detailRow!))} disabled={!store.detailRow}>{tr('Copy cURL')}</button>
-    <span class="spacer"></span>
-    <button class="btn" type="button" onclick={() => (store.detailOpen = false)}>{tr('Close')}</button>
-    <button class="btn btn--solid" type="button" onclick={() => void copyDetail(store.detailRow?.request_id ?? store.detailRow?.id ?? '')} disabled={!store.detailRow}>{tr('Copy ID')}</button>
-  </div>
-</dialog>
+<RequestDetailDrawer open={store.detailOpen} row={store.detailRow} providerName={store.detailRow ? providerLabel(store.detailRow) : undefined} {tr} {locale} onClose={() => (store.detailOpen = false)} />

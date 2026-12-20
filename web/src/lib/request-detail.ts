@@ -1,6 +1,6 @@
-import type { RequestLog, RequestLiveRow } from '../../lib/types';
-import { isLiveRequest } from '../../lib/types';
-import { formatCount } from '../../lib/format';
+import type { RequestLog, RequestLiveRow } from './types';
+import { isLiveRequest } from './types';
+import { formatCount } from './format';
 
 export type RequestDrawerTab = 'request' | 'response' | 'headers' | 'timing';
 
