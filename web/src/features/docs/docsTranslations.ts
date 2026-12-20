@@ -404,17 +404,17 @@ const fieldValues: FieldTextMap = {
 type CodeLabelMap = Partial<Record<Locale, { authCode?: string; modelCode?: string }>>;
 
 const codeLabels: CodeLabelMap = {
-  vi: { authCode: 'Header bắt buộc cho request', modelCode: 'Khám phá tên đang bật' },
-  zh: { authCode: '请求必需标头', modelCode: '发现已启用的名称' },
-  es: { authCode: 'Encabezados requeridos', modelCode: 'Descubrir nombres habilitados' },
-  pt: { authCode: 'Cabeçalhos obrigatórios', modelCode: 'Descobrir nomes ativados' },
-  ja: { authCode: '必要なリクエストヘッダー', modelCode: '有効な名前を確認' },
-  id: { authCode: 'Header wajib request', modelCode: 'Temukan nama yang aktif' },
-  ko: { authCode: '필수 요청 헤더', modelCode: '활성화된 이름 확인' },
-  de: { authCode: 'Erforderliche Request-Header', modelCode: 'Aktivierte Namen entdecken' },
-  fr: { authCode: 'En-têtes requis', modelCode: 'Découvrir les noms activés' },
-  hi: { authCode: 'आवश्यक अनुरोध हेडर', modelCode: 'सक्षम नाम खोजें' },
-  ar: { authCode: 'ترويسات الطلب المطلوبة', modelCode: 'اكتشاف الأسماء المفعّلة' },
+  vi: { authCode: 'Header bắt buộc cho request', modelCode: 'Khám phá tên đang bật bằng curl' },
+  zh: { authCode: '请求必需标头', modelCode: '用 curl 发现已启用的名称' },
+  es: { authCode: 'Encabezados requeridos', modelCode: 'Descubrir nombres habilitados con curl' },
+  pt: { authCode: 'Cabeçalhos obrigatórios', modelCode: 'Descobrir nomes ativados com curl' },
+  ja: { authCode: '必要なリクエストヘッダー', modelCode: 'curl で有効な名前を確認' },
+  id: { authCode: 'Header wajib request', modelCode: 'Temukan nama aktif dengan curl' },
+  ko: { authCode: '필수 요청 헤더', modelCode: 'curl 로 활성화된 이름 확인' },
+  de: { authCode: 'Erforderliche Request-Header', modelCode: 'Aktivierte Namen mit curl entdecken' },
+  fr: { authCode: 'En-têtes requis', modelCode: 'Découvrir les noms activés avec curl' },
+  hi: { authCode: 'आवश्यक अनुरोध हेडर', modelCode: 'curl से सक्षम नाम खोजें' },
+  ar: { authCode: 'ترويسات الطلب المطلوبة', modelCode: 'اكتشاف الأسماء المفعّلة باستخدام curl' },
 };
 
 function localizeCodeLabels(copy: DocsCopy, locale: Locale): DocsCopy {

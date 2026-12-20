@@ -456,7 +456,7 @@ Content-Type: application/json`,
     modelTitle: 'Model resolution',
     modelBody: 'Combos are the stable client contract. A combo can point to multiple provider targets with priority or round-robin strategy. Change provider credentials and fallbacks in the dashboard without changing every client configuration.',
     modelCode: {
-      label: 'Discover enabled names',
+      label: 'Discover enabled names with curl',
       language: 'sh',
       code: String.raw`curl http://127.0.0.1:8686/v1/models \
   -H "Authorization: Bearer $EXOROUTE_API_KEY"`,
