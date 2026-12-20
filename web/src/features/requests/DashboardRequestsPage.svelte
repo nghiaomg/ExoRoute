@@ -153,7 +153,7 @@
   </div>
 </section>
 
-<dialog class="modal modal--drawer" open={store.detailOpen} onclose={() => (store.detailOpen = false)}>
+<dialog class="modal modal--drawer request-detail-drawer" open={store.detailOpen} onclose={() => (store.detailOpen = false)}>
   <div class="modal-head">
     <div style="min-width:0"><h2 id="req-dialog-title">{tr('Request detail')}</h2><p>{store.detailRow?.request_id ?? store.detailRow?.id ?? tr('Request')} · {store.detailRow?.model ?? ''}</p></div>
   </div>

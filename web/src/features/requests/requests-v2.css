@@ -72,7 +72,9 @@
 .drawer-tabs button { padding: 8px 11px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
 .drawer-tabs button:hover { color: var(--ink); }
 .drawer-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
-.json-block { max-height: 330px; overflow: auto; margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); color: var(--ink); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.json-block { margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); color: var(--ink); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+dialog.modal--drawer.request-detail-drawer { overflow-y: auto; overscroll-behavior: contain; }
+dialog.modal--drawer.request-detail-drawer .modal-body { overflow-y: visible; max-height: none; }
 .header-group-title { margin: 14px 0 6px; color: var(--ink-2); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .header-group-title:first-child { margin-top: 0; }
 .timing-stack { display: flex; gap: 2px; height: 14px; margin-bottom: 6px; overflow: hidden; border-radius: 5px; background: var(--track); }
