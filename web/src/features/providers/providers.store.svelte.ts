@@ -1,6 +1,6 @@
 import { providerApi, statisticsApi } from '../../lib/api';
 import { buildProviderCatalog, filterProviderCatalog, groupProviderCatalog, presetCategory, type ProviderMetric, type ProviderSort } from './providers.catalog';
-import { confirmAction, showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderKey, ProviderPreset, RequestStatistics, UpstreamProtocol } from '../../lib/types';
 
@@ -97,13 +97,6 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       setupDialogOpen = true;
       return;
     }
-
-    const confirmed = await confirmAction(
-      translate('Create {name} now with its default settings? It will be enabled without API keys.', { name: preset.name }),
-      translate('Create {name}', { name: preset.name }),
-      translate('Cancel'),
-    );
-    if (!confirmed || creatingPresetId) return;
 
     creatingPresetId = presetId;
     try {

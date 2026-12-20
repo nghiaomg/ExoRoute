@@ -106,4 +106,24 @@ describe('v2 providers list', () => {
       expect(cards[0]).toBe('Beta Gateway');
     });
   });
+
+  test('opens a preset directly in details without a create form', async () => {
+    vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([preset]);
+    let created = false;
+    const create = vi.spyOn(providerApi, 'createProvider').mockImplementation(async () => {
+      created = true;
+      return { id: 'new-provider', adapter_id: 'alpha', name: 'Alpha Cloud' };
+    });
+    vi.spyOn(providerApi, 'providers').mockImplementation(async () =>
+      created ? [provider('new-provider', 'Alpha Cloud', true, 0)] : [],
+    );
+    const onNavigate = vi.fn();
+
+    render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {}, onNavigate } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Create Alpha Cloud' }));
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('provider-detail:new-provider'));
+    expect(document.querySelector('.modal[open]')).toBeNull();
+  });
 });
