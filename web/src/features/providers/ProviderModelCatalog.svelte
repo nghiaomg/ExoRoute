@@ -20,7 +20,7 @@
 <section class="provider-model-section">
   <div class="provider-model-section-heading">
     <h3>{tr('Saved models')}</h3>
-    <Button class="primary-button compact" disabled={store.importFeedback?.state === 'loading' || store.deletingModel !== ''} onclick={store.importModels}>
+    <Button type="button" class="btn btn--solid btn--sm" disabled={store.importFeedback?.state === 'loading' || store.deletingModel !== ''} onclick={store.importModels}>
       {#if store.importFeedback?.state === 'loading'}<LoaderCircle size={14} class="spin" />{tr('Importing models…')}
       {:else}<Download size={14} />{tr('Import models')}{/if}
     </Button>

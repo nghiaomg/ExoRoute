@@ -2,10 +2,11 @@
   import { formatCount, formatCostMicroUsd, formatDate } from '../../lib/format';
   import type { Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
+  import { onDestroy } from 'svelte';
   import type { RequestLog, RequestLiveRow } from '../../lib/types';
   import { isLiveRequest } from '../../lib/types';
   import { copyText } from '../../lib/clipboard';
-  import { showDashboardToast } from '../../lib/dashboard-ui';
+  import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
   import {
     curlCommand,
     headerGroups,
@@ -27,10 +28,44 @@
   }
   let { open, row, providerName, tr, locale, onClose }: Props = $props();
   let tab = $state<RequestDrawerTab>('request');
+  let dialogEl = $state<HTMLDialogElement | null>(null);
+  let countedOpen = false;
 
   $effect(() => {
     if (row) tab = 'request';
   });
+
+  $effect(() => {
+    const dialog = dialogEl;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      noteDialogOpened();
+      countedOpen = true;
+    }
+    if (!open && dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close();
+      else {
+        dialog.open = false;
+        dialog.dispatchEvent(new Event('close'));
+      }
+      noteDialogClosed();
+      countedOpen = false;
+    }
+  });
+
+  onDestroy(() => {
+    if (countedOpen) noteDialogClosed();
+  });
+
+  function handleCancel(event: Event): void {
+    event.preventDefault();
+    onClose();
+  }
+
+  function handleBackdropClick(event: MouseEvent): void {
+    if (event.target === dialogEl) onClose();
+  }
 
   function statusClass(value: RequestLog | RequestLiveRow): string {
     if (isLiveRequest(value)) return 'badge--warn';
@@ -73,7 +108,13 @@
   }
 </script>
 
-<dialog class="modal modal--drawer request-detail-drawer" open={open} onclose={onClose}>
+<dialog
+  bind:this={dialogEl}
+  class="modal modal--drawer request-detail-drawer"
+  aria-labelledby="req-dialog-title"
+  onclick={handleBackdropClick}
+  oncancel={handleCancel}
+>
   <div class="modal-head">
     <div style="min-width:0"><h2 id="req-dialog-title">{tr('Request detail')}</h2><p>{row?.request_id ?? row?.id ?? tr('Request')} · {row?.model ?? ''}</p></div>
   </div>

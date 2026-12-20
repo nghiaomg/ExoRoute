@@ -85,9 +85,8 @@ test('every static SVG sprite reference resolves to a symbol in DashboardIconSpr
   for (const file of svelteFiles) {
     const text = readFileSync(file, 'utf8');
     const rel = relative(process.cwd(), file);
-    for (const match of text.matchAll(/href="#([A-Za-z0-9_.-]+)"/g)) {
+    for (const match of text.matchAll(/<use\b[^>]*\bhref="#([A-Za-z0-9_.-]+)"/g)) {
       const id = match[1]!;
-      if (id === 'main-content') continue; // skip-link target, not an SVG symbol
       if (!iconIds.has(id)) missing.push(`${rel}:${lineOf(text, match.index ?? 0)} #${id}`);
     }
   }

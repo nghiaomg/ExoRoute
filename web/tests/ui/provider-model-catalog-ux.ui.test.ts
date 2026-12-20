@@ -1,0 +1,57 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import ProviderModelCatalog from '../../src/features/providers/ProviderModelCatalog.svelte';
+import ProviderModelTests from '../../src/features/providers/ProviderModelTests.svelte';
+import { modelTestApi, providerApi } from '../../src/lib/api';
+import type { Translate } from '../../src/lib/format';
+import type { ModelTestTarget, Provider } from '../../src/lib/types';
+
+const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
+const provider: Provider = {
+  id: 'example', adapter_id: 'generic', name: 'Example', base_url: 'https://example.com',
+  enabled: true, auth_type: 'bearer', preferred_protocol: 'chat_completions',
+  supported_protocols: ['chat_completions'],
+};
+const models: ModelTestTarget[] = Array.from({ length: 66 }, (_, index) => ({
+  provider_id: 'example',
+  model: index < 5 ? `subq-savant-1.4-free-${index}` : `paid-model-${index}`,
+}));
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('saved models catalog UX', () => {
+  test('the import control is a compact button in a flex heading', () => {
+    const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
+    const catalog = source('src/features/providers/ProviderModelCatalog.svelte');
+    const css = source('src/styles/feature-fixes.css');
+    expect(catalog).toContain('class="btn btn--solid btn--sm"');
+    const headingRule = css.match(/\.provider-model-section-heading\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(headingRule).toContain('display: flex');
+    expect(headingRule).toContain('justify-content: space-between');
+  });
+
+  test('active filtering highlights the term, counts matches and offers clear', async () => {
+    render(ProviderModelTests, { props: { provider, models, tr, onDeleteModel: async () => {} } });
+    await fireEvent.input(screen.getByLabelText('Search saved models'), { target: { value: 'free' } });
+    expect(screen.getByText('5 / 66 saved models')).toBeTruthy();
+    expect(document.querySelectorAll('mark').length).toBeGreaterThan(0);
+    const clear = screen.getByRole('button', { name: 'Clear filters' });
+    await fireEvent.click(clear);
+    expect((screen.getByLabelText('Search saved models') as HTMLInputElement).value).toBe('');
+  });
+
+  test('latency uses a timer icon instead of a success check', async () => {
+    vi.spyOn(modelTestApi, 'testModels').mockResolvedValue({ results: [{ provider_id: 'example', model: 'subq-savant-1.4-free', test_passed: true, latency_ms: 1143, status: 200 }] });
+    vi.spyOn(providerApi, 'providerModels').mockResolvedValue({ models: [], manual_models: [] });
+    render(ProviderModelTests, { props: { provider, models: [{ provider_id: 'example', model: 'subq-savant-1.4-free' }], tr, onDeleteModel: async () => {} } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Test' }));
+    const chip = await screen.findByText('1143ms');
+    const icon = chip.parentElement?.querySelector('svg');
+    expect(icon).toBeTruthy();
+    expect(icon?.getAttribute('class')).toContain('latency-icon');
+    expect(icon?.querySelector('circle')).toBeTruthy();
+    expect(icon?.querySelector('line')).toBeTruthy();
+  });
+});

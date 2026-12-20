@@ -29,7 +29,7 @@
   const modelCount = $derived(provider.model_count ?? 0);
 </script>
 
-<div class="stack" style="gap:18px">
+<div class="stack provider-detail-page">
   {#if store.isFreebuff}<div class="banner banner--warn" role="alert"><div class="banner-body"><strong>{tr('Account Ban Risk Warning')}</strong><p>{tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p></div></div>{/if}
 
   <dl class="metrics">

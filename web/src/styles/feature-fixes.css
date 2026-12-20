@@ -63,7 +63,8 @@
 .provider-key-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
 .provider-key-ban-notice { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--rule)); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--ink); font-size: 12px; }
 
-.provider-model-section, .provider-model-section-heading, .codex-accounts-section, .provider-model-empty { display: grid; gap: 10px; }
+.provider-model-section, .codex-accounts-section, .provider-model-empty { display: grid; gap: 10px; }
+.provider-model-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .provider-model-card, .model-card-header, .model-card-info, .model-card-footer, .model-card-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .model-card-info { display: grid; gap: 2px; }
 .model-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--accent); }

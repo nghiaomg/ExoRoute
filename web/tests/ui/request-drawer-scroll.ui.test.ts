@@ -35,6 +35,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('request detail drawer scrolling', () => {
   test('the drawer is the only scroll container', async () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
     vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
     vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row], next_cursor: null, page_size: 50 });
     vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
@@ -48,6 +49,9 @@ describe('request detail drawer scrolling', () => {
     const json = dialog.querySelector('.json-block') as HTMLElement;
 
     expect(dialog.classList.contains('request-detail-drawer')).toBe(true);
+    expect((dialog as HTMLDialogElement).open).toBe(true);
+    expect(showModal).toHaveBeenCalled();
+    expect(getComputedStyle(dialog).position).toBe('fixed');
     expect(getComputedStyle(dialog).overflowY).toBe('auto');
     expect(getComputedStyle(body).overflowY).not.toBe('auto');
     expect(getComputedStyle(body).overflowY).not.toBe('scroll');
@@ -55,5 +59,14 @@ describe('request detail drawer scrolling', () => {
     expect(getComputedStyle(json).maxHeight).not.toMatch(/px|vh|%/);
     expect(getComputedStyle(json).overflowY).not.toBe('auto');
     expect(getComputedStyle(json).overflowY).not.toBe('scroll');
+
+    const component = readFileSync(resolve(process.cwd(), 'src/components/ui/RequestDetailDrawer.svelte'), 'utf8');
+    expect(component).not.toMatch(/<dialog[^>]*\bopen=/);
+    expect(component).toContain('showModal()');
+    expect(component).toContain('noteDialogOpened()');
+
+    const drawerCss = readFileSync(resolve(process.cwd(), 'src/components/ui/request-detail-drawer.css'), 'utf8');
+    expect(drawerCss).toMatch(/dialog\.modal--drawer\.request-detail-drawer\[open\]\s*\{[^}]*position:\s*fixed[^}]*width:\s*min\(480px,\s*calc\(100vw - 24px\)\)[^}]*\}/s);
+    expect(drawerCss).toMatch(/request-detail-drawer::backdrop\s*\{[^}]*background:[^}]*\}/s);
   });
 });

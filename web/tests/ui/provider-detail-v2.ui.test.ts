@@ -47,7 +47,7 @@ describe('v2 provider detail', () => {
     setup();
     await screen.findByRole('heading', { name: 'OpenAI' });
     await fireEvent.click(screen.getByRole('tab', { name: 'API keys' }));
-    expect(screen.getByRole('button', { name: '+ Add API key' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add API key' })).toBeTruthy();
     await fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     expect(screen.getByRole('button', { name: 'Provider settings' })).toBeTruthy();
   });

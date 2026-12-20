@@ -136,6 +136,10 @@ pub(crate) async fn async_main(
     if command == crate::app::cli::Command::Check {
         return check_configuration(config).await;
     }
+    // The newest instance owns its port. Takeover precedes the database lock
+    // and the listener so the old process releases both before the new one
+    // acquires them.
+    let _instance = crate::app::instance::claim(config.bind, &config.app_dir).await?;
     crate::config::ensure_private_dir(&config.data_dir)?;
     let _database_lock = crate::infra::db::lock_database(&config.database_path)?;
     let (master_key, master_key_generated) =

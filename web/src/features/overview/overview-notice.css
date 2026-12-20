@@ -1,0 +1,80 @@
+.overview-notice {
+  --notice-fg: #856404;
+  --notice-bg: #fff3cd;
+  --notice-border: #d9b84a;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--notice-border);
+  border-left: 4px solid var(--notice-fg);
+  border-radius: 6px;
+  background: var(--notice-bg);
+  color: var(--notice-fg);
+  font-size: 12.5px;
+  line-height: 1.45;
+  animation: notice-enter 180ms ease-out;
+}
+
+@keyframes notice-enter {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.overview-notice .notice-icon { width: 18px; height: 18px; flex: none; color: var(--notice-fg); }
+.overview-notice-copy { flex: 1 1 260px; min-width: 0; }
+.overview-notice-copy strong { color: var(--notice-fg); font-weight: 700; letter-spacing: -0.01em; }
+.overview-notice-copy p { margin: 2px 0 0; color: var(--notice-fg); overflow-wrap: anywhere; }
+.overview-notice-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.overview-notice .notice-countdown { color: var(--notice-fg); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.overview-notice .notice-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--notice-fg);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--notice-fg);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.overview-notice .notice-retry:hover:not(:disabled),
+.overview-notice .notice-retry:focus-visible { background: var(--notice-fg); color: #ffffff; outline: none; }
+.overview-notice .notice-retry:focus-visible { box-shadow: 0 0 0 2px var(--notice-bg), 0 0 0 4px var(--notice-fg); }
+.overview-notice .notice-retry:disabled { opacity: 0.65; cursor: progress; }
+
+.overview-notice .notice-dismiss {
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--notice-fg);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.overview-notice .notice-dismiss:hover,
+.overview-notice .notice-dismiss:focus-visible { border-color: var(--notice-fg); background: color-mix(in srgb, var(--notice-fg) 12%, transparent); outline: none; }
+.overview-notice .notice-dismiss:focus-visible { box-shadow: 0 0 0 2px var(--notice-bg), 0 0 0 4px var(--notice-fg); }
+
+.overview-notice .notice-progress { flex: 1 1 100%; height: 3px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--notice-fg) 18%, transparent); }
+.overview-notice .notice-progress > i { display: block; height: 100%; background: var(--notice-fg); transition: width 1s linear; }
+
+@media (max-width: 560px) {
+  .overview-notice .notice-icon { display: none; }
+  .overview-notice-copy { flex-basis: 100%; }
+  .overview-notice-actions { width: 100%; margin-left: 0; justify-content: flex-end; }
+  .overview-notice .notice-countdown { margin-right: auto; }
+}

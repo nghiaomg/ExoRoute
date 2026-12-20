@@ -54,11 +54,19 @@ pub(super) async fn all_credentials_rejected(
     } else {
         StatusCode::BAD_GATEWAY
     };
-    failures.last_error = format!(
-        "provider '{}' rejected or rate-limited all available API keys (last response HTTP {})",
-        attempt.provider.id,
-        status.as_u16()
-    );
+    let client_message = if attempt.adapter.is_quota_rejection(status) {
+        format!(
+            "rate-limited all available API keys (last response HTTP {})",
+            status.as_u16()
+        )
+    } else {
+        format!(
+            "rejected all available API keys (last response HTTP {})",
+            status.as_u16()
+        )
+    };
+    failures.last_error = format!("provider '{}' {client_message}", attempt.provider.id);
+    failures.client_error = Some(client_message);
     if failures.upstream_retry_after.is_some() {
         failures
             .last_error
