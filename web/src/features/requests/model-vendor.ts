@@ -1,5 +1,3 @@
-import subqLogo from '../../../../assets/providers/subq.svg';
-
 const VENDOR_ALIASES: ReadonlyArray<readonly [stem: string, tokens: readonly string[]]> = [
   ['subq', ['subq', 'savant']],
   ['devinai', ['devin', 'swe']],
@@ -56,11 +54,4 @@ export function pickModelVendor(model: string | null | undefined, available: Rea
     if (available.has(stem)) return stem;
   }
   return null;
-}
-
-const MODEL_LOGOS: Readonly<Record<string, string>> = { subq: subqLogo };
-
-export function modelLogoSrc(model: string | null | undefined): string | null {
-  const vendor = pickModelVendor(model, new Set(Object.keys(MODEL_LOGOS)));
-  return vendor ? (MODEL_LOGOS[vendor] ?? null) : null;
 }

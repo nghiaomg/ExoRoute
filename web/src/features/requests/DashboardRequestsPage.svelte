@@ -7,7 +7,7 @@
   import type { RequestLiveRow, RequestLog } from '../../lib/types';
   import { isLiveRequest } from '../../lib/types';
   import { requestIdentity } from './request.state';
-  import { modelLogoSrc } from './model-vendor';
+  import { modelLogoSrc } from './model-logo-source';
   import { providerLogo } from '../../lib/provider-logo';
   import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu.svelte';
   import RequestDetailDrawer from '../../components/ui/RequestDetailDrawer.svelte';
