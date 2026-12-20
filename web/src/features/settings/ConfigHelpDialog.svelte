@@ -24,7 +24,7 @@
 >
   {#if help}
     <div class="grid gap-3">
-      <div class="rounded-[9px] border border-line bg-surface-sunken px-3 py-2.5 text-[12.5px] leading-normal text-ink">
+      <div class="rounded-[9px] border border-[var(--rule)] bg-surface-sunken px-3 py-2.5 text-[12.5px] leading-normal text-ink">
         <p>{tr(help.descKey)}</p>
       </div>
 

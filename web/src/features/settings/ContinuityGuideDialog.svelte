@@ -25,7 +25,7 @@
   actions={{ onClose }}
 >
   <div class="grid gap-3.5">
-    <div class="grid gap-2 rounded-[10px] border border-line bg-surface-sunken p-4">
+    <div class="grid gap-2 rounded-[10px] border border-[var(--rule)] bg-surface-sunken p-4">
       <span class="justify-self-start rounded-full bg-[var(--accent-tint)] px-2 py-0.5 text-[10px] text-accent">{tr('Resilient Streaming & Zero-Loss Recovery')}</span>
       <p class="text-[12.5px] leading-[1.55] text-muted">{tr('Stream Continuity keeps AI inference streams running in the background when client connections drop, buffering tokens into local storage so they can be resumed seamlessly without loss.')}</p>
     </div>
@@ -33,21 +33,21 @@
     <div class="grid gap-2">
       <h4 class="text-[13px] font-semibold text-ink">{tr('Key Benefits')}</h4>
       <div class="grid grid-cols-2 gap-3">
-        <div class="grid gap-2 rounded-[10px] border border-line bg-surface p-3.5">
+        <div class="grid gap-2 rounded-[10px] border border-[var(--rule)] bg-surface p-3.5">
           <div class="grid size-[30px] place-items-center rounded-lg bg-[var(--accent-tint)] text-ok"><ShieldCheck size={17} /></div>
           <div class="text-[12.5px] leading-[1.55] text-muted">
             <h4>{tr('Zero Data Loss on Disconnect')}</h4>
             <p>{tr('Long generations, complex code generation, or multi-step reasoning often take minutes. If your Wi-Fi flickers, IDE reloads, or proxy times out, the stream continues running and 100% of generated tokens are preserved.')}</p>
           </div>
         </div>
-        <div class="grid gap-2 rounded-[10px] border border-line bg-surface p-3.5">
+        <div class="grid gap-2 rounded-[10px] border border-[var(--rule)] bg-surface p-3.5">
           <div class="grid size-[30px] place-items-center rounded-lg bg-[var(--accent-tint)] text-warn"><Zap size={17} /></div>
           <div class="text-[12.5px] leading-[1.55] text-muted">
             <h4>{tr('Cost & Time Efficiency')}</h4>
             <p>{tr('Avoid double-billing and wasted tokens. You never need to re-run expensive prompts from scratch because a transient network blip interrupted the response.')}</p>
           </div>
         </div>
-        <div class="grid gap-2 rounded-[10px] border border-line bg-surface p-3.5">
+        <div class="grid gap-2 rounded-[10px] border border-[var(--rule)] bg-surface p-3.5">
           <div class="grid size-[30px] place-items-center rounded-lg bg-[var(--accent-tint)] text-accent"><RefreshCw size={17} /></div>
           <div class="text-[12.5px] leading-[1.55] text-muted">
             <h4>{tr('Automatic Upstream Retry')}</h4>
@@ -60,7 +60,7 @@
     <div class="grid gap-2">
       <h4 class="text-[13px] font-semibold text-ink">{tr('How it Works')}</h4>
       <div class="grid gap-2">
-        <div class="flex items-start gap-2.5 rounded-lg border border-line px-2.5 py-2">
+        <div class="flex items-start gap-2.5 rounded-lg border border-[var(--rule)] px-2.5 py-2">
           <span class="grid size-[22px] flex-none place-items-center rounded-full bg-surface-sunken text-[11px] text-muted">1</span>
           <div class="grid gap-0.5 text-[12.5px] text-muted">
             <h5>{tr('Stream Identification')}</h5>
@@ -68,7 +68,7 @@
             <pre class="overflow-auto rounded-[7px] bg-surface-sunken px-2.5 py-2 font-mono text-[11.5px] leading-normal text-ink">x-exoroute-stream-id: &lt;stream_id&gt;</pre>
           </div>
         </div>
-        <div class="flex items-start gap-2.5 rounded-lg border border-line px-2.5 py-2">
+        <div class="flex items-start gap-2.5 rounded-lg border border-[var(--rule)] px-2.5 py-2">
           <span class="grid size-[22px] flex-none place-items-center rounded-full bg-surface-sunken text-[11px] text-muted">2</span>
           <div class="grid gap-0.5 text-[12.5px] text-muted">
             <h5>{tr('Resume Stream')}</h5>
@@ -77,7 +77,7 @@
 Last-Event-ID: &lt;last_event_id&gt;</pre>
           </div>
         </div>
-        <div class="flex items-start gap-2.5 rounded-lg border border-line px-2.5 py-2">
+        <div class="flex items-start gap-2.5 rounded-lg border border-[var(--rule)] px-2.5 py-2">
           <span class="grid size-[22px] flex-none place-items-center rounded-full bg-surface-sunken text-[11px] text-muted">3</span>
           <div class="grid gap-0.5 text-[12.5px] text-muted">
             <h5>{tr('Explicit Cancellation')}</h5>

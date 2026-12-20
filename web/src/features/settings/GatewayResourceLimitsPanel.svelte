@@ -18,7 +18,7 @@
   onDestroy(() => { unmount(); store.dispose(); });
 </script>
 
-<section class="grid min-w-0 gap-2.5 rounded-[10px] border border-line bg-surface px-5 py-[18px]">
+<section class="grid min-w-0 gap-2.5 rounded-[10px] border border-[var(--rule)] bg-surface px-5 py-[18px]">
   <div class="flex items-center gap-2.5">
     <span class="grid size-7 place-items-center rounded-lg bg-[var(--accent-tint)] text-warn"><SlidersHorizontal size={17} /></span>
     <div>

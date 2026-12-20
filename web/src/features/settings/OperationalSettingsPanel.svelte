@@ -27,7 +27,7 @@
   <div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={store.load}>{tr('Retry')}</button></div>
 {:else if store.snapshot}
   <form class="grid gap-[18px]" onsubmit={store.save}>
-    <section class="rounded-[10px] border border-line bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
+    <section class="rounded-[10px] border border-[var(--rule)] bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
       <div class="sec-head"><div><h2>{tr('Timeouts & circuit breaker')}</h2><p>{tr('Connection timeouts, request handling and automatic provider circuit breaking.')}</p></div></div>
       <div class="grid grid-cols-3 gap-3.5 max-[760px]:grid-cols-1 [[data-density=compact]_&]:gap-2.5">
         {#each store.coreTimeoutFields as field (field.key)}
@@ -40,7 +40,7 @@
       </div>
     </section>
 
-    <section class="rounded-[10px] border border-line bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
+    <section class="rounded-[10px] border border-[var(--rule)] bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
       <div class="sec-head"><div><h2>{tr('Gateway & admin limits')}</h2><p>{tr('Concurrent requests and admin API throttling.')}</p></div></div>
       <div class="grid grid-cols-3 gap-3.5 max-[760px]:grid-cols-1 [[data-density=compact]_&]:gap-2.5">
         {#each store.coreLimitFields.slice(2, 6) as field (field.key)}
@@ -49,7 +49,7 @@
       </div>
     </section>
 
-    <section class="rounded-[10px] border border-line bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
+    <section class="rounded-[10px] border border-[var(--rule)] bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
       <div class="sec-head"><div><h2>{tr('Gateway key token bucket')}</h2><p>{tr('Per-key rate limiting for gateway credentials.')}</p></div></div>
       <div class="grid grid-cols-3 gap-3.5 max-[760px]:grid-cols-1 [[data-density=compact]_&]:gap-2.5">
         {#each store.coreLimitFields.slice(6, 9) as field (field.key)}
@@ -58,7 +58,7 @@
       </div>
     </section>
 
-    <section class="rounded-[10px] border border-line bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
+    <section class="rounded-[10px] border border-[var(--rule)] bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
       <div class="sec-head"><div><h2>{tr('Retries & stream replay')}</h2><p>{tr('Server retry attempts and stream replay buffers.')}</p></div></div>
       <div class="grid grid-cols-3 gap-3.5 max-[760px]:grid-cols-1 [[data-density=compact]_&]:gap-2.5">
         {#each upstreamFields as field (field.key)}
@@ -69,7 +69,7 @@
 
     {#if store.errorMessage}<div class="banner banner--fail" role="alert"><div class="banner-body"><p>{store.errorMessage}</p></div>{#if store.reloadConflict}<button class="btn btn--sm" type="button" onclick={store.reloadLatest}>{tr('Reload latest settings')}</button>{/if}</div>{/if}
     {#if store.successMessage}<div class="banner banner--ok" role="status"><div class="banner-body"><p>{store.successMessage}</p></div></div>{/if}
-    <div class="sticky bottom-3 z-[6] flex flex-wrap items-center gap-2.5 rounded-[var(--radius)] border border-line bg-surface px-3.5 py-3" hidden={!store.hasChanges}>
+    <div class="sticky bottom-3 z-[6] flex flex-wrap items-center gap-2.5 rounded-[var(--radius)] border border-[var(--rule)] bg-surface px-3.5 py-3" hidden={!store.hasChanges}>
       <span class="inline-flex items-center gap-1.5 text-xs text-warn"><span class="size-1.5 rounded-full bg-[var(--warn)]"></span>{tr('Unsaved changes')}</span><span class="flex-1"></span>
       <button class="btn" type="button" onclick={store.resetToEnvironment} disabled={!store.snapshot.overridden}>{tr('Reset to default')}</button>
       <button class="btn btn--solid" type="submit" disabled={store.busy !== '' || !store.draftIsValid}>{#if store.busy === 'saving'}<LoaderCircle size={14} class="spin" />{/if}{tr('Save changes')}</button>

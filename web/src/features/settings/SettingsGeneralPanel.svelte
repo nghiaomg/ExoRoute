@@ -11,7 +11,7 @@
   onDestroy(() => unmount());
 </script>
 
-<div class="rounded-[10px] border border-line bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
+<div class="rounded-[10px] border border-[var(--rule)] bg-surface p-5 [[data-density=compact]_&]:p-[15px]">
   <div class="sec-head"><div><h2>{tr('Gateway & logs')}</h2><p>{tr('Local listener address and request log lifecycle.')}</p></div><span class="badge badge--off">{tr('Local')}</span></div>
   <form onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
     <div class="grid grid-cols-2 gap-3.5 max-[760px]:grid-cols-1 [[data-density=compact]_&]:gap-2.5">
@@ -21,7 +21,7 @@
       <label class="field"><span>{tr('Maximum log rows')} *</span><input class="input" type="number" min="100" max="5000000" step="100" bind:value={store.maxRows} /><small>{tr('From 100 to 5,000,000 rows.')}</small></label>
     </div>
     {#if store.error}<p class="form-error" role="alert">{store.error}</p>{/if}
-    <div class="sticky bottom-3 z-[6] flex flex-wrap items-center gap-2.5 rounded-[var(--radius)] border border-line bg-surface px-3.5 py-3" hidden={!store.dirty}>
+    <div class="sticky bottom-3 z-[6] flex flex-wrap items-center gap-2.5 rounded-[var(--radius)] border border-[var(--rule)] bg-surface px-3.5 py-3" hidden={!store.dirty}>
       <span class="inline-flex items-center gap-1.5 text-xs text-warn"><span class="size-1.5 rounded-full bg-[var(--warn)]"></span>{tr('Unsaved changes')}</span><span class="flex-1"></span>
       <button class="btn" type="button" onclick={store.discard}>{tr('Discard')}</button>
       <button class="btn btn--solid" type="submit" disabled={store.saving}>{store.saving ? tr('Saving…') : tr('Save changes')}</button>
