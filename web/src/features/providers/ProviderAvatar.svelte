@@ -21,12 +21,12 @@
     if (!str) return 'P';
     const trimmed = str.trim();
     if (!trimmed) return 'P';
-    const match = trimmed.match(/[p{L}p{N}]/u);
+    const match = trimmed.match(/[\p{L}\p{N}]/u);
     return (match ? match[0] : trimmed.charAt(0)).toUpperCase();
   }
 </script>
 
-<span class="provider-avatar provider-logo {className}" class:has-image={showImage} aria-hidden="true">
+<span class={'provider-avatar grid shrink-0 place-items-center overflow-hidden rounded-[9px] border border-[var(--rule)] bg-surface-sunken text-xs font-bold text-ink ' + (showImage ? 'p-0 ' : '') + className} aria-hidden="true">
   {#if showImage}
     <img
       src={logoSrc}
@@ -37,6 +37,6 @@
       onerror={() => { imageFailed = true; }}
     />
   {:else}
-    <span class="provider-avatar-fallback">{initial}</span>
+    <span class="grid place-items-center">{initial}</span>
   {/if}
 </span>

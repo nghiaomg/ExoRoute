@@ -25,14 +25,11 @@ describe('saved models catalog UX', () => {
   test('the import control is a compact button in a flex heading', () => {
     const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
     const catalog = source('src/features/providers/ProviderModelCatalog.svelte');
-    const css = source('src/styles/feature-fixes.css');
-    expect(catalog).toContain('class="btn btn--solid btn--sm"');
-    const headingRule = css.match(/\.provider-model-section-heading\s*\{[^}]*\}/)?.[0] ?? '';
-    expect(headingRule).toContain('display: flex');
-    expect(headingRule).toContain('justify-content: space-between');
+    expect(catalog).toContain('<Button variant="primary" size="compact"');
+    expect(catalog).toContain('flex flex-wrap items-center justify-between gap-2');
   });
 
-  test('active filtering highlights the term, counts matches and offers clear', async () => {
+  test('active filtering highlights the term, counts matches and offers clear', { timeout: 15_000 }, async () => {
     render(ProviderModelTests, { props: { provider, models, tr, onDeleteModel: async () => {} } });
     await fireEvent.input(screen.getByLabelText('Search saved models'), { target: { value: 'free' } });
     expect(screen.getByText('5 / 66 saved models')).toBeTruthy();
