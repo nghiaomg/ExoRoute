@@ -80,7 +80,7 @@
   font-size: 11px;
 }
 
-.proxy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.proxy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px; }
 @media (max-width: 520px) { .proxy-grid { grid-template-columns: 1fr; } }
 .endpoint-list { display: grid; gap: 6px; }
 .endpoint-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); }

@@ -69,6 +69,7 @@
 .gateway-url-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .gateway-url-row .copy-field { flex: 1 1 320px; }
 .protocol-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.protocol-grid > * { min-width: 0; }
 .protocol-tile { display: grid; gap: 5px; padding: 10px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); text-align: left; cursor: pointer; min-width: 0; }
 .protocol-tile:hover { border-color: var(--rule-strong); background: var(--hover); }
 .protocol-tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
