@@ -32,7 +32,7 @@
       </div>
     </div>
   </div>
-  <div class="detail-actions">
+  <div class="detail-actions max-[720px]:[&_button]:min-h-11 max-[720px]:[&_button]:flex-1">
     <Button class="secondary-button compact" size="compact" type="button" disabled={store.testing || store.toggling} onclick={store.testConnection}><PlugZap size={14} />{store.testing ? tr('Testing connection') : tr('Test connection')}</Button>
     <Button class="secondary-button compact" size="compact" type="button" onclick={onEdit}>{tr('Provider Configurations')}</Button>
     {#if provider.capabilities?.api_keys === true}<Button class="secondary-button compact" size="compact" type="button" onclick={onManageKeys}>{tr('Manage keys')}</Button>{/if}

@@ -110,7 +110,7 @@
 
 {#if open}
   <dialog
-    class="modal {wide ? 'modal--wide' : ''} {drawer ? 'modal--drawer' : ''}"
+    class="modal {wide ? 'modal--wide' : ''} {drawer ? 'modal--drawer' : ''} max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-[100dvh]! max-[720px]:max-h-[100dvh]! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!"
     data-drawer={drawer || undefined}
     {role}
     aria-labelledby={ariaLabelledBy}
@@ -120,7 +120,7 @@
     oncancel={handleCancel}
     onclose={handleClose}
   >
-    <div class="modal-card {wide ? 'wide-modal' : ''} {drawer ? 'drawer-card' : ''} {className}">
+    <div class="modal-card {wide ? 'wide-modal' : ''} {drawer ? 'drawer-card' : ''} {className} max-[720px]:h-full max-[720px]:max-h-none max-[720px]:max-w-none max-[720px]:rounded-none">
       <div class="modal-heading">
         <div>
           {#if kicker}
