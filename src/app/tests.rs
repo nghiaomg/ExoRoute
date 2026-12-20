@@ -296,7 +296,7 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
 }
 
 mod cli {
-    use crate::app::cli::{Cli, Command, parse};
+    use crate::app::cli::{Cli, Command, default_pid_file, parse};
 
     fn parse_args(args: &[&str]) -> Cli {
         parse(args.iter().map(|arg| arg.to_string())).expect("arguments parse")
@@ -364,6 +364,36 @@ mod cli {
     }
 
     #[test]
+    fn maps_short_flag_aliases_to_environment_overrides() {
+        let cli = parse_args(&[
+            "-H",
+            "127.0.0.2",
+            "-p=9000",
+            "-D",
+            "/tmp/exoroute-data",
+            "-b",
+            "/tmp/exoroute.lmdb",
+            "-l",
+            "debug",
+            "-t",
+            "-a",
+        ]);
+        assert_eq!(
+            cli.overrides,
+            vec![
+                ("EXOROUTE_HOST", "127.0.0.2".to_owned()),
+                ("EXOROUTE_PORT", "9000".to_owned()),
+                ("EXOROUTE_DATA_DIR", "/tmp/exoroute-data".to_owned()),
+                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.lmdb".to_owned()),
+                ("RUST_LOG", "debug".to_owned()),
+                ("EXOROUTE_TRUST_PROXY_HEADERS", "true".to_owned()),
+                ("EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS", "true".to_owned()),
+            ]
+        );
+        assert_eq!(parse_args(&["-c"]).command, Command::Check);
+    }
+
+    #[test]
     fn rejects_a_bad_port() {
         assert!(parse_error(&["--port", "not-a-port"]).contains("--port"));
         assert!(parse_error(&["--port"]).contains("requires a value"));
@@ -373,12 +403,50 @@ mod cli {
     fn detach_requires_serve_and_pid_file_requires_detach() {
         let cli = parse_args(&["--detach", "--pid-file", "/tmp/exoroute.pid"]);
         assert!(cli.detach);
+        assert!(!cli.pid_file_is_default);
         assert_eq!(
             cli.pid_file.as_deref(),
             Some(std::path::Path::new("/tmp/exoroute.pid"))
         );
         assert!(parse_error(&["--detach", "check"]).contains("serve"));
         assert!(parse_error(&["--pid-file", "/tmp/exoroute.pid"]).contains("--detach"));
+        assert!(parse_error(&["-d", "version"]).contains("serve"));
+        assert!(parse_error(&["-P", "/tmp/exoroute.pid"]).contains("--detach"));
+    }
+
+    #[test]
+    fn detach_defaults_the_pid_file_into_the_app_dir() {
+        let cli = parse_args(&["-d"]);
+        assert!(cli.detach);
+        assert!(cli.pid_file_is_default);
+        assert_eq!(
+            cli.pid_file.as_deref(),
+            Some(default_pid_file().expect("home directory").as_path())
+        );
+    }
+
+    #[test]
+    fn pid_file_value_is_optional() {
+        let short = parse_args(&["-d", "-P"]);
+        assert!(short.pid_file_is_default);
+        assert_eq!(
+            short.pid_file.as_deref(),
+            Some(default_pid_file().expect("home directory").as_path())
+        );
+
+        let custom = parse_args(&["--detach", "-P", "/tmp/custom.pid"]);
+        assert!(!custom.pid_file_is_default);
+        assert_eq!(
+            custom.pid_file.as_deref(),
+            Some(std::path::Path::new("/tmp/custom.pid"))
+        );
+
+        let inline = parse_args(&["-d", "--pid-file=/tmp/inline.pid"]);
+        assert!(!inline.pid_file_is_default);
+        assert_eq!(
+            inline.pid_file.as_deref(),
+            Some(std::path::Path::new("/tmp/inline.pid"))
+        );
     }
 
     #[test]

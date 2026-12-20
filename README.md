@@ -125,6 +125,27 @@ Invalid YAML is rejected safely while the last known-good catalog stays active; 
 | `EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS` | `false` | Allow routing to localhost/private-IP upstreams |
 | `EXOROUTE_TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For` from a loopback reverse proxy |
 
+### CLI flags
+
+Every flag has a short form. Command line values win over environment, `.env`, and defaults.
+
+| Short | Long | Default |
+| --- | --- | --- |
+| `-H` | `--host <ADDR>` | `127.0.0.1` |
+| `-p` | `--port <PORT>` | `8686` |
+| `-D` | `--data-dir <PATH>` | `~/.exoroute` |
+| `-b` | `--database <PATH>` | `<data_dir>/exoroute.lmdb` |
+| `-l` | `--log-level <FILTER>` | `RUST_LOG` |
+| `-t` | `--trust-proxy-headers` | `false` |
+| `-a` | `--allow-private-provider-urls` | `false` |
+| `-d` | `--detach` | — |
+| `-P` | `--pid-file [PATH]` | `~/.exoroute/exoroute.pid` |
+| `-c` | `--check` | — |
+| `-h` | `--help` | — |
+| `-V` | `--version` | — |
+
+`./exoroute -d` starts in the background and writes the PID to `~/.exoroute/exoroute.pid`. Pass `-P /path/to/pid` (or `--pid-file`) to use another location.
+
 ### Reverse Proxy Note (A14-10)
 
 `EXOROUTE_TRUST_PROXY_HEADERS=true` accepts `X-Forwarded-For` **only when the direct TCP peer is loopback** (`127.0.0.1` or `::1`). The value must be exactly one valid IP address: header chains (multiple header lines or comma-separated lists) are rejected and the peer address is used instead. If you put ExoRoute behind a TLS reverse proxy on the same host, that proxy **must overwrite** `X-Forwarded-For` with the real client address (for nginx: `proxy_set_header X-Forwarded-For $remote_addr;`) rather than appending to a client-supplied value — otherwise a client can spoof the address used for per-client rate limits and session checks. Leave the setting off for direct connections.
