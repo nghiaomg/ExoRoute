@@ -3206,4 +3206,8 @@ export const ar: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "اختر حتى ثلاثة أنماط بمستويات lite أو full أو ultra.",
   "Back to default": "العودة إلى الافتراضي",
   "Save styles": "حفظ الأنماط",
+  "Select a provider and model for this target.": "اختر مزودًا ونموذجًا لهذا الهدف.",
+  "Keep editing": "متابعة التحرير",
+  "Restart the combo after every target fails.": "أعد تشغيل المجموعة بعد فشل كل الأهداف.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "ربما عالج المزود محاولة سابقة؛ توقف 400 و413 إعادة المحاولة.",
 };

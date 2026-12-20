@@ -3205,4 +3205,8 @@ export const ja: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "lite、full、ultra の强度で最大 3 つまで選択できます。",
   "Back to default": "デフォルトに戻す",
   "Save styles": "スタイルを保存",
+  "Select a provider and model for this target.": "このターゲットのプロバイダーとモデルを選択してください。",
+  "Keep editing": "編集を続ける",
+  "Restart the combo after every target fails.": "すべてのターゲットが失敗したらコンボを再開します。",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "プロバイダーが以前の試行を処理した可能性があります。400 と 413 では再試行を停止します。",
 };

@@ -3200,4 +3200,8 @@ export const vi: Record<TranslationKey, string> = {
   "Choose up to three styles with lite, full or ultra intensity.": "Chọn tối đa ba phong cách với mức lite, full hoặc ultra.",
   "Back to default": "Về mặc định",
   "Save styles": "Lưu phong cách",
+  "Select a provider and model for this target.": "Chọn nhà cung cấp và model cho đích này.",
+  "Keep editing": "Tiếp tục chỉnh sửa",
+  "Restart the combo after every target fails.": "Khởi động lại combo sau khi mọi đích đều thất bại.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Một nhà cung cấp có thể đã xử lý một lần thử trước; 400 và 413 sẽ dừng thử lại.",
 };
