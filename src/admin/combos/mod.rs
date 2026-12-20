@@ -136,7 +136,6 @@ pub(super) struct ComboListQuery {
     pub(super) limit: Option<usize>,
 }
 
-
 pub(super) async fn list_combos(
     State(state): State<crate::state::AdminRuntime>,
     Query(query): Query<ComboListQuery>,
@@ -285,7 +284,6 @@ async fn list_items(
 pub(crate) fn stored_retry_until_success(record: &Record) -> Result<bool, StorageError> {
     record.route_retry_until_success()
 }
-
 
 pub(super) async fn create_combo(
     State(state): State<crate::state::AdminRuntime>,
@@ -523,7 +521,6 @@ pub(super) async fn update_combo_enabled(
     }
 }
 
-
 pub(super) async fn update_combo(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,
@@ -610,7 +607,6 @@ async fn update_item(
     Ok(Json(json!({"ok":true})))
 }
 
-
 pub(super) async fn delete_combo(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,
@@ -688,7 +684,7 @@ async fn delete_item(
         DeleteOutcome::Referenced => Err(delete_blocked_error(state, &route_id).await),
         DeleteOutcome::Deleted => {
             gates.clear_route_runtime_state(&route_id).await;
-                    Ok(Json(json!({"ok":true})))
+            Ok(Json(json!({"ok":true})))
         }
     }
 }
@@ -736,8 +732,6 @@ async fn delete_blocked_error(
     };
     fail(StatusCode::CONFLICT, message)
 }
-
-
 
 #[cfg(test)]
 mod tests;
