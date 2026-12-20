@@ -222,11 +222,13 @@ pub(super) async fn decode_response(
             Err(error) => {
                 circuit_probe.failed();
                 failures.last_status = StatusCode::BAD_GATEWAY;
-                failures.last_error =
+                let client_message =
                     crate::security::provider_errors::provider_decode_failure_message(
                         &error,
                         &upstream_value,
                     );
+                failures.last_error = client_message.clone();
+                failures.client_error = Some(client_message);
                 log_request(
                     &scope.state,
                     Some(live),
@@ -414,7 +416,7 @@ pub(super) async fn final_failure_response(
     let client_error = failures
         .client_error
         .as_deref()
-        .unwrap_or(&failures.last_error);
+        .unwrap_or("gateway request failed");
     let mut response = gateway_error_for(scope.client_protocol, final_status, client_error);
     if let Some(retry_after) = failures.upstream_retry_after {
         response
