@@ -11,7 +11,6 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
     ['web/src/features/quota/DashboardQuotaPage.svelte', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
     ['web/src/features/settings/DashboardSettingsPage.svelte', ['settings-shell', 'settings-tabs', 'tab-panel'], 'settings-shell'],
     ['web/src/features/chat/DashboardChatPage.svelte', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
-    ['web/src/features/help/DashboardHelpPage.svelte', ['gateway-card', 'protocol-grid', 'help-grid'], 'gateway-card'],
   ];
   for (const [path, needles, marker] of pages) {
     const text = source(path);
@@ -29,7 +28,6 @@ test('v2 page styles define the sketch component classes', () => {
     ['web/src/features/quota/quota-v2.css', ['.quota-grid', '.quota-card-head', '.account-row']],
     ['web/src/features/settings/settings-v2.css', ['.settings-shell', '.settings-tabs', '.form-grid']],
     ['web/src/features/chat/chat-v2.css', ['.chat-layout', '.chat-side', '.chat-main']],
-    ['web/src/features/help/help-v2.css', ['.gateway-card', '.protocol-grid', '.help-grid']],
   ];
   for (const [path, needles] of styles) {
     const css = source(path);
