@@ -1,7 +1,7 @@
 //! The adapter registry: registration tables plus shared adapter types.
 //!
 //! `types` is the vocabulary (presets, outcomes, request contexts) and
-//! `catalog` is the single registration point: the 44 adapters, their
+//! `catalog` is the single registration point: the 45 adapters, their
 //! derived descriptors, and local-transport dispatch through the trait.
 
 mod catalog;

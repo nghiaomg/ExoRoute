@@ -1,6 +1,5 @@
-
-
 const VENDOR_ALIASES: ReadonlyArray<readonly [stem: string, tokens: readonly string[]]> = [
+  ['subq', ['subq', 'savant']],
   ['devinai', ['devin', 'swe']],
   ['openai', ['gpt', 'o1', 'o3', 'o4', 'codex', 'chatgpt', 'davinci']],
   ['claude', ['claude', 'anthropic']],

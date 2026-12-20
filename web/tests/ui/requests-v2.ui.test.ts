@@ -26,10 +26,24 @@ const row: RequestLog = {
   created_at: new Date().toISOString(),
 };
 
+const subqRow: RequestLog = {
+  id: 'req-subq',
+  request_id: 'req-subq',
+  model: 'subq-savant-1.4',
+  provider_id: 'p-subq',
+  client_protocol: 'chat_completions',
+  status: 200,
+  duration_ms: 120,
+  created_at: new Date().toISOString(),
+};
+
 function setup() {
   vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
-  vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row], next_cursor: null, page_size: 50 });
-  vi.spyOn(providerApi, 'providers').mockResolvedValue([{ id: 'p-anthropic', name: 'Anthropic' } as never]);
+  vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row, subqRow], next_cursor: null, page_size: 50 });
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([
+    { id: 'p-anthropic', name: 'Anthropic' } as never,
+    { id: 'p-subq', name: 'SubQ', adapter_id: 'subq' } as never,
+  ]);
   vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
   return render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
 }
@@ -72,5 +86,12 @@ describe('v2 requests detail drawer', () => {
       expect(card.parentElement?.classList.contains('grid-4')).toBe(true);
       expect(card.parentElement?.classList.contains('metrics')).toBe(false);
     }
+  });
+
+  test('shows the SubQ logo on SubQ model rows', async () => {
+    setup();
+    const target = await screen.findByText('subq-savant-1.4');
+    const logo = target.closest('tr')?.querySelector('img.req-model-logo');
+    expect(decodeURIComponent(logo?.getAttribute('src') ?? '')).toContain("aria-label='SubQ'");
   });
 });
