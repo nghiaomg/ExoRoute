@@ -3203,4 +3203,7 @@ export const pt: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "Escolha até três estilos com intensidade lite, full ou ultra.",
   "Back to default": "Voltar ao padrão",
   "Save styles": "Salvar estilos",
+  "Retrying…": "Tentando novamente…",
+  "Auto-dismiss in {seconds}s": "Ocultar automaticamente em {seconds}s",
+  "Dismiss warning": "Dispensar aviso",
 };

@@ -3202,4 +3202,7 @@ export const zh: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "最多选择三种风格，强度为 lite、full 或 ultra。",
   "Back to default": "恢复默认",
   "Save styles": "保存风格",
+  "Retrying…": "正在重试…",
+  "Auto-dismiss in {seconds}s": "{seconds} 秒后自动关闭",
+  "Dismiss warning": "关闭警告",
 };

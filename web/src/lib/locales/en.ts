@@ -3194,4 +3194,7 @@ export const en = {
   "Choose up to three styles with lite, full or ultra intensity.": "Choose up to three styles with lite, full or ultra intensity.",
   "Back to default": "Back to default",
   "Save styles": "Save styles",
+  "Retrying…": "Retrying…",
+  "Auto-dismiss in {seconds}s": "Auto-dismiss in {seconds}s",
+  "Dismiss warning": "Dismiss warning",
 } as const;

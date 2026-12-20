@@ -5,6 +5,7 @@
   import { formatCount, formatCompactTokenTotal, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPage } from '../../lib/navigation';
+  import OverviewNotice from './OverviewNotice.svelte';
   import OverviewRequests from './OverviewRequests.svelte';
   import { statusGroups, topModelRows, trendPoints } from './overview.data';
   import { createOverviewStore } from './overview.store.svelte';
@@ -55,7 +56,7 @@
   <dl class="metrics" aria-label={tr('Loading')}>{#each Array(4) as _, i (i)}<div class="metric"><dt>{tr('Loading')}</dt><dd>—</dd></div>{/each}</dl>
 {:else}
   {#if store.partial && !store.noticeDismissed}
-    <div class="banner banner--warn" role="status"><div class="banner-body"><strong>{tr('Telemetry partially available')}</strong><p>{store.noticeMessage}</p></div><button class="btn btn--sm" type="button" onclick={() => void store.load(true)}>{tr('Retry now')}</button><button class="btn btn--sm" type="button" aria-label={tr('Dismiss')} onclick={() => (store.noticeDismissed = true)}>×</button></div>
+    <OverviewNotice {tr} message={store.noticeMessage} busy={store.refreshing} onRefresh={() => void store.load(true)} onDismiss={() => (store.noticeDismissed = true)} />
   {/if}
   <div class="controls">
     <div class="endpoint"><span>{tr('Endpoint')}</span><code>{store.endpoint}</code><button class="btn btn--sm" type="button" onclick={() => void copyEndpoint()}>{tr('Copy')}</button></div>

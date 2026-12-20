@@ -3204,4 +3204,7 @@ export const hi: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "lite, full या ultra स्तर तक तीन शैलियाँ चुनें।",
   "Back to default": "डिफ़ॉल्ट पर लौटें",
   "Save styles": "शैलियाँ सहेजें",
+  "Retrying…": "पुनः प्रयास कर रहे हैं…",
+  "Auto-dismiss in {seconds}s": "{seconds} सेकंड में स्वतः बंद हो जाएगा",
+  "Dismiss warning": "चेतावनी बंद करें",
 };

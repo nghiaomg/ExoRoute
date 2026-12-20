@@ -3203,4 +3203,7 @@ export const de: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "Wählen Sie bis zu drei Stile mit lite, full oder ultra.",
   "Back to default": "Zurück zu Standard",
   "Save styles": "Stile speichern",
+  "Retrying…": "Erneuter Versuch…",
+  "Auto-dismiss in {seconds}s": "Automatischer Versuch nach {seconds}s",
+  "Dismiss warning": "Warnung schließen",
 };

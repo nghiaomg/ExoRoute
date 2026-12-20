@@ -3203,4 +3203,7 @@ export const id: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "Pilih hingga tiga gaya dengan level lite, full, atau ultra.",
   "Back to default": "Kembali ke default",
   "Save styles": "Simpan gaya",
+  "Retrying…": "Mencoba lagi…",
+  "Auto-dismiss in {seconds}s": "Akan ditutup otomatis dalam {seconds}s",
+  "Dismiss warning": "Tutup peringatan",
 };

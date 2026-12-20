@@ -3203,4 +3203,7 @@ export const ja: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "lite、full、ultra の强度で最大 3 つまで選択できます。",
   "Back to default": "デフォルトに戻す",
   "Save styles": "スタイルを保存",
+  "Retrying…": "再試行中…",
+  "Auto-dismiss in {seconds}s": "{seconds}秒後に自動的に閉じます",
+  "Dismiss warning": "警告を閉じる",
 };

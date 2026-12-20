@@ -3204,4 +3204,7 @@ export const ar: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "اختر حتى ثلاثة أنماط بمستويات lite أو full أو ultra.",
   "Back to default": "العودة إلى الافتراضي",
   "Save styles": "حفظ الأنماط",
+  "Retrying…": "جارٍ إعادة المحاولة…",
+  "Auto-dismiss in {seconds}s": "سيختفي تلقائيًا بعد {seconds} ثانية",
+  "Dismiss warning": "إغلاق التحذير",
 };
