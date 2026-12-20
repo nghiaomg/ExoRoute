@@ -215,6 +215,7 @@ a { color: inherit; }
 .shared-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .shared-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .shared-button svg { width: 14px; height: 14px; flex: none; }
+.button-size-default { min-height: var(--control-height); }
 .button-size-compact { min-height: var(--control-height-compact); padding: 0 8px; font-size: 11.5px; }
 .button-size-small { min-height: var(--control-height-compact); padding: 0 6px; font-size: 11px; }
 .button-icon { display: inline-grid; place-items: center; }
@@ -238,6 +239,7 @@ a { color: inherit; }
 .icon-action:disabled { opacity: 0.55; cursor: not-allowed; }
 .icon-action.danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--fail) 40%, var(--rule)); background: var(--fail-bg); color: var(--fail); }
 .icon-action .icon { width: 14px; height: 14px; }
+.icon { width: 14px; height: 14px; flex: none; }
 .link-btn { border: 0; padding: 0; background: none; color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 
 .field { display: grid; gap: 6px; min-width: 0; }
