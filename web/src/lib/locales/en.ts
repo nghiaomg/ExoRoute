@@ -3197,4 +3197,8 @@ export const en = {
   "Retrying…": "Retrying…",
   "Auto-dismiss in {seconds}s": "Auto-dismiss in {seconds}s",
   "Dismiss warning": "Dismiss warning",
+  "Select a provider and model for this target.": "Select a provider and model for this target.",
+  "Keep editing": "Keep editing",
+  "Restart the combo after every target fails.": "Restart the combo after every target fails.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "A provider may have processed an earlier attempt; 400 and 413 stop retries.",
 } as const;

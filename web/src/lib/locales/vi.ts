@@ -3201,4 +3201,8 @@ export const vi: Record<TranslationKey, string> = {
   "Retrying…": "Đang thử lại…",
   "Auto-dismiss in {seconds}s": "Tự động ẩn sau {seconds}s",
   "Dismiss warning": "Ẩn cảnh báo",
+  "Select a provider and model for this target.": "Chọn nhà cung cấp và model cho đích này.",
+  "Keep editing": "Tiếp tục chỉnh sửa",
+  "Restart the combo after every target fails.": "Khởi động lại combo sau khi mọi đích đều thất bại.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Một nhà cung cấp có thể đã xử lý một lần thử trước; 400 và 413 sẽ dừng thử lại.",
 };

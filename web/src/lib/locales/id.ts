@@ -3206,4 +3206,8 @@ export const id: Catalog = {
   "Retrying…": "Mencoba lagi…",
   "Auto-dismiss in {seconds}s": "Akan ditutup otomatis dalam {seconds}s",
   "Dismiss warning": "Tutup peringatan",
+  "Select a provider and model for this target.": "Pilih penyedia dan model untuk target ini.",
+  "Keep editing": "Lanjut mengedit",
+  "Restart the combo after every target fails.": "Mulai ulang combo setelah semua target gagal.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Penyedia mungkin telah memproses percobaan sebelumnya; 400 dan 413 menghentikan percobaan ulang.",
 };

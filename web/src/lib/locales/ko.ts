@@ -3206,4 +3206,8 @@ export const ko: Catalog = {
   "Retrying…": "다시 시도 중…",
   "Auto-dismiss in {seconds}s": "{seconds}초 후 자동으로 닫힙니다",
   "Dismiss warning": "경고 닫기",
+  "Select a provider and model for this target.": "이 대상의 공급자와 모델을 선택하세요.",
+  "Keep editing": "계속 편집",
+  "Restart the combo after every target fails.": "모든 대상이 실패하면 콤보를 다시 시작합니다.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "공급자가 이전 시도를 처리했을 수 있습니다. 400 및 413은 재시도를 중지합니다.",
 };

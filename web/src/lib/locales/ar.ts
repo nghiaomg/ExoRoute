@@ -3207,4 +3207,8 @@ export const ar: Catalog = {
   "Retrying…": "جارٍ إعادة المحاولة…",
   "Auto-dismiss in {seconds}s": "سيختفي تلقائيًا بعد {seconds} ثانية",
   "Dismiss warning": "إغلاق التحذير",
+  "Select a provider and model for this target.": "اختر مزودًا ونموذجًا لهذا الهدف.",
+  "Keep editing": "متابعة التحرير",
+  "Restart the combo after every target fails.": "أعد تشغيل المجموعة بعد فشل كل الأهداف.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "ربما عالج المزود محاولة سابقة؛ توقف 400 و413 إعادة المحاولة.",
 };

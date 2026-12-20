@@ -3207,4 +3207,8 @@ export const fr: Catalog = {
   "Retrying…": "Nouvelle tentative…",
   "Auto-dismiss in {seconds}s": "Masquage automatique dans {seconds}s",
   "Dismiss warning": "Masquer l’avertissement",
+  "Select a provider and model for this target.": "Sélectionnez un fournisseur et un modèle pour cette cible.",
+  "Keep editing": "Continuer la modification",
+  "Restart the combo after every target fails.": "Redémarre le combo lorsque toutes les cibles échouent.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Un fournisseur a peut-être traité une tentative précédente ; 400 et 413 arrêtent les nouvelles tentatives.",
 };

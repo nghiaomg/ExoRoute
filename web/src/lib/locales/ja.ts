@@ -3206,4 +3206,8 @@ export const ja: Catalog = {
   "Retrying…": "再試行中…",
   "Auto-dismiss in {seconds}s": "{seconds}秒後に自動的に閉じます",
   "Dismiss warning": "警告を閉じる",
+  "Select a provider and model for this target.": "このターゲットのプロバイダーとモデルを選択してください。",
+  "Keep editing": "編集を続ける",
+  "Restart the combo after every target fails.": "すべてのターゲットが失敗したらコンボを再開します。",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "プロバイダーが以前の試行を処理した可能性があります。400 と 413 では再試行を停止します。",
 };
