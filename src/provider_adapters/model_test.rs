@@ -455,10 +455,24 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
             )
         {
             let status = response.status().as_u16();
-            let outcome = model_probe_response(adapter, response, expects_event_stream).await;
+            let outcome = model_probe_response(
+                adapter,
+                response,
+                expects_event_stream,
+                request.protocol,
+                request.model,
+            )
+            .await;
             last_rejection = Some((status, outcome.provider_response_body));
         } else {
-            return model_probe_response(adapter, response, expects_event_stream).await;
+            return model_probe_response(
+                adapter,
+                response,
+                expects_event_stream,
+                request.protocol,
+                request.model,
+            )
+            .await;
         }
     }
     if let Some((status, provider_response_body)) = last_rejection {
@@ -483,6 +497,8 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
     adapter: &A,
     response: reqwest::Response,
     expects_event_stream: bool,
+    protocol: Protocol,
+    model: &str,
 ) -> AdapterModelTestOutcome {
     let status = response.status();
     if !status.is_success() {
@@ -537,7 +553,20 @@ async fn model_probe_response<A: ProviderAdapter + ?Sized>(
             };
         }
     };
-    if let Err(error) = adapter.normalize_response(value) {
+    let normalized = match adapter.normalize_response(value) {
+        Ok(normalized) => normalized,
+        Err(error) => {
+            return AdapterModelTestOutcome {
+                outcome: TestOutcomeKind::Failed,
+                status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
+                message: error,
+                provider_response_body,
+            };
+        }
+    };
+    if let Err(error) =
+        crate::protocol::decode_upstream_response(protocol.into(), &normalized, model)
+    {
         return AdapterModelTestOutcome {
             outcome: TestOutcomeKind::Failed,
             status: Some(http::StatusCode::BAD_GATEWAY.as_u16()),
