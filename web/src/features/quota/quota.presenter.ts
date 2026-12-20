@@ -39,6 +39,20 @@ export function createQuotaPresenter(translate: Translate, locale: Locale) {
     return providerLogo(provider.logo_url, provider.adapter_id, provider.id, provider.name);
   }
 
+  function displayAccountName(name: string): string {
+    const trimmed = name.trim();
+    if (trimmed.length <= 28) return trimmed;
+    const at = trimmed.lastIndexOf('@');
+    if (at > 0) return `${trimmed.slice(0, 12)}…${trimmed.slice(at)}`;
+    return `${trimmed.slice(0, 28)}…`;
+  }
+
+  function remainingRingStyle(remaining: number): string {
+    const safe = Math.round(Math.min(100, Math.max(0, remaining)));
+    const color = safe <= 20 ? 'var(--fail)' : safe <= 50 ? 'var(--warn)' : 'var(--ok)';
+    return `--quota-remaining: ${safe}%; --quota-ring: ${color}`;
+  }
+
   function remainingPercent(usedPercent: number): number {
     return Math.round(Math.min(100, Math.max(0, 100 - usedPercent)));
   }
@@ -153,5 +167,5 @@ export function createQuotaPresenter(translate: Translate, locale: Locale) {
     if (view.account.message) return view.account.message;
     return translate('No quota data for this key');
   }
-  return { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountQuotas, accountNeedsAttention, toAccountViews, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary };
+  return { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountQuotas, accountNeedsAttention, toAccountViews, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary };
 }

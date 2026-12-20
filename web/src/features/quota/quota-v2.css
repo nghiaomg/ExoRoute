@@ -1,102 +1,47 @@
-
-
-.quota-page #quota-board {
-  padding: 12px;
-  border-radius: 10px;
-}
-
-.quota-page #quota-board > div.mt-3\.5 {
-  gap: 0;
-  margin-top: 8px;
-}
-
-.quota-page article[id^='quota-card-'] {
-  gap: 8px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--rule);
-  border-radius: 0;
-  background: transparent;
-  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.quota-page article[id^='quota-card-']:last-child {
-  border-bottom: 0;
-}
-
-.quota-page article[id^='quota-card-']:hover {
-  background: var(--hover);
-}
-
-.quota-page article[id^='quota-card-'].bg-db-accent-tint {
-  background: color-mix(in srgb, var(--warn) 8%, transparent);
-}
-
-.quota-page article[id^='quota-card-'] .course-copy strong {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.quota-page article[id^='quota-card-'] .course-copy span {
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-.quota-page .status {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-}
-
-.quota-page .quota-attention-badge {
-  border-radius: 4px;
-  font-size: 11px;
-}
-
-.quota-page .quota-search input {
-  border-radius: 8px;
-  font-size: 13px;
-}
-
-.quota-page .quota-expand-toggle {
-  border-radius: 6px;
-}
-
-.quota-page .quota-account-row {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.quota-page .quota-account-row:last-child {
-  border-bottom: 0;
-}
-
-.quota-page .quota-account-name {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.quota-page .quota-account-summary,
-.quota-page .quota-account-status {
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
-.quota-grid { display: grid; gap: 16px; }
-.quota-card { padding: 0; overflow: hidden; }
-.quota-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
-.quota-provider { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.quota-provider .icon-tile { width: 36px; height: 36px; border-radius: 9px; font-size: 12px; }
-.quota-provider h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.quota-provider .sub { margin-top: 2px; color: var(--ink-2); font-size: 12px; }
-.quota-card-body { border-top: 1px solid var(--rule); }
-.account-row { border-bottom: 1px solid var(--rule); }
-.account-row:last-child { border-bottom: 0; }
-.account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; padding: 12px 18px; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
-.account-head:hover { background: var(--surface-2); }
+.quota-section { display: grid; gap: 14px; min-width: 0; max-width: 100%; }
+.quota-grid { display: grid; gap: 16px; min-width: 0; }
+.quota-search { flex: 0 1 260px; min-width: 180px; }
+.quota-search > span { color: var(--ink-2); font-size: 11.5px; }
+.quota-card { display: grid; gap: 12px; min-width: 0; padding: 0; }
+.quota-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
+.quota-provider { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 260px; }
+.quota-provider > div { min-width: 0; }
+.quota-provider .icon-tile { position: relative; width: 36px; height: 36px; border-radius: 9px; font-size: 12px; overflow: hidden; }
+.quota-provider .icon-tile img { width: 100%; height: 100%; object-fit: cover; }
+.quota-provider h2 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.quota-provider .sub { margin-top: 2px; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
+.quota-ring { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(var(--quota-ring) var(--quota-remaining), var(--track) 0); }
+.quota-ring > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink); font: 600 11px var(--mono); }
+.quota-ring:focus-visible, .quota-card :global(.btn:focus-visible), .quota-card :global(.row-icon:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quota-attention-banner { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 10px 14px; border: 1px solid #856404; border-left-width: 4px; border-radius: 6px; background: #fff3cd; color: #533f03; font-size: 13px; font-weight: 500; line-height: 1.45; }
+.quota-card > .card-sub { padding: 0 18px; overflow-wrap: anywhere; }
+.quota-card > .quota-attention-banner { width: calc(100% - 36px); margin: 0 18px; }
+.account-row { display: grid; gap: 10px; min-width: 0; padding: 12px 18px; border-top: 1px solid var(--rule); }
+.account-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.account-head-main { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; }
+.account-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.account-head-main { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
-.quota-meter { display: grid; gap: 6px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); }
-.quota-meter-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.quota-meter-top .meter-val { font: 600 12.5px var(--mono); font-variant-numeric: tabular-nums; }
-.refresh-time { color: var(--ink-2); font-size: 11.5px; margin-left: auto; }
+.account-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.account-badges .quota-attention-banner { width: auto; padding: 4px 8px; font-size: 11.5px; }
+.account-row .card-sub { margin: 0; overflow-wrap: anywhere; }
+.quota-meter-row { display: grid; gap: 6px; min-width: 0; }
+.quota-meter-row .card-head { min-width: 0; }
+.quota-meter-row .small.muted { min-width: 0; overflow-wrap: anywhere; }
+.quota-card :global(.row-icon) { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); color: var(--ink-2); }
+.quota-card :global(.row-icon:hover:not(:disabled)) { background: var(--hover); color: var(--accent); border-color: var(--rule-strong); }
+.quota-card :global(.btn--sm) { border: 1px solid var(--rule); background: var(--surface); color: var(--ink); transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
+.quota-card :global(.btn--sm:hover:not(:disabled)) { background: var(--hover); color: var(--accent); border-color: var(--rule-strong); }
+.quota-card .progress { min-width: 0; }
+.quota-skeleton { gap: 10px; padding: 16px 18px; }
+.quota-skeleton > span { display: block; height: 12px; border-radius: 6px; background: var(--track); animation: quota-skeleton-pulse 1.2s ease-in-out infinite; }
+.quota-skeleton > span:nth-child(1) { width: 42%; }
+.quota-skeleton > span:nth-child(2) { width: 78%; }
+.quota-skeleton > span:nth-child(3) { width: 60%; }
+@keyframes quota-skeleton-pulse { 50% { opacity: 0.5; } }
+@media (max-width: 700px) {
+  .quota-search { flex: 1 1 100%; width: 100%; }
+  .quota-card-head, .account-row { padding-left: 12px; padding-right: 12px; }
+  .quota-card > .card-sub, .quota-card > .quota-attention-banner { margin-left: 12px; margin-right: 12px; width: calc(100% - 24px); }
+  .account-head { align-items: flex-start; }
+  .account-head > :global(.btn--sm) { width: 100%; }
+}
