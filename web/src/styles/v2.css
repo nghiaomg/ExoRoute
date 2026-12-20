@@ -411,7 +411,7 @@ dialog.modal {
 }
 dialog.modal--wide { width: min(880px, calc(100vw - 32px)); }
 dialog.modal--drawer { width: min(520px, calc(100vw - 20px)); height: calc(100vh - 24px); margin: 12px 12px 12px auto; max-height: none; }
-dialog.modal::backdrop { background: rgba(10, 12, 16, 0.48); backdrop-filter: blur(2px); }
+dialog.modal::backdrop { background: rgba(10, 12, 16, 0.66); backdrop-filter: blur(3px); }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 0; }
 .modal-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .modal-head p { margin-top: 3px; color: var(--ink-2); font-size: 12px; }

@@ -3200,4 +3200,8 @@ export const zh: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "最多选择三种风格，强度为 lite、full 或 ultra。",
   "Back to default": "恢复默认",
   "Save styles": "保存风格",
+  "Select a provider and model for this target.": "为此目标选择提供商和模型。",
+  "Keep editing": "继续编辑",
+  "Restart the combo after every target fails.": "所有目标失败后重新启动组合。",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "提供商可能已处理过较早的尝试；400 和 413 会停止重试。",
 };

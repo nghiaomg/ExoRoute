@@ -3201,4 +3201,8 @@ export const ko: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "lite, full, ultra 강도로 최대 3개까지 선택하세요.",
   "Back to default": "기본값으로 돌아가기",
   "Save styles": "스타일 저장",
+  "Select a provider and model for this target.": "이 대상의 공급자와 모델을 선택하세요.",
+  "Keep editing": "계속 편집",
+  "Restart the combo after every target fails.": "모든 대상이 실패하면 콤보를 다시 시작합니다.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "공급자가 이전 시도를 처리했을 수 있습니다. 400 및 413은 재시도를 중지합니다.",
 };

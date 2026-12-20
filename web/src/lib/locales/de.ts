@@ -3201,4 +3201,8 @@ export const de: Catalog = {
   "Choose up to three styles with lite, full or ultra intensity.": "Wählen Sie bis zu drei Stile mit lite, full oder ultra.",
   "Back to default": "Zurück zu Standard",
   "Save styles": "Stile speichern",
+  "Select a provider and model for this target.": "Wählen Sie einen Anbieter und ein Modell für dieses Ziel.",
+  "Keep editing": "Weiter bearbeiten",
+  "Restart the combo after every target fails.": "Startet die Kombination neu, nachdem alle Ziele fehlgeschlagen sind.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Ein Anbieter hat möglicherweise einen früheren Versuch verarbeitet; 400 und 413 beenden Wiederholungen.",
 };

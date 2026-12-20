@@ -3192,4 +3192,8 @@ export const en = {
   "Choose up to three styles with lite, full or ultra intensity.": "Choose up to three styles with lite, full or ultra intensity.",
   "Back to default": "Back to default",
   "Save styles": "Save styles",
+  "Select a provider and model for this target.": "Select a provider and model for this target.",
+  "Keep editing": "Keep editing",
+  "Restart the combo after every target fails.": "Restart the combo after every target fails.",
+  "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "A provider may have processed an earlier attempt; 400 and 413 stop retries.",
 } as const;

@@ -3,15 +3,17 @@
   import Dialog from "../../components/ui/Dialog.svelte";
   import Input from "../../components/ui/Input.svelte";
   import SelectOptions from "../../components/ui/SelectOptions.svelte";
-  import { GripVertical, LoaderCircle, Zap } from '@lucide/svelte';
+  import { GripVertical, LoaderCircle, Play } from '@lucide/svelte';
   import { WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
   import type { Translate } from '../../lib/format';
-  import type { CombosStore } from './combos.store.svelte';
+  import type { TargetDraft, CombosStore } from './combos.store.svelte';
+  import { MAX_COMBO_NAME_LENGTH } from './combo.types';
   import ComboTargetModelSelect from './ComboTargetModelSelect.svelte';
   import ComboTargetSelect from './ComboTargetSelect.svelte';
   import './combo-editor.css';
 
   let { store, tr }: { store: CombosStore; tr: Translate } = $props();
+  let discardOpen = $state(false);
   const addTarget = () => store.addTarget();
   const removeTarget = (i: number) => store.removeTarget(i);
   const applyTargetSelection = (key: number, kind: 'provider' | 'combo', providerId: string, comboId: string) => store.applyTargetSelection(key, kind, providerId, comboId);
@@ -21,139 +23,191 @@
   const handleDragEnd = () => store.handleDragEnd();
   const handleDragKeydown = (e: KeyboardEvent, i: number) => store.handleDragKeydown(e, i);
   const testTargetModel = (key: number) => store.testTargetModel(key);
+
+  function targetIssue(target: TargetDraft): string {
+    if (target.kind === 'combo') return target.comboId ? '' : tr('Choose a combo to nest as this target.');
+    if (!target.providerId || !target.model.trim()) return tr('Select a provider and model for this target.');
+    return '';
+  }
+
+  function requestClose(): boolean {
+    if (store.cfBusy) return false;
+    if (!store.cfDirty) {
+      store.closeComboDialog();
+      return true;
+    }
+    discardOpen = true;
+    return false;
+  }
+
+  function keepEditing(): void { discardOpen = false; }
+  function discardChanges(): void {
+    discardOpen = false;
+    store.closeComboDialog();
+  }
 </script>
 
-<Dialog copy={{ title: store.editingCombo ? tr('Edit combo') : tr('New combo'), kicker: '', closeLabel: tr('Close dialog') }} 
+<Dialog copy={{ title: store.editingCombo ? tr('Edit combo') : tr('New combo'), kicker: '', closeLabel: tr('Close dialog') }}
   bind:open={store.comboDialogOpen}
- 
- 
   variant='drawer'
- 
   class="combo-dialog"
-  actions={{ onClose: () => { store.cfError = ''; } }}
+  actions={{ onClose: requestClose }}
 >
   <form class="modal-form combo-editor-form" onsubmit={(e) => { e.preventDefault(); void store.saveCombo(); }}>
     <div class="combo-editor-body">
-    <p class="modal-description">{tr('Chain provider targets with a routing strategy.')}</p>
-    <div class="modal-fields grid-cols-2! max-nav:grid-cols-1! combo-config-grid">
-      <label class="field prov-field-wide">
-        {tr('Combo name')}
-        <Input bind:value={store.cfName} maxlength={60} required placeholder={tr('e.g. smart-default')} />
-      </label>
-      <label class="field combo-config-col">
-        {tr('Routing strategy')}
-        <SelectOptions
-         
-          bind:value={store.cfStrategy}
-          items={store.strategyItems}
-        display={{ ariaLabel: tr('Routing strategy') }} />
-        <small class="mt-1 block text-xs leading-normal text-muted">{store.strategyHint}</small>
-      </label>
-      <label class="field combo-config-col">
-        {tr('Served model alias')}
-        <Input value={store.editingCombo?.name ?? store.cfName} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} readonly />
-        <small class="mt-1 block text-xs leading-normal text-muted">{tr('The combo name is the model alias clients request.')}</small>
-      </label>
-      <label class="combo-retry-setting">
-        <Input type="checkbox" bind:checked={store.cfRetryUntilSuccess} />
-        <span>
-          <strong>{tr('Retry until success')}</strong>
-          <small>{tr('After all targets fail, restart the combo indefinitely. A provider may have processed an earlier attempt. HTTP 400 and 413 stop retries.')}</small>
-        </span>
-      </label>
-    </div>
+      <p class="modal-description">{tr('Chain provider targets with a routing strategy.')}</p>
 
-    <div class="grid gap-2.5 rounded-[13px] border border-[var(--rule)] bg-[var(--surface-2)] p-3.5">
-      <div class="flex items-baseline gap-2.5">
-        <strong class="text-xs font-semibold text-ink">{tr('Targets')}</strong>
-        <span class="text-muted text-xs">{tr('Tries each target in order on failure.')}</span>
+      <div class="modal-fields combo-config-grid">
+        <label class="field prov-field-wide">
+          {tr('Combo name')}
+          <Input bind:value={store.cfName} maxlength={MAX_COMBO_NAME_LENGTH} required placeholder={tr('e.g. smart-default')} />
+          <small class="combo-char-count" aria-live="polite">{store.cfName.length}/{MAX_COMBO_NAME_LENGTH}</small>
+        </label>
+        <label class="field combo-config-col">
+          {tr('Routing strategy')}
+          <SelectOptions bind:value={store.cfStrategy} items={store.strategyItems} display={{ ariaLabel: tr('Routing strategy') }} />
+          <small>{store.strategyHint}</small>
+        </label>
+        <label class="field combo-config-col">
+          {tr('Served model alias')}
+          <Input value={store.editingCombo?.name ?? store.cfName} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} readonly />
+          <small>{tr('The combo name is the model alias clients request.')}</small>
+        </label>
+        <label class="combo-retry-setting">
+          <Input type="checkbox" bind:checked={store.cfRetryUntilSuccess} />
+          <span>
+            <strong>{tr('Retry until success')}</strong>
+            <small>{tr('Restart the combo after every target fails.')}</small>
+            <small>{tr('A provider may have processed an earlier attempt; 400 and 413 stop retries.')}</small>
+          </span>
+        </label>
       </div>
-      <div class="combo-target-rows grid gap-2 max-nav:overflow-x-auto" role="list">
-        {#each store.cfTargets as target, i (target.key)}
-          <div
-            role="listitem"
-            class="combo-target-row {rowColumns(target.kind)} grid gap-2 items-center min-w-0 max-nav:min-w-[680px] [&>div]:min-w-0"
-            class:is-dragging={store.dragKey === target.key}
-            draggable="true"
-            ondragstart={(event) => handleDragStart(event, target.key)}
-            ondragover={(event) => handleDragOver(event, i)}
-            ondrop={(event) => event.preventDefault()}
-            ondragend={handleDragEnd}
-          >
-            <button
-              type="button"
-              class="target-drag-handle"
-              aria-label={tr('Reorder targets')}
-              title={tr('Drag to reorder targets')}
-              onmousedown={() => (store.dragArmedKey = target.key)}
-              onkeydown={(event) => handleDragKeydown(event, i)}
+
+      <section class="combo-targets-panel" aria-labelledby="combo-targets-title">
+        <div class="combo-targets-head">
+          <strong id="combo-targets-title">{tr('Targets')}</strong>
+          <span>{tr('Tries each target in order on failure.')}</span>
+        </div>
+
+        {#if store.cfTargets.length === 0}
+          <p class="target-empty">{tr('No targets configured')}</p>
+        {/if}
+
+        <div class="combo-target-rows" role="list">
+          {#each store.cfTargets as target, i (target.key)}
+            {@const issue = targetIssue(target)}
+            <div
+              role="listitem"
+              class="combo-target-row {rowColumns(target.kind)}"
+              class:is-dragging={store.dragKey === target.key}
+              class:has-error={Boolean(issue)}
+              draggable="true"
+              ondragstart={(event) => handleDragStart(event, target.key)}
+              ondragover={(event) => handleDragOver(event, i)}
+              ondrop={(event) => event.preventDefault()}
+              ondragend={handleDragEnd}
             >
-              <GripVertical size={13} />
-            </button>
-            <ComboTargetSelect
-              providers={store.providerOptions}
-              combos={store.nestableCombos}
-              selection={{ kind: target.kind, providerId: target.providerId, comboId: target.comboId, targetKey: target.key }}
-              {tr}
-              actions={{ onTargetChange: applyTargetSelection }}
-            />
-            {#if target.kind !== 'combo'}
-              <ComboTargetModelSelect
-                providerId={target.kind === 'provider' ? target.providerId : ''}
-                value={target.model}
-                disabledPlaceholder={target.kind === '' ? tr('Choose a target first.') : tr('Choose a provider first.')}
-                {tr}
-                onChange={(model) => (target.model = model)}
-              />
-            {/if}
-            {#if target.kind === 'provider'}
-              <Button
-                class="icon-action target-test-btn"
+              <button
                 type="button"
-                title={tr('Test model')}
-                aria-label={tr('Test model {model}', { model: target.model || tr('target') })}
-                disabled={!target.providerId || !target.model.trim() || store.testingKey !== null}
-                onclick={() => void testTargetModel(target.key)}
+                class="target-drag-handle"
+                aria-label={tr('Reorder targets')}
+                title={tr('Drag to reorder targets')}
+                onmousedown={() => (store.dragArmedKey = target.key)}
+                onkeydown={(event) => handleDragKeydown(event, i)}
               >
-                {#if store.testingKey === target.key}
-                  <LoaderCircle size={14} class="spin" />
-                {:else}
-                  <Zap size={14} />
-                {/if}
-              </Button>
-            {/if}
-            {#if store.cfStrategy === 'weighted'}
-              <Input
-                type="number"
-                min={WEIGHT_MIN}
-                max={WEIGHT_MAX}
-                step="1"
-                class="tabular-nums"
-                ariaLabel={tr('Weight for target {number}', { number: i + 1 })}
-                title={tr('Relative selection weight, {min} to {max}', { min: WEIGHT_MIN, max: WEIGHT_MAX })}
-                value={target.weight}
-                oninput={(event) => (target.weight = normalizeWeight(event.currentTarget.valueAsNumber))}
-              />
-            {/if}
-            <label class="switch" title={tr('Target enabled')}>
-              <Input type="checkbox" bind:checked={target.enabled} />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-            <Button class="icon-action danger" type="button" title={tr('Remove target')} aria-label={tr('Remove target')} onclick={() => removeTarget(i)}><svg class="icon"><use href="#i-trash" /></svg></Button>
-          </div>
-        {/each}
-      </div>
-      <Button class="page-action w-full justify-center" type="button" onclick={addTarget}>
-        <svg class="icon"><use href="#i-plus" /></svg>
-        {tr('Add target')}
-      </Button>
+                <GripVertical size={13} />
+              </button>
+
+              <div class="target-field-col" aria-describedby={issue ? `target-error-${target.key}` : undefined}>
+                <span class="target-field-label">{tr(target.kind === 'combo' ? 'Combo target' : 'Provider')}</span>
+                <ComboTargetSelect
+                  providers={store.providerOptions}
+                  combos={store.nestableCombos}
+                  selection={{ kind: target.kind, providerId: target.providerId, comboId: target.comboId, targetKey: target.key }}
+                  {tr}
+                  actions={{ onTargetChange: applyTargetSelection }}
+                />
+              </div>
+
+              {#if target.kind !== 'combo'}
+                <div class="target-field-col" aria-describedby={issue ? `target-error-${target.key}` : undefined}>
+                  <span class="target-field-label">{tr('Model')}</span>
+                  <ComboTargetModelSelect
+                    providerId={target.kind === 'provider' ? target.providerId : ''}
+                    value={target.model}
+                    disabledPlaceholder={target.kind === '' ? tr('Choose a target first.') : tr('Choose a provider first.')}
+                    {tr}
+                    onChange={(model) => (target.model = model)}
+                  />
+                </div>
+              {/if}
+
+              {#if target.kind === 'provider'}
+                <Button
+                  class="icon-action target-test-btn"
+                  type="button"
+                  title={tr('Test model')}
+                  aria-label={tr('Test model {model}', { model: target.model || tr('target') })}
+                  disabled={!target.providerId || !target.model.trim() || store.testingKey !== null}
+                  onclick={() => void testTargetModel(target.key)}
+                >
+                  {#if store.testingKey === target.key}
+                    <LoaderCircle size={14} class="spin" />
+                  {:else}
+                    <Play size={14} />
+                  {/if}
+                </Button>
+              {/if}
+
+              {#if store.cfStrategy === 'weighted'}
+                <Input
+                  type="number"
+                  min={WEIGHT_MIN}
+                  max={WEIGHT_MAX}
+                  step="1"
+                  class="tabular-nums"
+                  ariaLabel={tr('Weight for target {number}', { number: i + 1 })}
+                  title={tr('Relative selection weight, {min} to {max}', { min: WEIGHT_MIN, max: WEIGHT_MAX })}
+                  value={target.weight}
+                  oninput={(event) => (target.weight = normalizeWeight(event.currentTarget.valueAsNumber))}
+                />
+              {/if}
+
+              <label class="switch" title={tr('Target enabled')}>
+                <Input type="checkbox" bind:checked={target.enabled} />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+              <Button class="icon-action danger" type="button" title={tr('Remove target')} aria-label={tr('Remove target')} onclick={() => removeTarget(i)}><svg class="icon"><use href="#i-trash" /></svg></Button>
+
+              {#if issue}
+                <p class="target-row-error" id={`target-error-${target.key}`} role="alert">{issue}</p>
+              {/if}
+            </div>
+          {/each}
+        </div>
+
+        <Button class="page-action target-add-btn" type="button" onclick={addTarget}>+ {tr('Add target')}</Button>
+      </section>
+
+      {#if store.cfError}<p class="form-error" role="alert">{store.cfError}</p>{/if}
     </div>
 
-    {#if store.cfError}<p class="form-error" role="alert">{store.cfError}</p>{/if}
-    </div>
     <div class="modal-actions combo-editor-footer">
-      <Button class="page-action" type="button" data-close-modal>{tr('Cancel')}</Button>
-      <Button class="page-action primary" type="submit" disabled={store.cfBusy}>{store.cfBusy ? tr('Saving…') : tr('Save combo')}</Button>
+      <Button class="page-action combo-editor-cancel" type="button" onclick={requestClose}>{tr('Cancel')}</Button>
+      <Button class="page-action primary combo-editor-save" type="submit" disabled={store.cfBusy}>
+        {#if store.cfBusy}<LoaderCircle size={14} class="spin" />{/if}
+        {store.cfBusy ? tr('Saving…') : tr('Save combo')}
+      </Button>
     </div>
   </form>
 </Dialog>
+
+{#if discardOpen}
+  <dialog class="modal" open role="alertdialog" aria-labelledby="discard-combo-title">
+    <div class="modal-head"><div><h2 id="discard-combo-title">{tr('Discard unsaved changes?')}</h2><p>{tr('You have unsaved changes. Discard them and close?')}</p></div></div>
+    <div class="modal-actions">
+      <Button class="page-action" type="button" onclick={keepEditing}>{tr('Keep editing')}</Button>
+      <Button class="page-action danger" type="button" onclick={discardChanges}>{tr('Discard changes')}</Button>
+    </div>
+  </dialog>
+{/if}

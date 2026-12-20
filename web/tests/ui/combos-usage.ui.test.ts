@@ -68,6 +68,7 @@ describe('combo usage attribution', () => {
 
     renderPage();
     await fireEvent.click(await screen.findByRole('button', { name: 'New combo' }));
+    await fireEvent.click(await screen.findByRole('button', { name: /Add target/ }));
     // The unified target picker is a searchable SelectSearch: the options are
     // listbox rows rendered inside the editor dialog, and provider entries
     // carry their id as the searchable keyword.
@@ -87,6 +88,7 @@ describe('combo usage attribution', () => {
 
     renderPage();
     await fireEvent.click(await screen.findByRole('button', { name: 'New combo' }));
+    await fireEvent.click(await screen.findByRole('button', { name: /Add target/ }));
     const targetSelect = screen.getByRole('combobox', { name: /Search providers and combos/ });
     await fireEvent.click(targetSelect);
     // Picking a combo entry turns the row into a nested-combo target without
