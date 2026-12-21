@@ -4,13 +4,13 @@
   import type { Translate } from '../../lib/format';
   import { formatCompactTokenTotal, formatCount } from '../../lib/format';
   import type { Provider } from '../../lib/types';
+  import Button from '../../components/ui/Button.svelte';
   import ProviderConfigDialog from './ProviderConfigDialog.svelte';
   import ProviderDetailHeader from './ProviderDetailHeader.svelte';
   import ProviderKeysCard from './ProviderKeysCard.svelte';
   import ProviderModelCatalog from './ProviderModelCatalog.svelte';
   import ProviderModelRouting from './ProviderModelRouting.svelte';
   import { createProviderDetailStore } from './provider-detail.store.svelte';
-  import './provider-detail-v2.css';
 
   interface Props { provider: Provider; tr: Translate; locale: Locale; onBack: () => void; onManageKeys: (provider: Provider) => void; onProviderChanged: () => void; onProviderUpdated: (provider: Provider) => void; onDelete: (provider: Provider) => void; onNavigateToCombo?: (id: string) => void }
   let { provider, tr, locale, onBack, onManageKeys, onProviderChanged, onProviderUpdated, onDelete, onNavigateToCombo = () => {} }: Props = $props();
@@ -27,69 +27,81 @@
   const stats = $derived(store.providerStats);
   const keyCount = $derived(provider.api_key_count ?? 0);
   const modelCount = $derived(provider.model_count ?? 0);
+  const tabClass = (tab: DetailTab) =>
+    'h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-[13px] transition-colors ' +
+    (activeTab === tab
+      ? 'border-b-[3px] border-accent bg-accent-tint font-semibold text-ink'
+      : 'border-transparent text-muted hover:text-ink');
+  const panelClass = 'min-w-0 rounded-[10px] border border-[var(--rule)] bg-surface p-5';
+  const kvRow = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-[var(--rule)] py-2 last:border-b-0';
 </script>
 
-<div class="stack provider-detail-page">
-  {#if store.isFreebuff}<div class="banner banner--warn" role="alert"><div class="banner-body"><strong>{tr('Account Ban Risk Warning')}</strong><p>{tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p></div></div>{/if}
+<div class="grid min-w-0 max-w-full gap-[18px]">
+  {#if store.isFreebuff}
+    <div class="rounded-xl border border-warn/35 bg-warn/10 p-4" role="alert">
+      <strong class="text-sm font-semibold">{tr('Account Ban Risk Warning')}</strong>
+      <p class="mt-1 text-[13px] leading-normal text-muted">{tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p>
+    </div>
+  {/if}
 
-  <dl class="metrics">
-    <div class="metric"><dt>{tr('Requests')}</dt><dd>{stats ? formatCount(stats.requests, locale) : '—'}</dd><p class="sub">{keyCount} {tr('API keys')}</p></div>
-    <div class="metric"><dt>{tr('Token volume')}</dt><dd>{stats ? formatCompactTokenTotal(stats.input_tokens + stats.output_tokens, locale) : '—'}</dd><p class="sub">{modelCount} {tr('Models')}</p></div>
-    <div class="metric"><dt>{tr('Average latency')}</dt><dd>{stats ? formatCount(Math.round(stats.average_latency_ms), locale) : '—'}<small>ms</small></dd><p class="sub">{provider.model_prefix ?? '—'}</p></div>
-    <div class="metric"><dt>{tr('Error rate')}</dt><dd>{stats ? `${Math.max(0, Math.round((100 - stats.success_rate) * 10) / 10)}%` : '—'}</dd><p class="sub">{stats ? formatCount(stats.requests - stats.successes, locale) : '—'} {tr('Failed')}</p></div>
+  <dl class="grid gap-px overflow-hidden rounded-[10px] border border-[var(--rule)] bg-line sm:grid-cols-2 xl:grid-cols-4">
+    <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Requests')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCount(stats.requests, locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{keyCount} {tr('API keys')}</p></div>
+    <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Token volume')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCompactTokenTotal(stats.input_tokens + stats.output_tokens, locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{modelCount} {tr('Models')}</p></div>
+    <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Average latency')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCount(Math.round(stats.average_latency_ms), locale) : '—'}<small class="ml-0.5 text-[15px] font-medium text-muted">ms</small></dd><p class="mt-1.5 text-[13px] text-muted">{provider.model_prefix ?? '—'}</p></div>
+    <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Error rate')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? `${Math.max(0, Math.round((100 - stats.success_rate) * 10) / 10)}%` : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{stats ? formatCount(stats.requests - stats.successes, locale) : '—'} {tr('Failed')}</p></div>
   </dl>
 
-  <div class="tabs-bar">
-    <div class="tabs" role="tablist" aria-label={tr('Provider details')}>
-      {#each tabs as tab (tab)}<button class="tab" type="button" role="tab" id="tab-{tab}" aria-selected={activeTab === tab} onclick={() => (activeTab = tab)}>{tr(tabLabels[tab])}</button>{/each}
+  <div class="flex max-w-full flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)]">
+    <div class="flex flex-wrap gap-1" role="tablist" aria-label={tr('Provider details')}>
+      {#each tabs as tab (tab)}<button class={tabClass(tab)} type="button" role="tab" id="tab-{tab}" aria-selected={activeTab === tab} onclick={() => (activeTab = tab)}>{tr(tabLabels[tab])}</button>{/each}
     </div>
   </div>
 
-  <div class="tab-panel" role="tabpanel" aria-labelledby="tab-{activeTab}">
+  <div class="min-w-0 max-w-full pt-5" role="tabpanel" aria-labelledby="tab-{activeTab}">
     {#if activeTab === 'overview'}
-      <div class="split">
-        <div class="stack" style="gap:24px">
-          <section class="panel" aria-label={tr('Connection info')}>
-            <div class="sec-head"><div><h2>{tr('Connection info')}</h2><p>{tr('Base URL')}</p></div></div>
-            <dl class="kv">
-              <div><dt>{tr('Base URL')}</dt><dd class="mono wrap">{provider.base_url}</dd></div>
-              <div><dt>{tr('Protocol')}</dt><dd>{provider.preferred_protocol}</dd></div>
-              <div><dt>{tr('Model prefix')}</dt><dd class="mono">{provider.model_prefix ?? '—'}</dd></div>
-              <div><dt>{tr('Auth')}</dt><dd>{provider.auth_type}</dd></div>
-              <div><dt>{tr('Created')}</dt><dd>{'created_at' in provider ? String(provider.created_at ?? '—') : '—'}</dd></div>
+      <div class="grid gap-4 min-[901px]:grid-cols-2">
+        <div class="grid gap-6">
+          <section class="min-w-0" aria-label={tr('Connection info')}>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Connection info')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('Base URL')}</p></div></div>
+            <dl class="grid">
+              <div class={kvRow}><dt class="text-xs text-muted">{tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider.base_url}</dd></div>
+              <div class={kvRow}><dt class="text-xs text-muted">{tr('Protocol')}</dt><dd class="m-0 text-right text-[13px]">{provider.preferred_protocol}</dd></div>
+              <div class={kvRow}><dt class="text-xs text-muted">{tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider.model_prefix ?? '—'}</dd></div>
+              <div class={kvRow}><dt class="text-xs text-muted">{tr('Auth')}</dt><dd class="m-0 text-right text-[13px]">{provider.auth_type}</dd></div>
+              <div class={kvRow}><dt class="text-xs text-muted">{tr('Created')}</dt><dd class="m-0 text-right text-[13px]">{'created_at' in provider ? String(provider.created_at ?? '—') : '—'}</dd></div>
             </dl>
-            <div class="code-block mt-16"><pre>curl {provider.base_url}/chat/completions \n  -H "Authorization: Bearer &lt;key&gt;" \n  -H "Content-Type: application/json"</pre></div>
+            <div class="mt-4 overflow-auto rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-muted">curl {provider.base_url}/chat/completions \n  -H "Authorization: Bearer &lt;key&gt;" \n  -H "Content-Type: application/json"</pre></div>
           </section>
-          <section class="panel" aria-label={tr('Recent requests')}>
-            <div class="sec-head"><div><h2>{tr('Recent requests')}</h2><p>{tr('No requests recorded yet')}</p></div></div>
-            <div class="table-wrap"><table><thead><tr><th>{tr('Time')}</th><th>{tr('Status')}</th><th>{tr('Model')}</th></tr></thead><tbody><tr><td colspan="3" class="empty">{tr('No requests recorded yet')}</td></tr></tbody></table></div>
+          <section class="min-w-0" aria-label={tr('Recent requests')}>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Recent requests')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('No requests recorded yet')}</p></div></div>
+            <div class="overflow-x-auto"><table class="w-full border-collapse text-sm"><thead><tr><th class="border-b border-ink pb-3 pr-3 text-left text-xs font-medium whitespace-nowrap text-muted">{tr('Time')}</th><th class="border-b border-ink pb-3 pr-3 text-left text-xs font-medium whitespace-nowrap text-muted">{tr('Status')}</th><th class="border-b border-ink pb-3 text-left text-xs font-medium whitespace-nowrap text-muted">{tr('Model')}</th></tr></thead><tbody><tr><td colspan="3" class="border-b border-[var(--rule)] py-5 text-center text-muted">{tr('No requests recorded yet')}</td></tr></tbody></table></div>
           </section>
         </div>
-        <div class="stack" style="gap:24px">
-          <section class="panel" aria-label={tr('Health (24h)')}>
-            <div class="sec-head"><div><h2>{tr('Health (24h)')}</h2></div></div>
-            <div class="bars health-bars" role="img" aria-label={tr('Health (24h)')}>{#each Array(12) as _, index (index)}<span style="--h:{20 + ((index * 17) % 70)}%;--i:{index}"></span>{/each}</div>
-            <div class="axis"><span>00:00</span><span>12:00</span><span>23:00</span></div>
+        <div class="grid gap-6">
+          <section class="min-w-0" aria-label={tr('Health (24h)')}>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Health (24h)')}</h2></div></div>
+            <div class="flex h-[130px] items-end gap-[3px] border-b border-[var(--rule)]" role="img" aria-label={tr('Health (24h)')}>{#each Array(12) as _, index (index)}<span class="flex-1 rounded-t-[3px] bg-accent/25 transition-colors hover:bg-accent" style="height:{20 + ((index * 17) % 70)}%"></span>{/each}</div>
+            <div class="mt-1.5 flex justify-between text-[11px] text-muted"><span>00:00</span><span>12:00</span><span>23:00</span></div>
           </section>
-          <section class="panel" aria-label={tr('Quota')}>
-            <div class="sec-head"><div><h2>{tr('Quota')}</h2><p>{tr('No requests recorded yet')}</p></div></div>
-            <div class="kv"><div><dt>{tr('Requests')}</dt><dd>{stats ? formatCount(stats.requests, locale) : '—'}</dd></div></div>
+          <section class="min-w-0" aria-label={tr('Quota')}>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Quota')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('No requests recorded yet')}</p></div></div>
+            <dl class="grid"><div class={kvRow}><dt class="text-xs text-muted">{tr('Requests')}</dt><dd class="m-0 text-right text-[13px]">{stats ? formatCount(stats.requests, locale) : '—'}</dd></div></dl>
           </section>
         </div>
       </div>
     {:else if activeTab === 'keys'}
-      <div class="surface surface--pad stack" style="gap:16px"><section class="panel"><ProviderKeysCard {provider} {tr} {locale} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} /></section></div>
+      <div class={panelClass}><section class="min-w-0"><ProviderKeysCard {provider} {tr} {locale} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} /></section></div>
     {:else if activeTab === 'models'}
-      <div class="surface surface--pad stack" style="gap:16px"><ProviderModelCatalog {provider} open={true} {tr} onProviderChanged={onProviderChanged} /></div>
+      <div class={panelClass}><ProviderModelCatalog {provider} open={true} {tr} onProviderChanged={onProviderChanged} /></div>
     {:else if activeTab === 'routing'}
-      <div class="surface surface--pad stack" style="gap:16px"><ProviderModelRouting {provider} {tr} /></div>
+      <div class={panelClass}><ProviderModelRouting {provider} {tr} /></div>
     {:else if activeTab === 'test'}
-      <div class="surface surface--pad stack" style="gap:16px"><h2>{tr('Test model')}</h2><p class="form-note">{tr('No requests recorded yet')}</p></div>
+      <div class={panelClass}><h2 class="text-base font-semibold">{tr('Test model')}</h2><p class="mt-2 text-xs leading-normal text-muted">{tr('No requests recorded yet')}</p></div>
     {:else}
-      <section class="surface surface--pad stack" style="gap:16px">
-        <div class="sec-head"><div><h2>{tr('Provider settings')}</h2></div></div>
-        <div class="kv"><div><dt>{tr('Base URL')}</dt><dd class="mono wrap">{provider.base_url}</dd></div><div><dt>{tr('Model prefix')}</dt><dd class="mono">{provider.model_prefix ?? '—'}</dd></div></div>
-        <button class="btn btn--solid" type="button" onclick={() => (store.configDialogOpen = true)}>{tr('Provider settings')}</button>
+      <section class={panelClass}>
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Provider settings')}</h2></div></div>
+        <dl class="grid"><div class={kvRow}><dt class="text-xs text-muted">{tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider.base_url}</dd></div><div class={kvRow}><dt class="text-xs text-muted">{tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider.model_prefix ?? '—'}</dd></div></dl>
+        <Button variant="primary" type="button" class="mt-4" onclick={() => (store.configDialogOpen = true)}>{tr('Provider settings')}</Button>
       </section>
     {/if}
   </div>
@@ -97,3 +109,4 @@
 
 <ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={stats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
 <ProviderConfigDialog bind:open={store.configDialogOpen} {provider} {tr} onClose={() => (store.configDialogOpen = false)} onProviderUpdated={onProviderUpdated} />
+

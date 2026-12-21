@@ -7,7 +7,6 @@
   import { formatCount } from '../../lib/format';
   import ComboEditorDialog from './ComboEditorDialog.svelte';
   import { createCombosStore, type ConnectionState } from './combos.store.svelte';
-  import './combos-v2.css';
 
   interface Props { tr: Translate; locale: Locale; actionRequest?: { id: number; page: DashboardPage } | null; onNavigate?: (page: DashboardPage) => void; onConnectionChange?: (state: ConnectionState) => void }
   let { tr, locale, actionRequest, onNavigate = () => {}, onConnectionChange = () => {} }: Props = $props();
@@ -36,12 +35,12 @@
       <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search && store.strategyFilter === 'all' && store.statusFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
     </div>
     <div class="filters">
-      <label class="field field--inline" style="flex:1 1 240px"><span class="sr-only">{tr('Search combos')}</span><input class="input" type="search" placeholder={tr('Search combos...')} bind:value={store.search} /></label>
-      <label class="field field--inline" style="flex:0 1 180px">
+      <label class="field field--inline min-w-0 grow shrink basis-[240px]"><span class="sr-only">{tr('Search combos')}</span><input class="input" type="search" placeholder={tr('Search combos...')} bind:value={store.search} /></label>
+      <label class="field field--inline min-w-0 grow-0 shrink basis-[180px]">
         <span class="sr-only">{tr('Strategy')}</span>
         <select class="select" bind:value={store.strategyFilter} aria-label={tr('Filter by strategy')}><option value="all">{tr('All strategies')}</option>{#each COMBO_STRATEGIES as strategy}<option value={strategy.value}>{tr(strategy.label)}</option>{/each}</select>
       </label>
-      <label class="field field--inline" style="flex:0 1 170px">
+      <label class="field field--inline min-w-0 grow-0 shrink basis-[170px]">
         <span class="sr-only">{tr('Status')}</span>
         <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="on">{tr('Enabled')}</option><option value="off">{tr('Disabled')}</option></select>
       </label>

@@ -13,31 +13,25 @@
   ]);
 </script>
 
-<div class="detail-form-section provider-key-strategy">
+<div class="grid gap-2">
   <div>
     <SelectOptions
-     
       items={strategyOptions}
       value={strategy}
-     
       onValueChange={(val) => {
         strategy = val === 'round_robin' ? 'round_robin' : 'priority';
       }}
     display={{ label: tr('Key rotation strategy'), disabled: disabled }} />
   </div>
 
-  <div class="combo-strategy-callout" class:is-round-robin={strategy === 'round_robin'}>
-    <span class="strategy-callout-icon">
+  <div class={'flex items-start gap-2 rounded-lg border p-2.5 text-xs leading-normal ' + (strategy === 'round_robin' ? 'border-accent/30 bg-accent-tint text-accent' : 'border-[var(--rule)] bg-surface-sunken text-muted')}>
+    <span class="mt-px inline-flex shrink-0">
       {#if strategy === 'round_robin'}<RefreshCw size={12} />{:else}<ListOrdered size={12} />{/if}
     </span>
-    <span class="strategy-callout-text">
+    <span>
       {tr(strategy === 'round_robin'
         ? 'Each request starts at the next enabled key, then falls back to the following keys.'
         : 'Every request starts with the first enabled key; the following keys are fallbacks.')}
     </span>
   </div>
 </div>
-
-<style>
-.provider-key-strategy { gap: 8px; }
-</style>

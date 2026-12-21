@@ -11,7 +11,6 @@
   import type { ThemeId, ThemeScheme } from '../../lib/theme';
   import { DASHBOARD_VERSION } from '../../lib/version';
   import { createLoginStore } from './login.store.svelte';
-  import './auth-v2.css';
 
   interface Preferences { locale: Locale; theme: ThemeId; scheme: ThemeScheme; setLocale: (locale: Locale) => void; toggleTheme: () => void }
   export interface LoginActions { onLogin: (result: AdminLoginResult, enteredPassword: string) => void; onPasswordChanged: (result: AdminAccessResult) => void; onKeyPortalLogin?: (session: KeyPortalSession) => void; onRetrySessionCheck?: () => Promise<void> }
@@ -26,53 +25,60 @@
   const sessionCheckStatus = $derived(session.sessionCheckStatus ?? null);
   const sessionRetryAfterSeconds = $derived(session.sessionRetryAfterSeconds ?? 0);
   const store = createLoginStore(() => tr, (r, p) => onLogin(r, p), (s) => onKeyPortalLogin(s));
+
+  // v2.css element resets are unlayered and outrank Tailwind's layered utilities,
+  // so typography on native controls keeps the important modifier.
+  const errorClass = 'rounded-lg border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-[var(--fail-bg)] px-[11px] py-[9px] text-[12px] leading-[1.45] text-fail';
 </script>
 
-<main class="auth-screen">
-  <section class="auth-card" aria-labelledby="login-title">
-    <div class="auth-top">
-      <a class="auth-brand" href="/docs"><FlyingFishLogo size={22} variant="mark" />ExoRoute <small>v{DASHBOARD_VERSION}</small></a>
-      <div class="auth-tools">
-        <LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} />
-        <button class="icon-btn" type="button" aria-label={tr(preferences.scheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode')} onclick={preferences.toggleTheme}>
+<main class="grid min-h-screen content-center place-items-center bg-paper px-4 py-7">
+  <section class="w-[min(440px,100%)] rounded-2xl border border-[var(--rule)] bg-surface p-[26px] shadow-[0_1px_0_rgba(0,0,0,0.02)]" aria-labelledby="login-title">
+    <div class="mb-[26px] flex items-center justify-between gap-3">
+      <a class="inline-flex items-center gap-[8px] text-[15px] font-semibold tracking-[-0.02em] text-ink no-underline" href="/docs"><FlyingFishLogo size={22} variant="mark" />ExoRoute <small class="text-[11px] font-medium text-muted">v{DASHBOARD_VERSION}</small></a>
+      <div class="flex items-center gap-1.5">
+        <div class="contents [&>select]:h-[30px]! [&>select]:px-1.5! [&>select]:text-[11px]!"><LanguageSelect locale={preferences.locale} {tr} onLocaleChange={preferences.setLocale} /></div>
+        <button class="grid size-[30px] place-items-center rounded-[8px] border border-[var(--rule)] bg-surface text-ink hover:bg-[var(--hover)]" type="button" aria-label={tr(preferences.scheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode')} onclick={preferences.toggleTheme}>
           {#if preferences.scheme === 'light'}<Moon size={16} />{:else}<Sun size={16} />{/if}
         </button>
       </div>
     </div>
 
-    <div class="auth-heading">
-      <h1 id="login-title">{tr(mustChangePassword ? 'Set new password' : 'Sign in')}</h1>
-      <p>{tr(mustChangePassword ? 'Please set a new password to continue.' : 'Enter your admin password to continue.')}</p>
+    <h1 id="login-title" class="block text-[24px] leading-[37.1875px] tracking-[-0.025em]">{tr(mustChangePassword ? 'Set new password' : 'Sign in')}</h1>
+    <p class="mt-1.5! block text-[13px] leading-[20.1406px] text-muted">{tr(mustChangePassword ? 'Please set a new password to continue.' : 'Enter your admin password to continue.')}</p>
+
+    <div class="mt-5 inline-flex w-full gap-1 rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-[3px]" role="group" aria-label={tr('Sign in method')} hidden={mustChangePassword}>
+      <button type="button" class="h-[30px] flex-1 rounded-md border-0! bg-transparent text-[12px]! font-semibold! text-muted! [border-color:currentColor]!" aria-pressed={store.loginMode === 'admin'} onclick={() => store.switchMode('admin')}>{tr('Admin')}</button>
+      <button type="button" class="h-[30px] flex-1 rounded-md border-0! bg-transparent text-[12px]! font-semibold! text-muted! [border-color:currentColor]!" aria-pressed={store.loginMode === 'key'} onclick={() => store.switchMode('key')}>{tr('API key')}</button>
     </div>
 
-    <div class="auth-tabs" role="group" aria-label={tr('Sign in method')} hidden={mustChangePassword}>
-      <button type="button" aria-pressed={store.loginMode === 'admin'} onclick={() => store.switchMode('admin')}>{tr('Admin')}</button>
-      <button type="button" aria-pressed={store.loginMode === 'key'} onclick={() => store.switchMode('key')}>{tr('API key')}</button>
-    </div>
+    {#if sessionCheckStatus}
+      <div class="flex items-start gap-2.5 rounded-[9px] border px-[13px] py-[11px] text-[12.5px] leading-[1.5] {sessionCheckStatus === 'rate_limited' ? 'border-[color-mix(in_srgb,var(--warn)_35%,var(--rule))] bg-[var(--warn-bg)] text-warn' : 'border-[color-mix(in_srgb,var(--accent)_22%,var(--rule))] bg-[var(--accent-tint)] text-ink'}" role={sessionCheckStatus === 'rate_limited' ? 'alert' : 'status'}>
+        <div class="min-w-0"><p class="opacity-90">{#if sessionCheckStatus === 'checking'}{tr('Checking admin session…')}{:else if sessionCheckStatus === 'rate_limited'}{tr('Session restoration is temporarily rate limited. You can still sign in. Try again in {seconds} seconds.', { seconds: sessionRetryAfterSeconds })}{:else}{tr('Could not restore a saved session. You can still sign in or retry the check.')}{/if}</p></div>
+        {#if sessionCheckStatus !== 'checking'}<button class="inline-flex h-7 shrink-0 items-center justify-center gap-[7px] rounded-lg border border-[var(--rule)] bg-surface px-2.5 text-[12px]! font-medium! text-ink transition-colors duration-[120ms] hover:bg-[var(--hover)] disabled:cursor-not-allowed! disabled:opacity-50" type="button" disabled={sessionRetryAfterSeconds > 0} onclick={onRetrySessionCheck}>{tr('Retry session check')}</button>{/if}
+      </div>
+    {/if}
 
-    {#if sessionCheckStatus}<div class="banner {sessionCheckStatus === 'rate_limited' ? 'banner--warn' : 'banner--info'}" role={sessionCheckStatus === 'rate_limited' ? 'alert' : 'status'}><div class="banner-body"><p>{#if sessionCheckStatus === 'checking'}{tr('Checking admin session…')}{:else if sessionCheckStatus === 'rate_limited'}{tr('Session restoration is temporarily rate limited. You can still sign in. Try again in {seconds} seconds.', { seconds: sessionRetryAfterSeconds })}{:else}{tr('Could not restore a saved session. You can still sign in or retry the check.')}{/if}</p></div>{#if sessionCheckStatus !== 'checking'}<button class="btn btn--sm" type="button" disabled={sessionRetryAfterSeconds > 0} onclick={onRetrySessionCheck}>{tr('Retry session check')}</button>{/if}</div>{/if}
-
-    <div class="auth-mode" hidden={!mustChangePassword || store.loginMode !== 'admin'}>
+    <div hidden={!mustChangePassword || store.loginMode !== 'admin'}>
       <AdminPasswordChangeForm {tr} forced initialCurrentPassword={currentPassword} onComplete={onPasswordChanged} />
     </div>
 
-    <div class="auth-mode" hidden={mustChangePassword || store.loginMode !== 'key'}>
-      <form class="auth-form" onsubmit={(e) => void store.signInWithKey(e)}>
-        <label class="field"><span>{tr('API key')}</span><input class="input" type="password" placeholder="exo_..." autocomplete="off" bind:value={store.apiKeyDraft} disabled={store.saving} required /></label>
-        <p class="form-note">{tr('Sign in with your API key to view its usage and stats.')}</p>
-        {#if store.errorMessage}<div class="form-error" role="alert">{store.errorMessage}</div>{/if}
-        <button class="btn btn--solid btn--block" type="submit" disabled={store.saving}>{#if store.saving}<LoaderCircle size={15} />{:else}<Check size={15} />{/if}{tr('View stats')}</button>
+    <div hidden={mustChangePassword || store.loginMode !== 'key'}>
+      <form class="grid gap-[14px] pt-[18px]" onsubmit={(e) => void store.signInWithKey(e)}>
+        <label class="grid min-w-0 gap-1.5"><span class="text-[12px] text-muted">{tr('API key')}</span><input class="h-[34px] w-full min-w-0 rounded-[8px] border border-[var(--rule)] bg-surface px-2.5 py-0 text-ink outline-0 transition-[border-color] duration-[120ms] placeholder:text-[var(--ink-3)] focus:border-ink" type="password" placeholder="exo_..." autocomplete="off" bind:value={store.apiKeyDraft} disabled={store.saving} required /></label>
+        <p class="text-[12px] leading-[1.5] text-muted">{tr('Sign in with your API key to view its usage and stats.')}</p>
+        {#if store.errorMessage}<div class={errorClass} role="alert">{store.errorMessage}</div>{/if}
+        <button class="inline-flex h-[38px] w-full items-center justify-center gap-[7px] rounded-[8px]! border border-accent bg-accent px-3.5 py-0 text-[13px]! font-medium! text-[var(--accent-ink)]! transition duration-[120ms] hover:opacity-[0.88] disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={store.saving}>{#if store.saving}<LoaderCircle size={15} />{:else}<Check size={15} />{/if}{tr('View stats')}</button>
       </form>
     </div>
 
-    <div class="auth-mode" hidden={mustChangePassword || store.loginMode !== 'admin'}>
-      <form class="auth-form" onsubmit={(e) => void store.signIn(e)}>
-        <PasswordInput label={tr('Admin password')} bind:value={store.passwordDraft} visibilityToggleLabel={tr('Toggle [REDACTED CREDENTIAL]')} input={{ required: true, disabled: store.saving || sessionCheckStatus === 'checking', autocomplete: 'current-password' }} />
-        {#if store.errorMessage}<div class="form-error" role="alert">{store.errorMessage}</div>{/if}
-        <button class="btn btn--solid btn--block" type="submit" disabled={store.saving || sessionCheckStatus === 'checking'}>{#if store.saving}<LoaderCircle size={15} />{:else}<Check size={15} />{/if}{tr('Sign in')}</button>
+    <div hidden={mustChangePassword || store.loginMode !== 'admin'}>
+      <form class="grid gap-[14px] pt-[18px]" onsubmit={(e) => void store.signIn(e)}>
+        <PasswordInput label={tr('Admin password')} bind:value={store.passwordDraft} visibilityToggleLabel={tr('Toggle password visibility')} input={{ required: true, disabled: store.saving || sessionCheckStatus === 'checking', autocomplete: 'current-password' }} />
+        {#if store.errorMessage}<div class={errorClass} role="alert">{store.errorMessage}</div>{/if}
+        <button class="inline-flex h-[38px] w-full items-center justify-center gap-[7px] rounded-[8px]! border border-accent bg-accent px-3.5 py-0 text-[13px]! font-medium! text-[var(--accent-ink)]! transition duration-[120ms] hover:opacity-[0.88] disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={store.saving || sessionCheckStatus === 'checking'}>{#if store.saving}<LoaderCircle size={15} />{:else}<Check size={15} />{/if}{tr('Sign in')}</button>
       </form>
     </div>
 
-    <div class="auth-foot"><a href="/docs">{tr('Documentation')}</a><span aria-hidden="true">·</span><a href="/help">{tr('Help Center')}</a><span style="flex:1"></span><span>v{DASHBOARD_VERSION}</span></div>
+    <div class="mt-[22px] flex items-center justify-between gap-2.5 border-t border-[var(--rule)] pt-4 text-[12px] text-muted [&_a]:text-ink! [&_a]:underline-offset-[3px]"><a href="/docs">{tr('Documentation')}</a><span aria-hidden="true">·</span><a href="/help">{tr('Help Center')}</a><span class="grow"></span><span>v{DASHBOARD_VERSION}</span></div>
   </section>
 </main>

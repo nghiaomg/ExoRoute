@@ -56,7 +56,7 @@
         </Button>
         <Button class="h-[38px]!" type="button" disabled={store.pinging} onclick={store.pingGateway}>{store.pinging ? tr('Testing…') : tr('Check endpoint')}{store.pingMs != null ? ` · ${store.pingMs < 0 ? tr('Unavailable') : store.pingMs + ' ms'}` : ''}</Button>
       </div>
-      <div class="mt-[6px] grid grid-cols-[repeat(4,minmax(0,1fr))] gap-[8px]">
+      <div class="mt-[6px] grid grid-cols-[repeat(4,minmax(0,1fr))] gap-[8px] [&>*]:min-w-0">
         {#each [
           { method: 'POST', path: '/v1/chat/completions', label: tr('Chat Completions') },
           { method: 'POST', path: '/v1/responses', label: tr('Responses') },
