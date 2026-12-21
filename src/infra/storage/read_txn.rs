@@ -237,6 +237,32 @@ impl ReadTxn<'_, '_> {
         Ok(())
     }
 
+    pub fn for_each_reverse_range<T, F>(
+        &self,
+        table: Table,
+        start: &str,
+        end: &str,
+        limit: usize,
+        mut visit: F,
+    ) -> Result<(), StorageError>
+    where
+        T: DeserializeOwned,
+        F: FnMut(&str, T) -> Result<(), StorageError>,
+    {
+        keys::validate_key(start)?;
+        keys::validate_key(end)?;
+        let database = self.database(table)?;
+        let bounds = (
+            std::ops::Bound::Included(start),
+            std::ops::Bound::Excluded(end),
+        );
+        for entry in database.rev_range(self.txn, &bounds)?.take(limit) {
+            let (key, value) = entry?;
+            visit(key, codec::decode_stored_record(table, value)?)?;
+        }
+        Ok(())
+    }
+
     pub fn scan_prefix_reverse_after<T: DeserializeOwned>(
         &self,
         table: Table,

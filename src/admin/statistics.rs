@@ -42,6 +42,47 @@ pub(super) async fn get_statistics(
     Ok(Json(snapshot))
 }
 
+#[derive(Debug, Deserialize)]
+pub(super) struct TrafficQuery {
+    range: Option<String>,
+    start: Option<i64>,
+    end: Option<i64>,
+}
+
+pub(super) async fn get_traffic_series(
+    State(state): State<crate::state::AdminRuntime>,
+    Query(query): Query<TrafficQuery>,
+) -> ApiResult {
+    use crate::infra::telemetry::traffic::{TrafficWindow, traffic_series};
+    let now = crate::infra::telemetry::unix_seconds();
+    let endpoints = match (query.range.as_deref(), query.start, query.end) {
+        (Some(range), None, None) => match range {
+            "1H" => Some(3600),
+            "24H" => Some(86_400),
+            "7D" => Some(7 * 86_400),
+            "30D" => Some(30 * 86_400),
+            "90D" => Some(90 * 86_400),
+            _ => None,
+        }
+        .map(|duration| (now.saturating_sub(duration), now)),
+        (None, Some(start), Some(end)) => Some((start, end)),
+        _ => None,
+    };
+    let Some(window) = endpoints.and_then(|(start, end)| TrafficWindow::new(start, end, now))
+    else {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "Traffic range must be between one minute and 90 days and end no later than now.",
+        ));
+    };
+    let series = state
+        .db
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .map_err(internal)?;
+    Ok(Json(serde_json::to_value(series).map_err(internal)?))
+}
+
 pub(super) async fn get_api_key_statistics(
     State(state): State<crate::state::AdminRuntime>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,

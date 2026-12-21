@@ -231,3 +231,23 @@ export interface Overview {
 export interface UpstreamLiveSnapshot {
   enabled_provider_count: number;
 }
+
+export interface TrafficPoint {
+  requests: number;
+  tokens: number;
+}
+
+export interface TrafficSegment {
+  model: string | null;
+  provider: string | null;
+  points: TrafficPoint[];
+}
+
+export interface TrafficSeries {
+  starts: number[];
+  requests: TrafficSegment[];
+  tokens: TrafficSegment[];
+  truncated: boolean;
+}
+
+export type TrafficRange = { range: '1H' | '24H' | '7D' | '30D' | '90D' } | { start: number; end: number };

@@ -3244,4 +3244,8 @@ export const ar: Catalog = {
   "Keep editing": "متابعة التحرير",
   "Restart the combo after every target fails.": "أعد تشغيل المجموعة بعد فشل كل الأهداف.",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "ربما عالج المزود محاولة سابقة؛ توقف 400 و413 إعادة المحاولة.",
+  "Traffic by model and provider from retained requests.": "حركة الطلبات المحتفظ بها حسب النموذج والمزوّد.",
+  "Start date": "تاريخ البدء",
+  "End date": "تاريخ الانتهاء",
+  "Select a past range between one minute and 90 days.": "اختر نطاقًا زمنيًا سابقًا بين دقيقة واحدة و90 يومًا.",
 };
