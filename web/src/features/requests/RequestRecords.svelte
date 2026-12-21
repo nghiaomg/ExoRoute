@@ -113,7 +113,7 @@
 
 {#if canScroll}<p class="req-scroll-hint max-[720px]:hidden">{tr('Swipe horizontally to see more columns')}</p>{/if}
 <div class="table-wrap req-table-wrap max-[720px]:hidden" role="region" bind:clientWidth={tableWidth}
-  aria-label={tr(canScroll ? 'Requests table, scroll horizontally' : 'Requests')} tabindex={canScroll ? 0 : undefined}>
+  aria-label={tr(canScroll ? 'Requests table, scroll horizontally' : 'Requests')}>
   <table class="req-table" style:min-width={`${minimumWidth}px`}>
     <colgroup><col style:width="240px" />{#each columns as column (column)}<col style:width={`${REQUEST_COLUMNS[column].width}px`} />{/each}</colgroup>
     <thead><tr>
