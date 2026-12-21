@@ -75,7 +75,7 @@ describe('combo usage attribution', () => {
     const targetSelect = screen.getByRole('combobox', { name: /Search providers and combos/ }) as HTMLInputElement;
     await fireEvent.click(targetSelect);
     expect(await screen.findByRole('option', { name: 'OpenAI' })).toBeTruthy();
-    expect(document.querySelector('dialog.modal')?.contains(targetSelect)).toBe(true);
+    expect(targetSelect.closest('dialog.modal')?.hasAttribute('open')).toBe(true);
   });
 
   test('submits a nested combo target chosen from the unified picker', async () => {

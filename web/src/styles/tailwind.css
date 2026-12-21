@@ -28,4 +28,7 @@
   --control-height-compact: 28px;
   --control-height-touch: 40px;
   --focus-ring: var(--focus);
+  --radius-modal: var(--radius-lg);
+
+  --breakpoint-nav: 681px;
 }

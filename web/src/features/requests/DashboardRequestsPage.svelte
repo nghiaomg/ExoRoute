@@ -97,31 +97,31 @@
       <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search && store.statusFilter === 'all' && !store.providerFilter && !store.modelFilter && !store.keyFilter && store.endpointFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
     </div>
   </div>
-  <div class="filters">
-    <label class="field field--inline" style="flex:1 1 260px"><span class="sr-only">{tr('Search requests')}</span><input class="input" type="search" bind:value={store.search} aria-label={tr('Search requests')} placeholder={tr('Search model, key, provider…')} /></label>
-    <label class="field field--inline" style="flex:0 1 150px">
+  <div class="filters req-filters">
+    <label class="field field--inline req-filter req-filter--search"><span class="sr-only">{tr('Search requests')}</span><input class="input" type="search" bind:value={store.search} aria-label={tr('Search requests')} placeholder={tr('Search model, key, provider…')} /></label>
+    <label class="field field--inline req-filter">
       <span class="sr-only">{tr('Time range')}</span>
       <select class="select" aria-label={tr('Time range')} value={store.rangeFilter} onchange={(event) => { store.rangeFilter = event.currentTarget.value as typeof store.rangeFilter; void store.loadStatistics(store.rangeFilter); }}>
         {#each RANGE_OPTIONS as option (option)}<option value={option}>{tr(RANGE_LABEL[option])}</option>{/each}
       </select>
     </label>
-    <label class="field field--inline" style="flex:0 1 190px">
+    <label class="field field--inline req-filter">
       <span class="sr-only">{tr('Provider')}</span>
       <select class="select" bind:value={store.providerFilter} aria-label={tr('Filter by provider')}><option value="">{tr('All providers')}</option>{#each store.providers as provider (provider.id)}<option value={provider.id}>{provider.name}</option>{/each}</select>
     </label>
-    <label class="field field--inline" style="flex:0 1 210px">
+    <label class="field field--inline req-filter">
       <span class="sr-only">{tr('Model')}</span>
       <select class="select" bind:value={store.modelFilter} aria-label={tr('Filter by model')}><option value="">{tr('All models')}</option>{#each store.modelOptions as model (model)}<option value={model}>{tr('Model')}: {model}</option>{/each}</select>
     </label>
-    <label class="field field--inline" style="flex:0 1 170px">
+    <label class="field field--inline req-filter">
       <span class="sr-only">{tr('Status')}</span>
       <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="success">{tr('Success')}</option><option value="failure">{tr('Failure')}</option><option value="live">{tr('Live only')}</option></select>
     </label>
-    <label class="field field--inline" style="flex:0 1 200px">
+    <label class="field field--inline req-filter">
       <span class="sr-only">{tr('API keys')}</span>
       <select class="select" bind:value={store.keyFilter} aria-label={tr('API keys')}><option value="">{tr('API keys')}</option>{#each store.keyOptions as key (key.id)}<option value={key.id}>{tr('API keys')}: {key.name}</option>{/each}</select>
     </label>
-    <label class="field field--inline" style="flex:0 1 180px">
+    <label class="field field--inline req-filter">
       <span class="sr-only">{tr('Endpoint')}</span>
       <select class="select" bind:value={store.endpointFilter} aria-label={tr('Endpoint')}><option value="all">{tr('All')}</option>{#each [...new Set(store.rows.map((row) => row.client_protocol).filter(Boolean))] as protocol (protocol)}<option value={protocol}>/{String(protocol).replaceAll('_', '/')}</option>{/each}</select>
     </label>

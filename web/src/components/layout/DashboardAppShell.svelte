@@ -75,7 +75,7 @@
 
 <svelte:window onclick={store.onShellClick} />
 
-<div class="app dashboard-app dashboard-page-{page}">
+<div class="app dashboard-app dashboard-page-{page} overflow-x-hidden">
   <a href="#main-content" class="sr-only">{tr('Skip to main content')}</a>
   <aside class="sidebar max-[900px]:hidden!" id="dashboard-sidebar" aria-label={tr('Main navigation')}>
     <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
@@ -118,7 +118,7 @@
     {/if}
   </aside>
 
-  <div class="main-col">
+  <div class="main-col min-w-0 overflow-x-hidden">
     <header class="topbar">
       <label class="search">
         <Search size={15} aria-hidden="true" />
