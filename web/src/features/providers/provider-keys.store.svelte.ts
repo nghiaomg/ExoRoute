@@ -3,7 +3,7 @@ import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderKey } from '../../lib/types';
 
-export function createProviderKeysStore(getTr: () => Translate, getProvider: () => Provider, getRefreshToken: () => number, onProviderChanged: () => void) {
+export function createProviderKeysStore(getTr: () => Translate, getProvider: () => Provider, getRefreshToken: () => number, onProviderChanged: () => void, getCredentialType: () => ProviderKey['credential_type'] = () => undefined) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
   const tr: Translate = translate;
   const KEY_PAGE_SIZE = 50;
@@ -28,15 +28,16 @@ export function createProviderKeysStore(getTr: () => Translate, getProvider: () 
       const currentGeneration = ++generation;
       const cursor = pageCursors[pageCursors.length - 1] ?? undefined;
       loading = true;
+      const credentialType = getCredentialType();
       try {
-        const page = await providerApi.providerKeys(providerId, cursor, KEY_PAGE_SIZE);
+        const page = credentialType ? await providerApi.providerKeys(providerId, cursor, KEY_PAGE_SIZE, credentialType) : await providerApi.providerKeys(providerId, cursor, KEY_PAGE_SIZE);
         if (currentGeneration !== generation) return;
         keys = page.keys;
         nextCursor = page.next_cursor ?? null;
         errorMessage = '';
       } catch (error) {
         if (currentGeneration === generation) {
-          errorMessage = localizedError(error, 'Could not load provider keys.', tr);
+          errorMessage = localizedError(error, credentialType === 'oauth' ? 'Could not load connected accounts.' : 'Could not load provider keys.', tr);
         }
       } finally {
         if (currentGeneration === generation) loading = false;
@@ -63,7 +64,7 @@ export function createProviderKeysStore(getTr: () => Translate, getProvider: () 
         await providerApi.updateProviderKey(provider().id, key.id, { name });
         await load();
       } catch (error) {
-        errorMessage = localizedError(error, 'Could not update this provider key.', tr);
+        errorMessage = localizedError(error, getCredentialType() === 'oauth' ? 'Update failed' : 'Could not update this provider key.', tr);
       } finally {
         busyId = '';
       }
@@ -77,7 +78,7 @@ export function createProviderKeysStore(getTr: () => Translate, getProvider: () 
         await providerApi.updateProviderKey(provider().id, key.id, { enabled });
         await load();
       } catch (error) {
-        errorMessage = localizedError(error, 'Could not update this provider key.', tr);
+        errorMessage = localizedError(error, getCredentialType() === 'oauth' ? 'Update failed' : 'Could not update this provider key.', tr);
       } finally {
         busyId = '';
       }
@@ -129,7 +130,7 @@ export function createProviderKeysStore(getTr: () => Translate, getProvider: () 
         await load();
         onProviderChanged();
       } catch (error) {
-        errorMessage = localizedError(error, 'Could not remove this provider key.', tr);
+        errorMessage = localizedError(error, getCredentialType() === 'oauth' ? 'Could not disconnect account.' : 'Could not remove this provider key.', tr);
       } finally {
         deletingId = '';
       }

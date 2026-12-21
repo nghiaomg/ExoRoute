@@ -3,6 +3,23 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const id: Catalog = {
+  "Account": "Akun",
+  "Manage accounts": "Kelola akun",
+  "OAuth sign-in is unavailable for this adapter.": "Login OAuth tidak tersedia untuk adaptor ini.",
+  "No matching credentials on this page.": "Tidak ada kredensial yang cocok di halaman ini.",
+  "Disconnect account": "Putuskan akun",
+  "Disconnect account “{name}”": "Putuskan akun “{name}”",
+  "Disconnect account “{name}”?": "Putuskan akun “{name}”?",
+  "Could not disconnect account.": "Tidak dapat memutuskan akun.",
+  "Reorder accounts": "Urutkan ulang akun",
+  "Account name": "Nama akun",
+  "Save account name": "Simpan nama akun",
+  "Disable account “{name}”": "Nonaktifkan akun “{name}”",
+  "Enable account “{name}”": "Aktifkan akun “{name}”",
+  "Rename account “{name}”": "Ganti nama akun “{name}”",
+  "Credential rotation strategy": "Strategi rotasi kredensial",
+  "Each request starts with the next enabled credential.": "Setiap permintaan dimulai dengan kredensial aktif berikutnya.",
+  "Each request starts with the first enabled credential.": "Setiap permintaan dimulai dengan kredensial aktif pertama.",
   "Combo list": "Daftar kombo",
   "Created at": "Dibuat pada",
   "Description": "Deskripsi",

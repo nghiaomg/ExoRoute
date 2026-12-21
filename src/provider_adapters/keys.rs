@@ -58,9 +58,11 @@ pub struct ProviderApiKeyRow {
     pub credential_type: ProviderCredentialType,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ProviderCredentialType {
     ApiKey,
+    #[serde(rename = "oauth")]
     OAuth,
 }
 

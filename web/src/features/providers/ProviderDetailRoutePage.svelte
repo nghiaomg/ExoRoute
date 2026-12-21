@@ -14,7 +14,8 @@
   const id = $derived(String(page).slice('provider-detail:'.length));
   const store = createProvidersStore(() => tr, () => {}, () => {}, (providerId) => onNavigate(`provider-detail:${providerId}`));
   let unmount = () => {};
-  onMount(() => { store.detailProviderId = id; unmount = store.mount(); });
+  onMount(() => { unmount = store.mount(); });
+  $effect(() => { store.detailProviderId = id; });
   onDestroy(() => { unmount(); store.dispose(); });
 </script>
 
@@ -27,6 +28,7 @@
     <Button variant="primary" type="button" class="mt-2" onclick={() => onNavigate('providers')}>{tr('Back to providers')}</Button>
   </div>
 {:else}
+  {#key store.detailLive.id}
   <ProviderDetailsPage
     provider={store.detailLive}
     {tr}
@@ -38,6 +40,7 @@
     onDelete={(provider) => store.openDelete(provider)}
     onNavigateToCombo={(comboId) => onNavigate('combos')}
   />
+  {/key}
 {/if}
 
 <ProviderKeysDialog {tr} {store} />

@@ -48,6 +48,7 @@
 
       <ProviderKeyStrategy
         bind:strategy={store.keyStrategyDraft}
+        credentials={provider.capabilities?.oauth_accounts === true}
         disabled={store.saving}
         {tr}
       />

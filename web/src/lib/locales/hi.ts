@@ -3,6 +3,23 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const hi: Catalog = {
+  "Account": "खाता",
+  "Manage accounts": "खाते प्रबंधित करें",
+  "OAuth sign-in is unavailable for this adapter.": "इस अडैप्टर के लिए OAuth साइन-इन उपलब्ध नहीं है।",
+  "No matching credentials on this page.": "इस पृष्ठ पर कोई मेल खाता क्रेडेंशियल नहीं है।",
+  "Disconnect account": "खाते का कनेक्शन हटाएँ",
+  "Disconnect account “{name}”": "“{name}” खाते का कनेक्शन हटाएँ",
+  "Disconnect account “{name}”?": "“{name}” खाते का कनेक्शन हटाएँ?",
+  "Could not disconnect account.": "खाते का कनेक्शन नहीं हट सका।",
+  "Reorder accounts": "खातों का क्रम बदलें",
+  "Account name": "खाते का नाम",
+  "Save account name": "खाते का नाम सहेजें",
+  "Disable account “{name}”": "“{name}” खाता बंद करें",
+  "Enable account “{name}”": "“{name}” खाता चालू करें",
+  "Rename account “{name}”": "“{name}” खाते का नाम बदलें",
+  "Credential rotation strategy": "क्रेडेंशियल घुमाव रणनीति",
+  "Each request starts with the next enabled credential.": "हर अनुरोध अगले सक्रिय क्रेडेंशियल से शुरू होता है।",
+  "Each request starts with the first enabled credential.": "हर अनुरोध पहले सक्रिय क्रेडेंशियल से शुरू होता है।",
   "Combo list": "कॉम्बो सूची",
   "Created at": "बनाने का समय",
   "Description": "विवरण",
