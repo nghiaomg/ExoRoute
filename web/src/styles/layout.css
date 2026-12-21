@@ -1,0 +1,25 @@
+html, body, #app { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+.app { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+.main-col { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+.content { min-width: 0; max-width: 100%; }
+.content > * { min-width: 0; max-width: 100%; }
+.sidebar { max-width: 100%; }
+.topbar, .top-actions, .page-head, .actions, .sec-head, .panel, .filters { min-width: 0; max-width: 100%; }
+.filters > * { min-width: 0; max-width: 100%; }
+.field--inline { max-width: 100%; }
+.table-wrap { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+.grid-2, .grid-3, .grid-4, .metrics, .kpi-row, .stat-strip { min-width: 0; max-width: 100%; }
+.grid-2 > *, .grid-3 > *, .grid-4 > *, .metrics > *, .kpi-row > *, .stat-strip > * { min-width: 0; }
+pre { max-width: 100%; overflow-x: auto; }
+.docs-workspace { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+.docs-main { min-width: 0; max-width: 100%; }
+
+.req-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: 10px; }
+.req-filters .req-filter { flex: none; width: 100%; min-width: 0; max-width: 100%; }
+.req-filters .req-filter--search { grid-column: 1 / -1; }
+@media (max-width: 1180px) { .req-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .req-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .req-filters { grid-template-columns: 1fr; } }
+
+.min-w-0 { min-width: 0; }
+.overflow-x-hidden { overflow-x: hidden; overflow-x: clip; }

@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hạn mức · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .quota-grid { display: grid; gap: 16px; }
+  .quota-card { padding: 0; overflow: hidden; }
+  .quota-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; }
+  .quota-provider { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .quota-provider .icon-tile { width: 36px; height: 36px; border-radius: 9px; font-size: 12px; }
+  .quota-provider h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .quota-provider .sub { margin-top: 2px; color: var(--ink-2); font-size: 12px; }
+  .quota-head-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .quota-card-body { border-top: 1px solid var(--rule); }
+  .account-row { border-bottom: 1px solid var(--rule); }
+  .account-row:last-child { border-bottom: 0; }
+  .account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; padding: 12px 18px; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+  .account-head:hover { background: var(--surface-2); }
+  .account-chevron { width: 18px; height: 18px; display: grid; place-items: center; flex: none; color: var(--ink-2); transition: transform .15s ease; font-size: 10px; }
+  .account-head[aria-expanded="true"] .account-chevron { transform: rotate(90deg); }
+  .account-name { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-prefix { color: var(--ink-2); font: 11.5px var(--mono); }
+  .account-head-main { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+  .account-worst { display: flex; align-items: center; gap: 8px; min-width: 150px; flex: 0 1 220px; }
+  .account-worst .progress { flex: 1; }
+  .account-worst strong { width: 44px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .account-body { padding: 4px 18px 16px 46px; display: grid; gap: 14px; }
+  @media (max-width: 640px) { .account-body { padding-left: 18px; } }
+  .quota-meter { display: grid; gap: 6px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); }
+  .quota-meter-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+  .quota-meter-top strong { font-size: 12.5px; font-weight: 600; }
+  .quota-meter-top .meter-val { font: 600 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+  .quota-meter-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-2); font-size: 11.5px; }
+  .local-windows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 620px) { .local-windows { grid-template-columns: 1fr; } }
+  .local-window { padding: 10px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); }
+  .local-window h4 { margin: 0 0 6px; color: var(--ink-2); font-size: 11px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+  .local-window dl { margin: 0; display: grid; gap: 4px; }
+  .local-window dl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .local-window dt { color: var(--ink-2); }
+  .local-window dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .account-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .quota-empty { padding: 28px 16px; }
+  .refresh-time { color: var(--ink-2); font-size: 11.5px; margin-left: auto; }
+  .detail-meters { display: grid; gap: 10px; }
+  .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 64px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); }
+  .mini-chart span { flex: 1; min-width: 3px; border-radius: 3px 3px 0 0; background: var(--accent); opacity: .75; }
+</style>
+</head>
+<body data-page="quota">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng"></aside>
+  <button class="side-overlay" id="sideOverlay" type="button" aria-label="Đóng điều hướng"></button>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Hạn mức</h1>
+          <p class="lede">Theo dõi hạn mức cửa sổ 5 giờ, 7 ngày và tháng của từng khóa. Thông tin tham khảo, không ảnh hưởng định tuyến.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="expandAllBtn">Mở rộng tất cả</button>
+          <button class="btn btn--solid" type="button" id="refreshAllBtn">Làm mới hạn mức</button>
+        </div>
+      </div>
+
+      <dl class="metrics" id="quotaMetrics" aria-label="Tổng quan hạn mức"></dl>
+
+      <section class="panel" aria-labelledby="quota-list-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="quota-list-title">Hạn mức theo nhà cung cấp</h2>
+            <p id="quotaCount">Đang tải…</p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="field field--inline" style="flex:1 1 240px">
+            <span class="sr-only">Tìm nhà cung cấp hoặc khóa</span>
+            <input class="input" type="search" id="quotaSearch" placeholder="Tìm nhà cung cấp, tên khóa hoặc tiền tố…" />
+          </label>
+          <div class="filter-tabs" role="group" aria-label="Lọc theo mức sử dụng">
+            <button class="btn btn--sm btn--solid" type="button" data-quota-filter="all" aria-pressed="true">Tất cả</button>
+            <button class="btn btn--sm" type="button" data-quota-filter="attention" aria-pressed="false">Cần chú ý</button>
+            <button class="btn btn--sm" type="button" data-quota-filter="ok" aria-pressed="false">Bình thường</button>
+          </div>
+          <span class="refresh-time" id="quotaUpdated"></span>
+        </div>
+        <div class="quota-grid" id="quotaList" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Account detail dialog -->
+<dialog class="modal" id="quotaDetailDialog" aria-labelledby="quota-detail-title">
+  <div class="modal-head">
+    <div>
+      <h2 id="quota-detail-title">Chi tiết hạn mức</h2>
+      <p id="quota-detail-sub"></p>
+    </div>
+    <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+  </div>
+  <div class="modal-body" id="quotaDetailBody"></div>
+  <div class="modal-actions">
+    <button class="btn" type="button" id="detailRefreshBtn">Làm mới khóa này</button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-close-modal>Đóng</button>
+    <button class="btn btn--solid" type="button" id="detailProviderBtn">Mở nhà cung cấp</button>
+  </div>
+</dialog>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var state = ERData.state;
+  var $ = ER.$;
+  var esc = ER.esc;
+  var ui = { query: '', filter: 'all', expanded: {}, refreshing: false };
+  var detailRef = null;
+
+  var els = {
+    metrics: document.getElementById('quotaMetrics'),
+    list: document.getElementById('quotaList'),
+    count: document.getElementById('quotaCount'),
+    search: document.getElementById('quotaSearch'),
+    updated: document.getElementById('quotaUpdated'),
+    refreshAll: document.getElementById('refreshAllBtn'),
+    expandAll: document.getElementById('expandAllBtn'),
+    detailDialog: document.getElementById('quotaDetailDialog'),
+    detailTitle: document.getElementById('quota-detail-title'),
+    detailSub: document.getElementById('quota-detail-sub'),
+    detailBody: document.getElementById('quotaDetailBody'),
+    detailRefresh: document.getElementById('detailRefreshBtn'),
+    detailProvider: document.getElementById('detailProviderBtn')
+  };
+
+  function fakeDelay(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function initials(name) {
+    var parts = String(name || '?').trim().split(/\s+/);
+    return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : String(name || '?').slice(0, 2).toUpperCase();
+  }
+  function quotaAccounts() {
+    var out = [];
+    state.providers.forEach(function (p) {
+      if (!p.quota || !p.quota.plan) return;
+      p.keys.forEach(function (k) {
+        if (!k.quotas || !k.quotas.length) return;
+        var worst = k.quotas.reduce(function (max, q) { return Math.max(max, q.usedPercent); }, 0);
+        var nextReset = k.quotas.reduce(function (min, q) { return Math.min(min, q.resetAt); }, Infinity);
+        out.push({ provider: p, key: k, worst: worst, nextReset: nextReset });
+      });
+    });
+    return out;
+  }
+  function attentionCount(accounts) { return accounts.filter(function (a) { return a.worst >= 80; }).length; }
+  function quotaTone(pct) { return pct >= 90 ? 'is-fail' : pct >= 80 ? 'is-warn' : 'is-ok'; }
+  function toneLabel(pct) { return pct >= 90 ? 'Sắp hết' : pct >= 80 ? 'Cần chú ý' : 'Bình thường'; }
+  function toneBadge(pct) {
+    return '<span class="badge ' + (pct >= 90 ? 'badge--fail' : pct >= 80 ? 'badge--warn' : 'badge--ok') + '">' + toneLabel(pct) + '</span>';
+  }
+  function accountById(providerId, keyId) {
+    return quotaAccounts().find(function (a) { return a.provider.id === providerId && a.key.id === keyId; }) || null;
+  }
+  function mostRecentCheck(accounts) {
+    var times = accounts.map(function (a) { return a.key.checkedAt || 0; }).filter(Boolean);
+    return times.length ? Math.max.apply(null, times) : 0;
+  }
+
+  function renderMetrics() {
+    var accounts = quotaAccounts();
+    var avg = accounts.length ? accounts.reduce(function (s, a) { return s + a.worst; }, 0) / accounts.length : 0;
+    var attention = attentionCount(accounts);
+    var soonest = accounts.reduce(function (best, a) { return !best || a.nextReset < best.nextReset ? a : best; }, null);
+    var providers = state.providers.filter(function (p) { return p.quota && p.quota.plan; }).length;
+    els.metrics.innerHTML =
+      '<div class="metric"><dt>Nhà cung cấp có hạn mức</dt><dd>' + providers + '</dd><p class="sub">' + accounts.length + ' tài khoản khóa được theo dõi</p></div>' +
+      '<div class="metric"><dt>Sử dụng trung bình</dt><dd>' + ER.fmt.pct(avg, 1) + '</dd><p class="sub">Cửa sổ cao nhất của mỗi khóa</p></div>' +
+      '<div class="metric"><dt>Tài khoản cần chú ý</dt><dd class="' + (attention ? 'text-warn' : '') + '">' + attention + '</dd><p class="sub">Từ 80% trở lên ở ít nhất một cửa sổ</p></div>' +
+      '<div class="metric"><dt>Đặt lại gần nhất</dt><dd>' + (soonest ? ER.fmt.duration(soonest.nextReset - Date.now()) : '—') + '</dd>' +
+        '<p class="sub">' + (soonest ? esc(soonest.provider.name) + ' · ' + esc(soonest.key.name) : 'Chưa có dữ liệu') + '</p></div>';
+  }
+
+  function accountBodyMarkup(provider, key) {
+    var html = '<div class="quota-meter-grid" style="display:grid;gap:8px">';
+    key.quotas.forEach(function (q) {
+      var pct = Math.max(0, Math.min(100, q.usedPercent));
+      var resetMs = Math.max(0, q.resetAt - Date.now());
+      html += '<div class="quota-meter">' +
+        '<div class="quota-meter-top"><strong>' + esc(q.label) + '</strong><span class="meter-val">' + ER.fmt.num(q.used) + ' / ' + ER.fmt.num(q.limit) + ' · ' + ER.fmt.pct(q.usedPercent, 0) + '</span></div>' +
+        '<div class="progress"><i class="' + quotaTone(q.usedPercent) + '" style="width:' + pct + '%"></i></div>' +
+        '<div class="quota-meter-meta"><span>Đặt lại sau ' + ER.fmt.duration(resetMs) + '</span>' +
+          '<span>' + ER.fmt.datetime(q.resetAt) + '</span><span>' + toneLabel(q.usedPercent) + '</span></div></div>';
+    });
+    html += '</div>';
+    if (key.local) {
+      var windows = ['24 giờ', '7 ngày', '30 ngày'];
+      html += '<div><h3 class="field-label mb-8">Sử dụng cục bộ theo cửa sổ</h3><div class="local-windows">' +
+        windows.map(function (w) {
+          var d = key.local[w] || { requests: 0, tokens: 0, costUsd: 0 };
+          return '<div class="local-window"><h4>' + w + '</h4><dl>' +
+            '<div><dt>Yêu cầu</dt><dd>' + ER.fmt.num(d.requests) + '</dd></div>' +
+            '<div><dt>Token</dt><dd>' + ER.fmt.tokens(d.tokens) + '</dd></div>' +
+            '<div><dt>Chi phí</dt><dd>' + ER.fmt.usd(d.costUsd) + '</dd></div></dl></div>';
+        }).join('') + '</div></div>';
+    }
+    html += '<div class="account-foot">' +
+      '<span class="badge ' + (key.status === 'ok' ? 'badge--ok' : key.status === 'invalid' ? 'badge--fail' : 'badge--warn') + '">' +
+        (key.status === 'ok' ? 'Khóa hợp lệ' : key.status === 'invalid' ? 'Khóa không hợp lệ' : 'Chưa kiểm tra') + '</span>' +
+      '<span class="small muted">Đồng bộ ' + (key.checkedAt ? ER.fmt.rel(key.checkedAt) : 'chưa') + '</span>' +
+      '<span class="small muted">·</span><span class="small muted">Dùng lần cuối ' + (key.lastUsedAt ? ER.fmt.rel(key.lastUsedAt) : 'chưa') + '</span>' +
+      '<span class="spacer"></span>' +
+      '<button class="btn btn--sm" type="button" data-quota-action="refresh-key" data-provider="' + esc(provider.id) + '" data-key="' + esc(key.id) + '">Làm mới khóa</button>' +
+      '<button class="btn btn--sm" type="button" data-quota-action="detail" data-provider="' + esc(provider.id) + '" data-key="' + esc(key.id) + '">Chi tiết</button>' +
+    '</div>';
+    return html;
+  }
+
+  function providerCardMarkup(provider, accounts) {
+    var worst = accounts.reduce(function (m, a) { return Math.max(m, a.worst); }, 0);
+    var nextReset = accounts.reduce(function (m, a) { return Math.min(m, a.nextReset); }, Infinity);
+    var providerMeta = provider.status === 'degraded' ? '<span class="badge badge--warn">Suy giảm</span>' :
+      provider.status === 'paused' ? '<span class="badge">Tạm dừng</span>' : '';
+    var html = '<section class="surface quota-card" data-provider-card="' + esc(provider.id) + '">' +
+      '<div class="quota-card-head">' +
+        '<div class="quota-provider">' +
+          '<span class="icon-tile' + (worst >= 80 ? ' icon-tile--accent' : '') + '" aria-hidden="true">' + esc(initials(provider.name)) + '</span>' +
+          '<div style="min-width:0"><h2>' + esc(provider.name) + '</h2>' +
+            '<div class="sub">Gói ' + esc(provider.quota.plan) + ' · ' + accounts.length + ' khóa · đặt lại gần nhất sau ' + ER.fmt.duration(Math.max(0, nextReset - Date.now())) + '</div></div>' +
+        '</div>' +
+        '<div class="quota-head-meta">' + providerMeta + toneBadge(worst) +
+          '<a class="btn btn--sm" href="provider-detail.html?id=' + encodeURIComponent(provider.id) + '&tab=keys">Mở nhà cung cấp</a>' +
+          '<button class="btn btn--sm" type="button" data-quota-action="refresh-provider" data-provider="' + esc(provider.id) + '">Làm mới</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="quota-card-body">';
+    accounts.forEach(function (a) {
+      var key = a.key;
+      var open = ui.expanded[provider.id + '::' + key.id] !== false && (ui.expanded[provider.id + '::' + key.id] === true || ui.filter === 'attention');
+      html += '<div class="account-row" data-account="' + esc(provider.id + '::' + key.id) + '">' +
+        '<button class="account-head" type="button" data-quota-action="toggle-key" data-provider="' + esc(provider.id) + '" data-key="' + esc(key.id) + '" aria-expanded="' + String(open) + '">' +
+          '<span class="account-chevron" aria-hidden="true">▶</span>' +
+          '<span class="account-head-main"><span class="account-name">' + esc(key.name) + '</span>' +
+            '<span class="account-prefix">' + esc(key.prefix) + '… · ' + key.quotas.length + ' cửa sổ</span></span>' +
+          '<span class="account-worst"><span class="progress"><i class="' + quotaTone(a.worst) + '" style="width:' + a.worst + '%"></i></span><strong>' + a.worst + '%</strong></span>' +
+          toneBadge(a.worst) +
+        '</button>' +
+        '<div class="account-body"' + (open ? '' : ' hidden') + '>' + accountBodyMarkup(provider, key) + '</div>' +
+      '</div>';
+    });
+    html += '</div></section>';
+    return html;
+  }
+
+  function filteredAccounts(provider) {
+    var q = ER.fold(ui.query).trim();
+    var accounts = quotaAccounts().filter(function (a) { return a.provider.id === provider.id; });
+    return accounts.filter(function (a) {
+      if (ui.filter === 'attention' && a.worst < 80) return false;
+      if (ui.filter === 'ok' && a.worst >= 80) return false;
+      if (!q) return true;
+      return ER.fold([provider.name, provider.id, a.key.name, a.key.prefix].join(' ')).includes(q);
+    });
+  }
+
+  function renderList() {
+    var q = ER.fold(ui.query).trim();
+    var providers = state.providers.filter(function (p) {
+      if (!p.quota || !p.quota.plan) return false;
+      if (q && !ER.fold(p.name + ' ' + p.id).includes(q) && !p.keys.some(function (k) { return k.quotas && k.quotas.length && ER.fold(k.name + ' ' + k.prefix).includes(q); })) return false;
+      return filteredAccounts(p).length > 0;
+    });
+    var allAccounts = quotaAccounts();
+    var shownCount = providers.reduce(function (sum, p) { return sum + filteredAccounts(p).length; }, 0);
+    els.count.textContent = ui.filter === 'all' && !q
+      ? allAccounts.length + ' tài khoản trên ' + providers.length + ' nhà cung cấp'
+      : 'Hiển thị ' + shownCount + ' / ' + allAccounts.length + ' tài khoản';
+    els.updated.textContent = 'Cập nhật ' + ER.fmt.time(Date.now());
+    if (!providers.length) {
+      var hasAny = allAccounts.length > 0;
+      els.list.innerHTML = '<div class="empty-state quota-empty"><strong>' + (hasAny ? 'Không có tài khoản hạn mức khớp bộ lọc' : 'Chưa có dữ liệu hạn mức') + '</strong>' +
+        '<p>' + (hasAny ? 'Thử xoá ô tìm kiếm hoặc chọn "Tất cả". Các khóa chưa đồng bộ hạn mức sẽ không xuất hiện ở đây.' : 'Kết nối nhà cung cấp hỗ trợ hạn mức và làm mới để xem dữ liệu.') + '</p>' +
+        (hasAny ? '<button class="btn btn--sm" type="button" id="quotaClearBtn">Xoá bộ lọc</button>' : '') + '</div>';
+      var clear = document.getElementById('quotaClearBtn');
+      if (clear) clear.addEventListener('click', function () {
+        ui.query = ''; ui.filter = 'all'; els.search.value = '';
+        ER.$$('[data-quota-filter]').forEach(function (b) { var on = b.getAttribute('data-quota-filter') === 'all'; b.classList.toggle('btn--solid', on); b.setAttribute('aria-pressed', String(on)); });
+        render();
+      });
+      return;
+    }
+    els.list.innerHTML = providers.map(function (p) { return providerCardMarkup(p, filteredAccounts(p)); }).join('');
+  }
+
+  function render() { renderMetrics(); renderList(); }
+
+  /* Controls */
+  els.search.addEventListener('input', ER.debounce(function () { ui.query = els.search.value; renderList(); }, 120));
+  document.querySelector('.filter-tabs').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-quota-filter]');
+    if (!btn) return;
+    ui.filter = btn.getAttribute('data-quota-filter');
+    ER.$$('[data-quota-filter]').forEach(function (b) {
+      var on = b.getAttribute('data-quota-filter') === ui.filter;
+      b.classList.toggle('btn--solid', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    renderList();
+  });
+
+  /* Expansion */
+  function keyRef(providerId, keyId) { return providerId + '::' + keyId; }
+  function toggleAccount(providerId, keyId) {
+    var row = els.list.querySelector('[data-account="' + keyRef(providerId, keyId) + '"]');
+    if (!row) return;
+    var head = row.querySelector('.account-head');
+    var body = row.querySelector('.account-body');
+    var open = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(open));
+    body.hidden = !open;
+    ui.expanded[keyRef(providerId, keyId)] = open;
+  }
+  els.expandAll.addEventListener('click', function () {
+    var accounts = quotaAccounts();
+    var allOpen = accounts.every(function (a) { return ui.expanded[keyRef(a.provider.id, a.key.id)] !== false && (ui.expanded[keyRef(a.provider.id, a.key.id)] === true || ui.filter === 'attention'); });
+    accounts.forEach(function (a) { ui.expanded[keyRef(a.provider.id, a.key.id)] = !allOpen; });
+    els.expandAll.textContent = allOpen ? 'Mở rộng tất cả' : 'Thu gọn tất cả';
+    renderList();
+  });
+
+  /* Refresh */
+  function refreshProvider(provider, silent) {
+    if (!state.providers.some(function (p) { return p.id === provider.id; })) return;
+    ERData.refreshQuota(provider.id, null);
+    if (!silent) ER.toast('Đã làm mới hạn mức cho ' + provider.name + '.', 'ok', 'Hạn mức đã cập nhật');
+  }
+  function markRefreshBusy(busy) {
+    ui.refreshing = busy;
+    els.refreshAll.disabled = busy;
+    els.refreshAll.textContent = busy ? 'Đang làm mới…' : 'Làm mới hạn mức';
+    els.refreshAll.classList.toggle('is-loading', busy);
+  }
+  els.refreshAll.addEventListener('click', function () {
+    if (ui.refreshing) return;
+    var targets = state.providers.filter(function (p) { return p.quota && p.quota.plan; });
+    if (!targets.length) { ER.toast('Không có nhà cung cấp nào có hạn mức để làm mới.', 'info'); return; }
+    markRefreshBusy(true);
+    var cursor = 0;
+    function step() {
+      if (cursor >= targets.length) {
+        markRefreshBusy(false);
+        render();
+        if (detailRef) fillDetail(detailRef.providerId, detailRef.keyId);
+        ER.toast('Đã đồng bộ hạn mức cho ' + targets.length + ' nhà cung cấp.', 'ok', 'Làm mới hoàn tất');
+        return;
+      }
+      var p = targets[cursor];
+      fakeDelay(260).then(function () {
+        ERData.refreshQuota(p.id, null);
+        cursor++;
+        render();
+        step();
+      });
+    }
+    step();
+  });
+
+  function refreshOne(providerId, keyId, btn) {
+    var acct = accountById(providerId, keyId);
+    if (!acct) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang làm mới…'; }
+    fakeDelay(520 + Math.random() * 300).then(function () {
+      ERData.refreshQuota(providerId, keyId);
+      render();
+      if (detailRef && detailRef.providerId === providerId && detailRef.keyId === keyId) fillDetail(providerId, keyId);
+      ER.toast('Đã làm mới hạn mức cho "' + acct.key.name + '" (' + acct.provider.name + ').', 'ok');
+    });
+  }
+
+  els.list.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-quota-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-quota-action');
+    var providerId = btn.getAttribute('data-provider');
+    var keyId = btn.getAttribute('data-key');
+    if (action === 'toggle-key') { toggleAccount(providerId, keyId); return; }
+    if (action === 'refresh-key') { ev.stopPropagation(); refreshOne(providerId, keyId, btn); return; }
+    if (action === 'refresh-provider') {
+      var provider = ERData.provider(providerId);
+      if (!provider) return;
+      btn.disabled = true; btn.textContent = 'Đang làm mới…';
+      fakeDelay(480).then(function () { refreshProvider(provider, false); render(); });
+      return;
+    }
+    if (action === 'detail') { openDetail(providerId, keyId); }
+  });
+
+  /* Detail dialog */
+  function fillDetail(providerId, keyId) {
+    var acct = accountById(providerId, keyId);
+    if (!acct) return;
+    var provider = acct.provider, key = acct.key;
+    els.detailTitle.textContent = key.name;
+    els.detailSub.innerHTML = esc(provider.name) + ' · <span class="mono">' + esc(key.prefix) + '…</span> · gói ' + esc(provider.quota.plan);
+    var html = '<div class="row row--wrap gap-8 mb-12">' + toneBadge(acct.worst) +
+      '<span class="chip">' + key.quotas.length + ' cửa sổ</span>' +
+      '<span class="chip">Đồng bộ ' + (key.checkedAt ? ER.fmt.rel(key.checkedAt) : 'chưa') + '</span></div>';
+    html += '<div class="detail-meters">' + key.quotas.map(function (q) {
+      var pct = Math.max(0, Math.min(100, q.usedPercent));
+      var resetMs = Math.max(0, q.resetAt - Date.now());
+      var remain = Math.max(0, q.limit - q.used);
+      return '<div class="quota-meter">' +
+        '<div class="quota-meter-top"><strong>' + esc(q.label) + '</strong><span class="meter-val">' + ER.fmt.num(q.used) + ' / ' + ER.fmt.num(q.limit) + '</span></div>' +
+        '<div class="progress"><i class="' + quotaTone(q.usedPercent) + '" style="width:' + pct + '%"></i></div>' +
+        '<div class="quota-meter-meta"><span>Đã dùng ' + ER.fmt.pct(q.usedPercent, 0) + '</span><span>Còn lại ' + ER.fmt.num(remain) + '</span>' +
+          '<span>Đặt lại sau ' + ER.fmt.duration(resetMs) + '</span><span>' + ER.fmt.datetime(q.resetAt) + '</span></div></div>';
+    }).join('') + '</div>';
+    if (key.local) {
+      html += '<div class="divider"></div><h3 class="field-label mb-8">Sử dụng cục bộ theo cửa sổ</h3><div class="local-windows">' +
+        ['24 giờ', '7 ngày', '30 ngày'].map(function (w) {
+          var d = key.local[w] || { requests: 0, tokens: 0, costUsd: 0 };
+          return '<div class="local-window"><h4>' + w + '</h4><dl>' +
+            '<div><dt>Yêu cầu</dt><dd>' + ER.fmt.num(d.requests) + '</dd></div>' +
+            '<div><dt>Token</dt><dd>' + ER.fmt.tokens(d.tokens) + '</dd></div>' +
+            '<div><dt>Chi phí</dt><dd>' + ER.fmt.usd(d.costUsd) + '</dd></div></dl></div>';
+        }).join('') + '</div>';
+    }
+    html += '<div class="divider"></div><dl class="kv">' +
+      '<div><dt>Nhà cung cấp</dt><dd>' + esc(provider.name) + '</dd></div>' +
+      '<div><dt>Trạng thái khóa</dt><dd>' + (key.status === 'ok' ? 'Hợp lệ' : key.status === 'invalid' ? 'Không hợp lệ' : 'Chưa kiểm tra') + (key.enabled === false ? ' · đã tắt' : '') + '</dd></div>' +
+      '<div><dt>Yêu cầu đã ghi nhận</dt><dd>' + ER.fmt.num(key.requests) + '</dd></div>' +
+      '<div><dt>Token đã ghi nhận</dt><dd>' + ER.fmt.tokens(key.tokens) + '</dd></div>' +
+      '<div><dt>Dùng lần cuối</dt><dd>' + (key.lastUsedAt ? ER.fmt.rel(key.lastUsedAt) : 'Chưa dùng') + '</dd></div>' +
+      '</dl>' +
+      '<p class="form-note mt-12">Hạn mức do nhà cung cấp báo cáo và có thể trễ vài phút. ExoRoute không dùng số liệu này để chặn định tuyến.</p>';
+    els.detailBody.innerHTML = html;
+  }
+  function openDetail(providerId, keyId) {
+    detailRef = { providerId: providerId, keyId: keyId };
+    fillDetail(providerId, keyId);
+    ER.openModal(els.detailDialog);
+  }
+  els.detailRefresh.addEventListener('click', function () {
+    if (!detailRef) return;
+    var btn = els.detailRefresh;
+    btn.disabled = true; btn.textContent = 'Đang làm mới…';
+    fakeDelay(540).then(function () {
+      ERData.refreshQuota(detailRef.providerId, detailRef.keyId);
+      btn.disabled = false; btn.textContent = 'Làm mới khóa này';
+      fillDetail(detailRef.providerId, detailRef.keyId);
+      render();
+      ER.toast('Đã làm mới hạn mức khóa.', 'ok');
+    });
+  });
+  els.detailProvider.addEventListener('click', function () {
+    if (!detailRef) return;
+    location.href = 'provider-detail.html?id=' + encodeURIComponent(detailRef.providerId) + '&tab=keys';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
