@@ -1,15 +1,11 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { formatCount, formatCostMicroUsd, formatCompactTokenTotal } from '../../lib/format';
+  import { formatCount, formatCompactTokenTotal } from '../../lib/format';
   import StatsCard from '../../components/ui/StatsCard.svelte';
-  import MobileRecordList from '../../components/ui/MobileRecordList.svelte';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import type { RequestLiveRow, RequestLog } from '../../lib/types';
-  import { isLiveRequest } from '../../lib/types';
-  import { requestIdentity } from './request.state';
-  import { modelLogoSrc } from './model-logo-source';
-  import { providerLogo } from '../../lib/provider-logo';
+  import RequestRecords from './RequestRecords.svelte';
   import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu.svelte';
   import RequestDetailDrawer from '../../components/ui/RequestDetailDrawer.svelte';
   import { createRequestsStore, RANGE_LABEL, RANGE_OPTIONS, type ConnectionState } from './requests.store.svelte';
@@ -19,28 +15,7 @@
   let { tr, locale, onConnectionChange }: Props = $props();
   const store = createRequestsStore(() => tr, (next) => onConnectionChange(next));
 
-  function timeLabel(row: RequestLog | RequestLiveRow): string {
-    if (isLiveRequest(row)) return tr('now');
-    const date = new Date(row.created_at);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString(locale, { hour12: false });
-  }
-  function durationLabel(row: RequestLog | RequestLiveRow): string {
-    if (isLiveRequest(row)) { const ms = Date.now() - row.started_at_ms; return ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : Math.round(ms) + ' ms'; }
-    if (row.duration_ms == null) return '—';
-    return row.duration_ms >= 1000 ? (row.duration_ms / 1000).toFixed(1) + ' s' : formatCount(row.duration_ms, locale) + ' ms';
-  }
-  function statusClass(row: RequestLog | RequestLiveRow): string {
-    if (isLiveRequest(row)) return 'badge--warn';
-    const status = row.status ?? 0;
-    if (status >= 200 && status < 300) return 'badge--ok';
-    if (status >= 400 && status < 500) return 'badge--warn';
-    return 'badge--fail';
-  }
-  function statusText(row: RequestLog | RequestLiveRow): string { return isLiveRequest(row) ? tr('LIVE') : row.status ? String(row.status) : '—'; }
   function providerLabel(row: RequestLog | RequestLiveRow): string { return (row.provider_id && store.providerNameById.get(row.provider_id)) || row.provider_id || '—'; }
-  const providerLogoById = $derived(new Map(store.providers.map((p) => [p.id, providerLogo(p.logo_url, p.adapter_id, p.id, p.name)])));
-  function rowLogoSrc(row: RequestLog | RequestLiveRow): string | null { return (row.provider_id && providerLogoById.get(row.provider_id)) || modelLogoSrc(row.model); }
-  function proxyLabel(row: RequestLog | RequestLiveRow): string { return row.proxy_name?.trim() || row.proxy_id?.trim() || ''; }
   function clearFilter(key: 'search' | 'status' | 'provider' | 'model' | 'key' | 'endpoint'): void {
     if (key === 'search') store.search = '';
     if (key === 'status') store.statusFilter = 'all';
@@ -52,25 +27,6 @@
   onMount(() => { void store.loadFirstPage(); });
   onDestroy(() => { store.dispose(); });
 </script>
-
-{#snippet requestCard(row: RequestLog | RequestLiveRow)}
-  <span class="flex min-w-0 items-center justify-between gap-2">
-    <span class="flex min-w-0 items-center gap-2">
-      <span class="status-code badge {statusClass(row)}">{statusText(row)}</span>
-      <strong class="truncate text-[13px] font-semibold">{row.model}</strong>
-    </span>
-    <span class="shrink-0 font-mono text-[11px] text-muted">{timeLabel(row)}</span>
-  </span>
-  <span class="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-muted">
-    <span>{providerLabel(row)}</span>
-    <span aria-hidden="true">·</span>
-    <span>{durationLabel(row)}</span>
-    <span aria-hidden="true">·</span>
-    <span>{formatCount(row.input_tokens ?? 0, locale)} / {formatCount(row.output_tokens ?? 0, locale)}</span>
-    <span aria-hidden="true">·</span>
-    <span>{formatCostMicroUsd(row.cost_micro_usd) || '—'}</span>
-  </span>
-{/snippet}
 
 <div class="page-head">
   <div><h1>{tr('Requests')}</h1><p class="lede">{tr('Inspect gateway traffic and debug failures.')}</p></div>
@@ -89,11 +45,11 @@
   <StatsCard eyebrow={tr('Tokens')} value={store.stats ? formatCompactTokenTotal(store.stats.output_tokens, locale) : '—'} title={tr('Output tokens')} accent="green" sparkline={store.stats?.series.points.map((point) => point.output_tokens)} sparklineLabel={tr('Output tokens')} />
   <StatsCard eyebrow={tr('Efficiency')} value={store.stats ? formatCompactTokenTotal(store.stats.cached_tokens, locale) : '—'} title={tr('Cached tokens')} accent="violet" />
 </div>
-<section class="panel">
+<section class="panel requests-log-panel">
   <div class="sec-head">
     <div><h2>{tr('Requests')}</h2><p>{tr('Showing {count} of {total} requests', { count: store.visibleRows.length, total: store.stats ? formatCount(store.stats.total_requests, locale) : '—' })}</p></div>
     <div class="req-toolbar">
-      <RequestColumnVisibilityMenu {tr} hiddenColumns={store.hiddenColumns} onToggleColumn={(column) => store.toggleVisibleColumn(column)} />
+      <RequestColumnVisibilityMenu {tr} layout={store.columnLayout} onToggle={store.toggleVisibleColumn} onMove={store.moveColumn} onReset={store.resetColumns} />
       <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search && store.statusFilter === 'all' && !store.providerFilter && !store.modelFilter && !store.keyFilter && store.endpointFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
     </div>
   </div>
@@ -134,23 +90,7 @@
     {#if store.keyFilter}<span class="filter-chip">{tr('API keys')}: {store.keyOptions.find((key) => key.id === store.keyFilter)?.name ?? store.keyFilter}<button type="button" aria-label={tr('Dismiss')} onclick={() => clearFilter('key')}>×</button></span>{/if}
     {#if store.endpointFilter !== 'all'}<span class="filter-chip">{tr('Endpoint')}: {store.endpointFilter}<button type="button" aria-label={tr('Dismiss')} onclick={() => clearFilter('endpoint')}>×</button></span>{/if}
   </div>
-  <div class="table-wrap max-[720px]:hidden"><table class="req-table"><thead><tr><th scope="col">{tr('Time')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th>{#if !store.hiddenColumns.provider}<th scope="col">{tr('Provider')}</th>{/if}{#if !store.hiddenColumns.key}<th scope="col">{tr('Key')}</th>{/if}<th scope="col" class="num">{tr('Latency')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Cost')}</th></tr></thead><tbody>
-    {#each store.visibleRows as row, index (isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`)}
-      <tr data-clickable onclick={() => store.openDetail(row)} tabindex="0">
-        <td class="mono">{timeLabel(row)}</td>
-        <td><span class="status-code badge {statusClass(row)}">{statusText(row)}</span></td>
-        <td><div class="req-model">{#if rowLogoSrc(row)}<img class="req-model-logo" src={rowLogoSrc(row)} alt="" loading="lazy" referrerpolicy="no-referrer" />{/if}<div class="req-model-text"><strong>{row.model}</strong>{#if row.request_id}<small class="req-id">{row.request_id}</small>{/if}{#if row.route_alias && row.route_alias !== row.model && !store.hiddenColumns.combo}<span class="chip" title={row.route_alias}>{row.route_alias}</span>{/if}{#if row.reasoning_effort}<span class="chip">{row.reasoning_effort}</span>{/if}{#if proxyLabel(row)}<span class="chip" title={proxyLabel(row)}>{proxyLabel(row)}</span>{/if}</div></div></td>
-        {#if !store.hiddenColumns.provider}<td>{providerLabel(row)}</td>{/if}
-        {#if !store.hiddenColumns.key}<td>{row.api_key_name || '—'}</td>{/if}
-        <td class="num">{durationLabel(row)}</td>
-        <td class="num">{formatCount(row.input_tokens ?? 0, locale)} / {formatCount(row.output_tokens ?? 0, locale)}{#if (row.cached_tokens ?? 0) > 0}<span class="chip">Cache: {formatCount(row.cached_tokens ?? 0, locale)}</span>{/if}</td>
-        <td class="num">{formatCostMicroUsd(row.cost_micro_usd) || '—'}</td>
-      </tr>
-    {:else}<tr><td colspan={store.tableColumnCount} class="empty empty-state">{tr('No requests match the current filters.')}</td></tr>{/each}
-  </tbody></table></div>
-  <div class="px-1 min-[721px]:hidden">
-    <MobileRecordList items={store.visibleRows} itemKey={(row, index) => isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`} label={tr('Requests')} onOpen={(row) => store.openDetail(row)} emptyText={tr('No requests match the current filters.')} content={requestCard} />
-  </div>
+  <RequestRecords {tr} {locale} rows={store.visibleRows} providers={store.providers} layout={store.columnLayout} liveClock={store.liveClock} onOpen={store.openDetail} />
   <div class="pagination">
     <div class="page-controls">
       <button class="page-num" type="button" onclick={store.prevPage} disabled={!store.cursorStack.length || store.loadingMore}>← {tr('Prev')}</button>

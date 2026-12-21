@@ -1,12 +1,12 @@
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
 import { pendingRequestSearch, showDashboardToast } from '../../lib/dashboard-ui';
 import type { Provider, RequestLiveRow, RequestLog, RequestStatistics } from '../../lib/types';
-import type { Translate } from '../../lib/format';
+import { parseUtcTimestamp, type Translate } from '../../lib/format';
 import { isLiveRequest } from '../../lib/types';
 import { applyRequestLiveEvent, createRequestLiveState, mergeFinishedRequests, requestIdentity } from './request.state';
 import { requestOutcome, requestPageMetrics } from './request.metrics';
 import { requestsCsvFilename, requestsToCsv } from './request.csv';
-import { loadHiddenColumns, saveHiddenColumns, type HideableRequestColumn, type HiddenRequestColumns } from './request.visibility';
+import { defaultColumnLayout, loadColumnLayout, moveRequestColumn, saveColumnLayout, type HideableRequestField, type RequestColumn, type RequestColumnLayout } from './request.visibility';
 import { createStatisticsLiveRefresher } from './request.stats.refresh';
 
 export type StatusFilter = 'all' | 'success' | 'failure' | '2xx' | '4xx' | '5xx' | 'live';
@@ -42,7 +42,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   let endpointFilter = $state('all');
   let rangeFilter = $state<RangeFilter>('24h');
   let autoRefresh = $state(true);
-  let hiddenColumns = $state<HiddenRequestColumns>(loadHiddenColumns());
+  let columnLayout = $state(loadColumnLayout());
   let detailRow = $state<Row | null>(null);
   const liveState = createRequestLiveState();
   let liveAbort: AbortController | null = null;
@@ -53,11 +53,10 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   const rangeStart = $derived(rangeFilter === 'all' ? 0 : Date.now() - RANGE_MS[rangeFilter]);
   const modelOptions = $derived([...new Set(rows.map((row) => row.model).filter(Boolean))].sort());
   const keyOptions = $derived([...new Map(rows.filter((row) => row.api_key_id).map((row) => [row.api_key_id, { id: row.api_key_id!, name: row.api_key_name || row.api_key_id! }])).values()].sort((a, b) => a.name.localeCompare(b.name)));
-  const tableColumnCount = $derived(6 + (hiddenColumns.provider ? 0 : 1) + (hiddenColumns.key ? 0 : 1));
   const visibleRows = $derived.by(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((row) => {
-      const created = new Date(row.created_at).getTime();
+      const created = parseUtcTimestamp(row.created_at).getTime();
       if (Number.isFinite(created) && created < rangeStart) return false;
       if (statusFilter === 'live' && !isLiveRequest(row)) return false;
       if ((statusFilter === '2xx' || statusFilter === '4xx' || statusFilter === '5xx') && isLiveRequest(row)) return false;
@@ -76,9 +75,21 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   });
   const metrics = $derived(requestPageMetrics(visibleRows, liveClock));
 
-  function toggleVisibleColumn(column: HideableRequestColumn): void {
-    hiddenColumns = { ...hiddenColumns, [column]: !hiddenColumns[column] };
-    saveHiddenColumns(hiddenColumns);
+  function setColumnLayout(layout: RequestColumnLayout): void {
+    columnLayout = layout;
+    saveColumnLayout(layout);
+  }
+
+  function toggleVisibleColumn(column: HideableRequestField): void {
+    setColumnLayout({ ...columnLayout, hidden: { ...columnLayout.hidden, [column]: !columnLayout.hidden[column] } });
+  }
+
+  function moveColumn(column: RequestColumn, delta: -1 | 1): void {
+    setColumnLayout({ ...columnLayout, order: moveRequestColumn(columnLayout.order, column, delta) });
+  }
+
+  function resetColumns(): void {
+    setColumnLayout(defaultColumnLayout());
   }
 
   function clearFilters(): void {
@@ -239,10 +250,10 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
     get providerFilter() { return providerFilter; }, set providerFilter(v: string) { providerFilter = v; }, get modelFilter() { return modelFilter; }, set modelFilter(v: string) { modelFilter = v; }, get keyFilter() { return keyFilter; }, set keyFilter(v: string) { keyFilter = v; }, get endpointFilter() { return endpointFilter; }, set endpointFilter(v: string) { endpointFilter = v; }, get modelOptions() { return modelOptions; }, get keyOptions() { return keyOptions; },
     get rangeFilter() { return rangeFilter; }, set rangeFilter(v: RangeFilter) { rangeFilter = v; },
     get autoRefresh() { return autoRefresh; }, set autoRefresh(v: boolean) { autoRefresh = v; },
-    get hiddenColumns() { return hiddenColumns; },
+    get columnLayout() { return columnLayout; },
     get detailRow() { return detailRow; }, get providerNameById() { return providerNameById; },
-    get tableColumnCount() { return tableColumnCount; }, get visibleRows() { return visibleRows; }, get metrics() { return metrics; },
-    toggleVisibleColumn, clearFilters, loadStatistics, loadFirstPage, loadPage, nextPage, prevPage, exportCsv, openDetail, closeDetail, dispose,
+    get visibleRows() { return visibleRows; }, get metrics() { return metrics; },
+    toggleVisibleColumn, moveColumn, resetColumns, clearFilters, loadStatistics, loadFirstPage, loadPage, nextPage, prevPage, exportCsv, openDetail, closeDetail, dispose,
   };
 }
 
