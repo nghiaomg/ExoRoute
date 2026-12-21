@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ProviderModelCatalog from '../../src/features/providers/ProviderModelCatalog.svelte';
+import claudeLogo from '../../../assets/models/claude.svg?url';
+import metaLogo from '../../../assets/models/meta.svg?url';
 import ProviderModelTests from '../../src/features/providers/ProviderModelTests.svelte';
 import { modelTestApi, providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
@@ -29,14 +30,28 @@ describe('saved models catalog UX', () => {
     expect(catalog).toContain('flex flex-wrap items-center justify-between gap-2');
   });
 
+  test('cards use model family logos and fall back to model initials', () => {
+    const targets = ['nvidia/llama-4', 'claude-sonnet-5', 'custom-preview'].map((model) => ({
+      provider_id: provider.id, model,
+    }));
+    render(ProviderModelTests, { props: { provider, models: targets, tr, onDeleteModel: async () => {} } });
+    expect(screen.getByText('nvidia/llama-4').closest('article')?.querySelector('img')?.getAttribute('src')).toBe(metaLogo);
+    expect(screen.getByText('claude-sonnet-5').closest('article')?.querySelector('img')?.getAttribute('src')).toBe(claudeLogo);
+    const custom = screen.getByText('custom-preview').closest('article');
+    expect(custom?.querySelector('img')).toBeNull();
+    expect(custom?.textContent).toContain('CU');
+  });
+
   test('active filtering highlights the term, counts matches and offers clear', { timeout: 15_000 }, async () => {
     render(ProviderModelTests, { props: { provider, models, tr, onDeleteModel: async () => {} } });
-    await fireEvent.input(screen.getByLabelText('Search saved models'), { target: { value: 'free' } });
+    await fireEvent.input(screen.getByLabelText('Search saved models'), { target: { value: '  FREE  ' } });
     expect(screen.getByText('5 / 66 saved models')).toBeTruthy();
     expect(document.querySelectorAll('mark').length).toBeGreaterThan(0);
     const clear = screen.getByRole('button', { name: 'Clear filters' });
     await fireEvent.click(clear);
-    expect((screen.getByLabelText('Search saved models') as HTMLInputElement).value).toBe('');
+    const search = screen.getByLabelText('Search saved models') as HTMLInputElement;
+    expect(search.value).toBe('');
+    expect(document.activeElement).toBe(search);
   });
 
   test('latency uses a timer icon instead of a success check', async () => {
