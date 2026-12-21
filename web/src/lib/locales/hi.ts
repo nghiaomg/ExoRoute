@@ -3244,4 +3244,8 @@ export const hi: Catalog = {
   "Keep editing": "संपादन जारी रखें",
   "Restart the combo after every target fails.": "सभी लक्ष्य विफल होने पर कॉम्बो पुनः प्रारंभ करें।",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "प्रदाता ने पिछला प्रयास संसाधित कर लिया हो सकता है; 400 और 413 पुनः प्रयास रोकते हैं।",
+  "Traffic by model and provider from retained requests.": "सहेजे गए अनुरोधों से मॉडल और प्रदाता के अनुसार ट्रैफ़िक।",
+  "Start date": "आरंभ तिथि",
+  "End date": "समाप्ति तिथि",
+  "Select a past range between one minute and 90 days.": "एक मिनट से 90 दिनों के बीच की पिछली अवधि चुनें।",
 };

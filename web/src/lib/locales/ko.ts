@@ -3243,4 +3243,8 @@ export const ko: Catalog = {
   "Keep editing": "계속 편집",
   "Restart the combo after every target fails.": "모든 대상이 실패하면 콤보를 다시 시작합니다.",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "공급자가 이전 시도를 처리했을 수 있습니다. 400 및 413은 재시도를 중지합니다.",
+  "Traffic by model and provider from retained requests.": "보관된 요청을 기반으로 한 모델 및 제공업체별 트래픽입니다.",
+  "Start date": "시작 날짜",
+  "End date": "종료 날짜",
+  "Select a past range between one minute and 90 days.": "1분에서 90일 사이의 과거 기간을 선택하세요.",
 };

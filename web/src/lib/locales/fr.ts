@@ -3244,4 +3244,8 @@ export const fr: Catalog = {
   "Keep editing": "Continuer la modification",
   "Restart the combo after every target fails.": "Redémarre le combo lorsque toutes les cibles échouent.",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Un fournisseur a peut-être traité une tentative précédente ; 400 et 413 arrêtent les nouvelles tentatives.",
+  "Traffic by model and provider from retained requests.": "Trafic par modèle et fournisseur à partir des requêtes conservées.",
+  "Start date": "Date de début",
+  "End date": "Date de fin",
+  "Select a past range between one minute and 90 days.": "Sélectionnez une période passée comprise entre une minute et 90 jours.",
 };

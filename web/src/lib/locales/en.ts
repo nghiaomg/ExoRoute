@@ -3234,4 +3234,8 @@ export const en = {
   "Keep editing": "Keep editing",
   "Restart the combo after every target fails.": "Restart the combo after every target fails.",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "A provider may have processed an earlier attempt; 400 and 413 stop retries.",
+  "Traffic by model and provider from retained requests.": "Traffic by model and provider from retained requests.",
+  "Start date": "Start date",
+  "End date": "End date",
+  "Select a past range between one minute and 90 days.": "Select a past range between one minute and 90 days.",
 } as const;
