@@ -49,7 +49,8 @@ describe('shared drawer layout', () => {
 
   test('keeps the page aligned and moves horizontal scrolling into child containers', () => {
     const layoutCss = source('src/styles/layout.css');
-    expect(layoutCss).toMatch(/html, body, #app \{[^}]*overflow-x: clip/s);
+    expect(layoutCss).not.toMatch(/html, body, #app \{[^}]*overflow-x: (hidden|clip)/s);
+    expect(layoutCss).not.toMatch(/\.app \{[^}]*overflow-x: (hidden|clip)/s);
     expect(layoutCss).toMatch(/\.main-col \{[^}]*min-width: 0/s);
     expect(layoutCss).toMatch(/\.table-wrap \{[^}]*overflow-x: auto/s);
     const dialogCss = source('src/styles/dialog.css');

@@ -1,6 +1,6 @@
-html, body, #app { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
-.app { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
-.main-col { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+html, body, #app { max-width: 100%; }
+.app { min-width: 0; max-width: 100%; }
+.main-col { min-width: 0; max-width: 100%; }
 .sidebar { max-width: 100%; }
 .topbar, .top-actions, .page-head, .actions, .sec-head, .panel, .filters { min-width: 0; max-width: 100%; }
 .filters > * { min-width: 0; max-width: 100%; }
@@ -9,7 +9,7 @@ html, body, #app { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
 .grid-2, .grid-3, .grid-4, .metrics, .kpi-row, .stat-strip { min-width: 0; max-width: 100%; }
 .grid-2 > *, .grid-3 > *, .grid-4 > *, .metrics > *, .kpi-row > *, .stat-strip > * { min-width: 0; }
 pre { max-width: 100%; overflow-x: auto; }
-.docs-workspace { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+.docs-workspace { min-width: 0; max-width: 100%; }
 .docs-main { min-width: 0; max-width: 100%; }
 
 .req-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: 10px; }
@@ -20,4 +20,3 @@ pre { max-width: 100%; overflow-x: auto; }
 @media (max-width: 480px) { .req-filters { grid-template-columns: 1fr; } }
 
 .min-w-0 { min-width: 0; }
-.overflow-x-hidden { overflow-x: hidden; overflow-x: clip; }

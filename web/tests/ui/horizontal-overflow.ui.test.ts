@@ -64,12 +64,18 @@ const mobile = (media: string[]) => media.some((condition) => /max-width:\s*900p
 describe('horizontal overflow containment', () => {
   test('the shell never hides horizontal overflow instead of containing it', () => {
     const leaks: string[] = [];
-    for (const selector of ['html', 'body', '#app', '.app', '.main-col', '.content']) {
-      const declared = declarations(v2Rules, selector);
+    const allRules = sheets.flatMap((sheet) => sheet.rules);
+    for (const selector of ['html', 'body', '#app', '.app', '.main-col', '.content', '.docs-workspace']) {
+      const declared = declarations(allRules, selector);
       const value = declared['overflow-x'] ?? declared['overflow'] ?? 'visible';
       if (/hidden|clip/.test(value)) leaks.push(`${selector} { overflow: ${value} }`);
     }
     expect(leaks).toEqual([]);
+  });
+
+  test('the shell does not apply overflow clipping utilities', () => {
+    const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShell.svelte'), 'utf8');
+    expect(shell).not.toMatch(/class="[^"]*\boverflow-x-hidden\b/);
   });
 
   test('auto-fill grids never force a track wider than the viewport', () => {
