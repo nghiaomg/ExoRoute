@@ -26,6 +26,7 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
     let refreshing = $state(false);
     let live = $state(false);
     let range = $state<RangeKey>('24H');
+    let custom = $state<{ start: number; end: number } | null>(null);
     let updatedAt = $state<Date | null>(null);
     let host = $state<string>('127.0.0.1');
     let port = $state<number>(8686);
@@ -42,7 +43,7 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
       const raw = formatGatewayEndpoint(host, port);
       return /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
     });
-    const apiRange = $derived(RANGES.find((r) => r.key === range)?.apiRange ?? '1d');
+    const apiRange = $derived(RANGES.find((r) => r.key === range)?.apiRange ?? null);
     const rangeLabel = $derived(range === 'CUSTOM' ? translate('Custom') : range);
     const rangeSubtitle = $derived(translate('Total requests · {range}', { range: rangeLabel }));
     const successRate = $derived(stats ? Math.round(stats.success_rate * 10) / 10 : null);
@@ -85,10 +86,10 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
         comboApi.combos().then((rows) => { if (requestGeneration === generation) combos = rows; }),
       ]);
       try {
-        const [summary, statistics, page, settings] = await Promise.all([overviewApi.overview(), statisticsApi.statistics(apiRange), requestApi.requests(), settingsApi.settings()]);
+        const [summary, statistics, page, settings] = await Promise.all([overviewApi.overview(), apiRange ? statisticsApi.statistics(apiRange) : Promise.resolve(null), requestApi.requests(), settingsApi.settings()]);
         if (requestGeneration !== generation) return;
         overview = summary; stats = statistics; recent = page.requests;
-        keyModelOptions = statistics.models.top.map((m) => m.label).slice(0, 12);
+        if (statistics) keyModelOptions = statistics.models.top.map((m) => m.label).slice(0, 12);
         host = typeof settings.host === 'string' && settings.host.trim() ? settings.host : '127.0.0.1';
         port = typeof settings.port === 'number' ? settings.port : Number(settings.port) || 8686;
         onGatewayAddressChange(settings.host, settings.port);
@@ -102,7 +103,15 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
         if (requestGeneration === generation) { loading = false; refreshing = false; }
       }
     }
-    function changeRange(next: RangeKey): void { range = next; void load(); }
+    function changeRange(next: RangeKey): void {
+      if (range === next) return;
+      range = next;
+      stats = null;
+      void load();
+    }
+    function applyCustom(start: number, end: number): void {
+      custom = { start, end };
+    }
     function setLive(value: boolean): void {
       live = value;
       if (liveTimer) { clearInterval(liveTimer); liveTimer = undefined; }
@@ -124,7 +133,7 @@ export function createOverviewStore(getTr: () => Translate, getLocale: () => Loc
     }
   function mount() { void load(); return () => dispose(); }
   function dispose() { generation += 1; if (liveTimer) clearInterval(liveTimer); }
-  return { mount, dispose, load, changeRange, setLive, createKey, copyKey, splitCompact, get overview() { return overview; }, set overview(value: typeof overview) { overview = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get recent() { return recent; }, set recent(value: typeof recent) { recent = value; }, get providers() { return providers; }, set providers(value: typeof providers) { providers = value; }, get combos() { return combos; }, set combos(value: typeof combos) { combos = value; }, get quotas() { return quotas; }, set quotas(value: typeof quotas) { quotas = value; }, get proxyCount() { return proxyCount; }, set proxyCount(value: typeof proxyCount) { proxyCount = value; }, get proxiesEnabled() { return proxiesEnabled; }, set proxiesEnabled(value: typeof proxiesEnabled) { proxiesEnabled = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get noticeDismissed() { return noticeDismissed; }, set noticeDismissed(value: typeof noticeDismissed) { noticeDismissed = value; }, get quickstartDismissed() { return quickstartDismissed; }, set quickstartDismissed(value: typeof quickstartDismissed) { quickstartDismissed = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get live() { return live; }, set live(value: typeof live) { live = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get updatedAt() { return updatedAt; }, set updatedAt(value: typeof updatedAt) { updatedAt = value; }, get host() { return host; }, set host(value: typeof host) { host = value; }, get port() { return port; }, set port(value: typeof port) { port = value; }, get keyOpen() { return keyOpen; }, set keyOpen(value: typeof keyOpen) { keyOpen = value; }, get keyName() { return keyName; }, set keyName(value: typeof keyName) { keyName = value; }, get keyModels() { return keyModels; }, set keyModels(value: typeof keyModels) { keyModels = value; }, get keySecret() { return keySecret; }, set keySecret(value: typeof keySecret) { keySecret = value; }, get keyWarning() { return keyWarning; }, set keyWarning(value: typeof keyWarning) { keyWarning = value; }, get keyBusy() { return keyBusy; }, set keyBusy(value: typeof keyBusy) { keyBusy = value; }, get keyModelOptions() { return keyModelOptions; }, set keyModelOptions(value: typeof keyModelOptions) { keyModelOptions = value; }, get endpoint() { return endpoint; }, get apiRange() { return apiRange; }, get rangeLabel() { return rangeLabel; }, get rangeSubtitle() { return rangeSubtitle; }, get successRate() { return successRate; }, get health() { return health; }, get combosRollup() { return combosRollup; }, get modelsRollup() { return modelsRollup; }, get latencyWarning() { return latencyWarning; }, get partial() { return partial; }, get noticeMessage() { return noticeMessage; }, RANGES };
+  return { mount, dispose, load, changeRange, applyCustom, get custom() { return custom; }, setLive, createKey, copyKey, splitCompact, get overview() { return overview; }, set overview(value: typeof overview) { overview = value; }, get stats() { return stats; }, set stats(value: typeof stats) { stats = value; }, get recent() { return recent; }, set recent(value: typeof recent) { recent = value; }, get providers() { return providers; }, set providers(value: typeof providers) { providers = value; }, get combos() { return combos; }, set combos(value: typeof combos) { combos = value; }, get quotas() { return quotas; }, set quotas(value: typeof quotas) { quotas = value; }, get proxyCount() { return proxyCount; }, set proxyCount(value: typeof proxyCount) { proxyCount = value; }, get proxiesEnabled() { return proxiesEnabled; }, set proxiesEnabled(value: typeof proxiesEnabled) { proxiesEnabled = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get noticeDismissed() { return noticeDismissed; }, set noticeDismissed(value: typeof noticeDismissed) { noticeDismissed = value; }, get quickstartDismissed() { return quickstartDismissed; }, set quickstartDismissed(value: typeof quickstartDismissed) { quickstartDismissed = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get live() { return live; }, set live(value: typeof live) { live = value; }, get range() { return range; }, set range(value: typeof range) { range = value; }, get updatedAt() { return updatedAt; }, set updatedAt(value: typeof updatedAt) { updatedAt = value; }, get host() { return host; }, set host(value: typeof host) { host = value; }, get port() { return port; }, set port(value: typeof port) { port = value; }, get keyOpen() { return keyOpen; }, set keyOpen(value: typeof keyOpen) { keyOpen = value; }, get keyName() { return keyName; }, set keyName(value: typeof keyName) { keyName = value; }, get keyModels() { return keyModels; }, set keyModels(value: typeof keyModels) { keyModels = value; }, get keySecret() { return keySecret; }, set keySecret(value: typeof keySecret) { keySecret = value; }, get keyWarning() { return keyWarning; }, set keyWarning(value: typeof keyWarning) { keyWarning = value; }, get keyBusy() { return keyBusy; }, set keyBusy(value: typeof keyBusy) { keyBusy = value; }, get keyModelOptions() { return keyModelOptions; }, set keyModelOptions(value: typeof keyModelOptions) { keyModelOptions = value; }, get endpoint() { return endpoint; }, get apiRange() { return apiRange; }, get rangeLabel() { return rangeLabel; }, get rangeSubtitle() { return rangeSubtitle; }, get successRate() { return successRate; }, get health() { return health; }, get combosRollup() { return combosRollup; }, get modelsRollup() { return modelsRollup; }, get latencyWarning() { return latencyWarning; }, get partial() { return partial; }, get noticeMessage() { return noticeMessage; }, RANGES };
 }
 
 export type OverviewStore = ReturnType<typeof createOverviewStore>;
