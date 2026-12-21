@@ -4,6 +4,8 @@
 .drawer-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
 .json-block { margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); color: var(--ink); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
 dialog.modal--drawer.request-detail-drawer[open] {
+  display: flex;
+  flex-direction: column;
   position: fixed;
   inset: 0 0 0 auto;
   right: 0;
@@ -16,7 +18,7 @@ dialog.modal--drawer.request-detail-drawer[open] {
   overflow-y: auto;
 }
 dialog.modal--drawer.request-detail-drawer::backdrop { background: rgba(10, 12, 16, 0.48); backdrop-filter: blur(2px); }
-dialog.modal--drawer.request-detail-drawer { display: flex; flex-direction: column; overflow: hidden; }
+dialog.modal--drawer.request-detail-drawer:not([open]) { display: none; }
 dialog.modal--drawer.request-detail-drawer .modal-head { position: sticky; top: 0; z-index: 2; flex: 0 0 auto; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--rule); background: var(--surface); }
 dialog.modal--drawer.request-detail-drawer .modal-body { min-width: 0; max-width: 100%; flex: 1 0 auto; overflow-y: visible; max-height: none; }
 dialog.modal--drawer.request-detail-drawer > .modal-actions { flex: 0 0 auto; margin: 0; padding: 12px 20px; border-top: 1px solid var(--rule); background: var(--surface); }

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { render, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
-import { providerApi, requestApi, statisticsApi } from '../../src/lib/api';
+import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 
@@ -24,12 +25,13 @@ describe('requests design-system standardization', () => {
     expect(text).toContain('RequestColumnVisibilityMenu');
     expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
-  test('the dialog opens from a row and preserves the label hook', async () => {
-    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
+  test('an empty request list does not mount a detail drawer', async () => {
+    vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
+    const requests = vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
     vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
-    const { unmount } = (await import('@testing-library/svelte')).render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
-    expect(document.querySelector('#req-dialog-title')).not.toBeNull();
-    unmount();
+    render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
+    await waitFor(() => expect(requests).toHaveBeenCalled());
+    expect(document.querySelector('dialog.request-detail-drawer')).toBeNull();
   });
 });
