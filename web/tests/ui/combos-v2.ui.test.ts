@@ -35,7 +35,10 @@ describe('v2 combos list', () => {
     expect(grid).not.toBeNull();
     expect(grid?.querySelectorAll('[data-combo-card]')).toHaveLength(2);
     expect(grid?.querySelectorAll('.combo-stats')).toHaveLength(0);
-    expect(container.querySelector('.chain-item .chain-index')?.textContent).toBe('1');
+    const target = container.querySelector('.chain-item');
+    expect(target?.querySelector('.chain-index')?.textContent).toBe('1');
+    expect(target?.querySelector('.chain-labels .chain-provider')?.textContent).toBe('OpenAI');
+    expect(target?.querySelector('.chain-labels .mono')?.textContent).toBe('gpt-4o');
     expect(container.querySelectorAll('dl.metrics > .metric').length).toBe(2);
   });
 

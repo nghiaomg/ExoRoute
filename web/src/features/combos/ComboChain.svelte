@@ -15,8 +15,10 @@
     <div class="chain-item">
       <span class="chain-index">{index + 1}</span>
       <div class="chain-main">
-        <span class="chain-provider">{target.combo_id ? tr('Combo target') : provider?.name ?? target.provider_id}</span>
-        <span class="mono" title={nested?.name ?? (target.combo_id || target.model)}>{nested?.name ?? (target.combo_id || target.model)}</span>
+        <div class="chain-labels">
+          <span class="chain-provider">{target.combo_id ? tr('Combo target') : provider?.name ?? target.provider_id}</span>
+          <span class="mono">{nested?.name ?? (target.combo_id || target.model)}</span>
+        </div>
         {#if combo.strategy === 'weighted' && !target.combo_id}
           <span class="chip weight-pill">{target.weight ?? 100}</span>
         {/if}
