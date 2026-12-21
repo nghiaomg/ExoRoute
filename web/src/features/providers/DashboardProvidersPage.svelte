@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Eye, FlaskConical, Power, Trash2 } from '@lucide/svelte';
   import { onDestroy, onMount } from 'svelte';
   import '../../styles/feature-fixes.css';
   import { formatCount, type Translate } from '../../lib/format';
@@ -59,9 +60,9 @@
   </span>
   {#if provider}
     <span class="flex flex-wrap items-center gap-1.5">
-      <button class="btn btn--sm" type="button" onclick={() => store.openDetail(provider)}>{tr('Details')}</button>
-      <button class="btn btn--sm" type="button" onclick={() => void store.testProvider(provider)}>{tr('Test')}</button>
-      <button class="btn btn--sm btn--ghost" type="button" onclick={() => store.openDelete(provider)}>{tr('Delete')}</button>
+      <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Details')} title={tr('Details')} onclick={() => store.openDetail(provider)}><Eye size={16} aria-hidden="true" /></button>
+      <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={() => void store.testProvider(provider)}><FlaskConical size={16} aria-hidden="true" /></button>
+      <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={() => store.openDelete(provider)}><Trash2 size={16} aria-hidden="true" /></button>
     </span>
   {:else}
     <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
@@ -152,9 +153,9 @@
                 <td>
                   <div class="table-actions">
                     {#if provider}
-                      <button class="btn btn--sm" type="button" onclick={stopAnd(() => void store.testProvider(provider))}>{tr('Test')}</button>
-                      <button class="btn btn--sm" type="button" onclick={stopAnd(() => void store.toggleProvider(provider))}>{provider.enabled ? tr('Pause') : tr('Enable')}</button>
-                      <button class="btn btn--sm btn--ghost" type="button" onclick={stopAnd(() => store.openDelete(provider))}>{tr('Delete')}</button>
+                      <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={stopAnd(() => void store.testProvider(provider))}><FlaskConical size={16} aria-hidden="true" /></button>
+                      <button class="btn btn--sm btn--icon" type="button" aria-label={tr(provider.enabled ? 'Pause' : 'Enable')} title={tr(provider.enabled ? 'Pause' : 'Enable')} onclick={stopAnd(() => void store.toggleProvider(provider))}><Power size={16} aria-hidden="true" /></button>
+                      <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={stopAnd(() => store.openDelete(provider))}><Trash2 size={16} aria-hidden="true" /></button>
                     {:else}
                       <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
                     {/if}
@@ -195,10 +196,10 @@
               </div>
               <div class="card-actions">
                 {#if provider}
-                  <button class="btn btn--sm" type="button" onclick={() => store.openDetail(provider)}>{tr('Details')}</button>
-                  <button class="btn btn--sm" type="button" onclick={() => void store.testProvider(provider)}>{tr('Test')}</button>
-                  <button class="btn btn--sm" type="button" onclick={() => void store.toggleProvider(provider)}>{provider.enabled ? tr('Pause') : tr('Enable')}</button>
-                  <button class="btn btn--sm btn--ghost" type="button" onclick={() => store.openDelete(provider)}>{tr('Delete')}</button>
+                  <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Details')} title={tr('Details')} onclick={() => store.openDetail(provider)}><Eye size={16} aria-hidden="true" /></button>
+                  <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={() => void store.testProvider(provider)}><FlaskConical size={16} aria-hidden="true" /></button>
+                  <button class="btn btn--sm btn--icon" type="button" aria-label={tr(provider.enabled ? 'Pause' : 'Enable')} title={tr(provider.enabled ? 'Pause' : 'Enable')} onclick={() => void store.toggleProvider(provider)}><Power size={16} aria-hidden="true" /></button>
+                  <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={() => store.openDelete(provider)}><Trash2 size={16} aria-hidden="true" /></button>
                 {:else}
                   <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
                 {/if}
