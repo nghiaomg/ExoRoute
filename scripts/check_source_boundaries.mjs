@@ -15,6 +15,7 @@ const budget = 800;
 // own the responsibility.
 const oversizedAllowlist = new Map([
   ['web/src/styles/dashboard/base.css', 'Generated shared shell and design-system stylesheet sourced from one reference style block; keeping it cohesive preserves cascade order.'],
+  ['web/src/styles/v2.css', 'Single v2 design-system stylesheet: tokens, shell, page primitives and shared action styles depend on one cascade order; splitting would reorder rules without a cohesion gain.'],
   ['web/src/features/combos/DashboardCombosPage.svelte', 'Combo list, editor dialog, and target picker share one page-level state machine; splitting now would scatter the dirty-check snapshot across components without a cohesion gain.'],
   ['src/admin/combos/mod.rs', 'Combo CRUD, idempotent create, optimistic-concurrency updates and list pagination share one transaction helper set; splitting would scatter the save path across modules without a cohesion gain.'],
   ['web/src/features/providers/DashboardProvidersPage.svelte', 'Provider catalog, detail routing, keys dialog and catalog checks share one page-level state machine; splitting now would scatter provider state across components without a cohesion gain.'],
