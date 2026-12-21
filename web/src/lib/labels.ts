@@ -16,15 +16,6 @@ export function labelProtocol(value: string, tr: Translate): string {
   return label ? label(tr) : value.replaceAll('_', ' ');
 }
 
-export function protocolBadgeClass(value?: string | null): string {
-  if (!value) return '';
-  const p = value.toLowerCase().trim();
-  if (p === 'chat_completions' || p === 'chat') return 'protocol-chat';
-  if (p === 'messages' || p === 'anthropic') return 'protocol-messages';
-  if (p === 'responses') return 'protocol-responses';
-  return '';
-}
-
 const AUTH_LABELS: Record<ProviderAuthType, (tr: Translate) => string> = {
   none: (tr) => tr('None'),
   bearer: (tr) => tr('Bearer token'),

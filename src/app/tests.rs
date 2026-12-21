@@ -459,6 +459,7 @@ mod cli {
 mod instance {
     use crate::app::instance::claim;
     use std::net::SocketAddr;
+    use std::os::unix::process::CommandExt;
 
     fn test_dir() -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("exoroute-instance-{}", uuid::Uuid::new_v4()));
@@ -535,10 +536,12 @@ mod instance {
         let fake = dir.join("exoroute");
         std::os::unix::fs::symlink("/bin/sleep", &fake).expect("symlink");
         let mut child = std::process::Command::new(&fake)
+            .arg0("exoroute")
             .arg("30")
             .spawn()
             .expect("spawn");
         std::fs::write(&pid_file, child.id().to_string()).expect("write pid");
+        wait_until_process_is_identifiable(child.id());
 
         let guard = claim(bind, &dir).await.expect("takes over the port");
         assert!(!child.wait().expect("wait").success());
@@ -548,5 +551,23 @@ mod instance {
         );
         drop(guard);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `spawn` returns before the child execs, so its command line can briefly
+    /// be unreadable or still name the test binary. Wait for the exec'd name.
+    fn wait_until_process_is_identifiable(pid: u32) {
+        #[cfg(target_os = "linux")]
+        {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            while std::time::Instant::now() < deadline {
+                let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+                if String::from_utf8_lossy(&cmdline).contains("exoroute") {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        std::thread::sleep(std::time::Duration::from_millis(100));
     }
 }
