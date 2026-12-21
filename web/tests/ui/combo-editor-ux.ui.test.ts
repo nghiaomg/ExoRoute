@@ -35,7 +35,9 @@ describe('combo editor UX', () => {
     expect(dialog.querySelectorAll('.combo-target-row').length).toBe(1);
     expect(dialog.querySelector('.target-add-btn')).not.toBeNull();
     expect(dialog.querySelector('.combo-editor-body')?.className).toContain('overflow-x-auto');
-    expect(dialog.querySelector('.combo-retry-setting')?.className).toContain('col-span-2');
+    expect(dialog.querySelector('.combo-retry-setting input')).not.toBeNull();
+    expect(screen.getByLabelText('Description')).toBeTruthy();
+    expect(screen.getByLabelText('Priority')).toBeTruthy();
     const removeTarget = dialog.querySelector('[aria-label="Remove target"]');
     expect(removeTarget?.querySelector('svg')).not.toBeNull();
     expect(removeTarget?.querySelector('use[href="#i-trash"]')).toBeNull();

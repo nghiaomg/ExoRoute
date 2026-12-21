@@ -3,6 +3,22 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const hi: Catalog = {
+  "Combo list": "कॉम्बो सूची",
+  "Created at": "बनाने का समय",
+  "Description": "विवरण",
+  "Lower priority numbers are tried first.": "कम प्राथमिकता संख्या वाले लक्ष्य पहले आज़माए जाते हैं।",
+  "No description": "कोई विवरण नहीं।",
+  "Preview routing without calling providers. Live target order and availability can vary.": "प्रदाताओं को कॉल किए बिना रूटिंग देखें। वास्तविक क्रम और उपलब्धता बदल सकते हैं।",
+  "Ready to route": "रूटिंग के लिए तैयार",
+  "Search by name, description or model…": "नाम, विवरण या मॉडल से खोजें…",
+  "Test combo {name}": "कॉम्बो {name} जाँचें",
+  "Total combos": "कुल कॉम्बो",
+  "{ms} ms": "{ms} मि.से.",
+  "Routing candidates": "रूटिंग के उम्मीदवार",
+  "This combo is disabled.": "यह कॉम्बो बंद है।",
+  "This combo does not accept the selected protocol.": "यह कॉम्बो चुना गया प्रोटोकॉल स्वीकार नहीं करता।",
+  "This combo has invalid nested targets.": "इस कॉम्बो में अमान्य नेस्टेड लक्ष्य हैं।",
+  "No enabled targets for this protocol.": "इस प्रोटोकॉल के लिए कोई सक्रिय लक्ष्य नहीं है।",
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
   "Duplicate API keys are not allowed. Remove the repeated key.": "Duplicate API keys are not allowed. Remove the repeated key.",

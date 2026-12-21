@@ -85,6 +85,8 @@ export interface RequestLogFilters {
   api_key_id?: string;
   model?: string;
   provider_id?: string;
+  route_id?: string;
+  route_alias?: string;
   status?: 'success' | 'failure' | '2xx' | '4xx' | '5xx' | string;
   created_after?: string;
   created_before?: string;

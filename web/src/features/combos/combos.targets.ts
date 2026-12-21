@@ -3,17 +3,6 @@
 import { normalizeWeight, WEIGHT_DEFAULT } from '../../lib/api';
 import type { TargetDraft } from './combos.store.svelte';
 
-export function rowColumns(strategy: string, kind: string): string {
-  if (strategy === 'weighted') {
-    return kind === 'combo'
-      ? 'grid-cols-[26px_minmax(280px,320px)_72px_40px_32px]'
-      : 'grid-cols-[26px_minmax(240px,280px)_minmax(260px,320px)_32px_72px_40px_32px]';
-  }
-  return kind === 'combo'
-    ? 'grid-cols-[26px_minmax(280px,320px)_40px_32px]'
-    : 'grid-cols-[26px_minmax(240px,280px)_minmax(260px,320px)_32px_40px_32px]';
-}
-
 export function reorderTargets<T extends { key: number }>(targets: readonly T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= targets.length || to >= targets.length) return [...targets];
   const next = [...targets];
@@ -27,9 +16,10 @@ export function buildComboTargets(drafts: readonly TargetDraft[], strategy: stri
     .filter((t) => (t.kind === 'provider' && t.providerId && t.model.trim()) || (t.kind === 'combo' && t.comboId))
     .map((t, index) => {
       const target = t.kind === 'combo'
-        ? { combo_id: t.comboId, provider_id: '', model: '', priority: index + 1, enabled: t.enabled }
-        : { provider_id: t.providerId, model: t.model.trim(), priority: index + 1, enabled: t.enabled };
-      return strategy === 'weighted' ? { ...target, weight: normalizeWeight(t.weight) } : target;
+        ? { combo_id: t.comboId, provider_id: '', model: '', priority: t.priority ?? index + 1, enabled: t.enabled }
+        : { provider_id: t.providerId, model: t.model.trim(), priority: t.priority ?? index + 1, enabled: t.enabled };
+      const withProtocol = t.kind === 'provider' && t.protocol ? { ...target, protocol: t.protocol } : target;
+      return strategy === 'weighted' && t.kind === 'provider' ? { ...withProtocol, weight: normalizeWeight(t.weight) } : withProtocol;
     });
 }
 
@@ -43,11 +33,11 @@ export function nextTargetAfterSelection(
   return drafts.map((draft) => {
     if (draft.key !== key) return draft;
     if (draft.kind === kind && kind === 'provider' && draft.providerId === providerId) return draft;
-    return { ...draft, kind, providerId, model: '', comboId };
+    return { ...draft, kind, providerId, model: '', comboId, protocol: undefined };
   });
 }
 
-export function targetsFromCombo(targets: readonly { combo_id?: string | null; provider_id: string; model: string; enabled: boolean; weight?: number | null }[], allocateKey: () => number): TargetDraft[] {
+export function targetsFromCombo(targets: readonly import('../../lib/types').ComboTarget[], allocateKey: () => number): TargetDraft[] {
   return targets.map((t) => ({
     key: allocateKey(),
     kind: t.combo_id ? "combo" : "provider",
@@ -55,6 +45,8 @@ export function targetsFromCombo(targets: readonly { combo_id?: string | null; p
     model: t.model,
     comboId: t.combo_id ?? "",
     enabled: t.enabled,
+    priority: t.priority,
     weight: normalizeWeight(t.weight ?? WEIGHT_DEFAULT),
+    protocol: t.protocol,
   }));
 }

@@ -39,6 +39,7 @@ export type {
 } from './providers';
 export type {
   ComboTarget,
+  ComboPreview,
   RouteTarget,
   GatewayCombo,
   GatewayRoute,

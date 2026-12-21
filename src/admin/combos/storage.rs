@@ -8,6 +8,16 @@ pub(super) fn route_record(input: &ComboInput) -> Result<Record, StorageError> {
     Ok(Record::new()
         .with("id", Field::Text(input.id.trim().to_owned()))
         .with("name", Field::Text(input.name.trim().to_owned()))
+        .with(
+            "description",
+            input
+                .description
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(|value| Field::Text(value.to_owned()))
+                .unwrap_or(Field::Null),
+        )
         .with("strategy", Field::Text(input.strategy.trim().to_owned()))
         .with(
             "idempotency_key",

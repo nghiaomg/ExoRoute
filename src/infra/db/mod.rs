@@ -17,6 +17,7 @@ pub(crate) mod gateway_limits;
 pub(crate) mod operational_settings;
 pub(crate) mod output_styles_store;
 pub(crate) mod request_logs;
+pub(crate) mod route_plan;
 #[cfg(test)]
 mod tests;
 

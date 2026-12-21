@@ -41,8 +41,13 @@ describe('api-keys and combos design-system standardization', () => {
   });
   test('combo dialog opens with a working retry-until-success control', async () => {
     vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
-    const { unmount } = (await import('@testing-library/svelte')).render(DashboardCombosPage, { props: { tr, locale: 'en', onNavigate: () => {}, onEdit: () => {} } });
-    expect(document.querySelector('.modal')).not.toBeNull();
+    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [] });
+    const { fireEvent, render, screen } = await import('@testing-library/svelte');
+    const { unmount } = render(DashboardCombosPage, { props: { tr, locale: 'en', actionRequest: { id: 1, page: 'combos' } } });
+    const control = await screen.findByRole('checkbox', { name: 'Retry until success' }) as HTMLInputElement;
+    expect(control.checked).toBe(false);
+    await fireEvent.click(control);
+    expect(control.checked).toBe(true);
     unmount();
   });
 });

@@ -1,4 +1,4 @@
-import type { Collection, ComboProviderOptionPage, GatewayCombo } from '../types';
+import type { Collection, ComboPreview, ComboProviderOptionPage, GatewayCombo, Protocol } from '../types';
 import { collection, request } from './core';
 
 export type ComboStrategy = 'priority' | 'weighted' | 'lowest_cost' | 'lowest_latency';
@@ -21,6 +21,7 @@ export function normalizeWeight(value: number): number {
 
 export const comboApi = {
 combos: async () => collection(await request<Collection<GatewayCombo> | Record<string, unknown>>('/combos'), 'combos'),
+previewCombo: (id: string, protocol: Protocol, signal: AbortSignal) => request<ComboPreview>(`/combos/${encodeURIComponent(id)}/preview?protocol=${protocol}`, { signal }),
 comboProviderOptions: (cursor?: string, signal?: AbortSignal) => request<ComboProviderOptionPage>(`/combos/provider-options${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, signal ? { signal } : {}),
 
 createCombo: (combo: Omit<GatewayCombo, 'id'>, idempotencyKey?: string) => request<{ ok: boolean; id: string; combo_id: string }>('/combos', { method: 'POST', body: JSON.stringify(idempotencyKey ? { ...combo, idempotency_key: idempotencyKey } : combo) }),
