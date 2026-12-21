@@ -32,7 +32,11 @@ describe('v2 combos list', () => {
   test('renders sketch cards with chain items and combo stats', async () => {
     const { container } = setup();
     await screen.findByText('smart-default');
-    expect(container.querySelector('.combo-grid')).not.toBeNull();
+    const grid = container.querySelector('.combo-grid');
+    expect(grid).not.toBeNull();
+    expect(grid?.className).toContain('grid-cols-4');
+    expect(grid?.className).toContain('max-[1180px]:grid-cols-2');
+    expect(grid?.className).toContain('max-[720px]:grid-cols-1');
     expect(container.querySelector('.chain-item .chain-index')?.textContent).toBe('1');
     expect(container.querySelectorAll('dl.metrics > .metric').length).toBe(4);
   });
