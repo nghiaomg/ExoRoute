@@ -30,7 +30,8 @@ export function createModelTestsStore(getTr: () => Translate, getProvider: () =>
 
     const modelPrefix = $derived(provider()?.model_prefix || provider()?.id || '');
     const manualModelSet = $derived(new Set(manualModels()));
-    const filteredModels = $derived(models().filter((item) => item.model.toLowerCase().includes(query.toLowerCase())));
+    const searchTerm = $derived(query.trim().toLowerCase());
+    const filteredModels = $derived(models().filter((item) => item.model.toLowerCase().includes(searchTerm)));
     const visibleModels = $derived(filteredModels.slice(0, displayLimit));
     const visibleKeys = $derived(visibleModels.map(modelTestKey));
     const selectedKeysSet = $derived(new Set(selectedModelKeys));

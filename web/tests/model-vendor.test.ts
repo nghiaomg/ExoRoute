@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { pickModelVendor } from '../src/features/requests/model-vendor';
+import { pickModelVendor } from '../src/lib/model-vendor';
 
 // The stems the dashboard actually ships. A test asserts against this set
 // instead of the folder so the mapping stays checkable without Vite.
