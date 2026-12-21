@@ -34,6 +34,11 @@ describe('combo editor UX', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog.querySelectorAll('.combo-target-row').length).toBe(1);
     expect(dialog.querySelector('.target-add-btn')).not.toBeNull();
+    expect(dialog.querySelector('.combo-editor-body')?.className).toContain('overflow-x-auto');
+    expect(dialog.querySelector('.combo-retry-setting')?.className).toContain('col-span-2');
+    const removeTarget = dialog.querySelector('[aria-label="Remove target"]');
+    expect(removeTarget?.querySelector('svg')).not.toBeNull();
+    expect(removeTarget?.querySelector('use[href="#i-trash"]')).toBeNull();
     expect(dialog.querySelector('.combo-char-count')?.textContent).toContain('/60');
     expect(dialog.textContent).toContain('Provider');
     expect(dialog.textContent).toContain('Model');
