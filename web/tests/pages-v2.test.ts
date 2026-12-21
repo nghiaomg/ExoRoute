@@ -11,6 +11,7 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
     ['web/src/features/quota/DashboardQuotaPage.svelte', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
     ['web/src/features/settings/DashboardSettingsPage.svelte', ['role="tablist"', 'role="tabpanel"', 'grid gap-[18px]'], 'grid gap-[18px]'],
     ['web/src/features/chat/DashboardChatPage.svelte', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
+    ['web/src/features/help/DashboardHelpPage.svelte', ['grid-cols-4', 'min-[1001px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]', 'Gateway endpoint'], 'grid-cols-4'],
   ];
   for (const [path, needles, marker] of pages) {
     const text = source(path);

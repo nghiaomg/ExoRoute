@@ -55,8 +55,13 @@ function renderPage() {
   });
 }
 
+function healthSection(): HTMLElement {
+  const section = screen.getByRole('region', { name: 'Configuration health' });
+  return section as HTMLElement;
+}
+
 function healthTile(label: string): HTMLElement {
-  const section = document.querySelector('[aria-label="Configuration health"]');
+  const section = healthSection();
   const button = Array.from(section?.querySelectorAll('button') ?? []).find((item) =>
     item.textContent?.includes(label),
   );
@@ -83,7 +88,7 @@ describe('Help page configuration health', () => {
     });
 
     expect(screen.queryByText('Providers in cooldown')).toBeNull();
-    expect(document.querySelector('[aria-label="Configuration health"]')?.textContent).not.toContain('Providers in cooldown');
+    expect(healthSection().textContent).not.toContain('Providers in cooldown');
   });
 
   test('a zero keyless count is a real metric, not a fabricated cooldown tile', async () => {
@@ -93,7 +98,7 @@ describe('Help page configuration health', () => {
     await waitFor(() => {
       expect(healthTile('Providers without API keys').querySelector('strong')?.textContent).toBe('0');
     });
-    expect(document.querySelectorAll('[aria-label="Configuration health"] button').length).toBe(3);
+    expect(healthSection().querySelectorAll('button').length).toBe(3);
     expect(screen.queryByText('Providers in cooldown')).toBeNull();
   });
 });
