@@ -13,13 +13,13 @@ const stylesheets = readdirSync(styles)
 // The login screen is styled by Tailwind utilities in the markup. A converted
 // class left in the markup or in a stylesheet would silently style it from
 // plain CSS again, so the conversion is only complete while both stay absent.
-const convertedHooks = ['auth-screen', 'auth-card', 'auth-top', 'auth-brand', 'auth-heading', 'auth-tabs', 'auth-form', 'auth-foot', 'auth-mode', 'auth-note'];
+const convertedHooks = ['auth-screen', 'auth-card', 'auth-top', 'auth-brand', 'auth-tools', 'auth-heading', 'auth-tabs', 'auth-form', 'auth-foot', 'auth-mode', 'auth-note', 'pw-wrap', 'pw-toggle'];
 
 describe('login page Tailwind conversion', () => {
   test('no login layout class survives in the markup or the stylesheets', () => {
     for (const hook of convertedHooks) {
-      expect(login).not.toContain(hook);
-      expect(stylesheets).not.toContain('.' + hook);
+      expect(login, hook).not.toMatch(new RegExp(`\\b${hook}\\b`));
+      expect(stylesheets, hook).not.toMatch(new RegExp(`\\.${hook}\\b`));
     }
     expect(existsSync(resolve(authDir, 'auth-v2.css'))).toBe(false);
   });
@@ -27,6 +27,8 @@ describe('login page Tailwind conversion', () => {
   test('the login screen uses Tailwind utilities for its layout', () => {
     expect(login).toContain('min-h-screen');
     expect(login).toContain('w-[min(440px,100%)]');
-    expect(login).toContain('rounded-2xl border border-[var(--rule)] bg-surface');
+    expect(login).toContain('border border-[var(--rule)] bg-surface');
+    expect(login).toContain('role="group"');
+    expect(login).toContain('hidden={mustChangePassword}');
   });
 });
