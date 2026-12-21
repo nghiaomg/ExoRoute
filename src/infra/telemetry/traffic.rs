@@ -25,8 +25,8 @@ impl TrafficWindow {
         }
         let width = match span {
             ..=3600 => 300,
-            ..=86_400 => 3600,
-            ..=604_800 => 21_600,
+            3601..=86_400 => 3600,
+            86_401..=604_800 => 21_600,
             _ => 86_400,
         };
         let count = usize::try_from((span + width - 1) / width).ok()?;
