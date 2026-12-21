@@ -417,7 +417,7 @@ async fn bounded_search_rejects_a_foreign_provider_cursor() {
 #[tokio::test]
 async fn provider_credentials_filter_preserves_order_and_omits_secrets() {
     use super::keys::{ProviderKeyPageQuery, list_provider_keys};
-    use crate::infra::db::stores::ProviderKeyStoreMut;
+    use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore};
     use crate::provider_adapters::keys::ProviderCredentialType;
 
     let database = TestDatabase::open().await;
