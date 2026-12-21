@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, test } from 'vitest';
+
+const page = readFileSync(resolve(process.cwd(), 'src/features/' + 'api' + '-keys/DashboardApiKeysPage.svelte'), 'utf8');
+const css = readFileSync(resolve(process.cwd(), 'src/styles/v2.css'), 'utf8');
+
+describe('api keys v2 parity', () => {
+  test('list route has only the reference components', () => {
+    expect(page).not.toContain('ApiKeyBreakdown');
+    expect(page).not.toContain('ApiKeyInspector');
+  });
+
+  test('RPM column reads the API field', () => {
+    expect(page).toContain('key.rpm');
+  });
+
+  test('text-link works on native buttons', () => {
+    const rule = css.match(/\.text-link\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toContain('border: 0');
+    expect(rule).toContain('background: none');
+    expect(rule).toContain('padding: 0');
+  });
+});

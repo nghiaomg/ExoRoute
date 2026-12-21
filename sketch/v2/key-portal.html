@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cổng API key · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .portal-top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--rule); background: var(--surface); position: sticky; top: 0; z-index: 20; }
+  .portal-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; text-decoration: none; color: var(--ink); }
+  .portal-brand small { color: var(--ink-2); font-size: 11px; font-weight: 500; }
+  .portal-brand-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--solid); color: var(--solid-ink); font: 700 10px var(--mono); }
+  .portal-spacer { flex: 1 1 auto; }
+  .portal-main { width: min(1180px, 100%); margin: 0 auto; padding: 28px 24px 56px; display: grid; gap: 22px; }
+  @media (max-width: 720px) { .portal-main { padding: 20px 14px 44px; } .portal-top { padding: 10px 14px; } }
+  .portal-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 20px; }
+  .portal-head h1 { font-size: 25px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+  .portal-head p { margin-top: 5px; color: var(--ink-2); font-size: 13px; }
+  .portal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .portal-kpis .metric dd { font-size: 22px; }
+  .portal-kpis .metric small { display: block; margin-top: 4px; color: var(--ink-2); font-size: 11.5px; font-weight: 400; letter-spacing: 0; }
+  .portal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+  @media (max-width: 960px) { .portal-grid { grid-template-columns: 1fr; } }
+  .portal-card { padding: 18px; }
+  .portal-card h2 { font-size: 15px; font-weight: 600; }
+  .portal-card .sec-head { margin-bottom: 12px; }
+  .model-row { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .model-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .model-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .model-row-head strong { font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+  .model-row-head span { color: var(--ink-2); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .model-row .progress { height: 5px; }
+  .model-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .req-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+  .req-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .req-row .req-model { min-width: 0; display: grid; gap: 2px; }
+  .req-row .req-model strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 500; }
+  .req-row .req-model small { color: var(--ink-2); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-row .req-meta { text-align: right; color: var(--ink-2); font-size: 11.5px; font-variant-numeric: tabular-nums; display: grid; gap: 2px; }
+  .req-row .req-meta strong { color: var(--ink); font-weight: 500; }
+  .status-code { display: inline-grid; place-items: center; min-width: 38px; padding: 2px 5px; border: 1px solid var(--rule); border-radius: 6px; font: 500 11.5px var(--mono); }
+  .status-code.is-ok { border-color: color-mix(in srgb, var(--ok) 30%, var(--rule)); background: var(--ok-bg); color: var(--ok); }
+  .status-code.is-warn { border-color: color-mix(in srgb, var(--warn) 30%, var(--rule)); background: var(--warn-bg); color: var(--warn); }
+  .status-code.is-fail { border-color: color-mix(in srgb, var(--fail) 30%, var(--rule)); background: var(--fail-bg); color: var(--fail); }
+  .portal-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .portal-info { grid-template-columns: 1fr; } }
+  .portal-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .portal-empty { padding: 16px 0; color: var(--ink-2); font-size: 12.5px; text-align: center; }
+  .range-seg button { height: 32px; padding: 0 11px; font-size: 12px; }
+  .demo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+</head>
+<body>
+<header class="portal-top">
+  <a class="portal-brand" href="docs.html"><span class="portal-brand-mark">EX</span>ExoRoute <small>Cổng API key</small></a>
+  <span class="portal-spacer"></span>
+  <a class="btn btn--sm btn--ghost" href="docs.html">Tài liệu</a>
+  <a class="btn btn--sm btn--ghost" href="help.html">Trợ giúp</a>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Chuyển giao diện"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <button class="btn btn--sm" type="button" id="signOutBtn">Đăng xuất</button>
+</header>
+
+<main class="portal-main">
+  <div id="portalGate" class="surface" style="padding:30px;text-align:center" hidden>
+    <div class="empty-state">
+      <strong>Chưa có phiên API key</strong>
+      <p>Hãy đăng nhập bằng API key để xem thống kê sử dụng của khóa.</p>
+      <a class="btn btn--solid mt-8" href="login.html">Đi tới đăng nhập</a>
+    </div>
+  </div>
+
+  <div id="portalContent" style="display:grid;gap:22px">
+    <div class="banner banner--warn demo-banner" id="demoBanner" hidden>
+      <div class="banner-body"><strong>Phiên xem thử.</strong> <span id="demoBannerText">API key này không khớp dữ liệu mẫu nên trang đang hiển thị số liệu mô phỏng.</span></div>
+      <a class="btn btn--sm" href="login.html">Đăng nhập lại</a>
+    </div>
+
+    <div class="portal-head">
+      <div>
+        <h1 id="keyName">Đang tải…</h1>
+        <p id="keySubtitle">Thống kê sử dụng cho API key này.</p>
+        <div class="portal-chips" id="keyChips"></div>
+      </div>
+      <div class="portal-toolbar">
+        <div class="seg range-seg" id="rangeSeg" role="group" aria-label="Khoảng thời gian">
+          <button type="button" data-range="24h" aria-pressed="true">24 giờ</button>
+          <button type="button" data-range="7d" aria-pressed="false">7 ngày</button>
+          <button type="button" data-range="30d" aria-pressed="false">30 ngày</button>
+        </div>
+        <button class="btn btn--sm" type="button" id="exportBtn">Xuất JSON</button>
+        <button class="btn btn--sm" type="button" id="refreshBtn">Làm mới</button>
+      </div>
+    </div>
+
+    <section aria-label="Tóm tắt sử dụng">
+      <dl class="kpi-row portal-kpis" id="portalKpis"></dl>
+    </section>
+
+    <div class="portal-grid">
+      <section class="surface portal-card" aria-labelledby="portal-models-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="portal-models-title">Phân bổ theo model</h2>
+            <p id="portalModelsSub">Số yêu cầu và token theo từng model.</p>
+          </div>
+        </div>
+        <div id="portalModels"></div>
+      </section>
+
+      <section class="surface portal-card" aria-labelledby="portal-recent-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="portal-recent-title">Yêu cầu gần đây</h2>
+            <p id="portalRecentSub">Các yêu cầu mới nhất trong khoảng thời gian đã chọn.</p>
+          </div>
+          <span class="small muted" id="updatedAt"></span>
+        </div>
+        <div id="portalRecent"></div>
+      </section>
+    </div>
+
+    <section class="surface portal-card" aria-labelledby="portal-info-title">
+      <div class="sec-head">
+        <div>
+          <h2 id="portal-info-title">Phạm vi &amp; giới hạn của khóa</h2>
+          <p>Thông tin do quản trị viên cấu hình cho khóa gateway này.</p>
+        </div>
+      </div>
+      <div class="portal-info" id="portalInfo"></div>
+    </section>
+  </div>
+</main>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var ER = window.ER, ERData = window.ERData, $ = ER.$, $$ = ER.$$;
+  var KEY_SESSION = 'exoroute-key-session';
+  var RANGE_MS = { '24h': 86400000, '7d': 7 * 86400000, '30d': 30 * 86400000 };
+  var RANGE_LABEL = { '24h': '24 giờ qua', '7d': '7 ngày qua', '30d': '30 ngày qua' };
+  var currentRange = '24h';
+  var view = null;
+
+  function persistSession(session) {
+    try { localStorage.setItem(KEY_SESSION, JSON.stringify(session)); } catch (e) {}
+  }
+  function readSession() {
+    var qKey = ER.param('key');
+    if (qKey && /^exo_[A-Za-z0-9_-]{4,}$/.test(qKey)) {
+      var s = { token: qKey, keyId: null, at: Date.now() };
+      persistSession(s);
+      return s;
+    }
+    var qId = ER.param('id');
+    if (qId) {
+      var found = (ERData.state.apiKeys || []).filter(function (k) { return k.id === qId; })[0];
+      if (found) {
+        var s2 = { token: found.secret, keyId: found.id, at: Date.now() };
+        persistSession(s2);
+        return s2;
+      }
+    }
+    try {
+      var raw = localStorage.getItem(KEY_SESSION);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.token === 'string' && parsed.token) return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function hashStr(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeDemoKey(token, costUsd) {
+    var prefix = token.length > 16 ? token.slice(0, 16) : token;
+    return {
+      id: 'k_demo', name: 'Khóa demo', prefix: prefix, secret: token, enabled: true,
+      description: 'Khóa mô phỏng được tạo từ phiên xem thử.',
+      allowedProviders: [], allowedModels: [], rpm: 60,
+      maxCostMicro: 50000000, spentCostMicro: Math.round(costUsd * 1e6),
+      expiresAt: null, createdAt: Date.now() - 18 * 86400000, lastUsedAt: Date.now() - 5 * 60000,
+      requests: 0, failedRequests: 0, avgLatencyMs: 0, tokens: 0
+    };
+  }
+  function makeDemoRequests(token) {
+    var rnd = mulberry32(hashStr(token));
+    var models = ERData.allModels().filter(function (m) { return m.model.enabled !== false; }).map(function (m) { return m.modelId; });
+    if (!models.length) models = ['solar-mini-4-5', 'qwen4-35b-a3b'];
+    var now = Date.now();
+    var list = [];
+    var count = 36;
+    for (var i = 0; i < count; i++) {
+      var bucket;
+      if (i < 9) bucket = rnd() * 0.95 * 86400000;
+      else if (i < 19) bucket = 86400000 + rnd() * 6 * 86400000;
+      else bucket = 7 * 86400000 + rnd() * 22 * 86400000;
+      var ts = now - bucket;
+      var roll = rnd();
+      var status = roll < 0.055 ? (rnd() < 0.6 ? 429 : 502) : 200;
+      var model = models[Math.floor(rnd() * models.length)];
+      var tokensIn = Math.round(400 + rnd() * 7000);
+      var tokensOut = status === 200 ? Math.round(40 + rnd() * 600) : 0;
+      var cacheHit = status === 200 && rnd() < 0.3;
+      var p = ERData.pricing(model) || { inputPrice: 0, outputPrice: 0 };
+      var costUsd = ((cacheHit ? tokensIn * 0.25 : tokensIn) / 1e6) * p.inputPrice + (tokensOut / 1e6) * p.outputPrice;
+      var latency = status === 200 ? Math.round(180 + rnd() * 900) : Math.round(900 + rnd() * 1800);
+      list.push({
+        id: 'req_demo_' + i, ts: Math.round(ts), keyId: 'k_demo', model: model, status: status,
+        latencyMs: latency, tokensIn: tokensIn, tokensOut: tokensOut, cacheHit: cacheHit,
+        stream: rnd() < 0.55, costUsd: Math.round(costUsd * 1e6) / 1e6,
+        endpoint: rnd() < 0.6 ? '/v1/chat/completions' : '/v1/responses',
+        error: status === 200 ? '' : (status === 429 ? 'Bị giới hạn tốc độ' : 'Nhà cung cấp lỗi')
+      });
+    }
+    list.sort(function (a, b) { return b.ts - a.ts; });
+    return list;
+  }
+  function resolveView() {
+    var session = readSession();
+    var keys = ERData.state.apiKeys || [];
+    if (!session) {
+      var prod = keys.filter(function (k) { return k.id === 'k_prod'; })[0] || keys[0];
+      if (prod) {
+        return {
+          key: prod,
+          requests: ERData.requests().filter(function (r) { return r.keyId === prod.id; }),
+          demo: true,
+          note: 'Chưa có phiên đăng nhập — đang hiển thị dữ liệu mẫu của khóa “' + prod.name + '”.'
+        };
+      }
+      return null;
+    }
+    var token = session.token;
+    var found = keys.filter(function (k) { return k.secret === token; })[0] ||
+      keys.filter(function (k) {
+        return token === k.prefix || k.prefix.indexOf(token) === 0 || token.indexOf(k.prefix) === 0;
+      })[0] ||
+      (session.keyId ? keys.filter(function (k) { return k.id === session.keyId; })[0] : null);
+    if (found) {
+      return {
+        key: found,
+        requests: ERData.requests().filter(function (r) { return r.keyId === found.id; }),
+        demo: false,
+        note: ''
+      };
+    }
+    var reqs = makeDemoRequests(token);
+    var cost = reqs.reduce(function (s, r) { return s + (r.costUsd || 0); }, 0);
+    return {
+      key: makeDemoKey(token, cost),
+      requests: reqs,
+      demo: true,
+      note: 'API key này không khớp dữ liệu mẫu nên trang đang hiển thị số liệu mô phỏng.'
+    };
+  }
+  function filtered(range) {
+    var cutoff = Date.now() - RANGE_MS[range];
+    return view.requests.filter(function (r) { return r.ts >= cutoff; });
+  }
+  function computeStats(reqs) {
+    var total = reqs.length;
+    var ok = 0, failed = 0, tokensIn = 0, tokensOut = 0, cost = 0, latency = 0;
+    reqs.forEach(function (r) {
+      if (r.status === 200) ok++; else failed++;
+      tokensIn += r.tokensIn || 0;
+      tokensOut += r.tokensOut || 0;
+      cost += r.costUsd || 0;
+      latency += r.latencyMs || 0;
+    });
+    var modelsMap = {};
+    reqs.forEach(function (r) {
+      if (!modelsMap[r.model]) modelsMap[r.model] = { model: r.model, requests: 0, tokens: 0, cost: 0 };
+      modelsMap[r.model].requests++;
+      modelsMap[r.model].tokens += (r.tokensIn || 0) + (r.tokensOut || 0);
+      modelsMap[r.model].cost += r.costUsd || 0;
+    });
+    var models = Object.keys(modelsMap).map(function (k) { return modelsMap[k]; }).sort(function (a, b) { return b.requests - a.requests; });
+    return {
+      total: total, ok: ok, failed: failed,
+      successRate: total ? (ok / total) * 100 : 0,
+      tokensIn: tokensIn, tokensOut: tokensOut, tokens: tokensIn + tokensOut,
+      cost: cost, avgLatency: total ? latency / total : 0, models: models,
+      recent: reqs.slice(0, 12)
+    };
+  }
+  function statusClass(code) {
+    if (code >= 500) return 'is-fail';
+    if (code >= 400) return 'is-warn';
+    return 'is-ok';
+  }
+
+  function budgetInfo(k) {
+    var spent = (k.spentCostMicro || 0) / 1e6;
+    if (k.maxCostMicro == null) return { unlimited: true, spent: spent, pct: null, label: 'Không giới hạn ngân sách' };
+    var max = k.maxCostMicro / 1e6;
+    var pct = k.maxCostMicro > 0 ? Math.min(100, (k.spentCostMicro || 0) / k.maxCostMicro * 100) : 100;
+    return { unlimited: false, spent: spent, max: max, pct: pct, over: (k.spentCostMicro || 0) >= k.maxCostMicro };
+  }
+  function expiryInfo(k) {
+    if (!k.expiresAt) return { state: 'none', label: 'Không hết hạn' };
+    if (k.expiresAt < Date.now()) return { state: 'expired', label: 'Đã hết hạn ' + ER.fmt.date(k.expiresAt) };
+    var days = Math.ceil((k.expiresAt - Date.now()) / 86400000);
+    return { state: days <= 7 ? 'soon' : 'ok', label: 'Hết hạn ' + ER.fmt.date(k.expiresAt) + ' · còn ' + days + ' ngày' };
+  }
+  function providerName(id) {
+    var p = ERData.provider(id);
+    return p ? p.name : id;
+  }
+  function renderChips(k) {
+    var chips = [];
+    chips.push('<span class="chip ' + (k.enabled ? 'chip--accent' : '') + '">' + (k.enabled ? 'Đang bật' : 'Đã tắt') + '</span>');
+    chips.push('<span class="chip mono">' + ER.esc(k.prefix || '—') + '</span>');
+    var b = budgetInfo(k);
+    if (!b.unlimited && b.over) chips.push('<span class="chip text-fail">Hết ngân sách</span>');
+    var ex = expiryInfo(k);
+    if (ex.state === 'expired') chips.push('<span class="chip text-fail">Đã hết hạn</span>');
+    else if (ex.state === 'soon') chips.push('<span class="chip text-warn">Sắp hết hạn</span>');
+    chips.push('<span class="chip">' + ER.esc(k.id) + '</span>');
+    $('#keyChips').innerHTML = chips.join('');
+  }
+  function renderKpis(stats, k) {
+    var fail = stats.failed;
+    var b = budgetInfo(k);
+    var budgetSub = b.unlimited
+      ? ER.fmt.usd(b.spent) + ' đã chi · không giới hạn'
+      : ER.fmt.usd(b.spent) + ' / ' + ER.fmt.usd(b.max) + ' (' + ER.fmt.dec(b.pct, 1) + '%)';
+    var kpis = [
+      { label: 'Yêu cầu', value: ER.fmt.num(stats.total), sub: fail ? fail + ' lỗi trong kỳ' : 'Không có lỗi trong kỳ' },
+      { label: 'Tỷ lệ thành công', value: ER.fmt.pct(stats.successRate, 1), sub: stats.ok + ' thành công' },
+      { label: 'Token', value: ER.fmt.tokens(stats.tokens), sub: ER.fmt.tokens(stats.tokensIn) + ' vào · ' + ER.fmt.tokens(stats.tokensOut) + ' ra' },
+      { label: 'Chi phí ước tính', value: ER.fmt.usd(stats.cost, true), sub: budgetSub },
+      { label: 'Độ trễ trung bình', value: ER.fmt.ms(stats.avgLatency), sub: 'Trên toàn bộ yêu cầu trong kỳ' }
+    ];
+    $('#portalKpis').innerHTML = kpis.map(function (m) {
+      return '<div class="metric"><dt>' + m.label + '</dt><dd>' + m.value + '</dd><small>' + m.sub + '</small></div>';
+    }).join('');
+  }
+  function renderModels(stats) {
+    $('#portalModelsSub').textContent = stats.models.length
+      ? 'Số yêu cầu và token theo từng model trong ' + RANGE_LABEL[currentRange] + '.'
+      : 'Chưa có yêu cầu nào trong ' + RANGE_LABEL[currentRange] + '.';
+    if (!stats.models.length) {
+      $('#portalModels').innerHTML = '<div class="portal-empty">Không có dữ liệu model cho khoảng thời gian này.</div>';
+      return;
+    }
+    var maxReq = stats.models[0].requests || 1;
+    $('#portalModels').innerHTML = stats.models.slice(0, 8).map(function (m) {
+      var pct = m.requests / maxReq * 100;
+      var share = stats.total ? m.requests / stats.total * 100 : 0;
+      return '<div class="model-row">' +
+        '<div class="model-row-head"><strong>' + ER.esc(m.model) + '</strong><span>' + ER.fmt.num(m.requests) + ' yêu cầu · ' + ER.fmt.pct(share, 1) + '</span></div>' +
+        '<div class="progress" role="img" aria-label="' + ER.fmt.pct(share, 1) + ' tổng yêu cầu"><i style="width:' + Math.max(2, pct).toFixed(1) + '%"></i></div>' +
+        '<div class="model-meta"><span>' + ER.fmt.tokens(m.tokens) + ' token</span><span>' + ER.fmt.usd(m.cost, true) + '</span></div>' +
+        '</div>';
+    }).join('') + (stats.models.length > 8 ? '<div class="portal-empty">và ' + (stats.models.length - 8) + ' model khác</div>' : '');
+  }
+  function renderRecent(stats) {
+    $('#portalRecentSub').textContent = 'Các yêu cầu mới nhất trong ' + RANGE_LABEL[currentRange] + '.';
+    if (!stats.recent.length) {
+      $('#portalRecent').innerHTML = '<div class="portal-empty">Không có yêu cầu nào trong khoảng thời gian này.</div>';
+      return;
+    }
+    $('#portalRecent').innerHTML = stats.recent.map(function (r) {
+      var prov = r.providerId ? providerName(r.providerId) : '';
+      var tokens = (r.tokensIn || 0) + (r.tokensOut || 0);
+      var sub = [prov, ER.fmt.ms(r.latencyMs), r.stream ? 'stream' : ''].filter(Boolean).join(' · ');
+      var err = r.status !== 200 && r.error ? ' · ' + r.error : '';
+      return '<div class="req-row">' +
+        '<span class="status-code ' + statusClass(r.status) + '">' + r.status + '</span>' +
+        '<div class="req-model"><strong>' + ER.esc(r.model) + '</strong><small>' + ER.esc(sub) + ER.esc(err) + '</small></div>' +
+        '<div class="req-meta"><strong>' + ER.fmt.tokens(tokens) + ' tok</strong><span>' + ER.fmt.usd(r.costUsd || 0, true) + ' · ' + ER.fmt.rel(r.ts) + '</span></div>' +
+        '</div>';
+    }).join('');
+  }
+  function infoRow(label, valueHtml) {
+    return '<div><dt>' + label + '</dt><dd>' + valueHtml + '</dd></div>';
+  }
+  function renderInfo(k) {
+    var provs = k.allowedProviders || [], models = k.allowedModels || [];
+    var scope = infoRow('Nhà cung cấp', provs.length ? ER.esc(provs.map(providerName).join(', ')) : 'Tất cả nhà cung cấp đang bật') +
+      infoRow('Model', models.length ? ER.esc(models.join(', ')) : 'Tất cả model được phép') +
+      infoRow('Mô tả', ER.esc(k.description || '—'));
+    var b = budgetInfo(k);
+    var budgetText = b.unlimited ? 'Không giới hạn' : ER.fmt.usd(b.spent) + ' / ' + ER.fmt.usd(b.max);
+    var limits = infoRow('Tốc độ tối đa', k.rpm ? ER.fmt.num(k.rpm) + ' yêu cầu / phút' : 'Không giới hạn') +
+      infoRow('Ngân sách', budgetText) +
+      (b.unlimited ? '' : '<div style="padding:0 0 8px;border-bottom:1px solid var(--rule)"><div class="progress"><i style="width:' + Math.max(2, Math.min(100, b.pct || 0)).toFixed(1) + '%"></i></div></div>') +
+      infoRow('Mã khóa', '<span class="mono">' + ER.esc(k.id) + '</span>');
+    var ex = expiryInfo(k);
+    var times = infoRow('Tạo lúc', ER.fmt.datetime(k.createdAt)) +
+      infoRow('Hết hạn', '<span class="' + (ex.state === 'expired' ? 'text-fail' : ex.state === 'soon' ? 'text-warn' : '') + '">' + ER.esc(ex.label) + '</span>') +
+      infoRow('Dùng gần nhất', k.lastUsedAt ? ER.fmt.rel(k.lastUsedAt) + ' · ' + ER.fmt.datetime(k.lastUsedAt) : 'Chưa dùng');
+    var labelStyle = ' style="margin-bottom:6px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)"';
+    $('#portalInfo').innerHTML = '<div><h3' + labelStyle + '>Phạm vi</h3><dl class="kv">' + scope + '</dl></div>' +
+      '<div><h3' + labelStyle + '>Giới hạn</h3><dl class="kv">' + limits + '</dl></div>' +
+      '<div><h3' + labelStyle + '>Thời gian</h3><dl class="kv">' + times + '</dl></div>';
+  }
+  function render() {
+    var gate = $('#portalGate'), content = $('#portalContent');
+    if (!view || !view.key) {
+      gate.hidden = false;
+      content.style.display = 'none';
+      $('#signOutBtn').hidden = true;
+      return;
+    }
+    gate.hidden = true;
+    content.style.display = 'grid';
+    $('#signOutBtn').hidden = false;
+    var k = view.key;
+    document.title = k.name + ' · Cổng API key · ExoRoute';
+    $('#keyName').textContent = k.name || 'API key';
+    $('#keySubtitle').textContent = view.demo
+      ? 'Chế độ xem thử — số liệu mô phỏng cho khóa chưa được lưu trong bản mẫu.'
+      : 'Thống kê sử dụng và giới hạn cho API key này.';
+    $('#demoBanner').hidden = !(view.demo && view.note);
+    if (view.demo && view.note) $('#demoBannerText').textContent = view.note;
+    renderChips(k);
+    var reqs = filtered(currentRange);
+    var stats = computeStats(reqs);
+    renderKpis(stats, k);
+    renderModels(stats);
+    renderRecent(stats);
+    renderInfo(k);
+    $('#updatedAt').textContent = 'Cập nhật ' + ER.fmt.clock(Date.now());
+    $$('#rangeSeg button').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-range') === currentRange));
+    });
+    window.__portalStats = stats;
+  }
+  function refresh() {
+    var btn = $('#refreshBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = 'Đang làm mới…';
+    setTimeout(function () {
+      ERData.reload();
+      view = resolveView();
+      render();
+      btn.disabled = false;
+      btn.textContent = 'Làm mới';
+      ER.toast('Đã làm mới số liệu sử dụng.', 'ok');
+    }, 360);
+  }
+  function exportJson() {
+    if (!view || !view.key) return;
+    var k = view.key;
+    var stats = window.__portalStats || computeStats(filtered(currentRange));
+    var payload = {
+      exportedAt: new Date().toISOString(),
+      format: 'exoroute-key-usage-v1',
+      mock: true,
+      range: currentRange,
+      key: {
+        id: k.id, name: k.name, prefix: k.prefix, enabled: !!k.enabled,
+        description: k.description || '',
+        allowedProviders: k.allowedProviders || [], allowedModels: k.allowedModels || [],
+        rpm: k.rpm == null ? null : k.rpm,
+        maxCostMicro: k.maxCostMicro == null ? null : k.maxCostMicro,
+        spentCostMicro: k.spentCostMicro || 0,
+        expiresAt: k.expiresAt || null, createdAt: k.createdAt || null, lastUsedAt: k.lastUsedAt || null
+      },
+      summary: {
+        requests: stats.total, succeeded: stats.ok, failed: stats.failed,
+        successRate: Math.round(stats.successRate * 100) / 100,
+        tokensIn: stats.tokensIn, tokensOut: stats.tokensOut, tokens: stats.tokens,
+        costUsd: Math.round(stats.cost * 1e6) / 1e6,
+        avgLatencyMs: Math.round(stats.avgLatency)
+      },
+      models: stats.models.map(function (m) {
+        return { model: m.model, requests: m.requests, tokens: m.tokens, costUsd: Math.round(m.cost * 1e6) / 1e6 };
+      }),
+      requests: filtered(currentRange).map(function (r) {
+        return {
+          id: r.id, ts: r.ts, model: r.model, providerId: r.providerId || null, comboId: r.comboId || null,
+          status: r.status, latencyMs: r.latencyMs, tokensIn: r.tokensIn || 0, tokensOut: r.tokensOut || 0,
+          cacheHit: !!r.cacheHit, stream: !!r.stream, costUsd: r.costUsd || 0, endpoint: r.endpoint || '', error: r.error || ''
+        };
+      })
+    };
+    var d = new Date();
+    var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    var safePrefix = String(k.prefix || 'key').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 18) || 'key';
+    if (ER.download('exoroute-key-' + safePrefix + '-' + currentRange + '-' + stamp + '.json', JSON.stringify(payload, null, 2), 'application/json')) {
+      ER.toast('Đã xuất ' + stats.total + ' yêu cầu trong ' + RANGE_LABEL[currentRange] + '.', 'ok', 'Xuất JSON');
+    }
+  }
+  $('#rangeSeg').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-range]');
+    if (!btn) return;
+    var next = btn.getAttribute('data-range');
+    if (!RANGE_MS[next] || next === currentRange) return;
+    currentRange = next;
+    render();
+  });
+  $('#exportBtn').addEventListener('click', exportJson);
+  $('#refreshBtn').addEventListener('click', refresh);
+  $('#signOutBtn').addEventListener('click', function () {
+    try { localStorage.removeItem(KEY_SESSION); } catch (e) {}
+    location.href = 'login.html';
+  });
+  ER.bindThemeToggles(document);
+
+  // Init
+  view = resolveView();
+  if (!view) currentRange = '24h';
+  render();
+})();
+</script>
+</body>
+</html>
