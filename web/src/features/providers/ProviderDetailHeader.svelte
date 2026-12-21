@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import Button from '../../components/ui/Button.svelte';
-  import { ArrowUpRight, Copy, Info, PlugZap, Trash2 } from '@lucide/svelte';
+  import { ArrowUpRight, Copy, Info, PlugZap, Trash2, Settings, Users, KeyRound } from '@lucide/svelte';
   import { labelAuthType, labelProtocol } from '../../lib/labels';
   import { formatCount } from '../../lib/format';
   import type { Translate } from '../../lib/format';
@@ -44,7 +44,7 @@
       </div>
       <div class="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted">
         <span class="max-w-[min(520px,100%)] flex-[1_1_240px] truncate" title={provider.base_url}>{provider.base_url}</span>
-        <Button class="border-[var(--rule-strong)] text-accent hover:bg-accent-tint" type="button" aria-label={tr('Copy URL')} onclick={store.copyBaseUrl}><Copy size={13} />{store.copiedUrl ? tr('URL copied') : tr('Copy URL')}</Button>
+        <Button class="border-[var(--rule-strong)] text-accent hover:bg-accent-tint" type="button" aria-label={store.copiedUrl ? tr('URL copied') : tr('Copy URL')} title={store.copiedUrl ? tr('URL copied') : tr('Copy URL')} onclick={store.copyBaseUrl}><Copy size={13} aria-hidden="true" /></Button>
       </div>
       <div class="mt-2 flex flex-wrap gap-1.5">
         <span class={'rounded-md border px-2 py-[3px] text-xs ' + protocolTone(provider.preferred_protocol)}>{labelProtocol(provider.preferred_protocol, tr)}</span>
@@ -55,11 +55,11 @@
     </div>
   </div>
   <div class="flex flex-wrap gap-1.5 max-[720px]:[&_button]:min-h-11 max-[720px]:[&_button]:flex-1">
-    <Button variant="secondary" class={actionButton} size="compact" type="button" disabled={store.testing || store.toggling} onclick={store.testConnection}><PlugZap size={14} />{store.testing ? tr('Testing connection') : tr('Test connection')}</Button>
-    <Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onEdit}>{tr('Provider Configurations')}</Button>
-    {#if isOAuth && onManageAccounts}<Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onManageAccounts}>{tr('Manage accounts')}</Button>{:else if provider.capabilities?.api_keys === true}<Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onManageKeys}>{tr('Manage keys')}</Button>{/if}
+    <Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={store.testing ? tr('Testing connection') : tr('Test connection')} title={store.testing ? tr('Testing connection') : tr('Test connection')} disabled={store.testing || store.toggling} onclick={store.testConnection}><PlugZap size={14} aria-hidden="true" /></Button>
+    <Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={tr('Provider Configurations')} title={tr('Provider Configurations')} onclick={onEdit}><Settings size={14} aria-hidden="true" /></Button>
+    {#if isOAuth && onManageAccounts}<Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={tr('Manage accounts')} title={tr('Manage accounts')} onclick={onManageAccounts}><Users size={14} aria-hidden="true" /></Button>{:else if provider.capabilities?.api_keys === true}<Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={tr('Manage keys')} title={tr('Manage keys')} onclick={onManageKeys}><KeyRound size={14} aria-hidden="true" /></Button>{/if}
     <span class="detail-actions-divider mx-0.5 w-px self-stretch bg-line max-[560px]:hidden" aria-hidden="true"></span>
-    <Button variant="secondary" class={actionButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} size="compact" type="button" title={tr('Delete {name}', { name: provider.name })} onclick={onDelete}><Trash2 size={14} />{tr('Delete provider')}</Button>
+    <Button variant="secondary" class={actionButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} size="compact" type="button" aria-label={tr('Delete {name}', { name: provider.name })} title={tr('Delete {name}', { name: provider.name })} onclick={onDelete}><Trash2 size={14} aria-hidden="true" /></Button>
   </div>
 
   {#if store.testResult}<p class={'m-0 text-xs ' + (store.testResult === 'ok' ? 'text-ok' : 'text-accent')} role="status">{store.testResult === 'ok' ? '✓' : '✕'} {store.testDetail}</p>{/if}
