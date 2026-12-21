@@ -212,6 +212,10 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
         )
         .route("/api/v1/admin/statistics", get(statistics::get_statistics))
         .route(
+            "/api/v1/admin/statistics/traffic",
+            get(statistics::get_traffic_series),
+        )
+        .route(
             "/api/v1/admin/api-keys/{id}/statistics",
             get(statistics::get_api_key_statistics),
         )

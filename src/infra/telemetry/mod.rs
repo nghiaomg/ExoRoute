@@ -23,6 +23,7 @@ mod persistence;
 mod queries;
 mod retention;
 mod store;
+pub(crate) mod traffic;
 mod windows;
 pub(crate) use api_key_metrics::{api_key_history_metrics, api_key_model_metrics};
 pub(crate) use queries::{
@@ -328,7 +329,7 @@ pub(super) fn unix_minute() -> i64 {
     crate::support::time::unix_minutes()
 }
 
-pub(super) fn unix_seconds() -> i64 {
+pub(crate) fn unix_seconds() -> i64 {
     crate::support::time::unix_seconds()
 }
 

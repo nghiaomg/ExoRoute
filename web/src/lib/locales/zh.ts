@@ -3242,4 +3242,8 @@ export const zh: Catalog = {
   "Keep editing": "继续编辑",
   "Restart the combo after every target fails.": "所有目标失败后重新启动组合。",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "提供商可能已处理过较早的尝试；400 和 413 会停止重试。",
+  "Traffic by model and provider from retained requests.": "按模型和提供商显示已保留请求的流量。",
+  "Start date": "开始日期",
+  "End date": "结束日期",
+  "Select a past range between one minute and 90 days.": "请选择过去一分钟至九十天的时间范围。",
 };

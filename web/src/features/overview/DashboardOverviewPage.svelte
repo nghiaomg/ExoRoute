@@ -6,8 +6,9 @@
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPage } from '../../lib/navigation';
   import OverviewNotice from './OverviewNotice.svelte';
+  import OverviewTrafficChart from './OverviewTrafficChart.svelte';
   import OverviewRequests from './OverviewRequests.svelte';
-  import { statusGroups, topModelRows, trendPoints } from './overview.data';
+  import { statusGroups, topModelRows } from './overview.data';
   import { createOverviewStore } from './overview.store.svelte';
 
   interface Props { tr: Translate; locale: Locale; onNavigate: (page: DashboardPage) => void; onConnectionChange: (state: 'idle' | 'loading' | 'loaded' | 'error') => void; onProviderCountChange: (count: number) => void; onGatewayAddressChange: (host: unknown, port: unknown) => void }
@@ -16,17 +17,8 @@
   let unmount = () => {};
   onMount(() => { unmount = store.mount(); });
   onDestroy(() => { unmount(); store.dispose(); });
-  const ranges = ['1H', '24H', '7D', '30D', '90D', 'CUSTOM'] as const;
+  const ranges = ['24H', '7D', '30D'] as const;
 
-  const requestTrend = $derived(store.stats ? trendPoints(store.stats, 'requests') : []);
-  const peakIndex = $derived(requestTrend.reduce((best, point, index) => point.requests > (requestTrend[best]?.requests ?? 0) ? index : best, 0));
-  const peak = $derived(requestTrend[peakIndex] ?? null);
-  const axisTicks = $derived.by(() => {
-    const size = requestTrend.length;
-    if (!size) return [];
-    return [...new Set([0, Math.floor(size / 3), Math.floor((size * 2) / 3), size - 1])]
-      .map((index) => ({ index, left: `${(((index + 0.5) / size) * 100).toFixed(2)}%`, label: requestTrend[index].label }));
-  });
   const statuses = $derived(statusGroups(store.stats));
   const health = $derived(store.health ?? { total: 0, active: 0, degraded: 0, disabled: 0, invalidKeys: 0 });
   const models = $derived(store.stats ? topModelRows(store.stats, store.recent) : []);
@@ -74,16 +66,7 @@
     <div class="metric"><dt>{tr('Tokens')}</dt><dd>{formatCompactTokenTotal(store.stats.input_tokens + store.stats.output_tokens + store.stats.cached_tokens, locale)}</dd><p class="sub">{tr('Input tokens')} {formatCompactTokenTotal(store.stats.input_tokens, locale)} · {tr('Output tokens')} {formatCompactTokenTotal(store.stats.output_tokens, locale)} · {tr('Cache')} {formatCompactTokenTotal(store.stats.cached_tokens, locale)}</p></div>
   </dl>
   <div class="split">
-    <section class="panel" aria-label={tr('Requests over time')}>
-      <div class="sec-head"><div><h2>{tr('Requests over time')}</h2><p>{tr('Requests per bucket from gateway telemetry.')}</p></div></div>
-      <div class="bars" role="img" aria-label={tr('Requests over time')}>
-        {#each requestTrend as point, index (`${point.label}:${index}`)}
-          <span class:is-peak={index === peakIndex} style="--h:{Math.max(2, Math.round(point.requests / Math.max(1, peak?.requests ?? 1) * 100))}%;--i:{index}" title="{point.label}: {formatCount(point.requests, locale)}"></span>
-        {/each}
-      </div>
-      <div class="axis" aria-hidden="true">{#each axisTicks as tick (tick.index)}<span style="left:{tick.left}">{tick.label}</span>{/each}</div>
-      <p class="peak-note">{tr('Peak')}: <strong>{peak?.label ?? '—'}</strong> · {formatCount(peak?.requests ?? 0, locale)} {tr('Requests')}</p>
-    </section>
+    <OverviewTrafficChart {tr} {locale} providers={store.providers} revision={store.updatedAt} />
     <div class="stack">
       <section class="panel">
         <div class="sec-head"><div><h2>{tr('Providers')}</h2><p>{tr('{count} active providers', { count: store.overview.provider_count })}</p></div><button class="text-link" type="button" onclick={() => onNavigate('providers')}>{tr('View all')}</button></div>
