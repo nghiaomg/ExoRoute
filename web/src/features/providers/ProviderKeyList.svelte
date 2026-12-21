@@ -132,13 +132,14 @@
       onMove(key, 1);
     }
   }
+
+  const iconButton = 'inline-grid size-[26px] shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface p-0 text-muted transition-colors hover:border-[var(--rule-strong)] hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
-<div class="provider-key-list">
+<div class="grid gap-2">
   {#each keys as key, index (key.id)}
     <article
-      class="provider-key-item"
-      class:is-dragging={dragId === key.id}
+      class={'grid gap-2 rounded-lg border bg-surface p-3 transition-opacity sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ' + (dragId === key.id ? 'border-accent opacity-60' : 'border-[var(--rule)]')}
       draggable={Boolean(onMove)}
       ondragstart={(event) => {
         dragStartIndex = index;
@@ -148,11 +149,11 @@
       ondrop={(event) => event.preventDefault()}
       ondragend={handleDragEnd}
     >
-      <div class="provider-key-info">
+      <div class="flex min-w-0 items-center gap-2">
         {#if onMove}
           <button
             type="button"
-            class="provider-key-drag-handle"
+            class="inline-grid size-[22px] shrink-0 cursor-grab place-items-center rounded border-0 bg-transparent p-0 text-text-dim hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={tr('Reorder keys')}
             title={tr('Drag to reorder keys')}
             disabled={busyId === key.id}
@@ -161,61 +162,53 @@
           >
             <GripVertical size={14} />
           </button>
-          <span class="provider-key-position" title={tr('Fallback position {position}', { position: positionOffset + index + 1 })}>{positionOffset + index + 1}</span>
+          <span class="inline-grid size-5 shrink-0 place-items-center rounded-full bg-surface-sunken font-mono text-[10px] text-muted" title={tr('Fallback position {position}', { position: positionOffset + index + 1 })}>{positionOffset + index + 1}</span>
         {/if}
-        <span class="provider-key-icon"><KeyRound size={14} /></span>
+        <span class="inline-grid size-7 shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface-sunken text-muted"><KeyRound size={14} /></span>
         {#if renamingId === key.id}
           <form
-            class="provider-key-rename"
+            class="flex min-w-0 flex-1 items-center gap-1.5"
             onsubmit={(event) => {
               event.preventDefault();
               commitRename(key);
             }}
           >
             <Input bind:value={renameDraft} maxlength={256} aria-label={tr('Key name')} />
-            <Button type="submit" class="row-icon" aria-label={tr('Save key name')} title={tr('Save key name')}><Check size={14} /></Button>
-            <Button type="button" class="row-icon" aria-label={tr('Cancel')} title={tr('Cancel')} onclick={() => (renamingId = '')}><X size={14} /></Button>
+            <Button type="submit" class={iconButton} aria-label={tr('Save key name')} title={tr('Save key name')}><Check size={14} /></Button>
+            <Button type="button" class={iconButton} aria-label={tr('Cancel')} title={tr('Cancel')} onclick={() => (renamingId = '')}><X size={14} /></Button>
           </form>
         {:else}
-          <div>
-            <strong>{key.name}</strong>
-            {#if key.credential_type}<small class="provider-key-credential-type">{tr(key.credential_type === 'oauth' ? 'OAuth account' : 'API key')}</small>{/if}
-            <small>{tr('Created')} {formatDate(key.created_at, locale)}{key.last_used_at ? ` · ${tr('Last used')} ${formatDate(key.last_used_at, locale)}` : ''}</small>
-            {#if (key.invalid || key.last_test_passed === false) && key.last_error}<small class="provider-key-error">{keyErrorMessage(key.last_error)}</small>{/if}
+          <div class="grid min-w-0 gap-0.5">
+            <strong class="truncate text-[13px] font-semibold text-ink">{key.name}</strong>
+            {#if key.credential_type}<small class="text-[11px] text-muted">{tr(key.credential_type === 'oauth' ? 'OAuth account' : 'API key')}</small>{/if}
+            <small class="text-[11px] text-muted">{tr('Created')} {formatDate(key.created_at, locale)}{key.last_used_at ? ` · ${tr('Last used')} ${formatDate(key.last_used_at, locale)}` : ''}</small>
+            {#if (key.invalid || key.last_test_passed === false) && key.last_error}<small class="text-[11px] text-fail [overflow-wrap:anywhere]">{keyErrorMessage(key.last_error)}</small>{/if}
           </div>
         {/if}
       </div>
-      <div class="provider-key-controls">
+      <div class="flex flex-wrap items-center justify-end gap-1">
         {#if key.credential_type !== 'oauth' || !key.enabled || key.invalid}
           {@const status = keyStatus(key)}
           {@const isInvalid = key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}
-          <span class="provider-key-status" class:invalid={isInvalid}>
+          <span class={'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ' + (isInvalid ? 'border-fail/30 bg-fail/10 text-fail' : 'border-[var(--rule)] bg-surface-sunken text-muted')}>
             {#if status === 'Ready'}<Check size={11} aria-hidden="true" />{:else if isInvalid}<X size={11} aria-hidden="true" />{:else}<PowerOff size={11} aria-hidden="true" />{/if}
             {tr(status)}
           </span>
         {/if}
         {#if onMove}
-          <Button class="row-icon" aria-label={tr('Move “{name}” up in the fallback order', { name: key.name })} title={tr('Move up')} disabled={busyId === key.id || !canMove(index, -1)} onclick={() => onMove(key, -1)}><ArrowUp size={14} /></Button>
-          <Button class="row-icon" aria-label={tr('Move “{name}” down in the fallback order', { name: key.name })} title={tr('Move down')} disabled={busyId === key.id || !canMove(index, 1)} onclick={() => onMove(key, 1)}><ArrowDown size={14} /></Button>
+          <Button class={iconButton} aria-label={tr('Move “{name}” up in the fallback order', { name: key.name })} title={tr('Move up')} disabled={busyId === key.id || !canMove(index, -1)} onclick={() => onMove(key, -1)}><ArrowUp size={14} /></Button>
+          <Button class={iconButton} aria-label={tr('Move “{name}” down in the fallback order', { name: key.name })} title={tr('Move down')} disabled={busyId === key.id || !canMove(index, 1)} onclick={() => onMove(key, 1)}><ArrowDown size={14} /></Button>
         {/if}
         {#if onToggle}
-          <Button class="row-icon" aria-label={tr(key.enabled ? 'Disable key “{name}”' : 'Enable key “{name}”', { name: key.name })} title={tr(key.enabled ? 'Disable' : 'Enable')} disabled={busyId === key.id} onclick={() => onToggle(key, !key.enabled)}>
+          <Button class={iconButton} aria-label={tr(key.enabled ? 'Disable key “{name}”' : 'Enable key “{name}”', { name: key.name })} title={tr(key.enabled ? 'Disable' : 'Enable')} disabled={busyId === key.id} onclick={() => onToggle(key, !key.enabled)}>
             {#if key.enabled}<PowerOff size={14} />{:else}<Power size={14} />{/if}
           </Button>
         {/if}
         {#if onRename}
-          <Button class="row-icon" aria-label={tr('Rename key “{name}”', { name: key.name })} title={tr('Rename')} disabled={busyId === key.id} onclick={() => startRename(key)}><Pencil size={14} /></Button>
+          <Button class={iconButton} aria-label={tr('Rename key “{name}”', { name: key.name })} title={tr('Rename')} disabled={busyId === key.id} onclick={() => startRename(key)}><Pencil size={14} /></Button>
         {/if}
-        <Button class="row-icon danger-hover" aria-label={tr('Remove provider key “{name}”', { name: key.name })} title={tr('Remove provider key “{name}”', { name: key.name })} disabled={deletingId === key.id || busyId === key.id} onclick={() => onRemove(key)}><Trash2 size={14} /></Button>
+        <Button class={iconButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} aria-label={tr('Remove provider key “{name}”', { name: key.name })} title={tr('Remove provider key “{name}”', { name: key.name })} disabled={deletingId === key.id || busyId === key.id} onclick={() => onRemove(key)}><Trash2 size={14} /></Button>
       </div>
     </article>
   {/each}
 </div>
-
-<style>
-  .provider-key-status { display: inline-flex; align-items: center; gap: 4px; }
-  .provider-key-controls :global(.row-icon) { transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
-  .provider-key-controls :global(.row-icon:hover:not(:disabled)) { background: var(--hover); color: var(--accent); border-color: var(--rule-strong); }
-  .provider-key-controls :global(.row-icon:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .provider-key-controls :global(.row-icon.danger-hover:hover:not(:disabled)) { color: var(--fail); border-color: color-mix(in srgb, var(--fail) 35%, var(--rule)); background: var(--fail-bg); }
-</style>

@@ -20,7 +20,7 @@ const row: RequestLog = {
   duration_ms: 9800,
   input_tokens: 120,
   output_tokens: 80,
-  created_at: '2026-12-19T19:47:48Z',
+  created_at: new Date(Date.now() - 5 * 60_000).toISOString(),
 };
 
 function structure(dialog: Element) {
@@ -53,12 +53,12 @@ describe('request detail drawer parity', () => {
     const requests = render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
     await vi.waitFor(() => expect(requests.container.querySelector('tbody tr[data-clickable]')).not.toBeNull());
     await fireEvent.click(requests.container.querySelector('tbody tr[data-clickable]') as HTMLElement);
-    const requestsDrawer = structure(requests.container.querySelector('dialog.request-detail-drawer') as Element);
+    const requestsDrawer = structure(document.querySelector('dialog.request-detail-drawer') as Element);
     requests.unmount();
 
     const overview = render(OverviewRequests, { props: { tr, locale: 'en', requests: [row], onNavigate: vi.fn() } });
     await fireEvent.click(overview.container.querySelector('tbody tr[data-clickable]') as HTMLElement);
-    const overviewDrawer = structure(overview.container.querySelector('dialog.request-detail-drawer') as Element);
+    const overviewDrawer = structure(document.querySelector('dialog.request-detail-drawer') as Element);
     overview.unmount();
 
     expect(overviewDrawer).toEqual(requestsDrawer);

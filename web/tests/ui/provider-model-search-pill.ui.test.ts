@@ -10,7 +10,7 @@ describe('saved-model search pill', () => {
     render(ProviderModelTests, { props: { provider, models: [{ provider_id: 'p1', model: 'm1' }], tr, onDeleteModel: async () => {} } });
     const input = screen.getByLabelText('Search saved models') as HTMLInputElement;
     expect(input.tagName).toBe('INPUT');
-    const wrapper = input.closest('label.search-box');
+    const wrapper = input.closest('label');
     expect(wrapper).toBeTruthy();
     expect(wrapper?.querySelector('svg')).toBeTruthy();
     expect(input.className).not.toMatch(/border|ring|outline/);

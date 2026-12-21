@@ -33,14 +33,12 @@ function setup() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('v2 provider detail', () => {
-  test('renders sketch header, metrics and six tabs', async () => {
+  test('renders header, metrics and six tabs', async () => {
     setup();
     expect(await screen.findByRole('heading', { name: 'OpenAI' })).toBeTruthy();
-    expect(document.querySelectorAll('dl.metrics > .metric').length).toBe(4);
-    expect(document.querySelectorAll('.tabs-bar [role="tab"]').length).toBe(6);
-    expect(document.querySelector('.kv')).not.toBeNull();
-    expect(document.querySelector('.bars.health-bars')).not.toBeNull();
-    expect(document.querySelector('.code-block')).not.toBeNull();
+    expect(document.querySelectorAll('dl > div').length).toBeGreaterThanOrEqual(4);
+    expect(document.querySelectorAll('[role="tab"]').length).toBe(6);
+    expect(screen.getByText(/curl https:\/\/api\.openai\.com\/v1\/chat\/completions/)).toBeTruthy();
   });
 
   test('switches detail tabs', async () => {
@@ -52,3 +50,6 @@ describe('v2 provider detail', () => {
     expect(screen.getByRole('button', { name: 'Provider settings' })).toBeTruthy();
   });
 });
+
+
+

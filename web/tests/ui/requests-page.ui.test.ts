@@ -190,6 +190,8 @@ describe('production requests page', () => {
 
     await fireEvent.click(criticalRow);
     const dialog = await screen.findByRole('dialog');
+    expect(document.body.contains(dialog)).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
     expect(dialog.classList.contains('modal--drawer')).toBe(true);
     expect(dialog.querySelector('.modal-body')).not.toBeNull();
     expect(dialog.classList.contains('modal')).toBe(true);
@@ -204,6 +206,7 @@ describe('production requests page', () => {
     expect(dialog.contains(closeButton)).toBe(true);
     await fireEvent.click(closeButton);
     await waitFor(() => expect((dialog as HTMLDialogElement).open).toBe(false));
+    await waitFor(() => expect(document.body.style.overflow).not.toBe('hidden'));
   });
 
   test('the live feed marks in-flight rows and the Live switch freezes the table', async () => {

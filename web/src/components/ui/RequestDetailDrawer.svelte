@@ -7,6 +7,7 @@
   import { isLiveRequest } from '../../lib/types';
   import { copyText } from '../../lib/clipboard';
   import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
+  import { modalLayer } from '../../lib/modal-layer';
   import {
     curlCommand,
     headerGroups,
@@ -112,11 +113,13 @@
   bind:this={dialogEl}
   class="modal modal--drawer request-detail-drawer"
   aria-labelledby="req-dialog-title"
+  use:modalLayer={{ open, handleDismiss: false, syncModal: false }}
   onclick={handleBackdropClick}
   oncancel={handleCancel}
 >
   <div class="modal-head">
     <div style="min-width:0"><h2 id="req-dialog-title">{tr('Request detail')}</h2><p>{row?.request_id ?? row?.id ?? tr('Request')} · {row?.model ?? ''}</p></div>
+    <button type="button" class="modal-close" aria-label={tr('Close dialog')} onclick={onClose}>×</button>
   </div>
   {#if row}
     <div class="modal-body">

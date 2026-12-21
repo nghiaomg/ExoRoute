@@ -67,7 +67,7 @@
         </Button>
         <Button class="h-[38px]!" type="button" disabled={store.pinging} onclick={store.pingGateway}>{store.pinging ? tr('Testing…') : tr('Check endpoint')}{store.pingMs != null ? ` · ${store.pingMs < 0 ? tr('Unavailable') : store.pingMs + ' ms'}` : ''}</Button>
       </div>
-      <div class="mt-1.5 grid grid-cols-4 gap-[8px]">
+      <div class="mt-1.5 grid grid-cols-4 gap-[8px] [&>*]:min-w-0">
         {#each protocols as item (item.path)}
           <button
             type="button"
