@@ -171,10 +171,6 @@ a { color: inherit; }
   .search { order: 3; flex-basis: 100%; }
 }
 
-.content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; width: 100%; padding: 32px; } .content > * { min-width: 0; }
-.content--tight { gap: 22px; }
-@media (max-width: 900px) { .content { padding: 20px 16px; gap: 26px; } }
-
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
 .page-head h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
 .lede { margin-top: 6px; color: var(--ink-2); font-size: 15px; max-width: 72ch; }

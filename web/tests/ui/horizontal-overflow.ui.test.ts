@@ -98,13 +98,22 @@ describe('horizontal overflow containment', () => {
   });
 
   test('page and docs article columns shrink to the viewport', () => {
+    const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShell.svelte'), 'utf8');
+    expect(shell).toContain('grid-cols-[minmax(0,1fr)]');
     const rigid: string[] = [];
-    for (const selector of ['.content', '.docs-page', '.docs-article-section', '.docs-reference-section', '.docs-safety-section']) {
+    for (const selector of ['.docs-page', '.docs-article-section', '.docs-reference-section', '.docs-safety-section']) {
       const rules = sheets.flatMap((sheet) => sheet.rules);
       const track = declarations(rules, selector)['grid-template-columns'] ?? '';
       if (!/^minmax\(\s*0/.test(track)) rigid.push(`${selector}: ${track || 'no explicit track'}`);
     }
     expect(rigid).toEqual([]);
+  });
+
+  test('content layout has no legacy stylesheet rules', () => {
+    const leftovers = sheets.flatMap((sheet) => sheet.rules)
+      .filter((rule) => rule.selector.split(',').map((part) => part.trim())
+        .some((selector) => ['.content', '.content > *', '.content--tight'].includes(selector)));
+    expect(leftovers).toEqual([]);
   });
 
   test('the mobile navigation rail wraps instead of forcing one row', () => {
