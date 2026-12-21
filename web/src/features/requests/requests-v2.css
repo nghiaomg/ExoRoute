@@ -3,10 +3,10 @@
 .req-table-wrap {
   max-block-size: min(66vh, 680px);
   overflow: auto;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  scrollbar-width: none;
   isolation: isolate;
 }
+.req-table-wrap::-webkit-scrollbar { display: none; }
 .req-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .req-table th, .req-table td { padding: 9px 10px; text-align: start; }
 .req-table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -14,26 +14,25 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface-2);
-  border-bottom-color: var(--rule-strong);
+  background: var(--paper);
+  border-bottom-color: var(--ink);
   font-weight: 600;
 }
 .req-table .req-pinned {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
-  background: var(--surface);
-  border-inline-end: 1px solid var(--rule);
+  background: var(--paper);
   padding-inline: 10px;
 }
-.req-table thead .req-pinned { z-index: 3; background: var(--surface-2); }
-.req-table tbody tr:nth-child(even) { background: var(--surface-2); }
-.req-table tbody tr:nth-child(even) .req-pinned { background: var(--surface-2); }
+.req-table thead .req-pinned { z-index: 3; }
 .req-table tbody tr:is(:hover, :focus-within),
 .req-table tbody tr:is(:hover, :focus-within) .req-pinned { background: var(--hover); }
 .req-table tbody tr:last-child > * { border-bottom: 0; }
 .req-table td.empty-state { text-align: center; padding-block: 24px; }
 .req-model { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.req-provider { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.req-provider-logo { width: 18px; height: 18px; flex: none; object-fit: contain; }
 .req-model-logo { width: 22px; height: 22px; flex: none; object-fit: contain; }
 .req-model-text { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .req-model-link {

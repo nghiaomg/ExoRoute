@@ -3,10 +3,11 @@
   import MobileRecordList from '../../components/ui/MobileRecordList.svelte';
   import { formatCostMicroUsd, formatCount, parseUtcTimestamp, requestDurationMs, type Translate } from '../../lib/format';
   import { getIntlLocale, type Locale } from '../../lib/i18n';
+  import { modelLogoSrc } from '../../lib/model-logo';
   import { providerLogo } from '../../lib/provider-logo';
   import { isLiveRequest } from '../../lib/types';
   import type { Provider, RequestLog, RequestLiveRow } from '../../lib/types';
-  import { modelLogoSrc } from './model-logo-source';
+  import { modelLogoSrc as subqModelLogo } from './model-logo-source';
   import { requestIdentity } from './request.state';
   import { REQUEST_COLUMNS, type RequestColumn, type RequestColumnLayout } from './request.visibility';
 
@@ -17,7 +18,10 @@
   } = $props();
   const columns = $derived(layout.order.filter((column) => !layout.hidden[column]));
   const minimumWidth = $derived(240 + columns.reduce((width, column) => width + REQUEST_COLUMNS[column].width, 0));
+  let scrollRegion = $state<HTMLDivElement>();
   let tableWidth = $state(0);
+  let viewportHeight = $state(0);
+  let tableHeight = $state(0);
   const canScroll = $derived(tableWidth > 0 && tableWidth < minimumWidth);
   const providersById = $derived(new Map(providers.map((p) => [p.id, {
     name: p.name, logo: providerLogo(p.logo_url, p.adapter_id, p.id, p.name),
@@ -25,6 +29,12 @@
   const timeFormatter = $derived(new Intl.DateTimeFormat(getIntlLocale(locale), { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }));
   const dateFormatter = $derived(new Intl.DateTimeFormat(getIntlLocale(locale), { dateStyle: 'medium' }));
   const secondsFormatter = $derived(new Intl.NumberFormat(getIntlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+
+  $effect(() => {
+    if (!scrollRegion) return;
+    if (canScroll || tableHeight > viewportHeight) scrollRegion.tabIndex = 0;
+    else scrollRegion.removeAttribute('tabindex');
+  });
 
   function rowKey(row: Row, index: number): string {
     return isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`;
@@ -47,7 +57,8 @@
 </script>
 
 {#snippet model(row: Row, desktop: boolean)}
-  {@const logo = (row.provider_id && providersById.get(row.provider_id)?.logo) || modelLogoSrc(row.model)}
+  {@const modelName = row.model.slice(row.model.lastIndexOf('/') + 1)}
+  {@const logo = modelLogoSrc(modelName) ?? subqModelLogo(row.model) ?? modelLogoSrc(row.model)}
   {@const proxy = row.proxy_name?.trim() || row.proxy_id?.trim()}
   <span class="req-model">
     {#if logo}<img class="req-model-logo" src={logo} alt="" loading="lazy" referrerpolicy="no-referrer" />{/if}
@@ -83,8 +94,12 @@
   {:else if column === 'status'}
     <span class="status-code badge {statusClass(row)}">{isLiveRequest(row) ? tr('LIVE') : row.status || '—'}</span>
   {:else if column === 'provider'}
-    {@const label = (row.provider_id && providersById.get(row.provider_id)?.name) || row.provider_id || '—'}
-    <span class="req-truncate" title={label}>{label}</span>
+    {@const provider = row.provider_id ? providersById.get(row.provider_id) : undefined}
+    {@const label = provider?.name || row.provider_id || '—'}
+    <span class="req-provider">
+      {#if provider?.logo}<img class="req-provider-logo" src={provider.logo} alt="" loading="lazy" referrerpolicy="no-referrer" />{/if}
+      <span class="req-truncate" title={label}>{label}</span>
+    </span>
   {:else if column === 'key'}
     <span class="req-truncate" title={row.api_key_name ?? undefined}>{row.api_key_name || '—'}</span>
   {:else if column === 'latency'}
@@ -112,9 +127,11 @@
 {/snippet}
 
 {#if canScroll}<p class="req-scroll-hint max-[720px]:hidden">{tr('Swipe horizontally to see more columns')}</p>{/if}
-<div class="table-wrap req-table-wrap max-[720px]:hidden" role="region" bind:clientWidth={tableWidth}
+<div class="table-wrap req-table-wrap max-[720px]:hidden" role="region"
+  bind:this={scrollRegion}
+  bind:clientWidth={tableWidth} bind:clientHeight={viewportHeight}
   aria-label={tr(canScroll ? 'Requests table, scroll horizontally' : 'Requests')}>
-  <table class="req-table" style:min-width={`${minimumWidth}px`}>
+  <table class="req-table" bind:clientHeight={tableHeight} style:min-width={`${minimumWidth}px`}>
     <colgroup><col style:width="240px" />{#each columns as column (column)}<col style:width={`${REQUEST_COLUMNS[column].width}px`} />{/each}</colgroup>
     <thead><tr>
       <th class="req-pinned" scope="col">{tr('Model')}</th>
