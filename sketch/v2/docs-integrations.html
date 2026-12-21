@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tích hợp · Tài liệu ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+</head>
+<body data-page="docs-integrations">
+<div class="docs-workspace">
+  <aside class="docs-sidebar" id="docsSidebar" aria-label="Điều hướng tài liệu"></aside>
+  <button class="docs-scrim" id="docsScrim" type="button" aria-label="Đóng điều hướng tài liệu"></button>
+  <div class="docs-main" id="main">
+    <header class="docs-topbar" id="docsTopbar"></header>
+    <div class="docs-body">
+      <article class="docs-article">
+        <div class="docs-page">
+          <header class="docs-article-heading">
+            <div class="docs-kicker"><span class="docs-kicker-line"></span>TÍCH HỢP</div>
+            <h1>Kết nối những công cụ bạn đang dùng.</h1>
+            <p>Mọi tích hợp đều dùng ba giá trị: base URL của ExoRoute, khóa gateway ExoRoute và một combo alias đã cấu hình. Chọn giao thức mà công cụ của bạn sử dụng rồi sao chép công thức tương ứng.</p>
+          </header>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>GIÁ TRỊ CHUNG</div>
+              <h2 id="cai-dat-ket-noi-chung">Thiết lập kết nối chung</h2>
+              <p>Với tiến trình cục bộ, dùng loopback. Với triển khai từ xa, dùng URL HTTPS của reverse proxy. Không đưa listener HTTP thuần của ExoRoute ra trực tiếp Internet.</p>
+            </div>
+            <div class="docs-table-wrap">
+              <table class="docs-table">
+                <thead><tr><th>Trường</th><th>Giá trị</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>OpenAI-compatible base URL</strong></td><td><code>http://127.0.0.1:8686/v1</code></td></tr>
+                  <tr><td><strong>Anthropic SDK base URL</strong></td><td><code>http://127.0.0.1:8686</code></td></tr>
+                  <tr><td><strong>Anthropic HTTP path đầy đủ</strong></td><td><code>http://127.0.0.1:8686/v1/messages</code></td></tr>
+                  <tr><td><strong>API key</strong></td><td>Khóa tạo trong Bảng điều khiển → API keys</td></tr>
+                  <tr><td><strong>Model</strong></td><td>Một combo alias trả về từ <code>GET /v1/models</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="docs-callout"><strong>Nếu công cụ hỏi “API type”:</strong> chọn OpenAI-compatible cho <code>/v1/chat/completions</code> hoặc <code>/v1/responses</code>; chọn Anthropic-compatible cho <code>/v1/messages</code>. Anthropic Python SDK nhận origin <code>http://127.0.0.1:8686</code> và tự thêm <code>/v1/messages</code>; ứng dụng HTTP thô dùng đường dẫn đầy đủ.</div>
+          </section>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>CÔNG THỨC</div>
+              <h2 id="cong-thuc-tich-hop">Sao chép theo từng công cụ</h2>
+              <p>Tất cả công thức dưới đây đều trỏ tới cùng một gateway. Thay khóa và alias bằng giá trị thật trong bảng điều khiển của bạn.</p>
+            </div>
+            <div class="docs-guide-grid">
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>cURL</h3><span class="badge badge--off">HTTP</span></div>
+                <p>Cách nhanh nhất để kiểm tra khóa, alias, phản hồi streaming hoặc đường đi reverse proxy.</p>
+                <ol>
+                  <li>Thay khóa và model alias trong ví dụ.</li>
+                  <li>Dùng <code>/v1/models</code> trước nếu chưa chắc alias nào đang bật.</li>
+                  <li>Thêm <code>"stream": true</code> vào JSON để nhận sự kiện SSE.</li>
+                </ol>
+                <div class="code-block">
+                  <div class="code-block-head"><span>Chat Completions</span><button class="copy-code" type="button">Sao chép</button></div>
+                  <pre><code>curl http://127.0.0.1:8686/v1/chat/completions \
+  -H "Authorization: Bearer $EXOROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"coding-model","messages":[{"role":"user","content":"Explain Rust ownership."}]}'</code></pre>
+                </div>
+              </div>
+
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>OpenAI SDK · Python</h3><span class="badge badge--off">OPENAI</span></div>
+                <p>Dùng client OpenAI chính thức cho Chat Completions hoặc Responses trong khi chỉ giữ một gateway endpoint.</p>
+                <ol>
+                  <li>Cài OpenAI Python SDK trong virtual environment.</li>
+                  <li>Đặt khóa gateway trong biến môi trường, không đưa vào source control.</li>
+                  <li>Truyền combo alias làm <code>model</code>; SDK không cần biết nhà cung cấp thượng nguồn.</li>
+                </ol>
+                <div class="code-block">
+                  <div class="code-block-head"><span>Python</span><button class="copy-code" type="button">Sao chép</button></div>
+                  <pre><code>import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["EXOROUTE_API_KEY"],
+    base_url="http://127.0.0.1:8686/v1",
+)
+
+response = client.chat.completions.create(
+    model="coding-model",
+    messages=[{"role": "user", "content": "Explain Rust ownership in one sentence."}],
+)
+print(response.choices[0].message.content)</code></pre>
+                </div>
+              </div>
+
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>OpenAI SDK · Node.js</h3><span class="badge badge--off">OPENAI</span></div>
+                <p>Dùng client JavaScript chính thức từ máy chủ, script hoặc ứng dụng TypeScript.</p>
+                <ol>
+                  <li>Giữ khóa gateway trong biến môi trường tiến trình hoặc trình quản lý bí mật.</li>
+                  <li>Đặt <code>baseURL</code> thành địa chỉ ExoRoute, không dùng URL riêng của nhà cung cấp.</li>
+                  <li>Dùng cùng client để gọi Chat Completions hoặc Responses tùy phiên bản SDK.</li>
+                </ol>
+                <div class="code-block">
+                  <div class="code-block-head"><span>JavaScript (ESM)</span><button class="copy-code" type="button">Sao chép</button></div>
+                  <pre><code>import OpenAI from "openai";
+
+const client = new OpenAI({
+  apiKey: process.env.EXOROUTE_API_KEY,
+  baseURL: "http://127.0.0.1:8686/v1",
+});
+
+const response = await client.chat.completions.create({
+  model: "coding-model",
+  messages: [{ role: "user", content: "Explain Rust ownership in one sentence." }],
+});
+console.log(response.choices[0].message.content);</code></pre>
+                </div>
+              </div>
+
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>Anthropic SDK · Python</h3><span class="badge badge--off">ANTHROPIC</span></div>
+                <p>Gửi Anthropic Messages qua ExoRoute khi combo của bạn định tuyến tới đích tương thích Claude.</p>
+                <ol>
+                  <li>Dùng Anthropic client và Messages API, không dùng payload OpenAI Chat Completions.</li>
+                  <li>Đặt <code>max_tokens</code> vì Anthropic Messages yêu cầu trường này.</li>
+                  <li>Giữ nguyên thinking block và lịch sử tool khi tiếp tục hội thoại Claude, trừ khi cấu hình nhà cung cấp xử lý riêng.</li>
+                </ol>
+                <div class="code-block">
+                  <div class="code-block-head"><span>Python</span><button class="copy-code" type="button">Sao chép</button></div>
+                  <pre><code>import os
+import anthropic
+
+client = anthropic.Anthropic(
+    api_key=os.environ["EXOROUTE_API_KEY"],
+    base_url="http://127.0.0.1:8686",
+)
+
+message = client.messages.create(
+    model="claude-route",
+    max_tokens=512,
+    messages=[{"role": "user", "content": "Tóm tắt đoạn mã này."}],
+)
+print(message.content[0].text)</code></pre>
+                </div>
+                <div class="docs-inline-note">Combo vẫn quyết định model thượng nguồn; tên model phía ứng dụng khách có thể là alias như <code>claude-route</code>.</div>
+              </div>
+
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>Cursor</h3><span class="badge badge--off">IDE</span></div>
+                <p>Trỏ Cursor vào gateway tương thích OpenAI để việc đổi model và dự phòng nằm trong ExoRoute.</p>
+                <ol>
+                  <li>Mở <strong>Cursor Settings → Models</strong> và thêm model tương thích OpenAI.</li>
+                  <li>Dán base URL ExoRoute có <code>/v1</code> rồi nhập khóa gateway.</li>
+                  <li>Dùng đúng combo alias như kết quả của <code>GET /v1/models</code>.</li>
+                  <li>Gửi một yêu cầu chat hoặc chỉnh sửa nhỏ; kiểm tra trang Yêu cầu trước khi dùng cho tác vụ lớn.</li>
+                </ol>
+                <div class="docs-inline-note">Tên thiết lập của Cursor có thể thay đổi theo phiên bản. Bốn giá trị trên là hợp đồng; không dán khóa nhà cung cấp vào Cursor.</div>
+              </div>
+
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>Continue</h3><span class="badge badge--off">IDE</span></div>
+                <p>Cấu hình model tương thích OpenAI trong Continue bằng tệp YAML cấu hình dự án hoặc người dùng.</p>
+                <ol>
+                  <li>Mở cấu hình Continue và thêm một mục model.</li>
+                  <li>Không commit khóa vào kho mã, kể cả khi cấu hình hỗ trợ nội suy biến môi trường.</li>
+                  <li>Đặt <code>apiBase</code> tới endpoint <code>/v1</code>; không thêm <code>/chat/completions</code>.</li>
+                </ol>
+                <div class="code-block">
+                  <div class="code-block-head"><span>config.yaml</span><button class="copy-code" type="button">Sao chép</button></div>
+                  <pre><code>name: ExoRoute
+version: 1.0.0
+schema: v1
+models:
+  - name: ExoRoute coding
+    provider: openai
+    model: coding-model
+    apiBase: http://127.0.0.1:8686/v1
+    apiKey: ${{ secrets.EXOROUTE_API_KEY }}</code></pre>
+                </div>
+                <div class="docs-inline-note">Tên trường của Continue có thể thay đổi theo phiên bản; giữ đúng ánh xạ provider, base URL, khóa và model như ví dụ.</div>
+              </div>
+
+              <div class="docs-guide-card">
+                <div class="row row--between"><h3>Cline / Roo Code</h3><span class="badge badge--off">AGENT</span></div>
+                <p>Dùng provider tương thích OpenAI cho quy trình lập trình dạng agent và giới hạn khóa gateway ở phía ứng dụng khách.</p>
+                <ol>
+                  <li>Mở phần cài đặt provider của tiện ích mở rộng và chọn <strong>OpenAI Compatible</strong>.</li>
+                  <li>Nhập gateway base URL, khóa gateway và combo alias.</li>
+                  <li>Bắt đầu bằng tác vụ có giới hạn và xác nhận yêu cầu xuất hiện trong bảng điều khiển ExoRoute.</li>
+                  <li>Giữ sao lưu, di chuyển, triển khai và tác vụ phá hủy trong quy trình rà soát/phê duyệt bình thường; định tuyến qua ExoRoute không tự làm chúng an toàn.</li>
+                </ol>
+                <div class="docs-inline-note">Nếu tiện ích hỏi organization hoặc project ID, hãy để trống trừ khi thượng nguồn đã cấu hình yêu cầu điều đó.</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>XỬ LÝ SỰ CỐ</div>
+              <h2 id="xu-ly-su-co-ket-noi">Khi tích hợp không kết nối được</h2>
+            </div>
+            <div class="docs-troubleshooting">
+              <div class="docs-trouble-card"><strong>401 hoặc 403</strong><p>Dùng khóa gateway ExoRoute được tạo trong mục API keys. Khóa nhà cung cấp chỉ được nhập trong Nhà cung cấp và không được gửi từ ứng dụng khách.</p></div>
+              <div class="docs-trouble-card"><strong>404 model hoặc route</strong><p>Gọi <code>GET /v1/models</code> rồi sao chép combo alias đang bật. ID model thượng nguồn không tự động trở thành tên model phía ứng dụng khách.</p></div>
+              <div class="docs-trouble-card"><strong>Connection refused</strong><p>Xác nhận tiến trình chạy đúng host và cổng. Listener loopback cố ý không truy cập được từ máy khác nếu không có reverse proxy.</p></div>
+              <div class="docs-trouble-card"><strong>Streaming trông sai</strong><p>Dùng endpoint gốc của giao thức và để SDK phân tích SSE. Không gửi yêu cầu Anthropic Messages tới bộ chuyển đổi chỉ hỗ trợ Chat Completions.</p></div>
+            </div>
+          </section>
+
+          <section class="docs-next-card">
+            <div>
+              <div class="docs-kicker">TIẾP THEO</div>
+              <h2>Tra cứu hợp đồng API</h2>
+              <p>Xem danh sách endpoint, cách xác thực, phân giải model và các biến môi trường của tiến trình.</p>
+            </div>
+            <a class="docs-primary-button" href="docs-reference.html">Mở tham chiếu API →</a>
+          </section>
+          <nav class="docs-pager" aria-label="Phân trang tài liệu">
+            <a href="docs-quickstart.html"><span>Trước</span><strong>← Bắt đầu nhanh</strong></a>
+            <a class="next" href="docs-reference.html"><span>Tiếp theo</span><strong>Tham chiếu API →</strong></a>
+          </nav>
+        </div>
+      </article>
+      <aside class="docs-outline" id="docsOutline" aria-label="Mục lục trang"></aside>
+    </div>
+  </div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>ER.mountDocs('integrations');</script>
+</body>
+</html>

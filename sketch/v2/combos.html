@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Combo · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .combo-desc { color: var(--ink-2); font-size: 12.5px; line-height: 1.5; min-height: 38px; }
+  .chain { display: grid; gap: 6px; }
+  .chain-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); font-size: 12px; }
+  .chain-index { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 6px; background: var(--surface); border: 1px solid var(--rule); color: var(--ink-2); font: 600 10px var(--mono); }
+  .chain-item .chain-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-width: 0; flex: 1; }
+  .chain-item .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chain-item .chain-provider { color: var(--ink-2); font-size: 11px; }
+  .combo-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; background: var(--rule); }
+  .combo-stats > div { display: grid; gap: 2px; padding: 8px 9px; background: var(--surface); min-width: 0; }
+  .combo-stats span { color: var(--ink-2); font-size: 10.5px; }
+  .combo-stats strong { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .target-row { display: grid; grid-template-columns: 26px minmax(0, 1.05fr) minmax(0, 1.25fr) 86px 86px auto; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); }
+  .target-row .target-order { display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 5px; border: 1px solid var(--rule); border-radius: 7px; background: var(--surface); color: var(--ink-2); font: 600 11px var(--mono); }
+  @media (max-width: 820px) { .target-row { grid-template-columns: 26px minmax(0, 1fr) auto; } .target-row .field { grid-column: 2 / -1; } }
+  .strategy-hint { padding: 9px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .test-step { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+  .test-step:last-child { border-bottom: 0; }
+  .test-step-icon { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--track); color: var(--ink-2); }
+  .test-step-icon.ok { background: var(--ok-bg); color: var(--ok); }
+  .test-step-icon.fail { background: var(--fail-bg); color: var(--fail); }
+  .test-step-icon.warn { background: var(--warn-bg); color: var(--warn); }
+  .test-step-main { min-width: 0; flex: 1; }
+  .test-step-title { font-size: 13px; font-weight: 500; }
+  .test-step-sub { color: var(--ink-2); font-size: 11.5px; line-height: 1.45; margin-top: 2px; }
+  .test-step-status { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+  .weight-pill { font-size: 10.5px; }
+</style>
+</head>
+<body data-page="combos">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng"></aside>
+  <button class="side-overlay" id="sideOverlay" type="button" aria-label="Đóng điều hướng"></button>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Combo</h1>
+          <p class="lede">Gom nhiều model thành một alias với chiến lược ưu tiên, trọng số hoặc luân phiên và tự chuyển dự phòng khi lỗi.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn--solid" type="button" id="createComboBtn">+ Tạo combo</button>
+        </div>
+      </div>
+
+      <dl class="metrics" id="comboMetrics" aria-label="Tổng quan combo"></dl>
+
+      <section class="panel" aria-labelledby="combos-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="combos-title">Danh sách combo</h2>
+            <p id="combosCount">Đang tải…</p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="field field--inline" style="flex:1 1 240px">
+            <span class="sr-only">Tìm combo</span>
+            <input class="input" type="search" id="comboSearch" placeholder="Tìm theo tên, mô tả hoặc model…" />
+          </label>
+          <label class="field field--inline" style="flex:0 1 180px">
+            <span class="sr-only">Chiến lược</span>
+            <select class="select" id="comboStrategyFilter">
+              <option value="all">Tất cả chiến lược</option>
+              <option value="priority">Ưu tiên</option>
+              <option value="weighted">Trọng số</option>
+              <option value="round_robin">Luân phiên</option>
+            </select>
+          </label>
+          <label class="field field--inline" style="flex:0 1 170px">
+            <span class="sr-only">Trạng thái</span>
+            <select class="select" id="comboStatusFilter">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="on">Đang bật</option>
+              <option value="off">Đang tắt</option>
+            </select>
+          </label>
+        </div>
+        <div id="comboList" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Combo editor -->
+<dialog class="modal modal--wide" id="comboDialog" aria-labelledby="combo-dialog-title">
+  <form id="comboForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <h2 id="combo-dialog-title">Tạo combo</h2>
+        <p>Client gọi gateway bằng tên combo thay cho tên model cụ thể.</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <label class="field">
+          <span>Tên combo *</span>
+          <input type="text" name="name" maxlength="60" placeholder="VD: smart-default" autocomplete="off" required />
+          <small>Chỉ gồm chữ, số và . _ - (không dấu cách).</small>
+        </label>
+        <div class="field">
+          <span>Chiến lược</span>
+          <select name="strategy" id="comboStrategy">
+            <option value="priority">Ưu tiên (Priority)</option>
+            <option value="weighted">Trọng số (Weighted)</option>
+            <option value="round_robin">Luân phiên (Round robin)</option>
+          </select>
+          <label class="check" style="margin-top:4px"><input type="checkbox" name="enabled" checked /><span>Bật combo ngay</span></label>
+        </div>
+      </div>
+      <div class="strategy-hint" id="comboStrategyHint"></div>
+      <label class="field">
+        <span>Mô tả</span>
+        <textarea name="description" rows="2" maxlength="200" placeholder="Mục đích sử dụng của combo…"></textarea>
+      </label>
+      <div class="field">
+        <div class="row row--between">
+          <span class="field-label">Mục tiêu (theo thứ tự thử) *</span>
+          <button class="btn btn--sm" type="button" id="addTargetBtn">+ Thêm mục tiêu</button>
+        </div>
+        <div class="col gap-8" id="targetList"></div>
+        <small>Ưu tiên nhỏ hơn được thử trước. Trọng số chỉ có hiệu lực với chiến lược Trọng số (1–100).</small>
+      </div>
+      <p class="form-error" id="comboError" role="alert" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" data-close-modal>Huỷ</button>
+      <button class="btn btn--solid" type="submit" id="comboSubmit">Lưu combo</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Combo detail drawer -->
+<dialog class="modal modal--drawer" id="comboDrawer" aria-labelledby="drawer-title">
+  <div class="modal-head">
+    <div>
+      <h2 id="drawer-title">Combo</h2>
+      <p id="drawerSub"></p>
+    </div>
+    <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+  </div>
+  <div class="modal-body" id="drawerBody"></div>
+  <div class="modal-actions">
+    <button class="btn btn--ghost" type="button" data-drawer-action="test">Kiểm thử</button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-close-modal>Đóng</button>
+    <button class="btn btn--solid" type="button" data-drawer-action="edit">Chỉnh sửa</button>
+  </div>
+</dialog>
+
+<!-- Combo test dialog -->
+<dialog class="modal" id="testDialog" aria-labelledby="test-dialog-title">
+  <div class="modal-head">
+    <div>
+      <h2 id="test-dialog-title">Kiểm thử combo</h2>
+      <p id="testDialogSub">Mô phỏng một yêu cầu đi qua chuỗi mục tiêu.</p>
+    </div>
+    <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+  </div>
+  <div class="modal-body">
+    <div id="testSteps" aria-live="polite"></div>
+    <div id="testOutcome"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn btn--ghost" type="button" id="testRerunBtn">Chạy lại</button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" data-close-modal>Đóng</button>
+  </div>
+</dialog>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var state = ERData.state;
+  var $ = ER.$;
+  var esc = ER.esc;
+  var ui = { query: '', strategy: 'all', status: 'all' };
+  var STRATEGIES = {
+    priority: {
+      label: 'Ưu tiên',
+      hint: 'Thử lần lượt các mục tiêu theo số ưu tiên tăng dần. Lỗi có thể thử lại (429, 5xx, timeout) sẽ chuyển sang mục tiêu kế tiếp; lỗi 400/413 dừng ngay.'
+    },
+    weighted: {
+      label: 'Trọng số',
+      hint: 'Chia tải theo trọng số giữa các mục tiêu cùng mức ưu tiên thấp nhất. Mục tiêu lỗi bị loại khỏi vòng chia cho tới khi hồi phục.'
+    },
+    round_robin: {
+      label: 'Luân phiên',
+      hint: 'Luân phiên đều giữa các mục tiêu đang bật. Mục tiêu lỗi bị bỏ qua trong lượt kế tiếp và tự thử lại sau cooldown.'
+    }
+  };
+
+  var els = {
+    metrics: document.getElementById('comboMetrics'),
+    list: document.getElementById('comboList'),
+    count: document.getElementById('combosCount'),
+    search: document.getElementById('comboSearch'),
+    strategyFilter: document.getElementById('comboStrategyFilter'),
+    statusFilter: document.getElementById('comboStatusFilter'),
+    dialog: document.getElementById('comboDialog'),
+    form: document.getElementById('comboForm'),
+    error: document.getElementById('comboError'),
+    title: document.getElementById('combo-dialog-title'),
+    submit: document.getElementById('comboSubmit'),
+    strategy: document.getElementById('comboStrategy'),
+    strategyHint: document.getElementById('comboStrategyHint'),
+    targets: document.getElementById('targetList'),
+    drawer: document.getElementById('comboDrawer'),
+    testDialog: document.getElementById('testDialog'),
+    testSteps: document.getElementById('testSteps'),
+    testOutcome: document.getElementById('testOutcome')
+  };
+
+  var draft = null;
+  var drawerComboId = null;
+  var testRunning = false;
+
+  function fakeDelay(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function sortedTargets(c) {
+    return c.targets.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) {
+      return (a.t.priority || 1) - (b.t.priority || 1) || a.i - b.i;
+    }).map(function (x) { return x.t; });
+  }
+  function targetModel(t) {
+    var p = ERData.provider(t.providerId);
+    if (!p) return null;
+    return p.models.find(function (m) { return m.id === t.model; }) || null;
+  }
+  function targetProvider(t) { return ERData.provider(t.providerId); }
+  function targetLabel(t) {
+    var p = targetProvider(t);
+    return (p ? p.name : t.providerId) + ' · ' + t.model;
+  }
+  function comboById(id) { return state.combos.find(function (c) { return c.id === id; }) || null; }
+  function findDuplicateComboName(id) { return state.combos.some(function (c) { return c.id === id; }); }
+  function uniqueCopyName(base) {
+    var n = 1, name = base + '-copy';
+    while (state.combos.some(function (c) { return c.id === name; })) { n++; name = base + '-copy-' + n; }
+    return name;
+  }
+  function slugifyName(text) {
+    return ER.fold(text).replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'combo';
+  }
+
+  function filteredCombos() {
+    var q = ER.fold(ui.query).trim();
+    return state.combos.filter(function (c) {
+      if (ui.strategy !== 'all' && c.strategy !== ui.strategy) return false;
+      if (ui.status === 'on' && !c.enabled) return false;
+      if (ui.status === 'off' && c.enabled) return false;
+      if (!q) return true;
+      return ER.fold([c.name, c.description, c.strategy].concat(c.targets.map(function (t) { return t.model + ' ' + t.providerId; })).join(' ')).includes(q);
+    });
+  }
+
+  function renderMetrics() {
+    var total = state.combos.length;
+    var enabled = state.combos.filter(function (c) { return c.enabled; }).length;
+    var requests = state.combos.reduce(function (s, c) { return s + (c.metrics.requests || 0); }, 0);
+    var weightedSuccess = 0, reqWeight = 0;
+    state.combos.forEach(function (c) {
+      if (c.metrics.requests) { weightedSuccess += c.metrics.successRate * c.metrics.requests; reqWeight += c.metrics.requests; }
+    });
+    els.metrics.innerHTML =
+      '<div class="metric"><dt>Tổng combo</dt><dd>' + total + '</dd><p class="sub">' + enabled + ' đang bật · ' + (total - enabled) + ' đang tắt</p></div>' +
+      '<div class="metric"><dt>Đang bật</dt><dd>' + enabled + '</dd><p class="sub">Sẵn sàng định tuyến qua gateway</p></div>' +
+      '<div class="metric"><dt>Yêu cầu 24 giờ</dt><dd>' + ER.fmt.num(requests) + '</dd><p class="sub">Tổng trên mọi combo</p></div>' +
+      '<div class="metric"><dt>Tỷ lệ thành công</dt><dd>' + (reqWeight ? ER.fmt.pct(weightedSuccess / reqWeight, 1) : '—') + '</dd><p class="sub">Bình quân theo số yêu cầu</p></div>';
+  }
+
+  function chainMarkup(c) {
+    return sortedTargets(c).map(function (t, index) {
+      var p = targetProvider(t);
+      var model = targetModel(t);
+      var issues = [];
+      if (!p) issues.push('Thiếu nhà cung cấp');
+      else {
+        if (p.status === 'paused') issues.push('Đang tắt');
+        if (p.status === 'degraded') issues.push('Suy giảm');
+        if (!model) issues.push('Model không tồn tại');
+        else if (!model.enabled) issues.push('Model đang tắt');
+      }
+      return '<div class="chain-item">' +
+        '<span class="chain-index">' + (index + 1) + '</span>' +
+        '<div class="chain-main"><span class="chain-provider">' + esc(p ? p.name : t.providerId) + '</span>' +
+          '<span class="mono">' + esc(t.model) + '</span>' +
+          (c.strategy === 'weighted' ? '<span class="chip weight-pill">' + t.weight + '%</span>' : '') +
+          (issues.length ? '<span class="badge badge--warn">' + esc(issues.join(' · ')) + '</span>' : '') +
+        '</div>' +
+        '<span class="small muted nowrap">P' + t.priority + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function comboCard(c) {
+    return '<article class="card" data-combo-card="' + esc(c.id) + '">' +
+      '<div class="card-head">' +
+        '<div style="min-width:0">' +
+          '<h3 class="card-title"><span class="mono truncate">' + esc(c.name) + '</span></h3>' +
+          '<div class="card-sub">' + c.targets.length + ' mục tiêu · cập nhật ' + ER.fmt.rel(c.updatedAt) + '</div>' +
+        '</div>' +
+        '<div class="row gap-4">' +
+          '<span class="chip chip--accent">' + esc(ER.strategyLabel(c.strategy)) + '</span>' +
+          '<span class="badge ' + (c.enabled ? 'badge--ok' : '') + '">' + (c.enabled ? 'Đang bật' : 'Đang tắt') + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<p class="combo-desc">' + esc(c.description || 'Chưa có mô tả.') + '</p>' +
+      '<div class="chain">' + chainMarkup(c) + '</div>' +
+      '<div class="combo-stats">' +
+        '<div><span>Yêu cầu</span><strong>' + ER.fmt.num(c.metrics.requests) + '</strong></div>' +
+        '<div><span>Tỷ lệ</span><strong>' + ER.fmt.pct(c.metrics.successRate, 1) + '</strong></div>' +
+        '<div><span>Độ trễ TB</span><strong>' + ER.fmt.ms(c.metrics.avgLatency) + '</strong></div>' +
+        '<div><span>Chia tải</span><strong>' + ER.fmt.pct(c.metrics.share, 0) + '</strong></div>' +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<button class="btn btn--sm" type="button" data-combo-action="detail" data-id="' + esc(c.id) + '">Chi tiết</button>' +
+        '<button class="btn btn--sm" type="button" data-combo-action="edit" data-id="' + esc(c.id) + '">Chỉnh sửa</button>' +
+        '<button class="btn btn--sm" type="button" data-combo-action="test" data-id="' + esc(c.id) + '">Kiểm thử</button>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-combo-action="toggle" data-id="' + esc(c.id) + '">' + (c.enabled ? 'Tắt' : 'Bật') + '</button>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-combo-action="duplicate" data-id="' + esc(c.id) + '">Nhân bản</button>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-combo-action="delete" data-id="' + esc(c.id) + '">Xoá</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderList() {
+    var rows = filteredCombos();
+    els.count.textContent = rows.length === state.combos.length
+      ? state.combos.length + ' combo · cập nhật ' + ER.fmt.time(Date.now())
+      : 'Hiển thị ' + rows.length + ' / ' + state.combos.length + ' combo';
+    if (!rows.length) {
+      els.list.innerHTML = '<div class="empty-state"><strong>' + (state.combos.length ? 'Không có combo khớp bộ lọc' : 'Chưa có combo nào') + '</strong>' +
+        '<p>' + (state.combos.length ? 'Thử xoá từ khoá tìm kiếm hoặc đổi bộ lọc chiến lược/trạng thái.' : 'Tạo combo đầu tiên để client có thể gọi nhiều model qua một alias duy nhất.') + '</p>' +
+        '<button class="btn btn--sm btn--solid" type="button" data-combo-action="create">+ Tạo combo</button></div>';
+      return;
+    }
+    els.list.innerHTML = '<div class="combo-grid">' + rows.map(comboCard).join('') + '</div>';
+  }
+
+  function render() { renderMetrics(); renderList(); }
+
+  /* Filters */
+  els.search.addEventListener('input', ER.debounce(function () { ui.query = els.search.value; renderList(); }, 120));
+  els.strategyFilter.addEventListener('change', function () { ui.strategy = els.strategyFilter.value; renderList(); });
+  els.statusFilter.addEventListener('change', function () { ui.status = els.statusFilter.value; renderList(); });
+
+  /* Actions */
+  els.list.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-combo-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-combo-action');
+    if (action === 'create') { openEditor(null); return; }
+    var combo = comboById(btn.getAttribute('data-id'));
+    if (!combo) return;
+    if (action === 'detail') openDrawer(combo.id);
+    else if (action === 'edit') openEditor(combo);
+    else if (action === 'test') runTest(combo);
+    else if (action === 'toggle') {
+      combo.enabled = !combo.enabled;
+      combo.updatedAt = Date.now();
+      ERData.save();
+      render();
+      ER.toast((combo.enabled ? 'Đã bật combo ' : 'Đã tắt combo ') + combo.name + '.', 'info');
+    } else if (action === 'duplicate') {
+      var copyName = uniqueCopyName(combo.name);
+      var copy = ERData.clone(combo);
+      copy.id = copyName; copy.name = copyName; copy.enabled = false;
+      copy.metrics = { requests: 0, successRate: 100, avgLatency: combo.metrics.avgLatency, share: 0 };
+      copy.createdAt = Date.now(); copy.updatedAt = Date.now();
+      state.combos.push(copy);
+      ERData.save();
+      render();
+      ER.toast('Đã tạo bản sao "' + copyName + '" ở trạng thái tắt.', 'ok', 'Nhân bản combo');
+    } else if (action === 'delete') {
+      ER.confirm({
+        title: 'Xoá combo ' + combo.name + '?',
+        description: 'Client gọi alias này sẽ nhận lỗi 404. Các nhà cung cấp và model bên trong không bị ảnh hưởng.',
+        confirmLabel: 'Xoá combo', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        state.combos = state.combos.filter(function (c) { return c.id !== combo.id; });
+        ERData.state.combos = state.combos;
+        ERData.save();
+        render();
+        ER.toast('Đã xoá combo ' + combo.name + '.', 'ok');
+      });
+    }
+  });
+
+  /* ── Editor ────────────────────────────────────────────────────────────── */
+  function modelOptions(providerId, selected) {
+    var p = ERData.provider(providerId);
+    if (!p || !p.models.length) return '<option value="">— Chưa có model —</option>';
+    return p.models.map(function (m) {
+      return '<option value="' + esc(m.id) + '"' + (m.id === selected ? ' selected' : '') + '>' + esc(m.id) + (m.enabled ? '' : ' (đang tắt)') + '</option>';
+    }).join('');
+  }
+  function providerOptions(selected) {
+    return state.providers.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === selected ? ' selected' : '') + '>' + esc(p.name) +
+        (p.status === 'paused' ? ' (đang tắt)' : p.status === 'degraded' ? ' (suy giảm)' : '') + '</option>';
+    }).join('');
+  }
+  function updateStrategyHint() {
+    els.strategyHint.textContent = (STRATEGIES[els.strategy.value] || STRATEGIES.priority).hint;
+  }
+  function renderTargets() {
+    if (!draft.targets.length) {
+      els.targets.innerHTML = '<div class="modal-note">Chưa có mục tiêu. Thêm ít nhất một nhà cung cấp và model.</div>';
+      return;
+    }
+    els.targets.innerHTML = draft.targets.map(function (t, i) {
+      return '<div class="target-row" data-target-index="' + i + '">' +
+        '<span class="target-order" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<label class="field"><span>Nhà cung cấp</span><select class="select" data-target-field="providerId">' + providerOptions(t.providerId) + '</select></label>' +
+        '<label class="field"><span>Model</span><select class="select" data-target-field="model">' + modelOptions(t.providerId, t.model) + '</select></label>' +
+        '<label class="field"><span>Ưu tiên</span><input class="input" type="number" min="1" max="10" step="1" data-target-field="priority" value="' + (t.priority || 1) + '" /></label>' +
+        '<label class="field"><span>Trọng số</span><input class="input" type="number" min="1" max="100" step="1" data-target-field="weight" value="' + (t.weight || 100) + '" /></label>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-target-remove="' + i + '" aria-label="Xoá mục tiêu ' + (i + 1) + '"' + (draft.targets.length <= 1 ? ' disabled' : '') + '>Xoá</button>' +
+      '</div>';
+    }).join('');
+  }
+  function readDraftFields() {
+    if (!draft) return;
+    var f = els.form.elements;
+    draft.name = f.name.value.trim();
+    draft.strategy = f.strategy.value;
+    draft.description = f.description.value.trim();
+    draft.enabled = f.enabled.checked;
+    ER.$$('.target-row', els.targets).forEach(function (row, i) {
+      var t = draft.targets[i];
+      if (!t) return;
+      var providerSel = $('[data-target-field="providerId"]', row);
+      var modelSel = $('[data-target-field="model"]', row);
+      var priorityInput = $('[data-target-field="priority"]', row);
+      var weightInput = $('[data-target-field="weight"]', row);
+      if (providerSel) t.providerId = providerSel.value;
+      if (modelSel) t.model = modelSel.value;
+      if (priorityInput) t.priority = parseInt(priorityInput.value, 10) || 1;
+      if (weightInput) t.weight = parseInt(weightInput.value, 10) || 100;
+    });
+  }
+  function openEditor(combo) {
+    var editing = !!combo;
+    draft = editing
+      ? { id: combo.id, editing: true, name: combo.name, description: combo.description || '', strategy: combo.strategy, enabled: combo.enabled, targets: combo.targets.map(function (t) { return { providerId: t.providerId, model: t.model, priority: t.priority || 1, weight: t.weight || 100 }; }) }
+      : { id: null, editing: false, name: '', description: '', strategy: 'priority', enabled: true, targets: [] };
+    if (!editing) {
+      var firstProvider = state.providers.find(function (p) { return p.status === 'active' && p.models.length; }) || state.providers[0];
+      if (firstProvider) {
+        var firstModel = firstProvider.models.find(function (m) { return m.enabled; }) || firstProvider.models[0];
+        draft.targets.push({ providerId: firstProvider.id, model: firstModel ? firstModel.id : '', priority: 1, weight: 100 });
+      }
+    }
+    els.title.textContent = editing ? 'Chỉnh sửa combo ' + combo.name : 'Tạo combo';
+    els.submit.textContent = editing ? 'Lưu thay đổi' : 'Tạo combo';
+    var f = els.form.elements;
+    f.name.value = draft.name;
+    f.description.value = draft.description;
+    f.strategy.value = draft.strategy;
+    f.enabled.checked = draft.enabled;
+    els.error.hidden = true;
+    updateStrategyHint();
+    renderTargets();
+    ER.openModal(els.dialog);
+    f.name.focus();
+  }
+  document.getElementById('createComboBtn').addEventListener('click', function () { openEditor(null); });
+  els.strategy.addEventListener('change', updateStrategyHint);
+  document.getElementById('addTargetBtn').addEventListener('click', function () {
+    readDraftFields();
+    if (draft.targets.length >= 12) { ER.toast('Mỗi combo tối đa 12 mục tiêu.', 'warn'); return; }
+    var last = draft.targets[draft.targets.length - 1];
+    var providerId = last ? last.providerId : (state.providers[0] ? state.providers[0].id : '');
+    var p = ERData.provider(providerId);
+    var model = p && p.models[0] ? p.models[0].id : '';
+    var maxPriority = draft.targets.reduce(function (m, t) { return Math.max(m, t.priority || 1); }, 1);
+    draft.targets.push({ providerId: providerId, model: model, priority: maxPriority + 1, weight: 100 });
+    renderTargets();
+    var rows = ER.$$('.target-row', els.targets);
+    var lastRow = rows[rows.length - 1];
+    if (lastRow && lastRow.querySelector('select')) lastRow.querySelector('select').focus();
+  });
+  els.targets.addEventListener('click', function (ev) {
+    var remove = ev.target.closest('[data-target-remove]');
+    if (!remove) return;
+    readDraftFields();
+    if (draft.targets.length <= 1) return;
+    draft.targets.splice(Number(remove.getAttribute('data-target-remove')), 1);
+    renderTargets();
+  });
+  els.targets.addEventListener('change', function (ev) {
+    var sel = ev.target.closest('[data-target-field="providerId"]');
+    if (!sel) return;
+    readDraftFields();
+    var row = sel.closest('.target-row');
+    var index = Number(row.getAttribute('data-target-index'));
+    var p = ERData.provider(sel.value);
+    var target = draft.targets[index];
+    target.providerId = sel.value;
+    var firstEnabled = p ? (p.models.find(function (m) { return m.enabled; }) || p.models[0]) : null;
+    target.model = firstEnabled ? firstEnabled.id : '';
+    renderTargets();
+  });
+  els.form.addEventListener('input', function () { /* draft read on submit/structural actions */ });
+
+  els.form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    readDraftFields();
+    var name = slugifyName(draft.name);
+    function fail(message, field) { els.error.textContent = message; els.error.hidden = false; if (field) field.focus(); }
+    if (!draft.name) return fail('Nhập tên combo.', els.form.elements.name);
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(draft.name)) {
+      return fail('Tên combo chỉ gồm chữ, số và . _ - (không dấu cách, không dấu tiếng Việt).', els.form.elements.name);
+    }
+    if (!draft.editing && findDuplicateComboName(draft.name)) return fail('Tên combo "' + draft.name + '" đã tồn tại. Chọn tên khác.', els.form.elements.name);
+    if (draft.targets.length < 1) return fail('Combo cần ít nhất một mục tiêu.');
+    if (draft.targets.length > 12) return fail('Mỗi combo tối đa 12 mục tiêu.');
+    var seen = {};
+    for (var i = 0; i < draft.targets.length; i++) {
+      var t = draft.targets[i];
+      var p = ERData.provider(t.providerId);
+      if (!p) return fail('Mục tiêu ' + (i + 1) + ': nhà cung cấp không tồn tại.');
+      if (!t.model || !p.models.some(function (m) { return m.id === t.model; })) {
+        return fail('Mục tiêu ' + (i + 1) + ': chọn model hợp lệ cho ' + p.name + '.');
+      }
+      var key = t.providerId + '::' + t.model;
+      if (seen[key]) return fail('Mục tiêu ' + (i + 1) + ' bị trùng (' + t.model + '). Mỗi cặp nhà cung cấp + model chỉ dùng một lần.');
+      seen[key] = true;
+      if (!Number.isInteger(t.priority) || t.priority < 1 || t.priority > 10) return fail('Mục tiêu ' + (i + 1) + ': ưu tiên phải từ 1 đến 10.');
+      if (draft.strategy === 'weighted') {
+        if (!Number.isInteger(t.weight) || t.weight < 1 || t.weight > 100) return fail('Mục tiêu ' + (i + 1) + ': trọng số phải từ 1 đến 100.');
+      } else {
+        t.weight = 100;
+      }
+    }
+    var now = Date.now();
+    if (draft.editing) {
+      var existing = comboById(draft.id);
+      if (!existing) return fail('Combo không còn tồn tại. Tải lại trang.');
+      existing.name = draft.name;
+      existing.description = draft.description;
+      existing.strategy = draft.strategy;
+      existing.enabled = draft.enabled;
+      existing.targets = draft.targets.map(function (t) { return { providerId: t.providerId, model: t.model, weight: t.weight, priority: t.priority }; });
+      existing.updatedAt = now;
+      ERData.save();
+      ER.closeModal(els.dialog);
+      render();
+      if (drawerComboId === existing.id && els.drawer.open) fillDrawer(existing);
+      ER.toast('Đã lưu combo ' + existing.name + '.', 'ok', 'Cập nhật thành công');
+    } else {
+      var created = {
+        id: draft.name, name: draft.name, description: draft.description, strategy: draft.strategy,
+        enabled: draft.enabled,
+        targets: draft.targets.map(function (t) { return { providerId: t.providerId, model: t.model, weight: t.weight, priority: t.priority }; }),
+        metrics: { requests: 0, successRate: 100, avgLatency: 0, share: 0 },
+        createdAt: now, updatedAt: now
+      };
+      state.combos.push(created);
+      ERData.save();
+      ER.closeModal(els.dialog);
+      render();
+      ER.toast('Đã tạo combo ' + created.name + ' với ' + created.targets.length + ' mục tiêu.', 'ok', 'Đã lưu combo');
+    }
+  });
+
+  /* ── Drawer ────────────────────────────────────────────────────────────── */
+  function fillDrawer(combo) {
+    drawerComboId = combo.id;
+    document.getElementById('drawer-title').textContent = combo.name;
+    document.getElementById('drawerSub').innerHTML = '<span class="mono">' + esc(combo.id) + '</span> · ' + esc(ER.strategyLabel(combo.strategy)) + ' · ' + (combo.enabled ? 'Đang bật' : 'Đang tắt');
+    var recent = ERData.requests().filter(function (r) { return r.comboId === combo.id; }).slice(0, 6);
+    var html = '';
+    html += '<div class="pill-row"><span class="badge ' + (combo.enabled ? 'badge--ok' : '') + '">' + (combo.enabled ? 'Đang bật' : 'Đang tắt') + '</span>' +
+      '<span class="chip chip--accent">' + esc(ER.strategyLabel(combo.strategy)) + '</span>' +
+      '<span class="chip">' + combo.targets.length + ' mục tiêu</span></div>';
+    if (combo.description) html += '<p class="small muted">' + esc(combo.description) + '</p>';
+    html += '<div class="combo-stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+      '<div><span>Yêu cầu</span><strong>' + ER.fmt.num(combo.metrics.requests) + '</strong></div>' +
+      '<div><span>Thành công</span><strong>' + ER.fmt.pct(combo.metrics.successRate, 1) + '</strong></div>' +
+      '<div><span>Độ trễ TB</span><strong>' + ER.fmt.ms(combo.metrics.avgLatency) + '</strong></div></div>';
+    html += '<div><h3 class="field-label mb-8">Chuỗi mục tiêu</h3><div class="chain">' + chainMarkup(combo) + '</div></div>';
+    html += '<div class="subtle-panel"><div class="row row--between"><span class="small">Tạo lúc</span><span class="small">' + ER.fmt.datetime(combo.createdAt) + '</span></div>' +
+      '<div class="row row--between mt-8"><span class="small">Cập nhật</span><span class="small">' + ER.fmt.datetime(combo.updatedAt) + '</span></div></div>';
+    html += '<div><h3 class="field-label mb-8">Yêu cầu gần đây</h3>';
+    if (!recent.length) {
+      html += '<p class="small muted">Chưa có yêu cầu nào qua combo này trong mẫu nhật ký.</p>';
+    } else {
+      html += '<div class="table-wrap"><table><thead><tr><th scope="col">Thời gian</th><th scope="col">Trạng thái</th><th scope="col">Model</th><th scope="col" class="num">Độ trễ</th></tr></thead><tbody>' +
+        recent.map(function (r) {
+          return '<tr><td class="small muted nowrap">' + ER.fmt.time(r.ts) + '</td><td><span class="code ' + ER.statusCodeClass(r.status) + '">' + r.status + '</span></td>' +
+            '<td class="mono">' + esc(r.model) + '</td><td class="num">' + ER.fmt.ms(r.latencyMs) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    html += '</div>';
+    document.getElementById('drawerBody').innerHTML = html;
+  }
+  function openDrawer(id) {
+    var combo = comboById(id);
+    if (!combo) { ER.toast('Combo không tồn tại.', 'warn'); return; }
+    fillDrawer(combo);
+    ER.openModal(els.drawer);
+  }
+  els.drawer.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-drawer-action]');
+    if (!btn) return;
+    var combo = comboById(drawerComboId);
+    if (!combo) return;
+    var action = btn.getAttribute('data-drawer-action');
+    if (action === 'edit') { ER.closeModal(els.drawer); openEditor(combo); }
+    else if (action === 'test') runTest(combo);
+  });
+
+  /* ── Test simulation ───────────────────────────────────────────────────── */
+  function testPlan(combo) {
+    return sortedTargets(combo).map(function (t) {
+      var p = targetProvider(t);
+      var model = targetModel(t);
+      if (!p) return { target: t, outcome: 'skip', reason: 'Nhà cung cấp không tồn tại', latency: 0 };
+      if (!model) return { target: t, outcome: 'skip', reason: 'Model không tồn tại trong danh mục', latency: 0 };
+      if (!model.enabled) return { target: t, outcome: 'skip', reason: 'Model đang tắt', latency: 0 };
+      if (!p.enabled && p.status === 'paused') return { target: t, outcome: 'skip', reason: 'Nhà cung cấp đang tạm dừng', latency: 0 };
+      var okKeys = p.keys.filter(function (k) { return k.enabled !== false && k.status === 'ok'; });
+      if (!okKeys.length && p.category !== 'local') return { target: t, outcome: 'skip', reason: 'Không có khóa hợp lệ', latency: 0 };
+      if (p.status === 'degraded') {
+        return { target: t, outcome: 'fail', reason: 'Upstream trả 502 (nhà cung cấp đang suy giảm)', latency: Math.round(900 + Math.random() * 1500) };
+      }
+      return { target: t, outcome: 'ok', reason: 'Phản hồi 200', latency: Math.max(80, Math.round((p.metrics.latency || 260) * (0.8 + Math.random() * 0.4))) };
+    });
+  }
+  function renderTestSteps(steps, current, finished) {
+    els.testSteps.innerHTML = steps.map(function (step, i) {
+      var state = step.state;
+      var icon = state === 'ok' ? '✓' : state === 'fail' ? '✕' : state === 'skip' ? '–' : state === 'running' ? '…' : String(i + 1);
+      var cls = state === 'ok' ? 'ok' : state === 'fail' ? 'fail' : state === 'skip' ? 'warn' : '';
+      var statusText = state === 'pending' ? 'Chờ tới lượt' : state === 'running' ? 'Đang gửi yêu cầu…' :
+        state === 'ok' ? ER.fmt.ms(step.latency) : state === 'fail' ? 'Lỗi · ' + ER.fmt.ms(step.latency) : 'Bỏ qua';
+      return '<div class="test-step" data-step="' + i + '">' +
+        '<span class="test-step-icon ' + cls + '">' + icon + '</span>' +
+        '<div class="test-step-main"><div class="test-step-title"><span class="mono">' + esc(step.target.model) + '</span> · ' + esc((targetProvider(step.target) || {}).name || step.target.providerId) + '</div>' +
+          '<div class="test-step-sub">' + esc(state === 'pending' ? 'Ưu tiên ' + step.target.priority + (step.target.weight ? ' · trọng số ' + step.target.weight : '') : step.reason) + '</div></div>' +
+        '<span class="test-step-status">' + statusText + '</span></div>';
+    }).join('');
+  }
+  function runTest(combo) {
+    if (testRunning) return;
+    testRunning = true;
+    document.getElementById('test-dialog-title').textContent = 'Kiểm thử ' + combo.name;
+    document.getElementById('testDialogSub').textContent = 'Mô phỏng một yêu cầu đi qua chuỗi mục tiêu theo chiến lược ' + ER.strategyLabel(combo.strategy) + '.';
+    els.testOutcome.innerHTML = '';
+    var steps = combo.targets.length ? testPlan(combo) : [];
+    if (!steps.length) {
+      els.testSteps.innerHTML = '<div class="empty-state"><strong>Combo chưa có mục tiêu</strong><p>Thêm mục tiêu trước khi kiểm thử.</p></div>';
+      ER.openModal(els.testDialog);
+      testRunning = false;
+      return;
+    }
+    steps.forEach(function (s) { s.state = 'pending'; });
+    renderTestSteps(steps);
+    ER.openModal(els.testDialog);
+    var index = 0;
+    function next() {
+      if (index >= steps.length) {
+        var success = steps.find(function (s) { return s.state === 'ok'; });
+        var totalLatency = steps.reduce(function (sum, s) { return sum + (s.state === 'ok' ? s.latency : s.state === 'fail' ? s.latency : 0); }, 0);
+        var skipped = steps.filter(function (s) { return s.state === 'skip'; }).length;
+        if (success) {
+          els.testOutcome.innerHTML = '<div class="result-ok" style="border:1px solid color-mix(in srgb,var(--ok) 35%,var(--rule));border-radius:10px;background:var(--ok-bg);padding:12px">' +
+            '<div class="row row--between"><strong style="font-size:13px">Combo phản hồi thành công</strong><span class="code code--ok">200</span></div>' +
+            '<p class="small mt-4">Mục tiêu đã trả lời: <span class="mono">' + esc(success.target.model) + '</span> qua ' + esc((targetProvider(success.target) || {}).name || success.target.providerId) + '. Tổng độ trễ mô phỏng ' + ER.fmt.ms(totalLatency) + '.</p></div>';
+        } else {
+          els.testOutcome.innerHTML = '<div class="result-fail" style="border:1px solid color-mix(in srgb,var(--fail) 35%,var(--rule));border-radius:10px;background:var(--fail-bg);padding:12px">' +
+            '<div class="row row--between"><strong style="font-size:13px">Không mục tiêu nào khả dụng</strong><span class="code code--fail">503</span></div>' +
+            '<p class="small mt-4">Client sẽ nhận lỗi 503. Kiểm tra nhà cung cấp đang tắt, model bị tắt hoặc thiếu khóa hợp lệ.</p></div>';
+        }
+        els.testOutcome.innerHTML += '<p class="form-note mt-8">Bỏ qua ' + skipped + ' mục tiêu không khả dụng. Kết quả chỉ mang tính mô phỏng giao diện.</p>';
+        testRunning = false;
+        return;
+      }
+      var step = steps[index];
+      if (step.outcome === 'skip') {
+        step.state = 'skip'; step.reason = step.reason;
+        renderTestSteps(steps);
+        index++;
+        setTimeout(next, 120);
+        return;
+      }
+      step.state = 'running';
+      renderTestSteps(steps);
+      setTimeout(function () {
+        step.state = step.outcome;
+        renderTestSteps(steps);
+        if (step.outcome === 'ok') {
+          // Success stops the chain immediately.
+          index = steps.length;
+          setTimeout(next, 220);
+        } else {
+          index++;
+          setTimeout(next, 320);
+        }
+      }, Math.min(900, Math.max(280, step.latency || 300)));
+    }
+    next();
+  }
+  document.getElementById('testRerunBtn').addEventListener('click', function () {
+    if (testRunning) return;
+    var combo = comboById(drawerComboId) || null;
+    if (!combo) {
+      var title = document.getElementById('test-dialog-title').textContent.replace(/^Kiểm thử\s+/, '');
+      combo = comboById(title) || state.combos.find(function (c) { return document.getElementById('testDialogSub').textContent; });
+    }
+    if (combo) runTest(combo);
+  });
+
+  render();
+  var openParam = ER.param('open');
+  if (openParam && comboById(openParam)) openDrawer(openParam);
+})();
+</script>
+</body>
+</html>
