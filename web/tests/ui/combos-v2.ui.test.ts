@@ -51,4 +51,20 @@ describe('v2 combos list', () => {
     expect(await screen.findByText('smart-default')).toBeTruthy();
     expect(container.querySelectorAll('article[data-status]').length).toBe(2);
   });
+
+  test('filters round robin combos', async () => {
+    setup();
+    await screen.findByText('smart-default');
+    await fireEvent.change(screen.getByLabelText('Filter by strategy'), { target: { value: 'round_robin' } });
+    expect(screen.queryByText('smart-default')).toBeNull();
+    expect(screen.getByText('coding-fast')).toBeTruthy();
+  });
+
+  test('toggles a combo using the dedicated partial update', async () => {
+    const update = vi.spyOn(comboApi, 'setComboEnabled').mockResolvedValue({ ok: true, updated_at: 'new' });
+    setup();
+    await screen.findByText('smart-default');
+    await fireEvent.click(screen.getAllByRole('checkbox', { name: 'Enable combo' })[0]);
+    await waitFor(() => expect(update).toHaveBeenCalledWith('combo-1', false, undefined));
+  });
 });

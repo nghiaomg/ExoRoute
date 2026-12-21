@@ -8,7 +8,7 @@ import type { Translate } from '../../lib/format';
 import type { ComboProviderOption, GatewayCombo, RouteBreakdown } from '../../lib/types';
 
 export type TargetKind = '' | 'provider' | 'combo';
-export interface TargetDraft { key: number; kind: TargetKind; providerId: string; model: string; comboId: string; enabled: boolean; weight: number; }
+export interface TargetDraft { key: number; kind: TargetKind; providerId: string; model: string; comboId: string; enabled: boolean; weight: number; protocol?: import('../../lib/types').ComboTarget['protocol']; }
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 
 export function createCombosStore(getTr: () => Translate, onConnectionChange: (state: ConnectionState) => void) {
@@ -23,6 +23,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     comboId: string;
     enabled: boolean;
     weight: number;
+    protocol?: import('../../lib/types').ComboTarget['protocol'];
   }
 
   let combos = $state<GatewayCombo[]>([]);
@@ -79,6 +80,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   let deleteDialogOpen = $state(false);
   let deleteTarget = $state<GatewayCombo | null>(null);
   let deleteBusy = $state(false);
+  let togglingIds = $state<string[]>([]);
 
   const providerNameById = $derived(new Map(providerOptions.map((p) => [p.id, p.name])));
 
@@ -246,6 +248,10 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   async function saveCombo(): Promise<void> {
     const name = cfName.trim();
     if (!name || cfBusy) return;
+    if (cfTargets.some((t) => !((t.kind === 'provider' && t.providerId && t.model.trim()) || (t.kind === 'combo' && t.comboId)))) {
+      cfError = translate('Add at least one target with a provider and model, or a nested combo.');
+      return;
+    }
     const targets = buildComboTargets(cfTargets, cfStrategy);
     if (!targets.length) {
       cfError = translate('Add at least one target with a provider and model, or a nested combo.');
@@ -255,7 +261,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     cfError = '';
     try {
       if (editingCombo) {
-        await comboApi.updateCombo(editingCombo.id, { name, strategy: cfStrategy, retry_until_success: cfRetryUntilSuccess, enabled: editingCombo.enabled !== false, targets });
+        await comboApi.updateCombo(editingCombo.id, { name, strategy: cfStrategy, retry_until_success: cfRetryUntilSuccess, enabled: editingCombo.enabled !== false, accepted_protocols: editingCombo.accepted_protocols, expected_updated_at: editingCombo.updated_at, targets });
         showDashboardToast(translate('Combo "{name}" updated', { name }));
       } else {
         await comboApi.createCombo({
@@ -278,14 +284,19 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   }
 
   async function toggleCombo(combo: GatewayCombo): Promise<void> {
+    if (togglingIds.includes(combo.id)) return;
+    togglingIds = [...togglingIds, combo.id];
     const next = !(combo.enabled !== false);
     combos = flippedCombos(combos, combo, next);
     try {
-      await comboApi.updateCombo(combo.id, { enabled: next });
+      const result = await comboApi.setComboEnabled(combo.id, next, combo.updated_at);
+      combos = combos.map((c) => c.id === combo.id ? { ...c, updated_at: result.updated_at } : c);
       showDashboardToast(next ? translate('{combo} enabled', { combo: combo.name }) : translate('{combo} disabled', { combo: combo.name }));
     } catch (error) {
       combos = flippedCombos(combos, combo, !next);
       showDashboardToast(error instanceof Error ? error.message : translate('Update failed'));
+    } finally {
+      togglingIds = togglingIds.filter((id) => id !== combo.id);
     }
   }
 

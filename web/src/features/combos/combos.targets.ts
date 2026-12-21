@@ -29,7 +29,8 @@ export function buildComboTargets(drafts: readonly TargetDraft[], strategy: stri
       const target = t.kind === 'combo'
         ? { combo_id: t.comboId, provider_id: '', model: '', priority: index + 1, enabled: t.enabled }
         : { provider_id: t.providerId, model: t.model.trim(), priority: index + 1, enabled: t.enabled };
-      return strategy === 'weighted' ? { ...target, weight: normalizeWeight(t.weight) } : target;
+      const withProtocol = t.kind === 'provider' && t.protocol ? { ...target, protocol: t.protocol } : target;
+      return strategy === 'weighted' && t.kind === 'provider' ? { ...withProtocol, weight: normalizeWeight(t.weight) } : withProtocol;
     });
 }
 
@@ -43,11 +44,11 @@ export function nextTargetAfterSelection(
   return drafts.map((draft) => {
     if (draft.key !== key) return draft;
     if (draft.kind === kind && kind === 'provider' && draft.providerId === providerId) return draft;
-    return { ...draft, kind, providerId, model: '', comboId };
+    return { ...draft, kind, providerId, model: '', comboId, protocol: undefined };
   });
 }
 
-export function targetsFromCombo(targets: readonly { combo_id?: string | null; provider_id: string; model: string; enabled: boolean; weight?: number | null }[], allocateKey: () => number): TargetDraft[] {
+export function targetsFromCombo(targets: readonly import('../../lib/types').ComboTarget[], allocateKey: () => number): TargetDraft[] {
   return targets.map((t) => ({
     key: allocateKey(),
     kind: t.combo_id ? "combo" : "provider",
@@ -56,5 +57,6 @@ export function targetsFromCombo(targets: readonly { combo_id?: string | null; p
     comboId: t.combo_id ?? "",
     enabled: t.enabled,
     weight: normalizeWeight(t.weight ?? WEIGHT_DEFAULT),
+    protocol: t.protocol,
   }));
 }

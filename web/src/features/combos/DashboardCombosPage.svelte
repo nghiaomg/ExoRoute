@@ -38,7 +38,7 @@
       <label class="field field--inline min-w-0 grow shrink basis-[240px]"><span class="sr-only">{tr('Search combos')}</span><input class="input" type="search" placeholder={tr('Search combos...')} bind:value={store.search} /></label>
       <label class="field field--inline min-w-0 grow-0 shrink basis-[180px]">
         <span class="sr-only">{tr('Strategy')}</span>
-        <select class="select" bind:value={store.strategyFilter} aria-label={tr('Filter by strategy')}><option value="all">{tr('All strategies')}</option>{#each COMBO_STRATEGIES as strategy}<option value={strategy.value}>{tr(strategy.label)}</option>{/each}</select>
+        <select class="select" bind:value={store.strategyFilter} aria-label={tr('Filter by strategy')}><option value="all">{tr('All strategies')}</option>{#each COMBO_STRATEGIES as strategy}<option value={strategy.value}>{tr(strategy.label)}</option>{/each}<option value="round_robin">{tr('Round robin')}</option></select>
       </label>
       <label class="field field--inline min-w-0 grow-0 shrink basis-[170px]">
         <span class="sr-only">{tr('Status')}</span>
