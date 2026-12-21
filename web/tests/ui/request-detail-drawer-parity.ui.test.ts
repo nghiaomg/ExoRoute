@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/svelte';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
 import OverviewRequests from '../../src/features/overview/OverviewRequests.svelte';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
@@ -33,7 +33,15 @@ function structure(dialog: Element) {
   };
 }
 
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-19T20:00:00Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('request detail drawer parity', () => {
   test('overview and requests open the same detail drawer', async () => {
