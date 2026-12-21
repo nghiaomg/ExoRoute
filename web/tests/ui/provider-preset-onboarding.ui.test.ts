@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
 import ProviderPresetSetupDialog from '../../src/features/providers/ProviderPresetSetupDialog.svelte';
 import { providerApi } from '../../src/lib/api';
-import { resolveConfirm } from '../../src/lib/dashboard-ui';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderPreset } from '../../src/lib/types';
 
@@ -50,11 +49,23 @@ describe('provider preset onboarding', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const onNavigate = vi.fn();
     renderPage(onNavigate);
-    await fireEvent.click(await screen.findByRole('button', { name: /Create OpenAI/ }));
-    resolveConfirm(true);
+    await fireEvent.click((await screen.findAllByRole('button', { name: 'Details' }))[0]);
     expect(screen.queryByRole('button', { name: 'Add provider' })).toBeNull();
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('provider-detail:openai'));
     expect(createProvider).toHaveBeenCalledWith(expect.objectContaining({ adapter_id: 'openai', base_url: 'https://api.openai.com/v1', api_keys: [] }));
+  });
+  test('pausing a preset first saves it in a disabled state', async () => {
+    const pausedProvider = { ...provider(openAiPreset, 'openai', 'https://api.openai.com/v1'), enabled: false };
+    const providers = vi.spyOn(providerApi, 'providers').mockResolvedValueOnce([]).mockResolvedValue([pausedProvider]);
+    vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset]);
+    const createProvider = vi.spyOn(providerApi, 'createProvider').mockResolvedValue({ ok: true, id: 'openai', key_tests: [] });
+    const onNavigate = vi.fn();
+    renderPage(onNavigate);
+    await fireEvent.click((await screen.findAllByRole('button', { name: 'Pause' }))[0]);
+    await screen.findAllByRole('button', { name: 'Enable' });
+    expect(providers).toHaveBeenCalledTimes(2);
+    expect(createProvider).toHaveBeenCalledWith(expect.objectContaining({ adapter_id: 'openai', enabled: false }));
+    expect(onNavigate).not.toHaveBeenCalled();
   });
   test('endpoint-less preset opens the setup dialog without creating a provider', async () => {
     const existingProvider = provider(openAiPreset, 'openai', 'https://api.openai.com/v1');
@@ -62,7 +73,9 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset, vertexPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider');
     renderPage();
-    await fireEvent.click(await screen.findByRole('button', { name: /Set up Google Vertex AI/ }));
+    const card = (await within(document.querySelector('.prov-grid') as HTMLElement).findByText('Google Vertex AI')).closest('article') as HTMLElement;
+    expect((within(card).getByRole('button', { name: 'Test' }) as HTMLButtonElement).disabled).toBe(true);
+    await fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
     const dialog = document.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).toBeTruthy();
     expect(within(dialog).getByRole('heading', { name: 'Google Vertex AI' })).toBeTruthy();

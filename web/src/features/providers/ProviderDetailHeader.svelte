@@ -58,8 +58,10 @@
     <Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={store.testing ? tr('Testing connection') : tr('Test connection')} title={store.testing ? tr('Testing connection') : tr('Test connection')} disabled={store.testing || store.toggling} onclick={store.testConnection}><PlugZap size={14} aria-hidden="true" /></Button>
     <Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={tr('Provider Configurations')} title={tr('Provider Configurations')} onclick={onEdit}><Settings size={14} aria-hidden="true" /></Button>
     {#if isOAuth && onManageAccounts}<Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={tr('Manage accounts')} title={tr('Manage accounts')} onclick={onManageAccounts}><Users size={14} aria-hidden="true" /></Button>{:else if provider.capabilities?.api_keys === true}<Button variant="secondary" class={actionButton} size="compact" type="button" aria-label={tr('Manage keys')} title={tr('Manage keys')} onclick={onManageKeys}><KeyRound size={14} aria-hidden="true" /></Button>{/if}
-    <span class="detail-actions-divider mx-0.5 w-px self-stretch bg-line max-[560px]:hidden" aria-hidden="true"></span>
-    <Button variant="secondary" class={actionButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} size="compact" type="button" aria-label={tr('Delete {name}', { name: provider.name })} title={tr('Delete {name}', { name: provider.name })} onclick={onDelete}><Trash2 size={14} aria-hidden="true" /></Button>
+    {#if provider.adapter_id === 'generic'}
+      <span class="detail-actions-divider mx-0.5 w-px self-stretch bg-line max-[560px]:hidden" aria-hidden="true"></span>
+      <Button variant="secondary" class={actionButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} size="compact" type="button" aria-label={tr('Delete {name}', { name: provider.name })} title={tr('Delete {name}', { name: provider.name })} onclick={onDelete}><Trash2 size={14} aria-hidden="true" /></Button>
+    {/if}
   </div>
 
   {#if store.testResult}<p class={'m-0 text-xs ' + (store.testResult === 'ok' ? 'text-ok' : 'text-accent')} role="status">{store.testResult === 'ok' ? '✓' : '✕'} {store.testDetail}</p>{/if}
