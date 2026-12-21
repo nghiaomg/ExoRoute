@@ -34,7 +34,8 @@ describe('combo editor UX', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog.querySelectorAll('.combo-target-row').length).toBe(1);
     expect(dialog.querySelector('.target-add-btn')).not.toBeNull();
-    expect(dialog.querySelector('.combo-editor-body')?.className).toContain('overflow-x-auto');
+    expect(dialog.getAttribute('data-drawer')).toBe('true');
+    expect(dialog.querySelector('.combo-editor-body')?.classList.contains('overflow-x-auto')).toBe(false);
     expect(dialog.querySelector('.combo-retry-setting input')).not.toBeNull();
     expect(screen.getByLabelText('Description')).toBeTruthy();
     expect(screen.getByLabelText('Priority')).toBeTruthy();

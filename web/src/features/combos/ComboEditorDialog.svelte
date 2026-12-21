@@ -50,13 +50,13 @@
 
 <Dialog copy={{ title: store.editingCombo ? tr('Edit combo') : tr('New combo'), kicker: '', closeLabel: tr('Close dialog') }}
   bind:open={store.comboDialogOpen}
-  variant="wide"
+  variant="drawer"
   ariaLabelledBy="combo-editor-title"
-  class="combo-dialog grid grid-rows-[auto_minmax(0,1fr)] gap-3.5 overflow-hidden!"
+  class="combo-dialog"
   actions={{ onClose: requestClose }}
 >
-  <form class="modal-form combo-editor-form grid min-h-0 grid-rows-[minmax(0,1fr)_auto]" onsubmit={(e) => { e.preventDefault(); void store.saveCombo(); }}>
-    <div class="modal-body combo-editor-body grid min-h-0 min-w-0 content-start gap-4 overflow-x-auto overflow-y-auto overscroll-contain pr-1">
+  <form class="modal-form combo-editor-form grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]" onsubmit={(e) => { e.preventDefault(); void store.saveCombo(); }}>
+    <div class="modal-body combo-editor-body grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-x-hidden overflow-y-auto overscroll-contain">
       <p class="modal-description m-0 text-[11.5px] leading-normal text-[var(--ink-2)]">{tr('The combo name is the model alias clients request.')}</p>
       <div class="field-row combo-config-grid grid grid-cols-2 gap-3.5 max-[700px]:grid-cols-1">
         <label class="field min-w-0">
@@ -79,8 +79,8 @@
         <Input type="checkbox" class="size-4 shrink-0 accent-[var(--accent)]" bind:checked={store.cfRetryUntilSuccess} />
         <span class="text-[12px] font-medium text-[var(--ink)]">{tr('Retry until success')}</span>
       </label>
-      <section class="combo-targets-panel grid gap-2.5" aria-labelledby="combo-targets-title">
-        <div class="row row--between">
+      <section class="combo-targets-panel grid grid-cols-[minmax(0,1fr)] gap-2.5" aria-labelledby="combo-targets-title">
+        <div class="row row--between flex-wrap">
           <strong id="combo-targets-title" class="field-label">{tr('Targets')}</strong>
           <button class="btn btn--sm target-add-btn" type="button" disabled={store.cfTargets.length >= MAX_COMBO_TARGETS} onclick={addTarget}>+ {tr('Add target')}</button>
         </div>
@@ -89,7 +89,7 @@
           <p class="target-empty m-0 py-2.5 text-center text-xs text-[var(--ink-2)]">{tr('No targets configured')}</p>
         {/if}
 
-        <div class="combo-target-rows grid min-w-0 gap-2" role="list">
+        <div class="combo-target-rows grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" role="list">
           {#each store.cfTargets as target, i (target.key)}
             {@const issue = targetIssue(target)}
             <div
@@ -182,7 +182,7 @@
               </div>
 
               {#if issue}
-                <p class="target-row-error [grid-column:2/-1] m-0 text-[11.5px] leading-snug text-[var(--fail)]" id={`target-error-${target.key}`} role="alert">{issue}</p>
+                <p class="target-row-error [grid-column:2/-1] m-0 text-[11.5px] leading-snug text-[var(--fail)] [overflow-wrap:anywhere]" id={`target-error-${target.key}`} role="alert">{issue}</p>
               {/if}
             </div>
           {/each}

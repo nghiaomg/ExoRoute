@@ -4,7 +4,7 @@
 .chain-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); font-size: 12px; }
 .chain-index { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 6px; background: var(--surface); border: 1px solid var(--rule); color: var(--ink-2); font: 600 10px var(--mono); }
 .chain-item .chain-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-width: 0; flex: 1; }
-.chain-item .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-labels { display: grid; gap: 2px; min-width: 0; flex: 1 1 100%; line-height: 1.4; overflow-wrap: anywhere; }
 .chain-item .chain-provider { color: var(--ink-2); font-size: 11px; }
 .strategy-hint { padding: 9px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; line-height: 1.5; }
 .test-step { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
@@ -20,16 +20,19 @@
 .combo-dates { display: grid; gap: 8px; font-size: 12px; }
 .combo-dialog-actions .spacer { flex: 1; }
 .test-step-main { overflow-wrap: anywhere; }
-dialog:has(> .combo-dialog)[open] { width: min(880px, calc(100vw - 32px)); }
+.modal-card.drawer-card.combo-dialog { max-width: 880px; }
+.combo-dialog > .drawer-body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; padding: 0; }
+.combo-dialog .modal-body.combo-editor-body { margin: 0; max-height: none; }
+.combo-dialog .combo-editor-footer { margin: 0; padding: 14px 20px; }
 .combo-target-row { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.15fr) minmax(54px, 70px) auto; }
 .combo-target-row .combo-target-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 @media (max-width: 820px) {
   .combo-target-row { grid-template-columns: 26px minmax(0, 1fr); }
   .combo-target-row > :not(:first-child) { grid-column: 2 / -1; }
 }
-.combo-editor-body { margin: 0; }
 .combo-target-row .target-order { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rule); border-radius: 7px; background: var(--surface); color: var(--ink-2); font: 600 11px var(--mono); }
-.combo-target-controls input[type="number"] { width: 65px; }
+.combo-target-controls input[type="number"] { width: 65px; max-width: 100%; }
+.combo-target-row .target-field-col input { min-width: 0; }
 .combo-filters .combo-search { flex: 1 1 240px; }
 .combo-filters .combo-strategy-filter { flex: 0 1 180px; }
 .combo-filters .combo-status-filter { flex: 0 1 170px; }
@@ -37,7 +40,6 @@ dialog:has(> .combo-dialog)[open] { width: min(880px, calc(100vw - 32px)); }
 .combo-dialog .check input[type="checkbox"] { width: 15px; height: 15px; padding: 0; }
 .combo-dialog textarea { min-height: 60px; }
 .combo-target-row.combo-target-nested .target-field-col { grid-column: span 2; }
-.combo-editor-footer { margin-top: 0; }
 @media (min-width: 721px) {
   .modal-card.combo-detail-drawer { box-sizing: border-box; width: min(520px, calc(100vw - 24px)); height: calc(100dvh - 24px); margin: 12px 12px 12px auto; border: 1px solid var(--rule); border-radius: 14px; }
 }
