@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
 import { comboApi, statisticsApi } from '../../src/lib/api';
-import { statisticsFixture } from './support/statistics';
 import type { GatewayCombo, Translate } from '../../src/lib/types';
 
 const tr: Translate = (key, vars) =>
@@ -37,32 +36,10 @@ afterEach(() => {
   delete (HTMLDialogElement.prototype as unknown as { close?: () => void }).close;
 });
 
-/** StatsCard renders its heading as a direct child of the card root div. */
-function statCardText(heading: HTMLElement): string {
-  const text = heading.parentElement?.textContent;
-  if (text === null || text === undefined) throw new Error('Stat card not found');
-  return text;
-}
-
-/** StatsCard's KPI span immediately precedes its heading. */
-function statCardValue(heading: HTMLElement): string {
-  const value = heading.parentElement?.querySelector('dd')?.textContent?.trim();
-  if (value === null || value === undefined) throw new Error('Stat card value not found');
-  return value;
-}
-
-/** Combo rows are article elements carrying their enablement state. */
-function comboCardText(): string {
-  const text = document.querySelector('article[data-status]')?.textContent;
-  if (text === null || text === undefined) throw new Error('Combo row not found');
-  return text;
-}
-
-describe('combo usage attribution', () => {
+describe('combo dashboard', () => {
   test('opens the target provider options from inside the combo dialog', async () => {
     vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
     vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [{ id: 'provider-a', name: 'OpenAI', enabled: true }], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true; } });
     Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); } });
 
@@ -81,7 +58,6 @@ describe('combo usage attribution', () => {
   test('submits a nested combo target chosen from the unified picker', async () => {
     vi.spyOn(comboApi, 'combos').mockResolvedValue([combo('fallback-chain')]);
     vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
     const createCombo = vi.spyOn(comboApi, 'createCombo').mockResolvedValue({} as GatewayCombo);
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true; } });
     Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); } });
@@ -108,64 +84,16 @@ describe('combo usage attribution', () => {
     expect(body.targets[0].priority).toBe(1);
   });
 
-  test('uses the route alias breakdown instead of a same-named model breakdown', async () => {
-    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo('shared/model')]);
+  test('renders combos without loading or displaying route aggregates', async () => {
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo('fallback-chain')]);
     vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
-      model_breakdown: [{
-        model: 'shared/model', provider: 'provider-a', requests: 99, successes: 0,
-        success_rate: 0, input_tokens: 0, output_tokens: 0, cache_hit_rate: 0,
-      }],
-      route_breakdown: [{
-        route_alias: 'shared/model', requests: 5, successes: 4, failures: 1, success_rate: 80,
-      }],
-      route_breakdown_truncated: false,
-      route_breakdown_incomplete: false,
-    }));
-
+    const statistics = vi.spyOn(statisticsApi, 'statistics');
     renderPage();
-
-    await waitFor(() => expect(document.querySelector('[data-combo-card]')).not.toBeNull());
-    const requestsCard = screen.getByText('Attempts routed', { selector: 'dt' });
-    expect(statCardText(requestsCard)).toContain('5');
-    expect(statCardText(requestsCard)).not.toContain('99');
-
-    const comboCard = comboCardText();
-    expect(comboCard).toMatch(/Attempts\s*5/);
-    expect(comboCard).toMatch(/Success\s*80%/);
-  });
-
-  test('does not report zero traffic when statistics are unavailable or incomplete', async () => {
-    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo('combo-with-old-history')]);
-    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
-      route_breakdown: [],
-      route_breakdown_truncated: false,
-      route_breakdown_incomplete: true,
-    }));
-
-    renderPage();
-
-    await waitFor(() => expect(document.querySelector('[data-combo-card]')).not.toBeNull());
-    const requestsCard = screen.getByText('Attempts routed', { selector: 'dt' });
-    expect(statCardText(requestsCard)).toContain('—');
-    // With an incomplete window the row must not claim zero traffic either.
-    expect(comboCardText()).not.toContain('no traffic yet');
-    expect(comboCardText()).not.toContain('0 failed');
-  });
-
-  test('labels an empty route breakdown as no traffic only when the range is complete', async () => {
-    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo('unused-route')]);
-    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
-      route_breakdown: [],
-      route_breakdown_truncated: false,
-      route_breakdown_incomplete: false,
-    }));
-
-    renderPage();
-
-    await waitFor(() => expect(comboCardText()).toMatch(/Attempts\s*0/));
-    expect(statCardValue(screen.getByText('Attempts routed', { selector: 'dt' }))).toBe('0');
+    await screen.findByText('fallback-chain');
+    expect(screen.getByText('Total combos')).toBeTruthy();
+    for (const label of ['Attempts', 'Attempts routed', 'Success', 'Success rate', 'Latency', 'Share']) {
+      expect(screen.queryByText(label, { exact: true })).toBeNull();
+    }
+    expect(statistics).not.toHaveBeenCalled();
   });
 });

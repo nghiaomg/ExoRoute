@@ -5,13 +5,12 @@
   import { currentSearch } from '../../lib/router';
   import type { DashboardPage } from '../../lib/navigation';
   import type { Locale } from '../../lib/i18n';
-  import { formatCount, formatDate, formatPercent, type Translate } from '../../lib/format';
+  import { formatCount, formatDate, type Translate } from '../../lib/format';
   import type { GatewayCombo } from '../../lib/types';
   import ComboChain from './ComboChain.svelte';
   import ComboDetailsDialog from './ComboDetailsDialog.svelte';
   import ComboEditorDialog from './ComboEditorDialog.svelte';
   import ComboPreviewDialog from './ComboPreviewDialog.svelte';
-  import ComboStats from './ComboStats.svelte';
   import { createCombosStore, type ConnectionState } from './combos.store.svelte';
   import './combos-v2.css';
 
@@ -38,11 +37,9 @@
 {#if store.errorMessage}
   <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr('Could not load combos')}</strong><p>{store.errorMessage}</p></div><button class="btn btn--sm" type="button" onclick={store.load}>{tr('Retry')}</button></div>
 {:else}
-  <dl class="metrics" aria-label={tr('Combos')}>
+  <dl class="metrics combo-metrics" aria-label={tr('Combos')}>
     <div class="metric"><dt>{tr('Total combos')}</dt><dd>{store.loading ? '—' : formatCount(store.combos.length, locale)}</dd><p class="sub">{store.enabledCombos} {tr('Enabled')} · {store.combos.length - store.enabledCombos} {tr('Disabled')}</p></div>
     <div class="metric"><dt>{tr('Enabled')}</dt><dd>{store.loading ? '—' : formatCount(store.enabledCombos, locale)}</dd><p class="sub">{tr('Ready to route')}</p></div>
-    <div class="metric"><dt>{tr('Attempts routed')}</dt><dd>{store.usageComplete ? formatCount(store.totals.requests, locale) : '—'}</dd><p class="sub">{tr('Last 24 hours')}</p></div>
-    <div class="metric"><dt>{tr('Success rate')}</dt><dd>{formatPercent(store.usageComplete && store.totals.requests ? 100 * store.totals.successes / store.totals.requests : null, locale)}</dd><p class="sub">{tr('Last 24 hours')}</p></div>
   </dl>
   <section class="panel" aria-labelledby="combos-title">
     <div class="sec-head">
@@ -80,7 +77,6 @@
               </div>
               <p class="combo-desc">{combo.description || tr('No description')}</p>
               <ComboChain {combo} {store} {tr} />
-              <ComboStats usage={store.comboUsage(combo)} complete={store.usageComplete} total={store.totals.requests} {tr} {locale} />
               <div class="card-actions">
                 <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Details')} title={tr('Details')} onclick={() => (detailId = combo.id)}><Eye size={16} aria-hidden="true" /></button>
                 <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Edit combo {name}', { name: combo.name })} title={tr('Edit combo')} onclick={() => store.openComboDialog(combo)}><Pencil size={16} aria-hidden="true" /></button>

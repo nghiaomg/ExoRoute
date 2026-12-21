@@ -6,7 +6,6 @@
   import type { GatewayCombo, RequestLog } from '../../lib/types';
   import type { CombosStore } from './combos.store.svelte';
   import ComboChain from './ComboChain.svelte';
-  import ComboStats from './ComboStats.svelte';
 
   let { combo, store, tr, locale, onClose, onEdit, onTest }: { combo: GatewayCombo; store: CombosStore; tr: Translate; locale: Locale; onClose: () => void; onEdit: () => void; onTest: () => void } = $props();
   let open = $state(true);
@@ -36,7 +35,6 @@
       <span class="chip">{combo.targets.length} {tr('targets')}</span>
     </div>
     {#if combo.description}<p class="small muted whitespace-pre-wrap">{combo.description}</p>{/if}
-    <ComboStats usage={store.comboUsage(combo)} complete={store.usageComplete} {tr} {locale} />
     <div><h3 class="field-label mb-8">{tr('Targets')}</h3><ComboChain {combo} {store} {tr} /></div>
     <div class="subtle-panel combo-dates">
       <div class="row row--between"><span>{tr('Created at')}</span><span>{combo.created_at ? formatDate(combo.created_at, locale) : '—'}</span></div>

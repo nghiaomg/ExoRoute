@@ -73,7 +73,7 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset, vertexPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider');
     renderPage();
-    const card = (await within(document.querySelector('.prov-grid') as HTMLElement).findByText('Google Vertex AI')).closest('article') as HTMLElement;
+    const card = (await screen.findByText('Google Vertex AI', { selector: '.prov-grid .card-title span' })).closest('article') as HTMLElement;
     expect((within(card).getByRole('button', { name: 'Test' }) as HTMLButtonElement).disabled).toBe(true);
     await fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
     const dialog = document.querySelector('dialog[open]') as HTMLDialogElement;
