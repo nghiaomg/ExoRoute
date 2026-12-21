@@ -1,6 +1,5 @@
 import type { Component } from 'svelte';
 import type { Translate } from '../../lib/format';
-import CodexAccountsPanel from './CodexAccountsPanel.svelte';
 import CodexOAuthPanel from './CodexOAuthPanel.svelte';
 import CommandCodeAuthAssistPanel from './CommandCodeAuthAssistPanel.svelte';
 import DeviceCodeOAuthPanel from './DeviceCodeOAuthPanel.svelte';
@@ -10,7 +9,6 @@ export type OAuthPanelComponent = Component<OAuthPanelProps>;
 
 export interface ProviderAuthPanels {
   oauth: OAuthPanelComponent | null;
-  accounts: typeof CodexAccountsPanel | null;
   apiKey: typeof CommandCodeAuthAssistPanel | null;
 }
 
@@ -35,37 +33,30 @@ export function resolveAuthPanel(panel: string | null | undefined): ProviderAuth
 export const providerAuthPanelRegistry: Record<KnownAuthPanel, ProviderAuthPanels> = {
   openai_codex: {
     oauth: CodexOAuthPanel as OAuthPanelComponent,
-    accounts: CodexAccountsPanel,
     apiKey: null,
   },
   command_code: {
     oauth: null,
-    accounts: null,
     apiKey: CommandCodeAuthAssistPanel,
   },
   cline: {
     oauth: CodexOAuthPanel as OAuthPanelComponent,
-    accounts: CodexAccountsPanel,
     apiKey: null,
   },
   kilocode: {
     oauth: DeviceCodeOAuthPanel,
-    accounts: CodexAccountsPanel,
     apiKey: null,
   },
   muse: {
     oauth: DeviceCodeOAuthPanel,
-    accounts: CodexAccountsPanel,
     apiKey: null,
   },
   qoder: {
     oauth: DeviceCodeOAuthPanel,
-    accounts: CodexAccountsPanel,
     apiKey: null,
   },
   kiro: {
     oauth: DeviceCodeOAuthPanel,
-    accounts: CodexAccountsPanel,
     apiKey: null,
   },
 };

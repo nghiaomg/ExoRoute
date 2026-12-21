@@ -1,6 +1,23 @@
 import type { TranslationKey } from '../i18n';
 
 export const vi: Record<TranslationKey, string> = {
+  "Account": "Tài khoản",
+  "Manage accounts": "Quản lý tài khoản",
+  "OAuth sign-in is unavailable for this adapter.": "Trình tích hợp này chưa hỗ trợ đăng nhập OAuth.",
+  "No matching credentials on this page.": "Trang này không có thông tin xác thực phù hợp.",
+  "Disconnect account": "Ngắt kết nối tài khoản",
+  "Disconnect account “{name}”": "Ngắt kết nối tài khoản “{name}”",
+  "Disconnect account “{name}”?": "Ngắt kết nối tài khoản “{name}”?",
+  "Could not disconnect account.": "Không thể ngắt kết nối tài khoản.",
+  "Reorder accounts": "Sắp xếp lại tài khoản",
+  "Account name": "Tên tài khoản",
+  "Save account name": "Lưu tên tài khoản",
+  "Disable account “{name}”": "Tắt tài khoản “{name}”",
+  "Enable account “{name}”": "Bật tài khoản “{name}”",
+  "Rename account “{name}”": "Đổi tên tài khoản “{name}”",
+  "Credential rotation strategy": "Chiến lược luân phiên thông tin xác thực",
+  "Each request starts with the next enabled credential.": "Mỗi yêu cầu bắt đầu bằng thông tin xác thực đã bật tiếp theo.",
+  "Each request starts with the first enabled credential.": "Mỗi yêu cầu bắt đầu bằng thông tin xác thực đã bật đầu tiên.",
   "Combo list": "Danh sách combo",
   "Created at": "Tạo lúc",
   "Description": "Mô tả",

@@ -3,6 +3,23 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const zh: Catalog = {
+  "Account": "账号",
+  "Manage accounts": "管理账号",
+  "OAuth sign-in is unavailable for this adapter.": "此适配器暂不提供 OAuth 登录。",
+  "No matching credentials on this page.": "此页没有匹配的凭据。",
+  "Disconnect account": "断开账号连接",
+  "Disconnect account “{name}”": "断开账号“{name}”的连接",
+  "Disconnect account “{name}”?": "断开账号“{name}”的连接？",
+  "Could not disconnect account.": "无法断开账号连接。",
+  "Reorder accounts": "重排账号",
+  "Account name": "账号名称",
+  "Save account name": "保存账号名称",
+  "Disable account “{name}”": "禁用账号“{name}”",
+  "Enable account “{name}”": "启用账号“{name}”",
+  "Rename account “{name}”": "重命名账号“{name}”",
+  "Credential rotation strategy": "凭据轮换策略",
+  "Each request starts with the next enabled credential.": "每个请求从下一个启用的凭据开始。",
+  "Each request starts with the first enabled credential.": "每个请求从第一个启用的凭据开始。",
   "Combo list": "组合列表",
   "Created at": "创建时间",
   "Description": "描述",

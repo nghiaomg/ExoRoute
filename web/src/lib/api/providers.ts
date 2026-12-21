@@ -16,10 +16,11 @@ updateProvider: (id: string, provider: Partial<Omit<Provider, 'custom_headers'>>
 updateProviderThinkingSettings: (id: string, settings: ProviderThinkingSettingsInput) => request<ProviderThinkingSettingsResult>(`/providers/${encodeURIComponent(id)}/thinking-settings`, { method: 'PUT', body: JSON.stringify(settings) }),
 updateProviderKeyStrategy: (id: string, settings: ProviderKeyStrategyInput) => request<ProviderKeyStrategyResult>(`/providers/${encodeURIComponent(id)}/key-strategy`, { method: 'PUT', body: JSON.stringify(settings) }),
 deleteProvider: (id: string) => request<void>(`/providers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-providerKeys: (id: string, cursor?: string, limit?: number) => {
+providerKeys: (id: string, cursor?: string, limit?: number, credentialType?: ProviderKey['credential_type']) => {
   const params = new URLSearchParams();
   if (cursor) params.set('cursor', cursor);
   if (limit) params.set('limit', String(limit));
+  if (credentialType) params.set('credential_type', credentialType);
   const query = params.toString();
   return request<ProviderKeyPage>(`/providers/${encodeURIComponent(id)}/keys${query ? `?${query}` : ''}`);
 },

@@ -3,6 +3,23 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const ko: Catalog = {
+  "Account": "계정",
+  "Manage accounts": "계정 관리",
+  "OAuth sign-in is unavailable for this adapter.": "이 어댑터에서는 OAuth 로그인을 사용할 수 없습니다.",
+  "No matching credentials on this page.": "이 페이지에 일치하는 자격 증명이 없습니다.",
+  "Disconnect account": "계정 연결 해제",
+  "Disconnect account “{name}”": "“{name}” 계정 연결 해제",
+  "Disconnect account “{name}”?": "“{name}” 계정의 연결을 해제할까요?",
+  "Could not disconnect account.": "계정 연결을 해제할 수 없습니다.",
+  "Reorder accounts": "계정 순서 변경",
+  "Account name": "계정 이름",
+  "Save account name": "계정 이름 저장",
+  "Disable account “{name}”": "“{name}” 계정 비활성화",
+  "Enable account “{name}”": "“{name}” 계정 활성화",
+  "Rename account “{name}”": "“{name}” 계정 이름 변경",
+  "Credential rotation strategy": "자격 증명 순환 전략",
+  "Each request starts with the next enabled credential.": "각 요청은 다음 활성 자격 증명으로 시작합니다.",
+  "Each request starts with the first enabled credential.": "각 요청은 첫 번째 활성 자격 증명으로 시작합니다.",
   "Combo list": "콤보 목록",
   "Created at": "생성 시각",
   "Description": "설명",

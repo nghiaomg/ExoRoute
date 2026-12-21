@@ -413,3 +413,67 @@ async fn bounded_search_rejects_a_foreign_provider_cursor() {
     .expect_err("foreign cursor must be rejected");
     assert_eq!(error.0, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn provider_credentials_filter_preserves_order_and_omits_secrets() {
+    use super::keys::{ProviderKeyPageQuery, list_provider_keys};
+    use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore};
+    use crate::provider_adapters::keys::ProviderCredentialType;
+
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, "cline").await;
+    for id in ["account-first", "account-manual", "account-second"] {
+        crate::support::test_support::seed_provider_key(
+            &database.db,
+            "provider",
+            id,
+            b"test credential",
+            false,
+        )
+        .await
+        .expect("seed credential");
+    }
+
+    database
+        .db
+        .write(|transaction| {
+            for id in ["account-first", "account-second"] {
+                let mut record = transaction.provider_api_key(id)?.expect("seeded account");
+                record.insert("credential_type", Field::Text("oauth".to_owned()));
+                transaction.put_provider_api_key(id, &record)?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("mark account rows");
+
+    let list_page = |credential_type, cursor, limit| {
+        list_provider_keys(
+            State(state.admin.clone()),
+            Path("provider".to_owned()),
+            Query(ProviderKeyPageQuery {
+                credential_type,
+                cursor,
+                limit: Some(limit),
+            }),
+        )
+    };
+    let Json(first) = list_page(Some(ProviderCredentialType::OAuth), None, 1)
+        .await
+        .expect("first account page");
+    assert_eq!(first["keys"][0]["id"], "account-first");
+    assert_eq!(first["keys"][0]["credential_type"], "oauth");
+    assert!(first["keys"][0].get("secret").is_none());
+    let cursor = first["next_cursor"].as_str().expect("next page").to_owned();
+    let Json(second) = list_page(Some(ProviderCredentialType::OAuth), Some(cursor), 1)
+        .await
+        .expect("second account page");
+    assert_eq!(second["keys"][0]["id"], "account-second");
+    let Json(keys) = list_page(Some(ProviderCredentialType::ApiKey), None, 50)
+        .await
+        .expect("API key page");
+    assert_eq!(keys["keys"].as_array().expect("keys").len(), 1);
+    assert_eq!(keys["keys"][0]["id"], "account-manual");
+    let Json(all) = list_page(None, None, 50).await.expect("unfiltered page");
+    assert_eq!(all["keys"].as_array().expect("credentials").len(), 3);
+}
