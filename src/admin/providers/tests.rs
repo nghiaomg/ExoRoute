@@ -26,6 +26,30 @@ async fn seed_test_provider(database: &TestDatabase, adapter_id: &'static str) -
     AppState::new(database.config(), database.db.clone())
 }
 
+#[tokio::test]
+async fn only_custom_providers_can_be_deleted() {
+    for (adapter_id, expected) in [
+        (
+            crate::provider_adapters::OPENAI_ADAPTER_ID,
+            StatusCode::FORBIDDEN,
+        ),
+        (crate::provider_adapters::GENERIC_ADAPTER_ID, StatusCode::OK),
+    ] {
+        let database = TestDatabase::open().await;
+        let state = seed_test_provider(&database, adapter_id).await;
+        let response = delete_provider(
+            State(state.admin.clone()),
+            State(state.gates.clone()),
+            Path("provider".into()),
+        )
+        .await;
+        assert_eq!(
+            response.err().map_or(StatusCode::OK, |(status, _)| status),
+            expected
+        );
+    }
+}
+
 fn model_names(models: &[&str]) -> Vec<String> {
     models.iter().map(|model| (*model).to_owned()).collect()
 }

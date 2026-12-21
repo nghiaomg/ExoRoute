@@ -30,19 +30,29 @@ pub(crate) enum ProviderDeletionStep {
     NotPending,
 }
 
+enum MarkProviderDeletion {
+    Missing,
+    Protected,
+    Pending,
+}
+
 /// Starts deletion atomically with disabling provider routing. The provider row
 /// itself is the durable job record: every cleanup batch updates its phase in
 /// the same LMDB transaction as the deletions, so startup can resume safely.
-pub(crate) async fn mark_provider_deleting(
+async fn mark_provider_deleting(
     db: &crate::infra::storage::Database,
     id: String,
-) -> Result<bool, StorageError> {
+) -> Result<MarkProviderDeletion, StorageError> {
     db.write(move |transaction| {
         let Some(mut provider) = transaction.provider_record(&id)? else {
-            return Ok(false);
+            return Ok(MarkProviderDeletion::Missing);
         };
         if validate_provider_deletion_state(&provider)? {
-            return Ok(true);
+            return Ok(MarkProviderDeletion::Pending);
+        }
+
+        if provider.text("adapter_id")? != crate::provider_adapters::GENERIC_ADAPTER_ID {
+            return Ok(MarkProviderDeletion::Protected);
         }
 
         let name_index = provider_name_index_key(provider.text("name")?, &id)?;
@@ -59,7 +69,7 @@ pub(crate) async fn mark_provider_deleting(
         transaction.put_provider_deletion_index(&id)?;
         transaction.decrement_provider_count()?;
         transaction.put_provider(&id, &provider)?;
-        Ok(true)
+        Ok(MarkProviderDeletion::Pending)
     })
     .await
 }
@@ -292,11 +302,20 @@ pub(crate) async fn delete_provider(
     State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
 ) -> ApiResult {
-    let exists = mark_provider_deleting(&state.db, id.clone())
+    match mark_provider_deleting(&state.db, id.clone())
         .await
-        .map_err(internal)?;
-    if !exists {
-        return Err(fail(StatusCode::NOT_FOUND, "provider not found"));
+        .map_err(internal)?
+    {
+        MarkProviderDeletion::Missing => {
+            return Err(fail(StatusCode::NOT_FOUND, "provider not found"));
+        }
+        MarkProviderDeletion::Protected => {
+            return Err(fail(
+                StatusCode::FORBIDDEN,
+                "built-in providers cannot be deleted",
+            ));
+        }
+        MarkProviderDeletion::Pending => {}
     }
     gates.providers.invalidate_provider_usage_cache().await;
     state.provider_deletion_notify.notify_one();

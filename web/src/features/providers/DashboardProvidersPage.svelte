@@ -43,6 +43,19 @@
   }
 </script>
 
+{#snippet providerActions(entry: ProviderCatalogEntry)}
+  {@const provider = entry.provider}
+  {@const pending = !provider && store.creatingPresetId !== null}
+  {@const needsEndpoint = !provider && !entry.preset.default_base_url?.trim()}
+  {@const toggleLabel = tr(provider?.enabled === false ? 'Enable' : 'Pause')}
+  <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Details')} title={tr('Details')} disabled={pending} onclick={stopAnd(() => void store.runEntryAction(entry, 'details'))}><Eye size={16} aria-hidden="true" /></button>
+  <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} disabled={pending || needsEndpoint} onclick={stopAnd(() => void store.runEntryAction(entry, 'test'))}><FlaskConical size={16} aria-hidden="true" /></button>
+  <button class="btn btn--sm btn--icon" type="button" aria-label={toggleLabel} title={toggleLabel} disabled={pending || needsEndpoint} onclick={stopAnd(() => void store.runEntryAction(entry, 'toggle'))}><Power size={16} aria-hidden="true" /></button>
+  {#if provider?.adapter_id === 'generic'}
+    <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={stopAnd(() => store.openDelete(provider))}><Trash2 size={16} aria-hidden="true" /></button>
+  {/if}
+{/snippet}
+
 {#snippet providerCard(entry: ProviderCatalogEntry)}
   {@const provider = entry.provider}
   {@const status = provider ? statusOf(provider) : null}
@@ -56,17 +69,9 @@
   </span>
   <span class="flex min-w-0 flex-wrap items-center gap-1.5">
     <span class="chip">{protocolLabel(entry)}</span>
-    {#if provider}<span class="chip">{store.fmtKeys(provider)}</span><span class="chip">{provider.model_count ?? 0} {tr('models')}</span>{:else}<span class="chip">{tr('Custom')}</span>{/if}
+    {#if provider}<span class="chip">{store.fmtKeys(provider)}</span><span class="chip">{provider.model_count ?? 0} {tr('models')}</span>{/if}
   </span>
-  {#if provider}
-    <span class="flex flex-wrap items-center gap-1.5">
-      <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Details')} title={tr('Details')} onclick={() => store.openDetail(provider)}><Eye size={16} aria-hidden="true" /></button>
-      <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={() => void store.testProvider(provider)}><FlaskConical size={16} aria-hidden="true" /></button>
-      <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={() => store.openDelete(provider)}><Trash2 size={16} aria-hidden="true" /></button>
-    </span>
-  {:else}
-    <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
-  {/if}
+  <span class="flex flex-wrap items-center gap-1.5">{@render providerActions(entry)}</span>
 {/snippet}
 
   <div class="page-head">
@@ -131,7 +136,7 @@
               {@const provider = entry.provider}
               {@const status = provider ? statusOf(provider) : null}
               {@const metric = provider ? store.metricMap.get(provider.id) : undefined}
-              <tr class:data-clickable={Boolean(provider)} tabindex={provider ? 0 : undefined} onclick={provider ? () => store.openDetail(provider) : undefined} onkeydown={(event) => { if (provider && event.key === 'Enter') store.openDetail(provider); }}>
+              <tr class:data-clickable={Boolean(provider)} tabindex={provider ? 0 : undefined} onclick={provider ? () => store.openDetail(provider) : undefined} onkeydown={(event) => { if (provider && event.target === event.currentTarget && event.key === 'Enter') store.openDetail(provider); }}>
                 <td>
                   <div class="td-provider">
                     <ProviderAvatar
@@ -144,22 +149,14 @@
                     <div style="min-width:0"><strong style="display:block;font-weight:600">{provider?.name ?? entry.preset.name}</strong><span class="mono small muted">{provider?.id ?? entry.preset.adapter_id} · {categoryLabel(entry)}</span></div>
                   </div>
                 </td>
-                <td>{#if status}<span class="badge {status.badge}">{status.label}</span>{:else}<span class="badge">{tr('Custom')}</span>{/if}</td>
+                <td>{#if status}<span class="badge {status.badge}">{status.label}</span>{:else}—{/if}</td>
                 <td class="num">{provider?.api_key_count ?? 0}{#if provider && (provider.invalid_api_key_count ?? 0) > 0} <span class="text-fail">({provider.invalid_api_key_count})</span>{/if}</td>
                 <td class="num">{provider?.model_count ?? 0}</td>
                 <td class="num">{formatCount(metric?.requests ?? 0, locale)}</td>
                 <td class="num">{metric?.latency ? `${formatCount(Math.round(metric.latency), locale)} ms` : '—'}</td>
                 <td class="num"><span class="code {errorClass(metric?.errorRate ?? 0)}">{metric?.errorRate ?? 0}%</span></td>
                 <td>
-                  <div class="table-actions">
-                    {#if provider}
-                      <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={stopAnd(() => void store.testProvider(provider))}><FlaskConical size={16} aria-hidden="true" /></button>
-                      <button class="btn btn--sm btn--icon" type="button" aria-label={tr(provider.enabled ? 'Pause' : 'Enable')} title={tr(provider.enabled ? 'Pause' : 'Enable')} onclick={stopAnd(() => void store.toggleProvider(provider))}><Power size={16} aria-hidden="true" /></button>
-                      <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={stopAnd(() => store.openDelete(provider))}><Trash2 size={16} aria-hidden="true" /></button>
-                    {:else}
-                      <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
-                    {/if}
-                  </div>
+                  <div class="table-actions">{@render providerActions(entry)}</div>
                 </td>
               </tr>
             {/each}
@@ -192,18 +189,9 @@
                 {#if provider}
                   <span class="chip">{store.fmtKeys(provider)}{#if (provider.invalid_api_key_count ?? 0) > 0} · {provider.invalid_api_key_count} {tr('Invalid')}{/if}</span>
                   <span class="chip">{provider.model_count ?? 0} {tr('models')}</span>
-                {:else}<span class="chip">{tr('Custom')}</span>{/if}
-              </div>
-              <div class="card-actions">
-                {#if provider}
-                  <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Details')} title={tr('Details')} onclick={() => store.openDetail(provider)}><Eye size={16} aria-hidden="true" /></button>
-                  <button class="btn btn--sm btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={() => void store.testProvider(provider)}><FlaskConical size={16} aria-hidden="true" /></button>
-                  <button class="btn btn--sm btn--icon" type="button" aria-label={tr(provider.enabled ? 'Pause' : 'Enable')} title={tr(provider.enabled ? 'Pause' : 'Enable')} onclick={() => void store.toggleProvider(provider)}><Power size={16} aria-hidden="true" /></button>
-                  <button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={tr('Delete')} title={tr('Delete')} onclick={() => store.openDelete(provider)}><Trash2 size={16} aria-hidden="true" /></button>
-                {:else}
-                  <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
                 {/if}
               </div>
+              <div class="card-actions">{@render providerActions(entry)}</div>
             </article>
           {/each}
         </div>

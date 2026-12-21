@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
 import { providerApi, statisticsApi } from '../../src/lib/api';
@@ -97,6 +97,35 @@ describe('v2 providers list', () => {
     expect(screen.getByText('Beta Gateway')).toBeTruthy();
   });
 
+  test('reuses a configured provider and only offers deletion for custom providers', async () => {
+    vi.mocked(providerApi.providers).mockResolvedValue([
+      provider('alpha', 'Alpha Cloud', true, 4),
+      { ...provider('custom', 'My custom provider', false, 0), adapter_id: 'generic' },
+    ]);
+    vi.mocked(providerApi.providerPresets).mockResolvedValue([
+      preset, { ...preset, id: 'custom', adapter_id: 'generic', category: 'custom' },
+    ]);
+    const create = vi.spyOn(providerApi, 'createProvider');
+    const onNavigate = vi.fn();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {}, onNavigate } });
+    await screen.findByText('Alpha Cloud');
+    for (const selector of ['.prov-grid article', '.table-wrap tbody tr']) {
+      if (selector.startsWith('.table')) await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+      const rows = [...document.querySelectorAll<HTMLElement>(selector)];
+      const builtin = within(rows.find((row) => row.textContent?.includes('Alpha Cloud'))!);
+      const custom = within(rows.find((row) => row.textContent?.includes('My custom provider'))!);
+      expect(builtin.getByRole('button', { name: 'Test' })).toBeTruthy();
+      expect(builtin.getByRole('button', { name: 'Pause' })).toBeTruthy();
+      expect(builtin.queryByRole('button', { name: 'Delete' })).toBeNull();
+      expect(custom.getByRole('button', { name: 'Enable' })).toBeTruthy();
+      expect(custom.getByRole('button', { name: 'Delete' })).toBeTruthy();
+      await fireEvent.click(builtin.getByRole('button', { name: 'Details' }));
+    }
+    expect(onNavigate).toHaveBeenCalledWith('provider-detail:alpha');
+    expect(create).not.toHaveBeenCalled();
+  });
+
   test('sorts providers by request volume', async () => {
     renderPage();
     await screen.findByText('Alpha Cloud');
@@ -120,7 +149,7 @@ describe('v2 providers list', () => {
     const onNavigate = vi.fn();
 
     render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {}, onNavigate } });
-    await fireEvent.click(await screen.findByRole('button', { name: 'Create Alpha Cloud' }));
+    await fireEvent.click((await screen.findAllByRole('button', { name: 'Details' }))[0]);
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('provider-detail:new-provider'));
