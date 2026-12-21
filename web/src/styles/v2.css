@@ -204,41 +204,7 @@ a { color: inherit; }
 .btn--icon { width: 30px; height: 30px; padding: 0; }
 .btn--icon svg { width: 14px; height: 14px; }
 .btn--block { width: 100%; }
-.shared-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: var(--control-height); padding: 0 10px; border: 1px solid transparent;
-  border-radius: var(--radius-sm); background: transparent; color: var(--ink);
-  font-size: 12px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
-}
-.shared-button:hover:not(:disabled) { background: var(--hover); }
-.shared-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.shared-button:disabled { opacity: 0.5; cursor: not-allowed; }
-.shared-button svg { width: 14px; height: 14px; flex: none; }
 .button-size-default { min-height: var(--control-height); }
-.button-size-compact { min-height: var(--control-height-compact); padding: 0 8px; font-size: 11.5px; }
-.button-size-small { min-height: var(--control-height-compact); padding: 0 6px; font-size: 11px; }
-.button-icon { display: inline-grid; place-items: center; }
-.button-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page-action {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 34px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-.page-action:hover:not(:disabled) { border-color: var(--rule-strong); background: var(--hover); }
-.page-action:disabled { opacity: 0.55; cursor: not-allowed; }
-.page-action.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.page-action.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
-.page-action.danger { border-color: color-mix(in srgb, var(--fail) 35%, var(--rule)); color: var(--fail); }
-.icon-action {
-  display: inline-grid; width: 32px; height: 32px; flex: none; place-items: center; padding: 0;
-  border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2);
-}
-.icon-action:hover:not(:disabled) { border-color: var(--rule-strong); background: var(--hover); color: var(--ink); }
-.icon-action:disabled { opacity: 0.55; cursor: not-allowed; }
-.icon-action.danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--fail) 40%, var(--rule)); background: var(--fail-bg); color: var(--fail); }
-.icon-action .icon { width: 14px; height: 14px; }
 .icon { width: 14px; height: 14px; flex: none; }
 .link-btn { border: 0; padding: 0; background: none; color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 
