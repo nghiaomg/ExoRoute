@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
   import { currentSearch } from '../../lib/router';
   import type { DashboardPage } from '../../lib/navigation';
@@ -21,7 +21,7 @@
   let preview = $state<GatewayCombo | null>(null);
   const detail = $derived(store.combos.find(({ id }) => id === detailId));
   const isFiltered = $derived(store.filteredCombos.length !== store.combos.length);
-  $effect(() => { if (actionRequest) store.openComboDialog(null); });
+  $effect(() => { if (actionRequest) untrack(() => store.openComboDialog(null)); });
   onMount(() => {
     detailId = new URLSearchParams(currentSearch()).get('open');
     void store.load();
