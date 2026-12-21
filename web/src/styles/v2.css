@@ -67,6 +67,10 @@
 [data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"]
 * { box-sizing: border-box; }
 html { background: var(--paper); }
+:where(:root, .dashboard-app *) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-3) transparent;
+}
 body {
   margin: 0;
   min-height: 100vh;

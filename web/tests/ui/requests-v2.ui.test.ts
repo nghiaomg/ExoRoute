@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import claudeLogo from '../../../assets/models/claude.svg?url';
+import openRouterLogo from '../../../assets/providers/openrouter.webp?url';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { RequestLog } from '../../src/lib/types';
@@ -41,7 +43,7 @@ function setup() {
   vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
   vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row, subqRow], next_cursor: null, page_size: 50 });
   vi.spyOn(providerApi, 'providers').mockResolvedValue([
-    { id: 'p-anthropic', name: 'Anthropic' } as never,
+    { id: 'p-anthropic', name: 'Model relay', adapter_id: 'openrouter' } as never,
     { id: 'p-subq', name: 'SubQ', adapter_id: 'subq' } as never,
   ]);
   vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
@@ -86,6 +88,15 @@ describe('v2 requests detail drawer', () => {
       expect(card.parentElement?.classList.contains('grid-4')).toBe(true);
       expect(card.parentElement?.classList.contains('metrics')).toBe(false);
     }
+  });
+
+  test('keeps the model family logo separate from the provider logo', async () => {
+    setup();
+    const model = await screen.findByText('anthropic/claude');
+    const row = model.closest('tr');
+    expect(row?.querySelector('.req-model img')?.getAttribute('src')).toBe(claudeLogo);
+    expect(row?.querySelector('.req-provider img')?.getAttribute('src')).toBe(openRouterLogo);
+    expect(row?.querySelector('.req-provider')?.textContent?.trim()).toBe('Model relay');
   });
 
   test('shows the SubQ logo on SubQ model rows', async () => {
