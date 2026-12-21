@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
 import OverviewRequests from '../../src/features/overview/OverviewRequests.svelte';
@@ -52,13 +52,20 @@ describe('request detail drawer parity', () => {
 
     const requests = render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
     await vi.waitFor(() => expect(requests.container.querySelector('tbody tr[data-clickable]')).not.toBeNull());
+    expect(document.querySelector('dialog.request-detail-drawer')).toBeNull();
     await fireEvent.click(requests.container.querySelector('tbody tr[data-clickable]') as HTMLElement);
-    const requestsDrawer = structure(document.querySelector('dialog.request-detail-drawer') as Element);
+    const requestsDrawer = structure(await screen.findByRole('dialog', { name: 'Request detail' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Close', exact: true }));
+    await vi.waitFor(() => expect(document.querySelector('dialog.request-detail-drawer')).toBeNull());
     requests.unmount();
 
     const overview = render(OverviewRequests, { props: { tr, locale: 'en', requests: [row], onNavigate: vi.fn() } });
+    expect(document.querySelector('dialog.request-detail-drawer')).toBeNull();
     await fireEvent.click(overview.container.querySelector('tbody tr[data-clickable]') as HTMLElement);
-    const overviewDrawer = structure(document.querySelector('dialog.request-detail-drawer') as Element);
+    const overviewDialog = await screen.findByRole('dialog', { name: 'Request detail' });
+    const overviewDrawer = structure(overviewDialog);
+    await fireEvent(overviewDialog, new Event('cancel', { cancelable: true }));
+    await vi.waitFor(() => expect(document.querySelector('dialog.request-detail-drawer')).toBeNull());
     overview.unmount();
 
     expect(overviewDrawer).toEqual(requestsDrawer);

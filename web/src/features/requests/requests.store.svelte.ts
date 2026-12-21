@@ -43,7 +43,6 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   let rangeFilter = $state<RangeFilter>('24h');
   let autoRefresh = $state(true);
   let hiddenColumns = $state<HiddenRequestColumns>(loadHiddenColumns());
-  let detailOpen = $state(false);
   let detailRow = $state<Row | null>(null);
   const liveState = createRequestLiveState();
   let liveAbort: AbortController | null = null;
@@ -210,7 +209,8 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
     if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
   }
 
-  function openDetail(row: Row) { detailRow = row; detailOpen = true; }
+  function openDetail(row: Row) { detailRow = row; }
+  function closeDetail() { detailRow = null; }
 
   $effect(() => {
     if (autoRefresh) startLive(); else stopLive();
@@ -239,10 +239,10 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
     get providerFilter() { return providerFilter; }, set providerFilter(v: string) { providerFilter = v; }, get modelFilter() { return modelFilter; }, set modelFilter(v: string) { modelFilter = v; }, get keyFilter() { return keyFilter; }, set keyFilter(v: string) { keyFilter = v; }, get endpointFilter() { return endpointFilter; }, set endpointFilter(v: string) { endpointFilter = v; }, get modelOptions() { return modelOptions; }, get keyOptions() { return keyOptions; },
     get rangeFilter() { return rangeFilter; }, set rangeFilter(v: RangeFilter) { rangeFilter = v; },
     get autoRefresh() { return autoRefresh; }, set autoRefresh(v: boolean) { autoRefresh = v; },
-    get hiddenColumns() { return hiddenColumns; }, get detailOpen() { return detailOpen; }, set detailOpen(v: boolean) { detailOpen = v; },
+    get hiddenColumns() { return hiddenColumns; },
     get detailRow() { return detailRow; }, get providerNameById() { return providerNameById; },
     get tableColumnCount() { return tableColumnCount; }, get visibleRows() { return visibleRows; }, get metrics() { return metrics; },
-    toggleVisibleColumn, clearFilters, loadStatistics, loadFirstPage, loadPage, nextPage, prevPage, exportCsv, openDetail, dispose,
+    toggleVisibleColumn, clearFilters, loadStatistics, loadFirstPage, loadPage, nextPage, prevPage, exportCsv, openDetail, closeDetail, dispose,
   };
 }
 
