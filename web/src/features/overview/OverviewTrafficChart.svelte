@@ -44,8 +44,11 @@
   })));
   const totals = $derived(series?.starts.map((_, i) => segments.reduce((sum, segment) => sum + segment.points[i][metric], 0)) ?? []);
   const scale = $derived(Math.max(4, Math.ceil(Math.max(0, ...totals) / 4) * 4));
-  const timeFormatter = $derived(new Intl.DateTimeFormat(locale, range === '1H' || range === '24H'
-    ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' }));
+  const timeFormatter = $derived(new Intl.DateTimeFormat(locale,
+    range === '1H' || range === '24H' ? { hour: 'numeric', minute: '2-digit' }
+      : range === 'CUSTOM' && store.custom && store.custom.end - store.custom.start <= 86400
+        ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
+        : { month: 'short', day: 'numeric' }));
   const detailFormatter = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }));
   const ticks = $derived(series ? [...new Set([0, Math.floor((series.starts.length - 1) / 2), series.starts.length - 1])] : []);
 </script>

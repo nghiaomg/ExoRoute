@@ -15,17 +15,16 @@ export function createTrafficChartStore(getRevision: () => Date | null, onChange
   let invalid = $state(false);
   let retry = $state(0);
 
-
   $effect(() => {
-    const window = range === 'CUSTOM' ? custom : { range };
+    const selection = range === 'CUSTOM' ? custom : { range };
     getRevision();
     void retry;
-    if (!window) return;
+    if (!selection) return;
     const controller = new AbortController();
     loading = true;
     failed = false;
     onChange();
-    void statisticsApi.traffic(window, controller.signal).then((result) => {
+    void statisticsApi.traffic(selection, controller.signal).then((result) => {
       if (!controller.signal.aborted) series = result;
     }).catch(() => {
       if (!controller.signal.aborted) failed = true;
