@@ -3156,7 +3156,7 @@ export const ja: Catalog = {
   "Latest gateway traffic.": "Latest gateway traffic.",
   "No models saved yet": "No models saved yet",
   "Show or hide columns": "Show or hide columns",
-  "Columns": "Columns",
+  "Columns": "列",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
   "Response": "レスポンス",
