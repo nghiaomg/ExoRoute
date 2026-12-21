@@ -1,4 +1,5 @@
 .requests-log-panel { position: relative; min-width: 0; }
+.req-scroll-hint { margin: 0 0 6px; color: var(--ink-2); font-size: 12px; }
 .req-table-wrap {
   max-block-size: min(66vh, 680px);
   overflow: auto;
@@ -23,6 +24,7 @@
   z-index: 1;
   background: var(--surface);
   border-inline-end: 1px solid var(--rule);
+  padding-inline: 10px;
 }
 .req-table thead .req-pinned { z-index: 3; background: var(--surface-2); }
 .req-table tbody tr:nth-child(even) { background: var(--surface-2); }
