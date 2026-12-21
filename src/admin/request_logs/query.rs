@@ -17,6 +17,8 @@ pub(crate) struct RequestLogQuery {
     pub(super) api_key_id: Option<String>,
     pub(super) model: Option<String>,
     pub(super) provider_id: Option<String>,
+    pub(super) route_id: Option<String>,
+    pub(super) route_alias: Option<String>,
     pub(super) status: Option<String>,
     pub(super) created_after: Option<String>,
     pub(super) created_before: Option<String>,
@@ -57,6 +59,8 @@ pub(crate) async fn list_requests(
     }
     let api_key_id = request_filter(query.api_key_id, "API key ID")?;
     let model = request_filter(query.model, "model")?;
+    let route_id = request_filter(query.route_id, "route ID")?;
+    let route_alias = request_filter(query.route_alias, "route alias")?;
     let provider_id = request_filter(query.provider_id, "provider ID")?;
     let search = request_filter(query.q, "request search")?.map(|value| value.to_lowercase());
     let status = match query
@@ -139,6 +143,14 @@ pub(crate) async fn list_requests(
                         Some(filter) => record.optional_text("provider_id")? == Some(filter),
                         None => true,
                     };
+                    let matches_route = match (route_id.as_deref(), route_alias.as_deref()) {
+                        (Some(id), alias) => match record.optional_text("route_id")? {
+                            Some(stored) => stored == id,
+                            None => alias == Some(record.text("route_alias")?),
+                        },
+                        (None, Some(alias)) => record.text("route_alias")? == alias,
+                        (None, None) => true,
+                    };
                     let code = record.integer("status")?;
                     let matches_status = match status {
                         Some(RequestStatusFilter::Success) => (200..300).contains(&code),
@@ -155,7 +167,7 @@ pub(crate) async fn list_requests(
                         (None, Some(before)) => created_epoch.is_some_and(|value| value <= before),
                         (Some(after), Some(before)) => created_epoch.is_some_and(|value| (after..=before).contains(&value)),
                     };
-                    if !(matches_api_key && matches_model && matches_provider && matches_status && matches_time) {
+                    if !(matches_api_key && matches_model && matches_provider && matches_route && matches_status && matches_time) {
                         continue;
                     }
                     if let Some(needle) = search_filter.as_deref() {

@@ -166,7 +166,7 @@ export interface RouteBreakdown {
   requests: number;
   successes: number;
   failures: number;
-  
+  average_latency_ms?: number;
   success_rate: number;
 }
 

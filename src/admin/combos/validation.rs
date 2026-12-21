@@ -75,6 +75,16 @@ pub(super) fn validate_combo(
     input: &ComboInput,
     max_targets: Option<usize>,
 ) -> Result<(), (StatusCode, Json<Value>)> {
+    if input
+        .description
+        .as_deref()
+        .is_some_and(|value| !valid_description(value))
+    {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "combo description must not exceed 200 characters or contain unsupported control characters",
+        ));
+    }
     if input.name.trim().is_empty() || input.name.len() > 256 {
         return Err(fail(
             StatusCode::BAD_REQUEST,
@@ -211,4 +221,11 @@ pub(super) fn validate_combo(
         }
     }
     Ok(())
+}
+
+pub(crate) fn valid_description(value: &str) -> bool {
+    value.chars().take(MAX_COMBO_DESCRIPTION_LENGTH + 1).count() <= MAX_COMBO_DESCRIPTION_LENGTH
+        && !value
+            .chars()
+            .any(|ch| ch.is_control() && !matches!(ch, '\n' | '\r' | '\t'))
 }

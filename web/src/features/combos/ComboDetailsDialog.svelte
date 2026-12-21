@@ -1,29 +1,74 @@
 <script lang="ts">
   import Dialog from '../../components/ui/Dialog.svelte';
-  import { formatCount, formatDate } from '../../lib/format';
-  import type { Translate } from '../../lib/format';
+  import { formatDate, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
-  import type { GatewayCombo } from '../../lib/types';
+  import type { GatewayCombo, RequestLog } from '../../lib/types';
   import type { CombosStore } from './combos.store.svelte';
+  import ComboChain from './ComboChain.svelte';
+  import ComboStats from './ComboStats.svelte';
 
-  let { combo, store, tr, locale, onClose, onEdit }: { combo: GatewayCombo | null; store: CombosStore; tr: Translate; locale: Locale; onClose: () => void; onEdit: (combo: GatewayCombo) => void } = $props();
-  let open = $derived(combo !== null);
+  let { combo, store, tr, locale, onClose, onEdit, onTest }: { combo: GatewayCombo; store: CombosStore; tr: Translate; locale: Locale; onClose: () => void; onEdit: () => void; onTest: () => void } = $props();
+  let open = $state(true);
+  let requests = $state<RequestLog[] | null>(null);
+  let error = $state('');
+  const status = $derived(tr(combo.enabled === false ? 'Disabled' : 'Enabled'));
+
+  $effect(() => {
+    const controller = new AbortController();
+    requests = null;
+    error = '';
+    void store.loadRecentRequests(combo, controller.signal).then((page) => {
+      if (!controller.signal.aborted) requests = page.requests;
+    }).catch((failure: unknown) => {
+      if (!controller.signal.aborted) error = failure instanceof Error ? failure.message : tr('Could not load requests.');
+    });
+    return () => controller.abort();
+  });
 </script>
 
-<Dialog bind:open copy={{ title: combo?.name ?? tr('Details'), closeLabel: tr('Close dialog') }} variant="drawer" actions={{ onClose }}>
-  {#if combo}
-    {@const usage = store.comboUsage(combo)}
-    <div class="modal-body">
-      <div class="row gap-6"><span class="badge">{tr(combo.enabled === false ? 'Disabled' : 'Enabled')}</span><span class="badge">{store.strategyLabel(combo.strategy)}</span><span class="badge">{combo.targets.length} {tr('targets')}</span></div>
-      <dl class="metrics">
-        <div class="metric"><dt>{tr('Requests')}</dt><dd>{usage ? formatCount(usage.requests, locale) : '—'}</dd></div>
-        <div class="metric"><dt>{tr('Success rate')}</dt><dd>{usage && usage.requests ? `${Math.round(usage.success_rate)}%` : '—'}</dd></div>
-        <div class="metric"><dt>{tr('Failures')}</dt><dd>{usage ? formatCount(usage.failures, locale) : '—'}</dd></div>
-      </dl>
-      <h3>{tr('Targets')}</h3>
-      <div class="chain">{#each combo.targets as target, i (i)}<div class="chain-item"><span class="chain-index">{i + 1}</span><span class="chain-main">{store.targetLabel(target)}</span><span>P{target.priority}</span></div>{/each}</div>
-      {#if combo.updated_at}<p>{tr('Updated at')}: {formatDate(combo.updated_at, locale)}</p>{/if}
+<Dialog bind:open copy={{ title: combo.name, closeLabel: tr('Close dialog') }} variant="drawer" ariaLabelledBy="combo-details-title" class="combo-detail-drawer" actions={{ onClose }}>
+  <div class="combo-detail-content">
+    <p class="small muted"><button class="combo-alias-copy mono" type="button" aria-label={tr('Copy combo ID {name}', { name: combo.name })} title={tr('Copy combo ID')} onclick={() => void store.copyComboId(combo)}>{combo.id}</button> · {store.strategyLabel(combo.strategy)} · {status}</p>
+    <div class="row gap-6">
+      <span class="badge" class:badge--ok={combo.enabled !== false}>{status}</span>
+      <span class="chip chip--accent">{store.strategyLabel(combo.strategy)}</span>
+      <span class="chip">{combo.targets.length} {tr('targets')}</span>
     </div>
-    <div class="modal-actions"><button class="btn" type="button" onclick={onClose}>{tr('Close')}</button><button class="btn btn--solid" type="button" onclick={() => onEdit(combo)}>{tr('Edit combo')}</button></div>
-  {/if}
+    {#if combo.description}<p class="small muted whitespace-pre-wrap">{combo.description}</p>{/if}
+    <ComboStats usage={store.comboUsage(combo)} complete={store.usageComplete} {tr} {locale} />
+    <div><h3 class="field-label mb-8">{tr('Targets')}</h3><ComboChain {combo} {store} {tr} /></div>
+    <div class="subtle-panel combo-dates">
+      <div class="row row--between"><span>{tr('Created at')}</span><span>{combo.created_at ? formatDate(combo.created_at, locale) : '—'}</span></div>
+      <div class="row row--between"><span>{tr('Updated at')}</span><span>{combo.updated_at ? formatDate(combo.updated_at, locale) : '—'}</span></div>
+    </div>
+    <div>
+      <h3 class="field-label mb-8">{tr('Recent requests')}</h3>
+      {#if error}<p class="form-error" role="alert">{error}</p>
+      {:else if !requests}<p class="small muted" role="status">{tr('Loading')}</p>
+      {:else if !requests.length}<p class="small muted">{tr('No requests yet')}</p>
+      {:else}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">{tr('Time')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th><th scope="col">{tr('Latency')}</th></tr></thead>
+            <tbody>
+              {#each requests as row, index (row.id ?? index)}
+                <tr>
+                  <td class="small muted">{formatDate(row.created_at, locale)}</td>
+                  <td><span class="code" class:code--ok={row.status != null && row.status < 300} class:code--fail={row.status != null && row.status >= 400}>{row.status ?? '—'}</span></td>
+                  <td class="mono">{row.model}</td>
+                  <td>{row.duration_ms == null ? '—' : tr('{ms} ms', { ms: row.duration_ms })}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    </div>
+  </div>
+  <div class="modal-actions combo-dialog-actions">
+    <button class="btn btn--ghost" type="button" onclick={onTest}>{tr('Test')}</button>
+    <span class="spacer"></span>
+    <button class="btn" type="button" onclick={onClose}>{tr('Close')}</button>
+    <button class="btn btn--solid" type="button" onclick={onEdit}>{tr('Edit combo')}</button>
+  </div>
 </Dialog>

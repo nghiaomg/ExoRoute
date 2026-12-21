@@ -3,17 +3,6 @@
 import { normalizeWeight, WEIGHT_DEFAULT } from '../../lib/api';
 import type { TargetDraft } from './combos.store.svelte';
 
-export function rowColumns(strategy: string, kind: string): string {
-  if (strategy === 'weighted') {
-    return kind === 'combo'
-      ? 'grid-cols-[26px_minmax(280px,320px)_72px_40px_32px]'
-      : 'grid-cols-[26px_minmax(240px,280px)_minmax(260px,320px)_32px_72px_40px_32px]';
-  }
-  return kind === 'combo'
-    ? 'grid-cols-[26px_minmax(280px,320px)_40px_32px]'
-    : 'grid-cols-[26px_minmax(240px,280px)_minmax(260px,320px)_32px_40px_32px]';
-}
-
 export function reorderTargets<T extends { key: number }>(targets: readonly T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= targets.length || to >= targets.length) return [...targets];
   const next = [...targets];
@@ -27,8 +16,8 @@ export function buildComboTargets(drafts: readonly TargetDraft[], strategy: stri
     .filter((t) => (t.kind === 'provider' && t.providerId && t.model.trim()) || (t.kind === 'combo' && t.comboId))
     .map((t, index) => {
       const target = t.kind === 'combo'
-        ? { combo_id: t.comboId, provider_id: '', model: '', priority: index + 1, enabled: t.enabled }
-        : { provider_id: t.providerId, model: t.model.trim(), priority: index + 1, enabled: t.enabled };
+        ? { combo_id: t.comboId, provider_id: '', model: '', priority: t.priority ?? index + 1, enabled: t.enabled }
+        : { provider_id: t.providerId, model: t.model.trim(), priority: t.priority ?? index + 1, enabled: t.enabled };
       const withProtocol = t.kind === 'provider' && t.protocol ? { ...target, protocol: t.protocol } : target;
       return strategy === 'weighted' && t.kind === 'provider' ? { ...withProtocol, weight: normalizeWeight(t.weight) } : withProtocol;
     });
@@ -56,6 +45,7 @@ export function targetsFromCombo(targets: readonly import('../../lib/types').Com
     model: t.model,
     comboId: t.combo_id ?? "",
     enabled: t.enabled,
+    priority: t.priority,
     weight: normalizeWeight(t.weight ?? WEIGHT_DEFAULT),
     protocol: t.protocol,
   }));

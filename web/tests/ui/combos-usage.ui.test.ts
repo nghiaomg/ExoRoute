@@ -125,17 +125,14 @@ describe('combo usage attribution', () => {
 
     renderPage();
 
-    const requestsCard = await screen.findByText('Attempts routed');
+    await waitFor(() => expect(document.querySelector('[data-combo-card]')).not.toBeNull());
+    const requestsCard = screen.getByText('Attempts routed', { selector: 'dt' });
     expect(statCardText(requestsCard)).toContain('5');
     expect(statCardText(requestsCard)).not.toContain('99');
 
     const comboCard = comboCardText();
-    expect(comboCard).toContain('5 requests');
-    expect(comboCard).toContain('80% success');
-    // The per-row card now shows requests and success; the routed failure
-    // count is reported by the aggregate Failures stat card.
-    const failuresCard = await screen.findByText('Failures');
-    expect(statCardValue(failuresCard)).toBe('1');
+    expect(comboCard).toMatch(/Attempts\s*5/);
+    expect(comboCard).toMatch(/Success\s*80%/);
   });
 
   test('does not report zero traffic when statistics are unavailable or incomplete', async () => {
@@ -149,7 +146,8 @@ describe('combo usage attribution', () => {
 
     renderPage();
 
-    const requestsCard = await screen.findByText('Attempts routed');
+    await waitFor(() => expect(document.querySelector('[data-combo-card]')).not.toBeNull());
+    const requestsCard = screen.getByText('Attempts routed', { selector: 'dt' });
     expect(statCardText(requestsCard)).toContain('—');
     // With an incomplete window the row must not claim zero traffic either.
     expect(comboCardText()).not.toContain('no traffic yet');
@@ -167,8 +165,7 @@ describe('combo usage attribution', () => {
 
     renderPage();
 
-    await waitFor(() => expect(comboCardText()).toContain('targets'));
-    const failuresCard = await screen.findByText('Failures');
-    expect(statCardValue(failuresCard)).toBe('0');
+    await waitFor(() => expect(comboCardText()).toMatch(/Attempts\s*0/));
+    expect(statCardValue(screen.getByText('Attempts routed', { selector: 'dt' }))).toBe('0');
   });
 });

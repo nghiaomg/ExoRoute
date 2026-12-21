@@ -94,6 +94,55 @@ fn request_log_record(id: &str, created_at: &str, error: Option<&str>) -> Record
 }
 
 #[tokio::test]
+async fn request_history_filters_a_combo_by_stable_id_and_legacy_alias() {
+    let database = TestDatabase::open().await;
+    database
+        .db
+        .write(|transaction| {
+            for (id, route_id, alias) in [
+                ("after-rename", Some("combo"), "previous-alias"),
+                ("legacy", None, "coding"),
+                ("another-combo", Some("another"), "coding"),
+                ("similar-alias", None, "coding-fast"),
+            ] {
+                let time = "2026-09-15 07:10:00";
+                let mut log = request_log_record(id, time, None);
+                log.insert("route_alias", Field::Text(alias.to_owned()));
+                if let Some(route_id) = route_id {
+                    log.insert("route_id", Field::Text(route_id.to_owned()));
+                }
+                transaction.put(Table::RequestLogs, id, &log)?;
+                let index_key = crate::infra::db::request_log_index_key(time, id)?;
+                transaction.put(Table::RequestLogIndex, &index_key, &id.to_owned())?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed combo request logs");
+
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(page) = list_requests(
+        State(state.admin),
+        Query(RequestLogQuery {
+            limit: Some(6),
+            route_id: Some("combo".to_owned()),
+            route_alias: Some("coding".to_owned()),
+            ..RequestLogQuery::default()
+        }),
+    )
+    .await
+    .expect("list combo requests");
+    let mut ids = page["requests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    ids.sort_unstable();
+    assert_eq!(ids, ["after-rename", "legacy"]);
+}
+
+#[tokio::test]
 async fn requests_page_reads_legacy_ascending_time_index_and_keeps_provider_errors() {
     let database = TestDatabase::open().await;
     let entries = [
