@@ -39,13 +39,13 @@
   const help = $derived(field.help);
 </script>
 
-<label class="resource-limit-field" for={id}>
-  <div class="field-title-row">
+<label class="min-w-0" for={id}>
+  <div class="flex items-center justify-between gap-2">
     <span>{title}</span>
     {#if help}
       <Button
         type="button"
-        class="config-help-trigger"
+        class="inline-flex items-center gap-1.5"
         title={tr('Config guidance and error codes')}
         aria-label={tr('Config guidance and error codes')}
         onclick={(e) => {
@@ -58,7 +58,7 @@
       </Button>
     {/if}
   </div>
-  <span class="resource-limit-input">
+  <span class="min-w-0">
     <Input {id} type="number" {min} {max} step="1" class="tabular-nums" bind:value {disabled} />
     {#if unit}<small>{unit}</small>{/if}
   </span>

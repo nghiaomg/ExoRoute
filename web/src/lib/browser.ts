@@ -36,6 +36,15 @@ export function focusElementById(id: string): boolean {
   return true;
 }
 
+export function watchMediaQuery(query: string, onChange: (matches: boolean) => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const media = window.matchMedia(query);
+  onChange(media.matches);
+  const listener = (event: MediaQueryListEvent) => onChange(event.matches);
+  media.addEventListener('change', listener);
+  return () => media.removeEventListener('change', listener);
+}
+
 export function viewportSize(): { width: number; height: number } {
   if (typeof window === 'undefined') return { width: 0, height: 0 };
   return { width: window.innerWidth, height: window.innerHeight };

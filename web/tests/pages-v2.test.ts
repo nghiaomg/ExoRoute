@@ -9,7 +9,7 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
     ['web/src/features/providers/ProviderDetailsPage.svelte', ['tabs-bar', 'tab-panel', 'provider-detail-v2.css'], 'tabs-bar'],
     ['web/src/features/proxies/DashboardProxiesPage.svelte', ['proxy-grid', 'endpoint-list', 'proxy-foot'], 'proxy-grid'],
     ['web/src/features/quota/DashboardQuotaPage.svelte', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
-    ['web/src/features/settings/DashboardSettingsPage.svelte', ['settings-shell', 'settings-tabs', 'tab-panel'], 'settings-shell'],
+    ['web/src/features/settings/DashboardSettingsPage.svelte', ['role="tablist"', 'role="tabpanel"', 'grid gap-[18px]'], 'grid gap-[18px]'],
     ['web/src/features/chat/DashboardChatPage.svelte', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
     ['web/src/features/help/DashboardHelpPage.svelte', ['gateway-card', 'protocol-grid', 'help-grid'], 'gateway-card'],
   ];
@@ -27,7 +27,6 @@ test('v2 page styles define the sketch component classes', () => {
     ['web/src/features/providers/provider-detail-v2.css', ['.tabs-bar', '.telemetry-strip', '.tab-panel']],
     ['web/src/features/proxies/proxies-v2.css', ['.proxy-grid', '.endpoint-list', '.proxy-foot']],
     ['web/src/features/quota/quota-v2.css', ['.quota-grid', '.quota-card-head', '.account-row']],
-    ['web/src/features/settings/settings-v2.css', ['.settings-shell', '.settings-tabs', '.form-grid']],
     ['web/src/features/chat/chat-v2.css', ['.chat-layout', '.chat-side', '.chat-main']],
     ['web/src/features/help/help-v2.css', ['.gateway-card', '.protocol-grid', '.help-grid']],
   ];
