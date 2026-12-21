@@ -176,7 +176,7 @@ describe('production requests page', () => {
     expect(successRow?.textContent).toContain('50');
   });
 
-  test('clicking a row opens the detail right drawer with its error and shell close hook', async () => {
+  test('clicking a row opens its error details and closing the drawer removes it', async () => {
     mockLiveFeed();
     vi.spyOn(requestApi, 'requests').mockResolvedValue(page(finishedRows));
     const { container } = renderPage();
@@ -205,7 +205,7 @@ describe('production requests page', () => {
     const closeButton = screen.getByRole('button', { name: 'Close' });
     expect(dialog.contains(closeButton)).toBe(true);
     await fireEvent.click(closeButton);
-    await waitFor(() => expect((dialog as HTMLDialogElement).open).toBe(false));
+    await waitFor(() => expect(document.body.contains(dialog)).toBe(false));
     await waitFor(() => expect(document.body.style.overflow).not.toBe('hidden'));
   });
 
