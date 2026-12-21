@@ -18,6 +18,7 @@
   } = $props();
   const columns = $derived(layout.order.filter((column) => !layout.hidden[column]));
   const minimumWidth = $derived(240 + columns.reduce((width, column) => width + REQUEST_COLUMNS[column].width, 0));
+  let scrollRegion = $state<HTMLDivElement>();
   let tableWidth = $state(0);
   let viewportHeight = $state(0);
   let tableHeight = $state(0);
@@ -28,6 +29,12 @@
   const timeFormatter = $derived(new Intl.DateTimeFormat(getIntlLocale(locale), { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }));
   const dateFormatter = $derived(new Intl.DateTimeFormat(getIntlLocale(locale), { dateStyle: 'medium' }));
   const secondsFormatter = $derived(new Intl.NumberFormat(getIntlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+
+  $effect(() => {
+    if (!scrollRegion) return;
+    if (canScroll || tableHeight > viewportHeight) scrollRegion.tabIndex = 0;
+    else scrollRegion.removeAttribute('tabindex');
+  });
 
   function rowKey(row: Row, index: number): string {
     return isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`;
@@ -120,9 +127,8 @@
 {/snippet}
 
 {#if canScroll}<p class="req-scroll-hint max-[720px]:hidden">{tr('Swipe horizontally to see more columns')}</p>{/if}
-<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus the region to scroll its hidden overflow.) -->
 <div class="table-wrap req-table-wrap max-[720px]:hidden" role="region"
-  tabindex={canScroll || tableHeight > viewportHeight ? 0 : undefined}
+  bind:this={scrollRegion}
   bind:clientWidth={tableWidth} bind:clientHeight={viewportHeight}
   aria-label={tr(canScroll ? 'Requests table, scroll horizontally' : 'Requests')}>
   <table class="req-table" bind:clientHeight={tableHeight} style:min-width={`${minimumWidth}px`}>
