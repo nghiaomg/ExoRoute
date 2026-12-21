@@ -1,13 +1,14 @@
+import subqLogo from '../../../assets/providers/subq.svg';
 import { pickModelVendor } from './model-vendor';
 
-const modelAssets = import.meta.glob('../../../../assets/models/*.{svg,webp}', {
+const modelAssets = import.meta.glob('../../../assets/models/*.{svg,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
 });
 
 function logoByStem(): Record<string, string> {
-  const logos: Record<string, string> = {};
+  const logos: Record<string, string> = { subq: subqLogo };
   for (const [path, url] of Object.entries(modelAssets)) {
     if (typeof url !== 'string') continue;
     const stem = path.split('/').pop()?.replace(/\.(svg|webp)$/, '');
