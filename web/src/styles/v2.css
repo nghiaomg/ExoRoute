@@ -203,6 +203,8 @@ a { color: inherit; }
 .btn--icon { width: 30px; height: 30px; padding: 0; }
 .btn--icon svg { width: 14px; height: 14px; }
 .btn--block { width: 100%; }
+.button-size-default { min-height: var(--control-height); }
+.icon { width: 14px; height: 14px; flex: none; }
 .link-btn { border: 0; padding: 0; background: none; color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 
 .field { display: grid; gap: 6px; min-width: 0; }
