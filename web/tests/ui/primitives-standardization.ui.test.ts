@@ -28,7 +28,7 @@ describe('shared UI primitive standardization', () => {
   });
 
   test('owned files contain no legacy important overrides', () => {
-    const owned = ['web/src/features/docs/DocsLayout.svelte', 'web/src/features/overview/OverviewRequests.svelte', 'web/src/features/overview/OverviewOpsBar.svelte', 'web/src/features/providers/ProviderDetailHeader.svelte', 'web/src/features/providers/ProviderConfigDialog.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/api-keys/ApiKeyBreakdown.svelte', 'web/src/features/api-keys/ApiKeyDetailPage.svelte', 'web/src/features/proxies/DashboardProxiesPage.svelte'];
+    const owned = ['web/src/features/docs/DocsLayout.svelte', 'web/src/features/overview/OverviewRequests.svelte', 'web/src/features/overview/OverviewOpsBar.svelte', 'web/src/features/providers/ProviderDetailHeader.svelte', 'web/src/features/providers/ProviderConfigDialog.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/api-keys/ApiKeyBreakdown.svelte', 'web/src/features/api-keys/ApiKeyDetailPage.svelte', 'web/src/features/proxies/DashboardProxiesPage.svelte'];
     for (const relative of owned) {
       const text = readFileSync(sourcePath(relative), 'utf8');
       expect(text).not.toContain('!important');
