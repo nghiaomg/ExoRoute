@@ -11,10 +11,10 @@
     catch { showDashboardToast(tr('Copy failed')); }
   }
 </script>
-<Dialog copy={{ title: tr('Diagnostic bundle'), closeLabel: tr('Close dialog') }}  {open} actions={{ onClose: onClose }} variant='drawer'> variant='drawer'
-  <div class="diag-preview">
-    <p class="diag-note">🔒 {tr('No secrets are included in this report.')}</p>
-    <pre><code>{report}</code></pre>
-    <div class="diag-actions"><Button class="page-action" type="button" onclick={onClose}>{tr('Close')}</Button><Button class="page-action primary" type="button" onclick={copy}>{tr('Copy diagnostic bundle')}</Button></div>
+<Dialog copy={{ title: tr('Diagnostic bundle'), closeLabel: tr('Close dialog') }} {open} actions={{ onClose }} variant="drawer">
+  <div class="grid gap-2.5">
+    <p class="m-0 text-[12px] text-muted">🔒 {tr('No secrets are included in this report.')}</p>
+    <pre class="max-h-[340px] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[9px] border border-[var(--rule)] bg-[var(--surface-2)] p-3 font-mono text-[12px] leading-[1.6]"><code>{report}</code></pre>
+    <div class="flex flex-wrap justify-end gap-2"><Button type="button" onclick={onClose}>{tr('Close')}</Button><Button class="primary" type="button" onclick={copy}>{tr('Copy diagnostic bundle')}</Button></div>
   </div>
 </Dialog>
