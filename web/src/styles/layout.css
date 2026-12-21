@@ -1,8 +1,6 @@
 html, body, #app { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
 .app { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
 .main-col { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
-.content { min-width: 0; max-width: 100%; }
-.content > * { min-width: 0; max-width: 100%; }
 .sidebar { max-width: 100%; }
 .topbar, .top-actions, .page-head, .actions, .sec-head, .panel, .filters { min-width: 0; max-width: 100%; }
 .filters > * { min-width: 0; max-width: 100%; }

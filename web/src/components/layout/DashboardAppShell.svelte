@@ -155,7 +155,7 @@
       </div>
     {/if}
 
-    <main id="main-content" class="content max-[900px]:pb-24!" tabindex="-1">
+    <main id="main-content" class="content grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-[40px] p-[32px] [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-[26px] max-[900px]:p-[20px_16px] max-[900px]:pb-24!" tabindex="-1">
       {@render children?.()}
     </main>
   </div>
