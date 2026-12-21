@@ -1,6 +1,6 @@
 dialog.modal[open] { position: fixed; inset: 0; margin: auto; }
 dialog.modal--wide[open] { width: min(880px, calc(100vw - 32px)); }
-dialog.modal--drawer[open] { inset: 12px 0 12px auto; right: 0; margin: 0 12px 0 auto; width: min(520px, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: none; }
+dialog.modal--drawer[open] { inset: 12px 0 12px auto; right: 0; margin: 0 12px 0 auto; width: min(520px, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: none; right: 0; }
 .modal-card { display: grid; align-content: start; gap: 0; min-width: 0; }
 .wide-modal { width: 100%; }
 .drawer-card { height: 100%; overflow-y: auto; }
@@ -9,3 +9,44 @@ dialog.modal--drawer[open] { inset: 12px 0 12px auto; right: 0; margin: 0 12px 0
 .modal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 0; }
 .modal-kicker { color: var(--ink-2); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .modal-title { margin: 0; font-size: 17px; font-weight: 600; }
+
+dialog.modal--drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; left: auto; z-index: 50;
+  width: min(100vw, 28rem); max-width: 100vw; height: 100dvh; max-height: 100dvh;
+  margin: 0; padding: 0; border: 0; border-left: 1px solid var(--rule); border-radius: 0;
+  background: var(--surface); color: var(--ink); box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+dialog.modal--drawer[open] { inset: 0 0 0 auto; right: 0; margin: 0; width: min(100vw, 28rem); max-width: 100vw; height: 100dvh; max-height: 100dvh; }
+@media (min-width: 640px) { dialog.modal--drawer[open] { width: min(100vw, 32rem); } }
+dialog.modal--drawer:not([open]) { display: none; }
+dialog.modal--drawer.modal--drawer-overlay[open] {
+  inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: 100dvh;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  display: flex; align-items: stretch; justify-content: flex-end; overflow: hidden;
+}
+@media (min-width: 640px) { dialog.modal--drawer { width: min(100vw, 32rem); } }
+dialog.modal--drawer::backdrop { background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(1px); }
+.modal-card.drawer-card {
+  display: flex; flex-direction: column; width: 100%; max-width: 28rem; height: 100dvh; max-height: 100dvh;
+  margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--rule); border-radius: 0;
+  background: var(--surface); box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18); overflow: hidden;
+}
+@media (min-width: 640px) { .modal-card.drawer-card { max-width: 32rem; } }
+.modal-card.drawer-card > .modal-heading {
+  position: sticky; top: 0; z-index: 2; flex: 0 0 auto; margin: 0;
+  padding: 16px 20px; border-bottom: 1px solid var(--rule); background: var(--surface);
+}
+.drawer-body { flex: 1 1 auto; min-width: 0; min-height: 0; padding: 16px 20px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.drawer-body .modal-actions { margin-top: 12px; padding: 14px 0 0; border-top: 1px solid var(--rule); background: transparent; }
+.drawer-body pre { max-width: 100%; overflow-x: auto; }
+dialog.modal--drawer > form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin: 0; }
+dialog.modal--drawer > form > .modal-head,
+dialog.modal--drawer > .modal-head { position: sticky; top: 0; z-index: 2; flex: 0 0 auto; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--rule); background: var(--surface); }
+dialog.modal--drawer > form > .modal-body,
+dialog.modal--drawer > .modal-body { flex: 1 1 auto; min-height: 0; max-height: none; padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
+dialog.modal--drawer > form > .modal-actions,
+dialog.modal--drawer > .modal-actions { flex: 0 0 auto; margin: 0; border-top: 1px solid var(--rule); background: var(--surface); }
+dialog.modal--drawer.edit-key-dialog { overflow-y: auto; max-height: calc(100dvh - 32px); }
+.edit-key-footer { flex: 0 0 auto; }
+.modal-form { display: grid; gap: 14px; min-width: 0; }

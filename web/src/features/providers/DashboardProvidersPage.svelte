@@ -5,6 +5,7 @@
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPageRoute } from '../../lib/navigation';
   import { labelProtocol } from '../../lib/labels';
+  import { modalLayer } from '../../lib/modal-layer';
   import type { Provider } from '../../lib/types';
   import ProviderDeleteDialog from './ProviderDeleteDialog.svelte';
   import ProviderKeysDialog from './ProviderKeysDialog.svelte';
@@ -188,7 +189,7 @@
 <ProviderKeysDialog {tr} {store} />
 <ProviderDeleteDialog {tr} {store} />
 
-<dialog class="modal modal--drawer" open={store.testOpen} onclose={() => (store.testOpen = false)}>
+<dialog class="modal modal--drawer" use:modalLayer={{ open: store.testOpen, handleDismiss: true }} onclose={() => (store.testOpen = false)}>
   <div class="modal-head"><div><h2>{tr('Connection test')}</h2><p>{tr('Test all')}</p></div></div>
   <div class="modal-body">{#each store.testRows as row (row.id)}<div class="card"><div class="card-head"><div class="card-title">{row.name}</div><span class="status {row.state === 'ok' ? 'status--ok' : row.state === 'fail' ? 'status--fail' : ''}">{row.detail}</span></div></div>{/each}</div>
   <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.testOpen = false)}>{tr('Close')}</button><button class="btn btn--solid" type="button" onclick={() => void store.runAllTests()} disabled={store.testRunning}>{store.testRunning ? tr('Running…') : tr('Run again')}</button></div>
