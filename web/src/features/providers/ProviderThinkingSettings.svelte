@@ -14,13 +14,11 @@
   ]);
 </script>
 
-<div class="detail-form-section provider-thinking-settings">
+<div class="grid gap-2">
   <div>
     <SelectOptions
-     
       items={thinkingOptions}
       value={mode}
-     
       onValueChange={(val) => {
         mode = (val as ProviderThinkingMode) || 'preserve';
       }}
@@ -29,10 +27,10 @@
 
   {#if mode === 'override'}
     <div>
-      <label for="provider-thinking-override" class="provider-thinking-label">{tr('Replacement text')}</label>
+      <label for="provider-thinking-override" class="mb-1 block text-[11.5px] font-semibold text-ink">{tr('Replacement text')}</label>
       <textarea
         id="provider-thinking-override"
-        class="provider-thinking-textarea"
+        class="box-border min-h-[52px] w-full resize-y rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-2 py-1 text-[13px] text-ink placeholder:text-muted focus:border-accent focus:outline-2 focus:outline-offset-2 focus:outline-[var(--focus-ring)]"
         bind:value={overrideText}
         maxlength={MAX_OVERRIDE_BYTES}
         rows="2"
@@ -42,21 +40,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-.provider-thinking-settings { gap: 8px; }
-  .provider-thinking-label { display: block; margin-bottom: 4px; color: var(--ink); font-size: 11.5px; font-weight: 600; }
-  .provider-thinking-textarea {
-    box-sizing: border-box;
-    width: 100%;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    min-height: 52px;
-    padding: 4px 8px;
-    resize: vertical;
-  }
-</style>

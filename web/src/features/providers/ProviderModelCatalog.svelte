@@ -15,34 +15,40 @@
   onMount(() => { unmount = store.mount(); });
   onDestroy(() => { unmount(); store.dispose(); });
   $effect(() => { store.syncOpen(); });
+
+  const feedbackTone = (tone: 'success' | 'warning' | 'error') =>
+    tone === 'success'
+      ? 'border-ok/30 bg-ok/10 text-ok'
+      : tone === 'warning'
+        ? 'border-warn/35 bg-warn/10 text-warn'
+        : 'border-fail/30 bg-fail/10 text-fail';
 </script>
 
-<section class="provider-model-section">
-  <div class="provider-model-section-heading">
-    <h3>{tr('Saved models')}</h3>
-    <Button type="button" class="btn btn--solid btn--sm" disabled={store.importFeedback?.state === 'loading' || store.deletingModel !== ''} onclick={store.importModels}>
-      {#if store.importFeedback?.state === 'loading'}<LoaderCircle size={14} class="spin" />{tr('Importing models…')}
+<section class="grid min-w-0 gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-sm font-semibold text-ink">{tr('Saved models')}</h3>
+    <Button variant="primary" size="compact" type="button" disabled={store.importFeedback?.state === 'loading' || store.deletingModel !== ''} onclick={store.importModels}>
+      {#if store.importFeedback?.state === 'loading'}<LoaderCircle size={14} class="animate-spin" />{tr('Importing models…')}
       {:else}<Download size={14} />{tr('Import models')}{/if}
     </Button>
   </div>
 
-  <form class="provider-manual-model-form" onsubmit={store.saveManualModel}>
-    
-    <div class="provider-manual-model-field">
-      <label class="provider-manual-model-label" for="provider-manual-model-id">{tr('Model ID')}</label>
-      <div class="provider-manual-model-row">
-        <span class="prefix-addon" aria-hidden="true">{store.modelPrefix} /</span>
+  <form class="grid gap-1.5" onsubmit={store.saveManualModel}>
+    <div class="grid min-w-0 gap-1.5">
+      <label class="text-xs text-muted" for="provider-manual-model-id">{tr('Model ID')}</label>
+      <div class="flex items-stretch">
+        <span class="inline-flex items-center whitespace-nowrap rounded-l-lg border border-r-0 border-[var(--rule)] bg-surface-sunken px-2 font-mono text-xs text-muted" aria-hidden="true">{store.modelPrefix} /</span>
         <Input variant="field"
           value={store.prefixStrippedDraft}
           oninput={(e) => store.onManualInput(e.currentTarget.value)}
-          class="provider-manual-model-input"
+          class="rounded-l-none rounded-r-lg"
           id="provider-manual-model-id"
           maxlength={256}
           placeholder={tr('e.g. qwen-max')}
           aria-label={tr('Model ID')}
         />
-        <Button type="submit" class="secondary-button compact" disabled={store.savingManualModel || store.deletingModel !== ''}>
-          {#if store.savingManualModel}<LoaderCircle size={14} class="spin" />{:else}<Save size={14} />{/if}
+        <Button type="submit" size="compact" class="ml-1.5" disabled={store.savingManualModel || store.deletingModel !== ''}>
+          {#if store.savingManualModel}<LoaderCircle size={14} class="animate-spin" />{:else}<Save size={14} />{/if}
           <span>{tr('Save model')}</span>
         </Button>
       </div>
@@ -50,25 +56,19 @@
   </form>
   {#if store.manualModelNotice || store.importFeedback}
     {#if store.manualModelNotice}
-      <div class="provider-import-feedback" class:success={store.manualModelNoticeTone === 'success'} class:error={store.manualModelNoticeTone === 'error'} role={store.manualModelNoticeTone === 'error' ? 'alert' : 'status'}>{store.manualModelNotice}</div>
+      <div class={'rounded-lg border px-3 py-2 text-xs leading-normal ' + feedbackTone(store.manualModelNoticeTone)} role={store.manualModelNoticeTone === 'error' ? 'alert' : 'status'}>{store.manualModelNotice}</div>
     {:else if store.importFeedback}
-      <div class="provider-import-feedback" class:success={store.importFeedback.state === 'success'} class:warning={['empty', 'unsupported', 'truncated'].includes(store.importFeedback.state)} class:error={store.importFeedback.state === 'error'} role={store.importFeedback.state === 'error' ? 'alert' : 'status'}>{store.importFeedback.message}</div>
+      <div class={'rounded-lg border px-3 py-2 text-xs leading-normal ' + (store.importFeedback.state === 'success' ? feedbackTone('success') : ['empty', 'unsupported', 'truncated'].includes(store.importFeedback.state) ? feedbackTone('warning') : feedbackTone('error'))} role={store.importFeedback.state === 'error' ? 'alert' : 'status'}>{store.importFeedback.message}</div>
     {/if}
   {/if}
 
   {#if store.catalogState === 'loading'}
-    <div class="inline-loading"><LoaderCircle size={16} class="spin" /><span>{tr('Loading saved models…')}</span></div>
+    <div class="flex items-center gap-2 text-xs text-muted"><LoaderCircle size={16} class="animate-spin" /><span>{tr('Loading saved models…')}</span></div>
   {:else if store.catalogState === 'error'}
-    <div class="provider-model-empty" role="alert"><p>{store.catalogError}</p><Button class="secondary-button compact" onclick={store.loadCatalog}><RefreshCw size={14} />{tr('Retry loading models')}</Button></div>
+    <div class="grid justify-items-center gap-2 rounded-lg border border-fail/30 bg-fail/10 p-4 text-center text-xs text-fail" role="alert"><p>{store.catalogError}</p><Button size="compact" onclick={store.loadCatalog}><RefreshCw size={14} />{tr('Retry loading models')}</Button></div>
   {:else if store.catalogState === 'empty'}
-    <p class="form-note">{tr('No models saved yet')}</p>
+    <p class="text-xs leading-normal text-muted">{tr('No models saved yet')}</p>
   {:else if store.catalogState === 'ready'}
     <ProviderModelTests provider={provider} models={store.modelTargets} manualModels={store.manualModels} {tr} onDeleteModel={store.deleteModel} />
   {/if}
 </section>
-
-<style>
-.prefix-addon { display:inline-flex; align-items:center; padding: 0 8px; border:1px solid var(--rule); border-inline-end:0; border-start-start-radius:8px; border-end-start-radius:8px; background:var(--surface-2); color:var(--ink-2); font:12px var(--mono); white-space:nowrap; }
-  .provider-manual-model-row :global(input) { border-radius:0 8px 8px 0 !important; }
-  .provider-manual-model-row { display:flex; align-items:stretch; }
-</style>

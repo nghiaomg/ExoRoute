@@ -34,39 +34,45 @@
     if (cursor < value.length) parts.push({ text: value.slice(cursor), match: false });
     return parts;
   }
+
+  const iconButton = 'inline-grid size-[26px] shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface p-0 text-muted transition-colors hover:border-[var(--rule-strong)] hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]';
 </script>
 
-<div class="provider-model-filter" class:filtered={Boolean(store.query.trim())}>
-  <label class="search-box"><Search size={15} /><Input bare bind:value={store.query} placeholder={tr('Search saved models')} aria-label={tr('Search saved models')} /></label>
+<div class={'flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 transition-colors ' + (store.query.trim() ? 'border-accent bg-accent-tint' : 'border-[var(--rule)] bg-surface-sunken hover:border-accent/45')}>
+  <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]">
+    <Search size={15} />
+    <Input bare bind:value={store.query} class="min-w-0 flex-1 bg-transparent p-0 text-xs text-ink placeholder:text-muted" placeholder={tr('Search saved models')} aria-label={tr('Search saved models')} />
+  </label>
   {#if store.query.trim()}
-    <span class="provider-model-filter-chip">
+    <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-accent bg-accent-tint py-0.5 pl-2.5 pr-1 text-[11.5px] text-accent">
       {store.filteredModels.length} / {models.length} {tr('saved models')}
-      <button type="button" aria-label={tr('Clear filters')} title={tr('Clear filters')} onclick={() => (store.query = '')}><X size={12} /></button>
+      <button class="grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-accent hover:bg-hover" type="button" aria-label={tr('Clear filters')} title={tr('Clear filters')} onclick={() => (store.query = '')}><X size={12} /></button>
     </span>
   {:else}
-    <span class="provider-model-count">{models.length} {tr('saved models')}</span>
+    <span class="text-[11.5px] text-muted">{models.length} {tr('saved models')}</span>
   {/if}
 </div>
 
 {#if store.filteredModels.length}
-  <div class="model-test-toolbar">
-    <div class="model-test-toolbar-select">
+  <div class="flex flex-wrap items-center justify-between gap-2 py-1">
+    <div>
       <Checkbox checked={store.selectedVisibleCount === 0 ? false : store.allVisibleSelected ? true : 'indeterminate'} label={tr('Select all visible models')} onCheckedChange={(checked) => store.toggleVisibleModels(checked === true)} />
     </div>
     {#if store.selectedModelKeys.length}
-      <div class="model-test-toolbar-actions">
-        <span class="model-test-selected-count">{tr('{count} selected', { count: store.selectedModelKeys.length })}</span>
-        <Button class="primary-button compact" disabled={store.selectedTestableCount === 0} onclick={store.testSelected}>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-muted">{tr('{count} selected', { count: store.selectedModelKeys.length })}</span>
+        <Button variant="primary" size="compact" disabled={store.selectedTestableCount === 0} onclick={store.testSelected}>
           <Zap size={13} />
           <span>{tr('Test selected ({count})', { count: store.selectedModelKeys.length })}</span>
         </Button>
-        <Button class="text-button compact" onclick={() => (store.selectedModelKeys = [])}>
+        <Button variant="text" size="compact" onclick={() => (store.selectedModelKeys = [])}>
           {tr('Clear selection')}
         </Button>
       </div>
     {/if}
   </div>
-  <div class="provider-model-list" bind:this={store.listContainer} onscroll={store.handleScroll}>
+  <div class="max-h-[560px] overflow-y-auto overscroll-contain" bind:this={store.listContainer} onscroll={store.handleScroll}>
     {#each store.visibleModels as model (store.modelTestKey(model))}
       {@const key = store.modelTestKey(model)}
       {@const testState = store.modelTestStates[key]}
@@ -74,32 +80,32 @@
       {@const formattedId = `${store.modelPrefix}/${model.model}`}
       {@const isConfirming = store.confirmingDeleteKey === key}
       {@const isDeleting = store.deletingModelKey === key}
-      <article class="provider-model-card" class:selected={store.selectedKeysSet.has(key)}>
-        <div class="model-card-header">
+      <article class={'mb-2 grid gap-2 rounded-lg border bg-surface p-3 transition-colors ' + (store.selectedKeysSet.has(key) ? 'border-accent bg-accent-tint/40' : 'border-[var(--rule)] hover:border-[var(--rule-strong)]')}>
+        <div class="flex items-start justify-between gap-2">
           <Checkbox
             checked={store.selectedKeysSet.has(key)}
             disabled={store.deletingModelKey !== ''}
             ariaLabel={tr('Select {model} from {provider}', { model: model.model, provider: provider.name })}
             onCheckedChange={(checked) => store.toggleModel(model, checked === true)}
           />
-          <div class="model-card-header-actions">
+          <div class="flex flex-wrap items-center justify-end gap-1">
             <Button
               type="button"
-              class="model-copy-btn"
+              class={iconButton}
               stateClasses={{ copied: isCopied }}
               title={isCopied ? tr('Model ID copied') : tr('Copy {format}', { format: formattedId })}
               aria-label={isCopied ? tr('Model ID copied') : tr('Copy {format}', { format: formattedId })}
               onclick={(e) => { e.stopPropagation(); store.copyModelId(model.model, key); }}
             >
               {#if isCopied}
-                <Check size={13} class="copy-success-icon" />
+                <Check size={13} class="text-ok" />
               {:else}
                 <Copy size={13} />
               {/if}
             </Button>
             <Button
               type="button"
-              class="row-icon danger-hover"
+              class={iconButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'}
               stateClasses={{ 'danger-confirm': isConfirming }}
               disabled={store.deletingModelKey !== '' || testState?.phase === 'pending'}
               title={isConfirming
@@ -111,7 +117,7 @@
               onclick={(e) => { e.stopPropagation(); void store.handleDeleteClick(model, key); }}
             >
               {#if isDeleting}
-                <LoaderCircle size={13} class="spin" />
+                <LoaderCircle size={13} class="animate-spin" />
               {:else if isConfirming}
                 <Check size={14} />
               {:else}
@@ -121,30 +127,31 @@
           </div>
         </div>
 
-        <div class="model-card-info">
-          <div class="model-title-wrap">
-            <Cpu size={14} class="model-icon" />
-            <strong class="model-name" title={model.model}>
+        <div class="grid min-w-0 gap-1">
+          <div class="flex min-w-0 items-center gap-[7px]">
+            <Cpu size={14} class="shrink-0 text-muted" />
+            <strong class="truncate text-[13px] font-semibold text-ink" title={model.model}>
               {#each highlighted(model.model) as part}
-                {#if part.match}<mark class="model-match">{part.text}</mark>{:else}{part.text}{/if}
+                {#if part.match}<mark class="rounded-[3px] bg-accent/20 px-px font-bold text-accent">{part.text}</mark>{:else}{part.text}{/if}
               {/each}
             </strong>
             {#if store.manualModelSet.has(model.model)}
-              <span class="model-source-chip" title={tr('Manual')}>{tr('Manual')}</span>
+              <span class="rounded-full border border-[var(--rule)] bg-surface-sunken px-1.5 py-0.5 text-[10px] text-muted" title={tr('Manual')}>{tr('Manual')}</span>
             {/if}
           </div>
-          <code class="model-routed-code" title={formattedId}>{formattedId}</code>
+          <code class="truncate font-mono text-[11px] text-muted" title={formattedId}>{formattedId}</code>
         </div>
 
-        <div class="model-card-footer">
+        <div class="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-2">
           <Button
             type="button"
-            class="secondary-button compact model-test-btn"
+            size="compact"
+            class="gap-1 text-xs"
             disabled={testState?.phase === 'pending'}
             onclick={() => store.testModels([model])}
           >
             {#if testState?.phase === 'pending'}
-              <LoaderCircle size={12} class="spin" />
+              <LoaderCircle size={12} class="animate-spin" />
               <span>{tr('Testing…')}</span>
             {:else}
               <Zap size={12} />
@@ -153,31 +160,29 @@
           </Button>
 
           {#if testState?.phase === 'passed'}
-            <span class="model-test-chip success" title={testState.message ?? ''}>
-              <Timer size={11} class="latency-icon" />
+            <span class={chip + ' border-ok/30 bg-ok/10 text-ok'} title={testState.message ?? ''}>
+              <Timer size={11} class="latency-icon text-ok" />
               <span>{testState.latency_ms ?? 0}ms</span>
             </span>
           {:else if testState?.phase === 'failed'}
-            <span class="model-test-chip error" title={[testState.message ?? '', testState.provider_response_body ?? ''].filter(Boolean).join(' · ')}>
+            <span class={chip + ' border-fail/30 bg-fail/10 text-fail'} title={[testState.message ?? '', testState.provider_response_body ?? ''].filter(Boolean).join(' · ')}>
               <X size={11} />
               <span>{testState.status != null ? `HTTP ${testState.status}` : tr('Test failed')}</span>
             </span>
           {:else}
-            <span class="state-label enabled">
-              <i></i>{tr('Available')}
-            </span>
+            <span class="inline-flex items-center gap-1 text-[11px] text-muted"><i class="size-1.5 rounded-full bg-ok"></i>{tr('Available')}</span>
           {/if}
         </div>
       </article>
     {/each}
 
     {#if store.displayLimit < store.filteredModels.length}
-      <div use:store.setupObserver class="models-scroll-sentinel">
-        <LoaderCircle size={14} class="spin" />
+      <div use:store.setupObserver class="flex flex-wrap items-center justify-center gap-2 py-3 text-xs text-muted">
+        <LoaderCircle size={14} class="animate-spin" />
         <span>{tr('Showing {count} of {total} models', { count: store.visibleModels.length, total: store.filteredModels.length })}</span>
         <Button
           type="button"
-          class="secondary-button compact"
+          size="compact"
           onclick={() => { store.displayLimit = store.filteredModels.length; }}
         >
           {tr('Show all')}
@@ -193,42 +198,3 @@
   <Toast toast={store.toast} {tr} onDismiss={store.dismissToast} />
 {/if}
 
-<style>
-/* Pill search: delegate focus styling to the outer rounded container.
-     The global input:focus-visible ring must not draw a rectangle inside it. */
-  .provider-model-filter .search-box {
-    border-radius: 9999px !important;
-    border: 1px solid var(--rule) !important;
-    background: var(--surface-2);
-    box-shadow: none !important;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
-  }
-  .provider-model-filter .search-box:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)) !important;
-  }
-  .provider-model-filter .search-box:focus-within {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent) !important;
-  }
-  .provider-model-filter .search-box :global(input),
-  .provider-model-filter .search-box :global(input:focus),
-  .provider-model-filter .search-box :global(input:focus-visible) {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0 !important;
-    outline: 0 !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    color: var(--ink);
-    font-size: 12px;
-  }
-  .provider-model-filter .search-box :global(input::placeholder) { color: var(--ink-2); }
-  .provider-model-filter.filtered { border-color: var(--accent); background: var(--accent-tint); }
-  .provider-model-filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-tint); color: var(--accent); font-size: 11.5px; white-space: nowrap; }
-  .provider-model-filter-chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--accent); cursor: pointer; }
-  .provider-model-filter-chip button:hover { background: var(--hover); }
-  .model-match { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); font-weight: 700; }
-  .model-test-chip :global(.latency-icon) { color: var(--ok); }
-</style>

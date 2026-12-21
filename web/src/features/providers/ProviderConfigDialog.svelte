@@ -18,27 +18,25 @@
   onMount(() => { store.mount(); });
   onDestroy(() => { store.dispose(); });
   $effect(() => { store.syncProvider(); store.syncProxyOptions(); });
+
+  const iconButton = 'inline-grid size-[26px] shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface p-0 text-muted transition-colors hover:border-[var(--rule-strong)] hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  const section = 'grid gap-3 border-b border-[var(--rule)] pb-4 last:border-b-0 last:pb-0';
 </script>
 
 <Dialog copy={{ title: tr('Provider settings'), kicker: provider?.name ?? tr('Provider details'), closeLabel: tr('Close dialog') }}
   bind:open
   variant='drawer'
- 
- 
- 
   preventClose={store.saving}
   actions={{ onClose: onClose }}
 >
   {#if provider}
-    <form class="modal-form" onsubmit={store.saveAll}>
-      <div class="detail-form-section">
-        <div>
-          <FormField
-            label={tr('Base URL')}
-            bind:value={store.baseUrlDraft}
-  input={{ type: "url", required: true, disabled: store.saving, placeholder: "https://api.example.com/v1" }}
-          />
-        </div>
+    <form class="grid gap-4" onsubmit={store.saveAll}>
+      <div class={section}>
+        <FormField
+          label={tr('Base URL')}
+          bind:value={store.baseUrlDraft}
+          input={{ type: 'url', required: true, disabled: store.saving, placeholder: 'https://api.example.com/v1' }}
+        />
       </div>
 
       <ProviderThinkingSettings
@@ -54,60 +52,49 @@
         {tr}
       />
 
-      <div class="detail-form-section">
-        <div>
-          <FormField
-            label={tr('Model prefix')}
-            bind:value={store.modelPrefixDraft}
-  input={{ maxlength: 64, disabled: store.saving, placeholder: tr('Defaults to the provider ID')}}
-          />
-        </div>
+      <div class={section}>
+        <FormField
+          label={tr('Model prefix')}
+          bind:value={store.modelPrefixDraft}
+          input={{ maxlength: 64, disabled: store.saving, placeholder: tr('Defaults to the provider ID')}}
+        />
       </div>
 
-      <div class="detail-form-section">
-        <div>
-          <label class="field">
-            <span class="text-xs font-semibold text-ink">{tr('Egress proxy')}</span>
-            <SelectSearch
-              items={store.proxyOptions.map((option) => ({ label: option.name, value: option.id, keywords: option.id, hint: option.enabled ? undefined : tr('disabled') }))}
-              value={store.proxyIdDraft ?? ''}
-             
-             
-             
-             
-             
-              onSearch={(search) => { void store.loadProxyOptions(search); }}
-              onValueChange={(value) => store.proxyIdDraft = value || null}
+      <div class={section}>
+        <div class="grid gap-1.5">
+          <span class="text-xs font-semibold text-ink">{tr('Egress proxy')}</span>
+          <SelectSearch
+            items={store.proxyOptions.map((option) => ({ label: option.name, value: option.id, keywords: option.id, hint: option.enabled ? undefined : tr('disabled') }))}
+            value={store.proxyIdDraft ?? ''}
+            onSearch={(search) => { void store.loadProxyOptions(search); }}
+            onValueChange={(value) => store.proxyIdDraft = value || null}
             display={{ placeholder: tr('Search proxy groups'), disabled: store.saving || store.proxyLoadFailed, clearable: true, clearLabel: tr('Clear selection'), noOptionsText: tr(store.proxyOptionsLoading ? 'Loading…' : 'No proxy groups found') }} />
-          </label>
-          {#if store.proxyOptionsCursor && !store.proxyOptionsQuery}
-            <Button class="secondary-button compact" type="button" disabled={store.proxyOptionsLoading} onclick={() => { void store.loadProxyOptions('', true); }}>{tr(store.proxyOptionsLoading ? 'Loading…' : 'Load more')}</Button>
-          {/if}
-          {#if provider.proxy_id && !store.proxyOptions.some((option) => option.id === provider?.proxy_id)}
-            <p class="form-help">{tr('The current proxy is not in this result page; clear or search for it before changing the binding.')}</p>
-          {/if}
-          {#if store.proxyLoadFailed}<p class="form-error" role="alert">{tr('Could not load proxy options. Check the Proxies page and try again.')}</p>{/if}
         </div>
+        {#if store.proxyOptionsCursor && !store.proxyOptionsQuery}
+          <Button size="compact" type="button" disabled={store.proxyOptionsLoading} onclick={() => { void store.loadProxyOptions('', true); }}>{tr(store.proxyOptionsLoading ? 'Loading…' : 'Load more')}</Button>
+        {/if}
+        {#if provider.proxy_id && !store.proxyOptions.some((option) => option.id === provider?.proxy_id)}
+          <p class="text-xs leading-normal text-muted">{tr('The current proxy is not in this result page; clear or search for it before changing the binding.')}</p>
+        {/if}
+        {#if store.proxyLoadFailed}<p class="text-xs text-fail" role="alert">{tr('Could not load proxy options. Check the Proxies page and try again.')}</p>{/if}
       </div>
 
-      <div class="detail-form-section">
-        <div>
-          <FormField
-            label={tr('Logo image URL')}
-            bind:value={store.logoDraft}
-  input={{ type: "url", disabled: store.saving, placeholder: "https://example.com/logo.png" }}
-          />
-        </div>
+      <div class={section}>
+        <FormField
+          label={tr('Logo image URL')}
+          bind:value={store.logoDraft}
+          input={{ type: 'url', disabled: store.saving, placeholder: 'https://example.com/logo.png' }}
+        />
       </div>
 
-      <div class="detail-form-section">
-        <div class="provider-key-drafts-header">
-          <div class="form-section-label">
-            {tr('Custom headers')} <span>{tr('Sent to the provider with every request')}</span>
+      <div class={section}>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-muted">
+            <span class="font-semibold text-ink">{tr('Custom headers')}</span> <span>{tr('Sent to the provider with every request')}</span>
           </div>
           <Button
             type="button"
-            class="secondary-button compact"
+            size="compact"
             disabled={store.saving}
             onclick={store.addCustomHeader}
           >
@@ -116,9 +103,9 @@
           </Button>
         </div>
         {#if store.customHeaderDrafts.length}
-          <div class="provider-custom-headers-scroll">
+          <div class="grid max-h-[220px] gap-1.5 overflow-y-auto">
             {#each store.customHeaderDrafts as header, index (index)}
-              <div class="provider-custom-header-row">
+              <div class="grid items-center gap-1.5 min-[560px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
                 <Input
                   value={header.name}
                   aria-label={tr('Header name')}
@@ -138,7 +125,7 @@
                 />
                 <Button
                   type="button"
-                  class="row-icon danger-hover"
+                  class={iconButton}
                   disabled={store.saving}
                   aria-label={tr('Remove header')}
                   title={tr('Remove header')}
@@ -150,35 +137,30 @@
             {/each}
           </div>
         {/if}
-        <p class="form-help">{tr('Existing values stay encrypted; enter a new value to replace one.')}</p>
+        <p class="text-xs leading-normal text-muted">{tr('Existing values stay encrypted; enter a new value to replace one.')}</p>
       </div>
 
       {#if store.dialogNotice}
-        <div
-          class="detail-notice-banner"
-          class:error={store.dialogNoticeTone === 'error'}
-          role={store.dialogNoticeTone === 'error' ? 'alert' : 'status'}
-        >
+        <div class={'rounded-lg border px-3 py-2 text-xs leading-normal ' + (store.dialogNoticeTone === 'error' ? 'border-fail/30 bg-fail/10 text-fail' : 'border-ok/30 bg-ok/10 text-ok')} role={store.dialogNoticeTone === 'error' ? 'alert' : 'status'}>
           {store.dialogNotice}
         </div>
       {/if}
 
-      <div class="modal-actions">
+      <div class="flex flex-wrap justify-end gap-2 border-t border-[var(--rule)] pt-3">
         <Button
           type="button"
-          class="secondary-button"
           disabled={store.saving}
           onclick={onClose}
         >
           {tr('Cancel')}
         </Button>
         <Button
+          variant="primary"
           type="submit"
-          class="primary-button"
           disabled={store.saving}
         >
           {#if store.saving}
-            <LoaderCircle size={14} class="spin" />
+            <LoaderCircle size={14} class="animate-spin" />
           {:else}
             <Check size={14} />
           {/if}
