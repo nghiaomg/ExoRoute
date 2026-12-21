@@ -67,9 +67,48 @@ let  name = '42-glances-decades+split2424407867f4@icloud.com';
   test('uses a bounded, fully styled feature stylesheet', async () => {
     const css = await readFile('src/features/quota/quota-v2.css', 'utf8');
     expect(css).toContain('min-width: 0');
-    expect(css).toContain('background: #fff3cd');
+    expect(css).toContain('background: var(--warn-bg)');
+    expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
     expect(css).toContain('conic-gradient');
     expect(css).toContain('text-overflow: ellipsis');
+  });
+
+  test('shows four provider cards and reveals matching accounts inside collapsed cards', async () => {
+    const providers = Array.from({ length: 4 }, (_, i) => provider(`provider-${i}`));
+    vi.spyOn(providerApi, 'providers').mockResolvedValue(providers);
+    vi.spyOn(quotaApi, 'providerUsage').mockImplementation(async (id) => ({
+      accounts: ['Primary', 'Backup'].map((name) => ({
+        key_id: `${id}-${name}`,
+        name: `${id} ${name}`,
+        status: 'fresh',
+        snapshot: {
+          limit_reached: false,
+          quotas: [{ id: 'monthly', label: 'Monthly', used_percent: 40, remaining_percent: 60 }],
+        },
+      })),
+      next_cursor: null,
+    }));
+    const { container } = renderPage();
+    await waitFor(() => expect(container.querySelectorAll('.quota-grid > article')).toHaveLength(4));
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Expand', exact: true }));
+    expect(screen.getAllByRole('button', { name: 'View details' })).toHaveLength(8);
+    await fireEvent.click(screen.getByRole('button', { name: 'Collapse', exact: true }));
+    expect(screen.queryByRole('button', { name: 'View details' })).toBeNull();
+
+    const search = screen.getByRole('searchbox');
+    await fireEvent.input(search, { target: { value: 'provider-2 Backup' } });
+    expect(container.querySelectorAll('.quota-grid > article')).toHaveLength(1);
+    expect(screen.getByText('provider-2 Backup')).toBeTruthy();
+    expect(screen.queryByText('provider-2 Primary')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'View details' }));
+    expect((await screen.findByRole('dialog')).getAttribute('aria-labelledby')).toBe('quota-detail-title');
+    await fireEvent.click(screen.getByRole('button', { name: 'Close', exact: true }));
+
+    await fireEvent.input(search, { target: { value: 'no-such-provider' } });
+    expect(screen.getByText('No matching providers')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(container.querySelectorAll('.quota-grid > article')).toHaveLength(4);
   });
 
   test('renders an empty state when no provider reports quota', async () => {
