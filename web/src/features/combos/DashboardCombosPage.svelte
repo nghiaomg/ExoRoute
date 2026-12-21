@@ -6,11 +6,14 @@
   import type { Translate } from '../../lib/format';
   import { formatCount } from '../../lib/format';
   import ComboEditorDialog from './ComboEditorDialog.svelte';
+  import ComboDetailsDialog from './ComboDetailsDialog.svelte';
+  import type { GatewayCombo } from '../../lib/types';
   import { createCombosStore, type ConnectionState } from './combos.store.svelte';
 
   interface Props { tr: Translate; locale: Locale; actionRequest?: { id: number; page: DashboardPage } | null; onNavigate?: (page: DashboardPage) => void; onConnectionChange?: (state: ConnectionState) => void }
   let { tr, locale, actionRequest, onNavigate = () => {}, onConnectionChange = () => {} }: Props = $props();
   const store = createCombosStore(() => tr, (next) => onConnectionChange(next));
+  let detail = $state<GatewayCombo | null>(null);
   $effect(() => { if (actionRequest) void store.openComboDialog(null); });
   onMount(() => { void store.load(); });
   onDestroy(() => store.dispose());
@@ -56,11 +59,12 @@
           </div>
           <p class="combo-desc">{#if usage}{formatCount(usage.requests, locale)} {tr('requests')}{pct !== null ? ` · ${tr('{count}% success', { count: pct })}` : ''}{:else}{combo.targets.length} {tr('targets')}{/if}</p>
           <div class="chain">
-            {#each combo.targets.slice(0, 4) as target, i (i)}
+            {#each combo.targets as target, i (i)}
               <div class="chain-item"><span class="chain-index">{i + 1}</span><span class="chain-main"><span class="mono">{target.combo_id ?? store.targetLabel(target)}</span>{#if target.provider_id}<span class="chain-provider">{store.providerNameById.get(target.provider_id) ?? target.provider_id}</span>{/if}</span>{#if target.weight != null}<span class="badge weight-pill">{target.weight}</span>{/if}</div>
             {/each}
           </div>
           <div class="card-actions">
+            <button class="btn btn--sm" type="button" onclick={() => (detail = combo)}>{tr('Details')}</button>
             <button class="btn btn--sm" type="button" aria-label={tr('Edit combo {name}', { name: combo.name })} onclick={() => store.openComboDialog(combo)}>{tr('Edit combo')}</button>
             <button class="btn btn--sm" type="button" aria-label={tr('Copy combo ID {name}', { name: combo.name })} onclick={() => store.copyComboId(combo)}>{tr('Copy combo ID')}</button>
             <button class="btn btn--sm" type="button" onclick={() => void store.duplicateCombo(combo)}>{tr('Duplicate combo {name}', { name: combo.name })}</button>
@@ -73,5 +77,6 @@
 {/if}
 
 <ComboEditorDialog {store} {tr} />
+<ComboDetailsDialog combo={detail} {store} {tr} {locale} onClose={() => (detail = null)} onEdit={(combo) => { detail = null; store.openComboDialog(combo); }} />
 
 <dialog class="modal" open={store.deleteDialogOpen} onclose={() => (store.deleteDialogOpen = false)}><div class="modal-head"><div><h2>{tr('Delete combo?')}</h2><p>{tr('Requests routed through {name} will fail until a replacement exists.', { name: store.deleteTarget?.name ?? tr('this combo') })}</p></div></div><div class="modal-actions"><button class="btn" type="button" onclick={() => (store.deleteDialogOpen = false)}>{tr('Cancel')}</button><button class="btn btn--danger" type="button" onclick={store.confirmDelete} disabled={store.deleteBusy}>{store.deleteBusy ? tr('Deleting…') : tr('Delete combo')}</button></div></dialog>

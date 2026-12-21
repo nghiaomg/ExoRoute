@@ -60,6 +60,15 @@ describe('v2 combos list', () => {
     expect(screen.getByText('coding-fast')).toBeTruthy();
   });
 
+  test('opens and closes the combo details', async () => {
+    setup();
+    await screen.findByText('smart-default');
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[0]);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   test('toggles a combo using the dedicated partial update', async () => {
     const update = vi.spyOn(comboApi, 'setComboEnabled').mockResolvedValue({ ok: true, updated_at: 'new' });
     setup();
