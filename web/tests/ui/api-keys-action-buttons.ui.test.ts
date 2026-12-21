@@ -1,0 +1,34 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
+import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
+import type { GatewayApiKey, Translate } from '../../src/lib/types';
+import { statisticsFixture } from './support/statistics';
+
+const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
+const keys: GatewayApiKey[] = [
+  { id: 'key-alpha', name: 'cloud', enabled: true, created_at: '2026-11-01 00:00:00', last_used_at: '2026-11-01 00:00:00' },
+];
+
+function setup(onNavigate = vi.fn()) {
+  vi.spyOn(apiKeyApi, 'allApiKeys').mockResolvedValue(keys);
+  vi.spyOn(apiKeyApi, 'apiKeys').mockResolvedValue({ api_keys: keys, next_cursor: null } as never);
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({ total_requests: 10 }) as never);
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+  vi.spyOn(apiKeyApi, 'apiKeySummaries').mockImplementation(async (ids) => ({ range: '1d', keys: ids.map((id) => ({ api_key_id: id, total_requests: 10, successes: 10, failures: 0, success_rate: 100, input_tokens: 0, output_tokens: 0, cached_tokens: 0 })) }) as never);
+  return render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate } });
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('API key table action buttons', () => {
+  test('details uses auto-width pill styling and preserves the handler', async () => {
+    const onNavigate = vi.fn();
+    setup(onNavigate);
+    const details = await screen.findByRole('button', { name: 'Details' });
+    expect(details.classList.contains('key-action-pill')).toBe(true);
+    expect(details.classList.contains('btn-xs-outline')).toBe(true);
+    await fireEvent.click(details);
+    expect(onNavigate).toHaveBeenCalledWith('api-key-detail:key-alpha');
+  });
+});
