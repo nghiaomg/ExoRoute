@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
@@ -61,7 +61,6 @@ function renderPage(requests: RequestLog[] = []): ReturnType<typeof render> {
   });
 }
 
-/** Current production table/chip DOM: the legacy req-* classes were removed. */
 function headers(): Array<string | undefined> {
   return Array.from(document.querySelectorAll('table thead th')).map((th) => th.textContent?.trim());
 }
@@ -142,7 +141,7 @@ describe('requests proxy chip', () => {
   });
 });
 
-describe('requests hide-info menu', () => {
+describe('requests column settings', () => {
   test('toggling Provider and Key hides and restores their columns, updating the badge', async () => {
     renderPage([row({})]);
     await screen.findByText('openai/gpt-5');
@@ -214,7 +213,7 @@ describe('requests hide-info menu', () => {
     await screen.findByText('openai/gpt-5');
     await openHideMenu();
     await toggleCheckbox('Provider');
-    expect(JSON.parse(localStorage.getItem(HIDDEN_COLUMNS_KEY) ?? '{}')).toEqual({ provider: true, key: false, combo: false });
+    expect(JSON.parse(localStorage.getItem(HIDDEN_COLUMNS_KEY) ?? '{}').hidden.provider).toBe(true);
     first.unmount();
 
     mockApi([row({})]);
@@ -239,6 +238,42 @@ describe('requests hide-info menu', () => {
     expect(document.querySelectorAll('table thead th').length).toBe(8);
   });
 
+  test('reorders columns, retains the order on reload, and restores defaults', async () => {
+    const first = renderPage([row({})]);
+    await screen.findByText('openai/gpt-5');
+    await openHideMenu();
+    await fireEvent.click(screen.getByRole('button', { name: 'Provider: Move up' }));
+    await toggleCheckbox('Tokens');
+    expect(headers()).toEqual(['Model', 'Time', 'Provider', 'Status', 'Key', 'Latency', 'Cost']);
+    first.unmount();
+
+    renderPage([row({})]);
+    await screen.findByText('openai/gpt-5');
+    expect(headers()).toEqual(['Model', 'Time', 'Provider', 'Status', 'Key', 'Latency', 'Cost']);
+    await openHideMenu();
+    await fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(headers()).toEqual(['Model', 'Time', 'Status', 'Provider', 'Key', 'Latency', 'Tokens', 'Cost']);
+  });
+
+  test('uses the same visibility choices in mobile cards', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(max-width: 720px)', media: query, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(),
+      removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    const { container } = renderPage([row({})]);
+    const mobile = within(container.querySelector('.req-mobile-list') as HTMLElement);
+    expect(await mobile.findByText('Main key')).toBeTruthy();
+    await openHideMenu();
+    await toggleCheckbox('Key');
+    await toggleCheckbox('Tokens');
+    await toggleCheckbox('Combo');
+    expect(mobile.queryByText('Main key')).toBeNull();
+    expect(mobile.queryByText('Input')).toBeNull();
+    expect(mobile.queryByText('combo/served-model')).toBeNull();
+    expect(mobile.getByText('openai/gpt-5')).toBeTruthy();
+  });
+
   test('Escape and outside click close the menu', async () => {
     renderPage([row({})]);
     await screen.findByText('openai/gpt-5');
@@ -246,6 +281,7 @@ describe('requests hide-info menu', () => {
     await openHideMenu();
     await fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(document.querySelector('.req-vis-dropdown')).toBeNull());
+    expect(document.activeElement).toBe(document.querySelector('.req-vis-trigger'));
 
     await openHideMenu();
     await fireEvent.click(document.body);

@@ -3156,7 +3156,7 @@ export const de: Catalog = {
   "Latest gateway traffic.": "Latest gateway traffic.",
   "No models saved yet": "No models saved yet",
   "Show or hide columns": "Show or hide columns",
-  "Columns": "Columns",
+  "Columns": "Spalten",
   "Spend / cap": "Spend / cap",
   "Proxy unavailable: {count}": "Proxy unavailable: {count}",
   "Response": "Antwort",
