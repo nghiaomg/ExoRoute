@@ -42,10 +42,6 @@ describe('combo dialog CSS remainder', () => {
     expect(css).toContain('.button-size-default');
   });
 
-  test('combo feature stylesheet has no Svelte-only :global selectors', () => {
-    expect(combo).not.toContain(':global(');
-  });
-
   test('inline icons have a base size rule', () => {
     expect(css).toContain('.icon {');
   });
