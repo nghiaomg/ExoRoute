@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { FlaskConical, Pencil } from '@lucide/svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
   import { formatDate, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
@@ -66,9 +67,9 @@
     </div>
   </div>
   <div class="modal-actions combo-dialog-actions">
-    <button class="btn btn--ghost" type="button" onclick={onTest}>{tr('Test')}</button>
+    <button class="btn btn--ghost btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={onTest}><FlaskConical size={16} aria-hidden="true" /></button>
     <span class="spacer"></span>
     <button class="btn" type="button" onclick={onClose}>{tr('Close')}</button>
-    <button class="btn btn--solid" type="button" onclick={onEdit}>{tr('Edit combo')}</button>
+    <button class="btn btn--solid btn--icon" type="button" aria-label={tr('Edit combo')} title={tr('Edit combo')} onclick={onEdit}><Pencil size={16} aria-hidden="true" /></button>
   </div>
 </Dialog>

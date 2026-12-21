@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Copy, Download, Pencil, List, Power } from '@lucide/svelte';
   import Button from '../../components/ui/Button.svelte';
   import EmptyState from '../../components/ui/EmptyState.svelte';
   import { onDestroy, onMount } from 'svelte';
@@ -103,11 +104,11 @@
           <p class="mt-1.5 text-[13px] text-muted">{store.createdLabel} · {store.lastUsedLabel}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button type="button" onclick={store.copyPrefix}>{store.copiedId ? tr('Copied') : tr('Copy prefix')}</Button>
-          <Button type="button" onclick={store.exportJson}>{tr('Export JSON')}</Button>
-          <Button type="button" onclick={() => onEdit(apiKey)}>{tr('Edit scope')}</Button>
-          <Button variant="primary" type="button" onclick={store.viewRequests}>{tr('View requests for this key')}</Button>
-          <Button type="button" onclick={() => onToggle(apiKey)}>{tr(apiKey.enabled ? 'Disable key' : 'Enable key')}</Button>
+          <button class="btn btn--icon" type="button" aria-label={store.copiedId ? tr('Copied') : tr('Copy prefix')} title={store.copiedId ? tr('Copied') : tr('Copy prefix')} onclick={store.copyPrefix}><Copy size={16} aria-hidden="true" /></button>
+          <button class="btn btn--icon" type="button" aria-label={tr('Export JSON')} title={tr('Export JSON')} onclick={store.exportJson}><Download size={16} aria-hidden="true" /></button>
+          <button class="btn btn--icon" type="button" aria-label={tr('Edit scope')} title={tr('Edit scope')} onclick={() => onEdit(apiKey)}><Pencil size={16} aria-hidden="true" /></button>
+          <button class="btn btn--solid btn--icon" type="button" aria-label={tr('View requests for this key')} title={tr('View requests for this key')} onclick={store.viewRequests}><List size={16} aria-hidden="true" /></button>
+          <button class="btn btn--icon" type="button" aria-label={tr(apiKey.enabled ? 'Disable key' : 'Enable key')} title={tr(apiKey.enabled ? 'Disable key' : 'Enable key')} onclick={() => onToggle(apiKey)}><Power size={16} aria-hidden="true" /></button>
         </div>
       </div>
 
