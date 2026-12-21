@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { GitBranch, Trash2 } from '@lucide/svelte';
   import type { Translate } from '../../lib/format';
+  import { modalLayer } from '../../lib/modal-layer';
   import ProxyEndpointEditor from './ProxyEndpointEditor.svelte';
   import BulkProxyImportDialog from './BulkProxyImportDialog.svelte';
   import { createProxiesStore } from './proxies.store.svelte';
@@ -40,7 +41,7 @@
   </section>
 {/if}
 
-<dialog class="modal modal--drawer" open={store.editDialog} onclose={() => (store.editDialog = false)}>
+<dialog class="modal modal--drawer" use:modalLayer={{ open: store.editDialog, handleDismiss: true }} onclose={() => (store.editDialog = false)}>
   <form onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
     <div class="modal-head"><div><h2>{tr(store.editingId ? 'Edit proxy' : 'Add proxy')}</h2><p>{tr('Egress proxy')}</p></div></div>
     <div class="modal-body"><label class="field"><span>{tr('Proxy name')}</span><input class="input" maxlength={256} bind:value={store.draft.name} placeholder={tr('e.g. Residential pool')} required /></label><label class="field"><span>{tr('Endpoint selection')}</span><select class="select" bind:value={store.draft.strategy}><option value="priority">{tr('Priority order')}</option><option value="round_robin">{tr('Round robin')}</option></select></label><label class="check"><input type="checkbox" bind:checked={store.draft.enabled} /><span>{tr('Enable this proxy')}</span></label><p class="form-note">{tr('A group expands in place. Fallback happens only when connecting to an endpoint fails.')}</p><h3>{tr('Endpoints and groups')}</h3><button class="btn btn--sm" type="button" onclick={store.addEndpoint} disabled={store.draft.endpoints.length >= 64}>+ {tr('Add endpoint')}</button>{#each store.draft.endpoints as endpoint, index (index)}<ProxyEndpointEditor {endpoint} {index} {tr} optionsState={{ options: store.options, loading: store.optionsLoading, query: store.optionsQuery, hasMore: store.optionCursor !== null, onSearch: (search) => { void store.loadMoreProxyOptions(search); }, onMore: () => { void store.loadMoreProxyOptions(store.optionsQuery); } }} onChange={(next) => (store.draft.endpoints[index] = next)} onMove={(direction) => store.moveEndpoint(index, direction)} onRemove={() => store.removeEndpoint(index)} />{/each}</div>

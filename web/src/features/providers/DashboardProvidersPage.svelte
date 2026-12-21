@@ -5,12 +5,14 @@
   import type { Locale } from '../../lib/i18n';
   import type { DashboardPageRoute } from '../../lib/navigation';
   import { labelProtocol } from '../../lib/labels';
+  import { modalLayer } from '../../lib/modal-layer';
   import type { Provider } from '../../lib/types';
   import ProviderDeleteDialog from './ProviderDeleteDialog.svelte';
   import ProviderKeysDialog from './ProviderKeysDialog.svelte';
   import ProviderPresetSetupDialog from './ProviderPresetSetupDialog.svelte';
   import ProviderCreateDialog from './ProviderCreateDialog.svelte';
   import ProviderAvatar from './ProviderAvatar.svelte';
+  import MobileRecordList from '../../components/ui/MobileRecordList.svelte';
   import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderSort } from './providers.catalog';
   import { createProvidersStore, type ConnectionState } from './providers.store.svelte';
 
@@ -39,6 +41,32 @@
     return (event) => { event.stopPropagation(); action(); };
   }
 </script>
+
+{#snippet providerCard(entry: ProviderCatalogEntry)}
+  {@const provider = entry.provider}
+  {@const status = provider ? statusOf(provider) : null}
+  <span class="flex min-w-0 items-center gap-2.5">
+    <ProviderAvatar name={provider?.name ?? entry.preset.name} logoUrl={provider?.logo_url ?? entry.preset.default_logo_url} adapterId={provider?.adapter_id ?? entry.preset.adapter_id} providerId={provider?.id ?? `preset:${entry.preset.id}`} className="provider-avatar--card" />
+    <span class="min-w-0">
+      <strong class="block truncate text-[13px] font-semibold">{provider?.name ?? entry.preset.name}</strong>
+      <span class="block truncate font-mono text-[11px] text-muted">{provider?.id ?? entry.preset.adapter_id} · {categoryLabel(entry)}</span>
+    </span>
+    {#if status}<span class="badge {status.badge}">{status.label}</span>{/if}
+  </span>
+  <span class="flex min-w-0 flex-wrap items-center gap-1.5">
+    <span class="chip">{protocolLabel(entry)}</span>
+    {#if provider}<span class="chip">{store.fmtKeys(provider)}</span><span class="chip">{provider.model_count ?? 0} {tr('models')}</span>{:else}<span class="chip">{tr('Custom')}</span>{/if}
+  </span>
+  {#if provider}
+    <span class="flex flex-wrap items-center gap-1.5">
+      <button class="btn btn--sm" type="button" onclick={() => store.openDetail(provider)}>{tr('Details')}</button>
+      <button class="btn btn--sm" type="button" onclick={() => void store.testProvider(provider)}>{tr('Test')}</button>
+      <button class="btn btn--sm btn--ghost" type="button" onclick={() => store.openDelete(provider)}>{tr('Delete')}</button>
+    </span>
+  {:else}
+    <button class="btn btn--sm" type="button" disabled={store.creatingPresetId !== null} onclick={() => void store.providerPreset(entry.preset.id)}>{store.creatingPresetId === entry.preset.id ? tr('Creating…') : entry.preset.default_base_url?.trim() ? tr('Create {name}', { name: entry.preset.name }) : tr('Set up {name}', { name: entry.preset.name })}</button>
+  {/if}
+{/snippet}
 
   <div class="page-head">
     <div><h1>{tr('Providers')}</h1><p class="lede">{tr('Manage upstream AI providers, credentials, and synced models.')}</p></div>
@@ -93,9 +121,9 @@
       </div>
 
       {#if !store.filteredProviders.length}
-        <div class="empty-state"><strong>{tr('No providers match the current filters.')}</strong><p>{tr('Try a different search, or clear the filter.')}</p><button class="btn btn--sm" type="button" onclick={() => store.clearFilters()}>{tr('Clear filters')}</button></div>
+        <div class="empty-state max-[720px]:hidden"><strong>{tr('No providers match the current filters.')}</strong><p>{tr('Try a different search, or clear the filter.')}</p><button class="btn btn--sm" type="button" onclick={() => store.clearFilters()}>{tr('Clear filters')}</button></div>
       {:else if store.viewMode === 'table'}
-        <div class="table-wrap"><table>
+        <div class="table-wrap max-[720px]:hidden"><table>
           <thead><tr><th scope="col">{tr('Provider')}</th><th scope="col">{tr('Status')}</th><th scope="col" class="num">{tr('Credentials')}</th><th scope="col" class="num">{tr('Models')}</th><th scope="col" class="num">{tr('Requests')}</th><th scope="col" class="num">{tr('Latency')}</th><th scope="col" class="num">{tr('Error rate')}</th><th scope="col" class="num">{tr('Actions')}</th></tr></thead>
           <tbody>
             {#each store.filteredProviders as entry (entry.key)}
@@ -137,7 +165,7 @@
           </tbody>
         </table></div>
       {:else}
-        <div class="prov-grid">
+        <div class="prov-grid max-[720px]:hidden">
           {#each store.filteredProviders as entry (entry.key)}
             {@const provider = entry.provider}
             {@const status = provider ? statusOf(provider) : null}
@@ -179,6 +207,9 @@
           {/each}
         </div>
       {/if}
+      <div class="px-1 min-[721px]:hidden">
+        <MobileRecordList items={store.filteredProviders} itemKey={(entry) => entry.key} label={tr('Providers')} emptyText={tr('No providers match the current filters.')} content={providerCard} />
+      </div>
     </section>
   {/if}
 
@@ -188,7 +219,7 @@
 <ProviderKeysDialog {tr} {store} />
 <ProviderDeleteDialog {tr} {store} />
 
-<dialog class="modal modal--drawer" open={store.testOpen} onclose={() => (store.testOpen = false)}>
+<dialog class="modal modal--drawer" use:modalLayer={{ open: store.testOpen, handleDismiss: true }} onclose={() => (store.testOpen = false)}>
   <div class="modal-head"><div><h2>{tr('Connection test')}</h2><p>{tr('Test all')}</p></div></div>
   <div class="modal-body">{#each store.testRows as row (row.id)}<div class="card"><div class="card-head"><div class="card-title">{row.name}</div><span class="status {row.state === 'ok' ? 'status--ok' : row.state === 'fail' ? 'status--fail' : ''}">{row.detail}</span></div></div>{/each}</div>
   <div class="modal-actions"><button class="btn" type="button" onclick={() => (store.testOpen = false)}>{tr('Close')}</button><button class="btn btn--solid" type="button" onclick={() => void store.runAllTests()} disabled={store.testRunning}>{store.testRunning ? tr('Running…') : tr('Run again')}</button></div>

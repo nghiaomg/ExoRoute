@@ -5,22 +5,21 @@
 .json-block { margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface-2); color: var(--ink); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
 dialog.modal--drawer.request-detail-drawer[open] {
   position: fixed;
-  inset: 12px 12px 12px auto;
-  right: 12px;
+  inset: 0 0 0 auto;
+  right: 0;
   margin: 0;
   width: min(480px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  height: calc(100dvh - 24px);
-  max-height: calc(100dvh - 24px);
+  height: 100dvh;
+  max-height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 dialog.modal--drawer.request-detail-drawer::backdrop { background: rgba(10, 12, 16, 0.48); backdrop-filter: blur(2px); }
-dialog.modal--drawer.request-detail-drawer .modal-head,
-dialog.modal--drawer.request-detail-drawer .modal-body,
-dialog.modal--drawer.request-detail-drawer .modal-actions { min-width: 0; max-width: 100%; }
-dialog.modal--drawer.request-detail-drawer .modal-body { overflow-y: visible; max-height: none; }
+dialog.modal--drawer.request-detail-drawer { display: flex; flex-direction: column; overflow: hidden; }
+dialog.modal--drawer.request-detail-drawer .modal-head { position: sticky; top: 0; z-index: 2; flex: 0 0 auto; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--rule); background: var(--surface); }
+dialog.modal--drawer.request-detail-drawer .modal-body { min-width: 0; max-width: 100%; flex: 1 0 auto; overflow-y: visible; max-height: none; }
+dialog.modal--drawer.request-detail-drawer > .modal-actions { flex: 0 0 auto; margin: 0; padding: 12px 20px; border-top: 1px solid var(--rule); background: var(--surface); }
 dialog.modal--drawer.request-detail-drawer .json-block { max-width: 100%; overflow-wrap: anywhere; }
 .header-group-title { margin: 14px 0 6px; color: var(--ink-2); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .header-group-title:first-child { margin-top: 0; }
