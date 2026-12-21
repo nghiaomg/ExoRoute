@@ -39,7 +39,7 @@ export function buildProviderCatalog(providers: readonly Provider[], presets: re
     if (preset) entries.push({ key: provider.id, preset, provider });
   }
   for (const preset of presets) {
-    if (!configuredAdapters.has(preset.adapter_id)) entries.push({ key: 'preset:' + preset.id, preset, provider: null });
+    if (preset.adapter_id !== 'generic' && !configuredAdapters.has(preset.adapter_id)) entries.push({ key: 'preset:' + preset.id, preset, provider: null });
   }
   return entries;
 }

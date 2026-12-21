@@ -22,13 +22,14 @@ function setup(onNavigate = vi.fn()) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('API key table action buttons', () => {
-  test('details uses auto-width pill styling and preserves the handler', async () => {
+  test('details is an accessible icon button that opens the key', async () => {
     const onNavigate = vi.fn();
     setup(onNavigate);
     const details = await screen.findByRole('button', { name: 'Details' });
-    expect(details.classList.contains('key-action-pill')).toBe(true);
-    expect(details.classList.contains('btn-xs-outline')).toBe(true);
+    expect(details.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(details.getAttribute('title')).toBe('Details');
+    expect(details.textContent?.trim()).toBe('');
     await fireEvent.click(details);
-    expect(onNavigate).toHaveBeenCalledWith('api-key-detail:key-alpha');
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith('api-key-detail:key-alpha');
   });
 });
