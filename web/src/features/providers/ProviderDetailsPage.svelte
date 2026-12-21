@@ -20,9 +20,13 @@
   onDestroy(() => { unmount(); store.dispose(); });
   $effect(() => { store.syncProvider(); });
 
-  type DetailTab = 'overview' | 'keys' | 'models' | 'routing' | 'test' | 'settings';
-  const tabLabels: Record<DetailTab, string> = { overview: 'Overview', keys: 'API keys', models: 'Models', routing: 'Routing', test: 'Test model', settings: 'Settings' };
-  const tabs = Object.keys(tabLabels) as DetailTab[];
+  type DetailTab = 'overview' | 'accounts' | 'keys' | 'models' | 'routing' | 'test' | 'settings';
+  const tabLabels: Record<DetailTab, string> = { overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', routing: 'Routing', test: 'Test model', settings: 'Settings' };
+  const supportsKeys = $derived(provider.capabilities?.api_keys ?? !store.isOAuthProvider);
+  const tabs = $derived((Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
+    (tab !== 'accounts' || store.isOAuthProvider) && (tab !== 'keys' || supportsKeys)));
+  const OAuthPanel = $derived(store.authPanel?.oauth);
+  const credentialLabel = $derived(store.isOAuthProvider ? (supportsKeys ? 'Credentials' : 'Accounts') : 'API keys');
   let activeTab = $state<DetailTab>('overview');
   const stats = $derived(store.providerStats);
   const keyCount = $derived(provider.api_key_count ?? 0);
@@ -45,7 +49,7 @@
   {/if}
 
   <dl class="grid gap-px overflow-hidden rounded-[10px] border border-[var(--rule)] bg-line sm:grid-cols-2 xl:grid-cols-4">
-    <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Requests')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCount(stats.requests, locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{keyCount} {tr('API keys')}</p></div>
+    <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Requests')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCount(stats.requests, locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{formatCount(keyCount, locale)} {tr(credentialLabel)}</p></div>
     <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Token volume')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCompactTokenTotal(stats.input_tokens + stats.output_tokens, locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{modelCount} {tr('Models')}</p></div>
     <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Average latency')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? formatCount(Math.round(stats.average_latency_ms), locale) : '—'}<small class="ml-0.5 text-[15px] font-medium text-muted">ms</small></dd><p class="mt-1.5 text-[13px] text-muted">{provider.model_prefix ?? '—'}</p></div>
     <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{tr('Error rate')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats ? `${Math.max(0, Math.round((100 - stats.success_rate) * 10) / 10)}%` : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{stats ? formatCount(stats.requests - stats.successes, locale) : '—'} {tr('Failed')}</p></div>
@@ -67,10 +71,10 @@
               <div class={kvRow}><dt class="text-xs text-muted">{tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider.base_url}</dd></div>
               <div class={kvRow}><dt class="text-xs text-muted">{tr('Protocol')}</dt><dd class="m-0 text-right text-[13px]">{provider.preferred_protocol}</dd></div>
               <div class={kvRow}><dt class="text-xs text-muted">{tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider.model_prefix ?? '—'}</dd></div>
-              <div class={kvRow}><dt class="text-xs text-muted">{tr('Auth')}</dt><dd class="m-0 text-right text-[13px]">{provider.auth_type}</dd></div>
+              <div class={kvRow}><dt class="text-xs text-muted">{tr('Auth')}</dt><dd class="m-0 text-right text-[13px]">{store.isOAuthProvider ? tr(supportsKeys ? 'OAuth + API key' : 'OAuth 2.0') : provider.auth_type}</dd></div>
               <div class={kvRow}><dt class="text-xs text-muted">{tr('Created')}</dt><dd class="m-0 text-right text-[13px]">{'created_at' in provider ? String(provider.created_at ?? '—') : '—'}</dd></div>
             </dl>
-            <div class="mt-4 overflow-auto rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-muted">curl {provider.base_url}/chat/completions \n  -H "Authorization: Bearer &lt;key&gt;" \n  -H "Content-Type: application/json"</pre></div>
+            {#if !store.isOAuthProvider}<div class="mt-4 overflow-auto rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-muted">curl {provider.base_url}/chat/completions \n  -H "Authorization: Bearer &lt;key&gt;" \n  -H "Content-Type: application/json"</pre></div>{/if}
           </section>
           <section class="min-w-0" aria-label={tr('Recent requests')}>
             <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Recent requests')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('No requests recorded yet')}</p></div></div>
@@ -89,8 +93,19 @@
           </section>
         </div>
       </div>
-    {:else if activeTab === 'keys'}
-      <div class={panelClass}><section class="min-w-0"><ProviderKeysCard {provider} {tr} {locale} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} /></section></div>
+    {:else if activeTab === 'accounts' && store.isOAuthProvider}
+      <section class={panelClass + ' grid gap-5'}>
+        {#if OAuthPanel}
+          <OAuthPanel providerId={provider.id} providerAdapterId={provider.adapter_id} providerName={provider.name} open={true} {tr} onConnected={store.handleProviderChanged} />
+        {:else}
+          <p class="text-sm text-muted" role="status">{tr('OAuth sign-in is unavailable for this adapter.')}</p>
+        {/if}
+        <ProviderKeysCard {provider} {tr} {locale} credentialType="oauth" refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} />
+      </section>
+    {:else if activeTab === 'keys' && supportsKeys}
+      <section class={panelClass + ' grid gap-5'}>
+        <ProviderKeysCard {provider} {tr} {locale} credentialType={store.isOAuthProvider ? 'api_key' : undefined} refreshToken={store.keysRefresh} onProviderChanged={store.handleProviderChanged} onAddKey={() => onManageKeys(provider)} />
+      </section>
     {:else if activeTab === 'models'}
       <div class={panelClass}><ProviderModelCatalog {provider} open={true} {tr} onProviderChanged={onProviderChanged} /></div>
     {:else if activeTab === 'routing'}
@@ -107,6 +122,6 @@
   </div>
 </div>
 
-<ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={stats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
+<ProviderDetailHeader {provider} {tr} {locale} combos={store.combos} stats={stats} onBack={onBack} onToggle={store.toggleProvider} onEdit={() => (store.configDialogOpen = true)} onManageKeys={() => onManageKeys(provider)} onManageAccounts={() => (activeTab = 'accounts')} onDelete={() => onDelete(provider)} {onNavigateToCombo} />
 <ProviderConfigDialog bind:open={store.configDialogOpen} {provider} {tr} onClose={() => (store.configDialogOpen = false)} onProviderUpdated={onProviderUpdated} />
 

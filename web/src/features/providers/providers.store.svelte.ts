@@ -184,13 +184,16 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
   }
 
   async function openKeys(provider: Provider): Promise<void> {
+    if (provider.capabilities?.api_keys === false) return;
     keysProvider = provider;
     keys = [];
     newKey = '';
     keysOpen = true;
     keysLoading = true;
     try {
-      const page = await providerApi.providerKeys(provider.id);
+      const page = provider.capabilities?.oauth_accounts
+        ? await providerApi.providerKeys(provider.id, undefined, undefined, 'api_key')
+        : await providerApi.providerKeys(provider.id);
       keys = page.keys;
     } catch (error) {
       showDashboardToast(error instanceof Error ? error.message : translate('Could not load keys'));
@@ -207,7 +210,9 @@ export function createProvidersStore(getTr: () => Translate, onConnectionChange:
       const res = await providerApi.createProviderKey(keysProvider.id, undefined, value);
       newKey = '';
       showDashboardToast(res.test_passed ? translate('Key added — test passed') : translate('Key added — test {status}', { status: res.status ?? 'failed' }));
-      const page = await providerApi.providerKeys(keysProvider.id);
+      const page = keysProvider.capabilities?.oauth_accounts
+        ? await providerApi.providerKeys(keysProvider.id, undefined, undefined, 'api_key')
+        : await providerApi.providerKeys(keysProvider.id);
       keys = page.keys;
       await load();
     } catch (error) {

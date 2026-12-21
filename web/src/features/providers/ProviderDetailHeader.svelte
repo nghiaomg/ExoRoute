@@ -9,8 +9,8 @@
   import type { GatewayCombo, Provider, ProviderBreakdown } from '../../lib/types';
   import ProviderAvatar from './ProviderAvatar.svelte';
   import { createProviderDetailHeaderStore } from './provider-detail-header.store.svelte';
-  interface Props { provider: Provider; tr: Translate; locale: Locale; combos: GatewayCombo[]; stats: ProviderBreakdown | null; onBack: () => void; onToggle: (enabled: boolean) => Promise<void>; onEdit: () => void; onManageKeys: () => void; onDelete: () => void; onNavigateToCombo: (id: string) => void }
-  let { provider, tr, locale, combos, stats, onBack, onToggle, onEdit, onManageKeys, onDelete, onNavigateToCombo }: Props = $props();
+  interface Props { provider: Provider; tr: Translate; locale: Locale; combos: GatewayCombo[]; stats: ProviderBreakdown | null; onBack: () => void; onToggle: (enabled: boolean) => Promise<void>; onEdit: () => void; onManageKeys: () => void; onManageAccounts?: () => void; onDelete: () => void; onNavigateToCombo: (id: string) => void }
+  let { provider, tr, locale, combos, stats, onBack, onToggle, onEdit, onManageKeys, onManageAccounts, onDelete, onNavigateToCombo }: Props = $props();
   const store = createProviderDetailHeaderStore(() => tr, () => provider, () => combos, () => stats, (enabled) => onToggle(enabled));
   onMount(() => { store.mount(); });
   onDestroy(() => { store.dispose(); });
@@ -22,6 +22,8 @@
     return 'border-accent/25 bg-accent-tint text-accent';
   };
 
+  const isOAuth = $derived(provider.capabilities?.oauth_accounts === true);
+  const authLabel = $derived(isOAuth ? tr(provider.capabilities?.api_keys ? 'OAuth + API key' : 'OAuth 2.0') : labelAuthType(provider.auth_type || 'none', tr));
   const actionButton = 'min-h-[30px] gap-1 px-2 text-xs leading-tight transition-colors hover:bg-hover hover:text-accent hover:border-[var(--rule-strong)] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
 </script>
 
@@ -46,16 +48,16 @@
       </div>
       <div class="mt-2 flex flex-wrap gap-1.5">
         <span class={'rounded-md border px-2 py-[3px] text-xs ' + protocolTone(provider.preferred_protocol)}>{labelProtocol(provider.preferred_protocol, tr)}</span>
-        <span class="inline-flex items-center gap-1 rounded-md border border-[var(--rule)] bg-surface-sunken px-2 py-[3px] text-xs text-muted">{labelAuthType(provider.auth_type || 'none', tr)}</span>
+        <span class="inline-flex items-center gap-1 rounded-md border border-[var(--rule)] bg-surface-sunken px-2 py-[3px] text-xs text-muted">{authLabel}</span>
         <span class="inline-flex items-center gap-1 rounded-md border border-[var(--rule)] bg-surface-sunken px-2 py-[3px] text-xs text-muted">{tr('Model prefix')}: <code class="font-mono">{store.prefix}</code></span>
-        {#if provider.invalid_api_key_count}<span class="inline-flex items-center gap-1 rounded-md border border-[var(--rule)] bg-surface-sunken px-2 py-[3px] text-xs text-accent">{provider.invalid_api_key_count} {tr('Invalid keys')}</span>{/if}
+        {#if provider.invalid_api_key_count}<span class="inline-flex items-center gap-1 rounded-md border border-[var(--rule)] bg-surface-sunken px-2 py-[3px] text-xs text-accent">{provider.invalid_api_key_count} {tr(isOAuth ? 'Invalid' : 'Invalid keys')}</span>{/if}
       </div>
     </div>
   </div>
   <div class="flex flex-wrap gap-1.5 max-[720px]:[&_button]:min-h-11 max-[720px]:[&_button]:flex-1">
     <Button variant="secondary" class={actionButton} size="compact" type="button" disabled={store.testing || store.toggling} onclick={store.testConnection}><PlugZap size={14} />{store.testing ? tr('Testing connection') : tr('Test connection')}</Button>
     <Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onEdit}>{tr('Provider Configurations')}</Button>
-    {#if provider.capabilities?.api_keys === true}<Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onManageKeys}>{tr('Manage keys')}</Button>{/if}
+    {#if isOAuth && onManageAccounts}<Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onManageAccounts}>{tr('Manage accounts')}</Button>{:else if provider.capabilities?.api_keys === true}<Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onManageKeys}>{tr('Manage keys')}</Button>{/if}
     <span class="detail-actions-divider mx-0.5 w-px self-stretch bg-line max-[560px]:hidden" aria-hidden="true"></span>
     <Button variant="secondary" class={actionButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} size="compact" type="button" title={tr('Delete {name}', { name: provider.name })} onclick={onDelete}><Trash2 size={14} />{tr('Delete provider')}</Button>
   </div>

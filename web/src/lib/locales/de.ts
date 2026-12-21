@@ -3,6 +3,23 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const de: Catalog = {
+  "Account": "Konto",
+  "Manage accounts": "Konten verwalten",
+  "OAuth sign-in is unavailable for this adapter.": "Die OAuth-Anmeldung ist für diesen Adapter nicht verfügbar.",
+  "No matching credentials on this page.": "Keine passenden Zugangsdaten auf dieser Seite.",
+  "Disconnect account": "Konto trennen",
+  "Disconnect account “{name}”": "Konto „{name}“ trennen",
+  "Disconnect account “{name}”?": "Konto „{name}“ trennen?",
+  "Could not disconnect account.": "Das Konto konnte nicht getrennt werden.",
+  "Reorder accounts": "Konten neu sortieren",
+  "Account name": "Kontoname",
+  "Save account name": "Kontonamen speichern",
+  "Disable account “{name}”": "Konto „{name}“ deaktivieren",
+  "Enable account “{name}”": "Konto „{name}“ aktivieren",
+  "Rename account “{name}”": "Konto „{name}“ umbenennen",
+  "Credential rotation strategy": "Rotationsstrategie für Zugangsdaten",
+  "Each request starts with the next enabled credential.": "Jede Anfrage beginnt mit den nächsten aktiven Zugangsdaten.",
+  "Each request starts with the first enabled credential.": "Jede Anfrage beginnt mit den ersten aktiven Zugangsdaten.",
   "Combo list": "Combo-Liste",
   "Created at": "Erstellt am",
   "Description": "Beschreibung",

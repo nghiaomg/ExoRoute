@@ -9,7 +9,7 @@ use crate::admin::{ApiResult, fail, internal};
 use crate::infra::db::providers::adapter_is_auth_none_only;
 use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::{Field, Record, StorageError};
-use crate::provider_adapters;
+use crate::provider_adapters::{self, keys::ProviderCredentialType};
 use crate::security::{SecretContext, encrypt_secret};
 use axum::{
     Json,
@@ -49,7 +49,10 @@ struct ProviderKeyView {
 pub(crate) struct ProviderKeyPageQuery {
     pub(super) cursor: Option<String>,
     pub(super) limit: Option<usize>,
+    pub(super) credential_type: Option<ProviderCredentialType>,
 }
+
+const MAX_FILTERED_CREDENTIAL_SCAN: usize = 200;
 
 pub(crate) async fn list_provider_keys(
     State(state): State<crate::state::AdminRuntime>,
@@ -74,45 +77,49 @@ pub(crate) async fn list_provider_keys(
         .map(|position| crate::infra::db::provider_api_key_order_key(&id, position))
         .transpose()
         .map_err(internal)?;
-    let (provider_exists, adapter_id, rows) = state
+    let credential_type = query.credential_type.map(ProviderCredentialType::as_str);
+    let Some((adapter_id, page_rows, next_cursor)) = state
         .db
         .read(move |transaction| {
             let Some(provider) = transaction.provider_record(&provider_id)? else {
-                return Ok((false, None, Vec::new()));
+                return Ok(None);
             };
             let adapter_id = provider.text("adapter_id")?.to_owned();
-            let index_rows = transaction.provider_keys_after(
-                &provider_id,
-                after.as_deref(),
-                limit.saturating_add(1),
-            )?;
-            let mut rows = Vec::with_capacity(index_rows.len());
-            for (_, key_id) in index_rows {
-                if let Some(record) = transaction.provider_api_key(&key_id)? {
-                    rows.push(record);
+            let scan_limit = if credential_type.is_some() {
+                MAX_FILTERED_CREDENTIAL_SCAN
+            } else {
+                limit
+            };
+            let prefix = crate::infra::db::provider_api_key_created_prefix(&provider_id)?;
+            let index_rows =
+                transaction.provider_keys_after(&provider_id, after.as_deref(), scan_limit + 1)?;
+            let mut rows = Vec::with_capacity(limit);
+            let mut last_position = None;
+            let mut next_cursor = None;
+            for (index, (index_key, key_id)) in index_rows.iter().enumerate() {
+                if index == scan_limit || rows.len() == limit {
+                    next_cursor = last_position.map(encode_provider_key_cursor);
+                    break;
                 }
+                last_position = Some(index_key.strip_prefix(&prefix).ok_or_else(|| {
+                    StorageError::Invalid("provider credential index prefix is invalid".to_owned())
+                })?);
+                let Some(record) = transaction.provider_api_key(key_id)? else {
+                    continue;
+                };
+                if let Some(expected) = credential_type
+                    && credential_type_for_record(&record, Some(&adapter_id))? != expected
+                {
+                    continue;
+                }
+                rows.push(record);
             }
-            Ok((true, Some(adapter_id), rows))
+            Ok(Some((adapter_id, rows, next_cursor)))
         })
         .await
-        .map_err(internal)?;
-    if !provider_exists {
+        .map_err(internal)?
+    else {
         return Err(fail(StatusCode::NOT_FOUND, "provider not found"));
-    }
-    let adapter_id = adapter_id.as_deref();
-    let has_more = rows.len() > limit;
-    let page_rows = rows.into_iter().take(limit).collect::<Vec<_>>();
-    let next_cursor = if has_more {
-        page_rows
-            .last()
-            .map(|row| {
-                Ok::<String, (StatusCode, Json<Value>)>(encode_provider_key_cursor(
-                    &provider_api_key_order_position(row).map_err(internal)?,
-                ))
-            })
-            .transpose()?
-    } else {
-        None
     };
     let keys = page_rows
         .into_iter()
@@ -129,7 +136,8 @@ pub(crate) async fn list_provider_keys(
             Ok(ProviderKeyView {
                 id: row.text("id").map_err(internal)?.to_owned(),
                 name: row.text("name").map_err(internal)?.to_owned(),
-                credential_type: credential_type_for_record(&row, adapter_id).map_err(internal)?,
+                credential_type: credential_type_for_record(&row, Some(&adapter_id))
+                    .map_err(internal)?,
                 enabled: row.boolean("enabled").map_err(internal)?,
                 invalid: row.boolean("invalid").map_err(internal)?,
                 usage_budget_5h_micros: usage_budget(&row, "usage_budget_5h_micros")
@@ -215,8 +223,8 @@ pub(crate) fn credential_type_for_record(
     adapter_id: Option<&str>,
 ) -> Result<&'static str, StorageError> {
     let credential_type = match row.optional_text("credential_type")? {
-        Some("oauth") => crate::provider_adapters::keys::ProviderCredentialType::OAuth,
-        Some("api_key") => crate::provider_adapters::keys::ProviderCredentialType::ApiKey,
+        Some("oauth") => ProviderCredentialType::OAuth,
+        Some("api_key") => ProviderCredentialType::ApiKey,
         Some(_) => Err(StorageError::Invalid(
             "provider credential type is invalid".to_owned(),
         ))?,
@@ -225,9 +233,9 @@ pub(crate) fn credential_type_for_record(
                 .is_some_and(|adapter| adapter.legacy_rows_are_oauth())
         }) =>
         {
-            crate::provider_adapters::keys::ProviderCredentialType::OAuth
+            ProviderCredentialType::OAuth
         }
-        None => crate::provider_adapters::keys::ProviderCredentialType::ApiKey,
+        None => ProviderCredentialType::ApiKey,
     };
     Ok(credential_type.as_str())
 }

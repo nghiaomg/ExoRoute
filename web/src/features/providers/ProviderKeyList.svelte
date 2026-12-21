@@ -1,6 +1,6 @@
 <script lang="ts">
   import Button from "../../components/ui/Button.svelte";
-  import { ArrowDown, ArrowUp, Check, GripVertical, KeyRound, Pencil, Power, PowerOff, Trash2, X } from '@lucide/svelte';
+  import { ArrowDown, ArrowUp, Check, GripVertical, KeyRound, Pencil, Power, PowerOff, Trash2, UserRound, X } from '@lucide/svelte';
   import Input from '../../components/ui/Input.svelte';
   import { type Locale } from '../../lib/i18n';
   import { formatDate, type Translate } from '../../lib/format';
@@ -21,11 +21,12 @@
     onMove?: ((key: ProviderKey, delta: number) => void) | undefined;
   }
 
-  let { keys, tr, locale, paging = {}, actions }: {
+  let { keys, tr, locale, paging = {}, showPositions = true, actions }: {
     keys: ProviderKey[];
     tr: Translate;
     locale: Locale;
     paging?: ProviderKeyListPaging;
+    showPositions?: boolean;
     actions: ProviderKeyListActions;
   } = $props();
 
@@ -51,8 +52,8 @@
   }
 
   function keyStatus(key: ProviderKey): string {
+    if (key.credential_type === 'oauth') return !key.enabled ? 'Account disabled' : key.invalid ? 'Reconnect required' : 'Ready';
     if (key.invalid) return 'Invalid';
-    if (key.credential_type === 'oauth') return 'Disabled';
     if (isDeferredClineApiKeyTest(key)) return 'Not tested';
     if (key.last_test_passed === false) return 'Test failed';
     return key.enabled ? 'Ready' : 'Disabled';
@@ -138,6 +139,9 @@
 
 <div class="grid gap-2">
   {#each keys as key, index (key.id)}
+    {@const account = key.credential_type === 'oauth'}
+    {@const status = keyStatus(key)}
+    {@const isInvalid = key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}
     <article
       class={'grid gap-2 rounded-lg border bg-surface p-3 transition-opacity sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center ' + (dragId === key.id ? 'border-accent opacity-60' : 'border-[var(--rule)]')}
       draggable={Boolean(onMove)}
@@ -154,17 +158,17 @@
           <button
             type="button"
             class="inline-grid size-[22px] shrink-0 cursor-grab place-items-center rounded border-0 bg-transparent p-0 text-text-dim hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={tr('Reorder keys')}
-            title={tr('Drag to reorder keys')}
+            aria-label={tr(account ? 'Reorder accounts' : 'Reorder keys')}
+            title={tr(account ? 'Reorder accounts' : 'Drag to reorder keys')}
             disabled={busyId === key.id}
             onmousedown={() => (dragArmedId = key.id)}
             onkeydown={(event) => handleDragKeydown(event, key, index)}
           >
             <GripVertical size={14} />
           </button>
-          <span class="inline-grid size-5 shrink-0 place-items-center rounded-full bg-surface-sunken font-mono text-[10px] text-muted" title={tr('Fallback position {position}', { position: positionOffset + index + 1 })}>{positionOffset + index + 1}</span>
+          {#if showPositions}<span class="inline-grid size-5 shrink-0 place-items-center rounded-full bg-surface-sunken font-mono text-[10px] text-muted" title={tr('Fallback position {position}', { position: positionOffset + index + 1 })}>{positionOffset + index + 1}</span>{/if}
         {/if}
-        <span class="inline-grid size-7 shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface-sunken text-muted"><KeyRound size={14} /></span>
+        <span class="inline-grid size-7 shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface-sunken text-muted">{#if account}<UserRound size={14} />{:else}<KeyRound size={14} />{/if}</span>
         {#if renamingId === key.id}
           <form
             class="flex min-w-0 flex-1 items-center gap-1.5"
@@ -173,8 +177,8 @@
               commitRename(key);
             }}
           >
-            <Input bind:value={renameDraft} maxlength={256} aria-label={tr('Key name')} />
-            <Button type="submit" class={iconButton} aria-label={tr('Save key name')} title={tr('Save key name')}><Check size={14} /></Button>
+            <Input bind:value={renameDraft} maxlength={256} aria-label={tr(account ? 'Account name' : 'Key name')} />
+            <Button type="submit" class={iconButton} aria-label={tr(account ? 'Save account name' : 'Save key name')} title={tr(account ? 'Save account name' : 'Save key name')}><Check size={14} /></Button>
             <Button type="button" class={iconButton} aria-label={tr('Cancel')} title={tr('Cancel')} onclick={() => (renamingId = '')}><X size={14} /></Button>
           </form>
         {:else}
@@ -187,27 +191,23 @@
         {/if}
       </div>
       <div class="flex flex-wrap items-center justify-end gap-1">
-        {#if key.credential_type !== 'oauth' || !key.enabled || key.invalid}
-          {@const status = keyStatus(key)}
-          {@const isInvalid = key.invalid || (key.last_test_passed === false && !isDeferredClineApiKeyTest(key))}
-          <span class={'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ' + (isInvalid ? 'border-fail/30 bg-fail/10 text-fail' : 'border-[var(--rule)] bg-surface-sunken text-muted')}>
+        <span class={'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ' + (isInvalid ? 'border-fail/30 bg-fail/10 text-fail' : 'border-[var(--rule)] bg-surface-sunken text-muted')}>
             {#if status === 'Ready'}<Check size={11} aria-hidden="true" />{:else if isInvalid}<X size={11} aria-hidden="true" />{:else}<PowerOff size={11} aria-hidden="true" />{/if}
             {tr(status)}
-          </span>
-        {/if}
+        </span>
         {#if onMove}
           <Button class={iconButton} aria-label={tr('Move “{name}” up in the fallback order', { name: key.name })} title={tr('Move up')} disabled={busyId === key.id || !canMove(index, -1)} onclick={() => onMove(key, -1)}><ArrowUp size={14} /></Button>
           <Button class={iconButton} aria-label={tr('Move “{name}” down in the fallback order', { name: key.name })} title={tr('Move down')} disabled={busyId === key.id || !canMove(index, 1)} onclick={() => onMove(key, 1)}><ArrowDown size={14} /></Button>
         {/if}
         {#if onToggle}
-          <Button class={iconButton} aria-label={tr(key.enabled ? 'Disable key “{name}”' : 'Enable key “{name}”', { name: key.name })} title={tr(key.enabled ? 'Disable' : 'Enable')} disabled={busyId === key.id} onclick={() => onToggle(key, !key.enabled)}>
+          <Button class={iconButton} aria-label={tr(account ? (key.enabled ? 'Disable account “{name}”' : 'Enable account “{name}”') : (key.enabled ? 'Disable key “{name}”' : 'Enable key “{name}”'), { name: key.name })} title={tr(key.enabled ? 'Disable' : 'Enable')} disabled={busyId === key.id} onclick={() => onToggle(key, !key.enabled)}>
             {#if key.enabled}<PowerOff size={14} />{:else}<Power size={14} />{/if}
           </Button>
         {/if}
         {#if onRename}
-          <Button class={iconButton} aria-label={tr('Rename key “{name}”', { name: key.name })} title={tr('Rename')} disabled={busyId === key.id} onclick={() => startRename(key)}><Pencil size={14} /></Button>
+          <Button class={iconButton} aria-label={tr(account ? 'Rename account “{name}”' : 'Rename key “{name}”', { name: key.name })} title={tr('Rename')} disabled={busyId === key.id} onclick={() => startRename(key)}><Pencil size={14} /></Button>
         {/if}
-        <Button class={iconButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} aria-label={tr('Remove provider key “{name}”', { name: key.name })} title={tr('Remove provider key “{name}”', { name: key.name })} disabled={deletingId === key.id || busyId === key.id} onclick={() => onRemove(key)}><Trash2 size={14} /></Button>
+        <Button class={iconButton + ' hover:border-fail/35 hover:bg-fail/10 hover:text-fail'} aria-label={tr(account ? 'Disconnect account “{name}”' : 'Remove provider key “{name}”', { name: key.name })} title={tr(account ? 'Disconnect account “{name}”' : 'Remove provider key “{name}”', { name: key.name })} disabled={deletingId === key.id || busyId === key.id} onclick={() => onRemove(key)}><Trash2 size={14} /></Button>
       </div>
     </article>
   {/each}
