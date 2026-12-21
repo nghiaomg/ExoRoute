@@ -1,9 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
-import { comboApi, requestApi, statisticsApi } from '../../src/lib/api';
+import { comboApi, requestApi } from '../../src/lib/api';
 import type { GatewayCombo, Translate } from '../../src/lib/types';
-import { statisticsFixture } from './support/statistics';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -23,22 +22,21 @@ function setup() {
   vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], page_size: 6 });
   vi.spyOn(comboApi, 'combos').mockResolvedValue(combos);
   vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [{ id: 'p1', name: 'OpenAI', enabled: true }], next_cursor: null });
-  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({ route_breakdown: [] }));
   return render(DashboardCombosPage, { props: { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {} } });
 }
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('v2 combos list', () => {
-  test('renders sketch cards with chain items and combo stats', async () => {
+  test('renders sketch cards with chain items and combo counts', async () => {
     const { container } = setup();
     await screen.findByText('smart-default');
     const grid = container.querySelector('.combo-grid');
     expect(grid).not.toBeNull();
     expect(grid?.querySelectorAll('[data-combo-card]')).toHaveLength(2);
-    expect(grid?.querySelectorAll('.combo-stats')).toHaveLength(2);
+    expect(grid?.querySelectorAll('.combo-stats')).toHaveLength(0);
     expect(container.querySelector('.chain-item .chain-index')?.textContent).toBe('1');
-    expect(container.querySelectorAll('dl.metrics > .metric').length).toBe(4);
+    expect(container.querySelectorAll('dl.metrics > .metric').length).toBe(2);
   });
 
   test('status filter and clear filters narrow the list', async () => {
