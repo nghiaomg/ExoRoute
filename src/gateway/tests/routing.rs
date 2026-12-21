@@ -31,7 +31,7 @@ async fn route_and_provider_model_aliases_read_lmdb_indexes() {
     .await
     .expect("seed route");
 
-    let route = request_preparation::load_stored_route(
+    let route = crate::infra::db::route_plan::load_stored_route(
         &database.db,
         "coding",
         crate::protocol::Protocol::ChatCompletions,

@@ -1,6 +1,22 @@
 import type { TranslationKey } from '../i18n';
 
 export const vi: Record<TranslationKey, string> = {
+  "Combo list": "Danh sách combo",
+  "Created at": "Tạo lúc",
+  "Description": "Mô tả",
+  "Lower priority numbers are tried first.": "Mục tiêu có số ưu tiên nhỏ hơn được thử trước.",
+  "No description": "Chưa có mô tả.",
+  "Preview routing without calling providers. Live target order and availability can vary.": "Xem trước tuyến mà không gọi nhà cung cấp. Thứ tự và khả năng phục vụ có thể thay đổi khi chạy thật.",
+  "Ready to route": "Sẵn sàng định tuyến",
+  "Search by name, description or model…": "Tìm theo tên, mô tả hoặc model…",
+  "Test combo {name}": "Kiểm thử {name}",
+  "Total combos": "Tổng combo",
+  "{ms} ms": "{ms} ms",
+  "Routing candidates": "Mục tiêu định tuyến",
+  "This combo is disabled.": "Combo này đang tắt.",
+  "This combo does not accept the selected protocol.": "Combo này không chấp nhận giao thức đã chọn.",
+  "This combo has invalid nested targets.": "Combo này có mục tiêu lồng nhau không hợp lệ.",
+  "No enabled targets for this protocol.": "Không có mục tiêu được bật cho giao thức này.",
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
   "Duplicate API keys are not allowed. Remove the repeated key.": "Duplicate API keys are not allowed. Remove the repeated key.",

@@ -31,6 +31,7 @@ fn combo_with_target_count(count: usize) -> ComboInput {
         id: "combo".to_owned(),
         expected_updated_at: None,
         idempotency_key: None,
+        description: None,
         name: "test combo".to_owned(),
         strategy: "priority".to_owned(),
         accepted_protocols: all_protocols(),
@@ -197,6 +198,7 @@ fn combo_with_references(id: &str, name: &str, references: &[String]) -> ComboIn
         id: id.to_owned(),
         expected_updated_at: None,
         idempotency_key: None,
+        description: None,
         name: name.to_owned(),
         strategy: "priority".to_owned(),
         accepted_protocols: all_protocols(),
@@ -479,6 +481,7 @@ async fn delete_succeeds_once_the_nested_reference_is_gone() {
                 id: "parent".to_owned(),
                 expected_updated_at: None,
                 idempotency_key: None,
+                description: None,
                 name: "Parent A".to_owned(),
                 strategy: "priority".to_owned(),
                 accepted_protocols: all_protocols(),
@@ -785,6 +788,7 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
         id: "test-pipeline".to_owned(),
         expected_updated_at: None,
         idempotency_key: None,
+        description: Some("  Routing notes  ".to_owned()),
         name: "Test Pipeline".to_owned(),
         strategy: "priority".to_owned(),
         accepted_protocols: vec!["chat_completions".to_owned()],
@@ -842,4 +846,30 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
     assert_eq!(targets.len(), 2);
     assert_eq!(targets[0]["enabled"], true);
     assert_eq!(targets[1]["enabled"], false);
+    assert_eq!(found["description"], "Routing notes");
+    assert!(found["created_at"].is_string());
+
+    for (protocol, expected) in [
+        (crate::protocol::Protocol::ChatCompletions, "ready"),
+        (crate::protocol::Protocol::Responses, "unsupported_protocol"),
+    ] {
+        let response = super::preview_combo(
+            axum::extract::State(state.admin.clone()),
+            axum::extract::Path("test-pipeline".to_owned()),
+            axum::extract::Query(super::preview::PreviewQuery { protocol }),
+        )
+        .await
+        .expect("preview succeeds");
+        let body = axum::body::to_bytes(response.into_response().into_body(), 64 * 1024)
+            .await
+            .unwrap();
+        let preview: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(preview["state"], expected);
+        if expected == "ready" {
+            assert_eq!(preview["targets"].as_array().unwrap().len(), 1);
+            assert_eq!(preview["targets"][0]["model"], "model-a");
+        } else {
+            assert_eq!(preview["targets"], json!([]));
+        }
+    }
 }

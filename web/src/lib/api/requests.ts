@@ -7,6 +7,8 @@ export const requestApi = {
     if (filters.cursor) params.set('cursor', filters.cursor);
     if (filters.api_key_id?.trim()) params.set('api_key_id', filters.api_key_id.trim());
     if (filters.model?.trim()) params.set('model', filters.model.trim());
+    if (filters.route_id) params.set('route_id', filters.route_id);
+    if (filters.route_alias) params.set('route_alias', filters.route_alias);
     if (filters.provider_id?.trim()) params.set('provider_id', filters.provider_id.trim());
     if (filters.status && filters.status !== 'all' && filters.status !== 'live') params.set('status', filters.status);
     if (filters.created_after) params.set('created_after', filters.created_after);

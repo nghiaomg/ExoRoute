@@ -147,6 +147,10 @@ fn combo_routes() -> Router<AppState> {
         )
         .route("/api/v1/admin/combos/import", post(combos::import_combos))
         .route(
+            "/api/v1/admin/combos/{id}/preview",
+            get(combos::preview_combo),
+        )
+        .route(
             "/api/v1/admin/combos/{id}",
             put(combos::update_combo)
                 .patch(combos::update_combo_enabled)

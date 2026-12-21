@@ -17,6 +17,8 @@ export interface GatewayCombo {
   id: string;
   name: string;
   strategy: string;
+  description?: string | null;
+  created_at?: string | null;
   accepted_protocols: Protocol[];
   
   updated_at?: string;
@@ -95,4 +97,10 @@ export interface ProviderModelImportResult {
   truncated: boolean;
   pruned?: string[];
   manual_kept?: number;
+}
+
+export interface ComboPreview {
+  state: 'ready' | 'disabled' | 'unsupported_protocol' | 'invalid_targets' | 'no_targets';
+  strategy: string;
+  targets: Array<{ provider_id: string; model: string; weight: number | null }>;
 }

@@ -5,7 +5,9 @@ use crate::infra::db::stores::{ProviderReadStore, RouteStore, RouteStoreMut};
 use crate::infra::storage::Table;
 use crate::infra::storage::{Field, Record, StorageError};
 
+mod preview;
 mod references;
+pub(super) use preview::preview_combo;
 mod storage;
 mod validation;
 
@@ -23,7 +25,10 @@ pub(super) use storage::route_target_provider_index_key;
 
 pub(crate) use references::{ComboNode, ComboReferences, ComboStore, validate_stored_graph};
 use storage::{route_record, route_target_records, save_combo};
+pub(crate) use validation::valid_description;
 use validation::{apply_path_id_for_update, validate_combo, validate_saved_combo_models};
+
+pub(crate) const MAX_COMBO_DESCRIPTION_LENGTH: usize = 200;
 
 /// Page/scan bound for combo and route-target reads. This is a sanity limit on
 /// how much is read at once, not the number of targets a combo may declare;
@@ -79,6 +84,7 @@ pub(super) struct ComboInput {
     #[serde(default)]
     pub idempotency_key: Option<String>,
     pub name: String,
+    pub description: Option<String>,
     #[serde(default = "priority")]
     pub strategy: String,
     #[serde(default = "all_protocols")]
@@ -121,6 +127,8 @@ fn all_protocols() -> Vec<String> {
 struct ComboView {
     id: String,
     name: String,
+    description: Option<String>,
+    created_at: Option<String>,
     strategy: String,
     accepted_protocols: Vec<String>,
     enabled: bool,
@@ -252,6 +260,8 @@ async fn list_items(
                 Ok(ComboView {
                     id: route_id.clone(),
                     name: record.text("name")?.to_owned(),
+                    description: record.optional_text("description")?.map(str::to_owned),
+                    created_at: record.optional_text("created_at")?.map(str::to_owned),
                     strategy: record.text("strategy")?.to_owned(),
                     accepted_protocols: protocols,
                     enabled: record.boolean("enabled")?,
@@ -545,6 +555,7 @@ async fn update_item(
     input.strategy = input.strategy.trim().to_owned();
     let pending = PendingCombo::from_input(&input);
     validate_combo_references(state, id.clone(), pending.clone()).await?;
+    let preserve_description = input.description.is_none();
     let route = route_record(&input).map_err(internal)?;
     let name_index = route_name_index_key(&input.name, &id).map_err(internal)?;
     let route_name = input.name.clone();
@@ -575,6 +586,9 @@ async fn update_item(
             let old_name_index = route_name_index_key(old_route.text("name")?, &id_for_write)?;
             transaction.delete_route_name_index(&old_name_index)?;
             let mut updated_route = route.clone();
+            if preserve_description && let Some(description) = old_route.optional_text("description")? {
+                updated_route.insert("description", Field::Text(description.to_owned()));
+            }
             updated_route.insert(
                 "created_at",
                 Field::Text(old_route.text("created_at")?.to_owned()),

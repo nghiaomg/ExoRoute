@@ -305,6 +305,7 @@ pub(crate) fn scan_history(
             "successes": c.successes,
             "failures": c.requests.saturating_sub(c.successes),
             "success_rate": c.success_rate(),
+            "average_latency_ms": c.average_latency_ms(),
         });
         for (name, field) in c.cost_fields() {
             value[name] = field;

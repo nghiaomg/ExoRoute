@@ -13,6 +13,12 @@ pub(super) fn validate_route(
     if id != entry.key || id.is_empty() || !state.routes.insert(id.to_owned()) {
         return Err("The backup contains an invalid or duplicate route ID.");
     }
+    let description = record
+        .optional_text("description")
+        .map_err(|_| "A route record in the backup is invalid.")?;
+    if description.is_some_and(|value| !super::super::combos::valid_description(value)) {
+        return Err("The backup contains an invalid combo description.");
+    }
     state.combo_nodes.entry(id.to_owned()).or_default().enabled = record
         .boolean("enabled")
         .map_err(|_| "A route record in the backup is invalid.")?;

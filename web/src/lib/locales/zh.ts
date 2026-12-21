@@ -3,6 +3,22 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const zh: Catalog = {
+  "Combo list": "组合列表",
+  "Created at": "创建时间",
+  "Description": "描述",
+  "Lower priority numbers are tried first.": "优先级数值较小的目标先尝试。",
+  "No description": "暂无描述。",
+  "Preview routing without calling providers. Live target order and availability can vary.": "预览路由而不调用提供商。实际顺序和可用性可能会变化。",
+  "Ready to route": "可进行路由",
+  "Search by name, description or model…": "按名称、描述或模型搜索…",
+  "Test combo {name}": "测试组合 {name}",
+  "Total combos": "组合总数",
+  "{ms} ms": "{ms} 毫秒",
+  "Routing candidates": "候选目标",
+  "This combo is disabled.": "此组合已禁用。",
+  "This combo does not accept the selected protocol.": "此组合不接受所选协议。",
+  "This combo has invalid nested targets.": "此组合包含无效的嵌套目标。",
+  "No enabled targets for this protocol.": "此协议没有已启用的目标。",
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
   "Duplicate API keys are not allowed. Remove the repeated key.": "Duplicate API keys are not allowed. Remove the repeated key.",

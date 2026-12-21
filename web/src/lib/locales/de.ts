@@ -3,6 +3,22 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const de: Catalog = {
+  "Combo list": "Combo-Liste",
+  "Created at": "Erstellt am",
+  "Description": "Beschreibung",
+  "Lower priority numbers are tried first.": "Ziele mit kleineren Prioritätsnummern werden zuerst versucht.",
+  "No description": "Keine Beschreibung.",
+  "Preview routing without calling providers. Live target order and availability can vary.": "Routing-Vorschau ohne Anbieteraufrufe. Reihenfolge und Verfügbarkeit können im Betrieb abweichen.",
+  "Ready to route": "Routing-bereit",
+  "Search by name, description or model…": "Nach Name, Beschreibung oder Modell suchen…",
+  "Test combo {name}": "Combo {name} testen",
+  "Total combos": "Combos gesamt",
+  "{ms} ms": "{ms} ms",
+  "Routing candidates": "Routing-Kandidaten",
+  "This combo is disabled.": "Diese Combo ist deaktiviert.",
+  "This combo does not accept the selected protocol.": "Diese Combo akzeptiert das ausgewählte Protokoll nicht.",
+  "This combo has invalid nested targets.": "Diese Combo enthält ungültige verschachtelte Ziele.",
+  "No enabled targets for this protocol.": "Keine aktivierten Ziele für dieses Protokoll.",
   "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).": "Model prefix must start with a letter or number and use only letters, numbers, dots, underscores, or hyphens (64 characters maximum).",
   "Logo URL must be a valid http(s) URL.": "Logo URL must be a valid http(s) URL.",
   "Duplicate API keys are not allowed. Remove the repeated key.": "Duplicate API keys are not allowed. Remove the repeated key.",
