@@ -20,7 +20,7 @@ const row: RequestLog = {
   duration_ms: 9800,
   input_tokens: 120,
   output_tokens: 80,
-  created_at: '2026-12-19T19:47:48Z',
+  created_at: new Date(Date.now() - 5 * 60_000).toISOString(),
 };
 
 function structure(dialog: Element) {
