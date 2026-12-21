@@ -16,7 +16,7 @@
   <PasswordInput label={tr('New password')} bind:value={store.newPassword} visibilityToggleLabel={tr('Toggle password visibility')} input={{ required: true, autocomplete: 'new-password', minlength: 12, maxlength: 128 }} />
   <PasswordInput label={tr('Confirm new password')} bind:value={store.confirmPassword} visibilityToggleLabel={tr('Toggle password visibility')} input={{ required: true, autocomplete: 'new-password', minlength: 12, maxlength: 128 }} />
   {#if store.errorMessage}<div class="rounded-lg border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-[var(--fail-bg)] px-[11px] py-[9px] text-[12px] leading-[1.45] text-fail" role="alert">{store.errorMessage}</div>{/if}
-  <div class="mt-3 flex flex-wrap justify-end gap-[8px] border-t border-line px-5 py-[14px]">
+  <div class="mt-3 flex flex-wrap justify-end gap-[8px] border-t border-[var(--rule)] px-5 py-[14px]">
     {#if !forced}<Button type="button" class="secondary-button" onclick={onCancel}>{tr('Cancel')}</Button>{/if}
     <Button class="primary-button" disabled={store.saving}>{#if store.saving}<LoaderCircle size={15} class="spin" />{:else}<Check size={15} />{/if}{tr(forced ? 'Set new password' : 'Save password')}</Button>
   </div>
