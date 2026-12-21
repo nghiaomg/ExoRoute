@@ -7,6 +7,7 @@
   import Button from '../../components/ui/Button.svelte';
   import ProviderConfigDialog from './ProviderConfigDialog.svelte';
   import ProviderDetailHeader from './ProviderDetailHeader.svelte';
+  import ProviderHealthCard from './ProviderHealthCard.svelte';
   import ProviderKeysCard from './ProviderKeysCard.svelte';
   import ProviderModelCatalog from './ProviderModelCatalog.svelte';
   import ProviderModelRouting from './ProviderModelRouting.svelte';
@@ -15,9 +16,8 @@
   interface Props { provider: Provider; tr: Translate; locale: Locale; onBack: () => void; onManageKeys: (provider: Provider) => void; onProviderChanged: () => void; onProviderUpdated: (provider: Provider) => void; onDelete: (provider: Provider) => void; onNavigateToCombo?: (id: string) => void }
   let { provider, tr, locale, onBack, onManageKeys, onProviderChanged, onProviderUpdated, onDelete, onNavigateToCombo = () => {} }: Props = $props();
   const store = createProviderDetailStore(() => tr, () => provider, () => onProviderChanged(), (updated) => onProviderUpdated(updated));
-  let unmount = () => {};
-  onMount(() => { unmount = store.mount(); });
-  onDestroy(() => { unmount(); store.dispose(); });
+  onMount(store.mount);
+  onDestroy(store.dispose);
   $effect(() => { store.syncProvider(); });
 
   type DetailTab = 'overview' | 'accounts' | 'keys' | 'models' | 'routing' | 'test' | 'settings';
@@ -63,35 +63,19 @@
 
   <div class="min-w-0 max-w-full pt-5" role="tabpanel" aria-labelledby="tab-{activeTab}">
     {#if activeTab === 'overview'}
-      <div class="grid gap-4 min-[901px]:grid-cols-2">
-        <div class="grid gap-6">
-          <section class="min-w-0" aria-label={tr('Connection info')}>
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Connection info')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('Base URL')}</p></div></div>
-            <dl class="grid">
-              <div class={kvRow}><dt class="text-xs text-muted">{tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider.base_url}</dd></div>
-              <div class={kvRow}><dt class="text-xs text-muted">{tr('Protocol')}</dt><dd class="m-0 text-right text-[13px]">{provider.preferred_protocol}</dd></div>
-              <div class={kvRow}><dt class="text-xs text-muted">{tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider.model_prefix ?? '—'}</dd></div>
-              <div class={kvRow}><dt class="text-xs text-muted">{tr('Auth')}</dt><dd class="m-0 text-right text-[13px]">{store.isOAuthProvider ? tr(supportsKeys ? 'OAuth + API key' : 'OAuth 2.0') : provider.auth_type}</dd></div>
-              <div class={kvRow}><dt class="text-xs text-muted">{tr('Created')}</dt><dd class="m-0 text-right text-[13px]">{'created_at' in provider ? String(provider.created_at ?? '—') : '—'}</dd></div>
-            </dl>
-            {#if !store.isOAuthProvider}<div class="mt-4 overflow-auto rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-muted">curl {provider.base_url}/chat/completions \n  -H "Authorization: Bearer &lt;key&gt;" \n  -H "Content-Type: application/json"</pre></div>{/if}
-          </section>
-          <section class="min-w-0" aria-label={tr('Recent requests')}>
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Recent requests')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('No requests recorded yet')}</p></div></div>
-            <div class="overflow-x-auto"><table class="w-full border-collapse text-sm"><thead><tr><th class="border-b border-ink pb-3 pr-3 text-left text-xs font-medium whitespace-nowrap text-muted">{tr('Time')}</th><th class="border-b border-ink pb-3 pr-3 text-left text-xs font-medium whitespace-nowrap text-muted">{tr('Status')}</th><th class="border-b border-ink pb-3 text-left text-xs font-medium whitespace-nowrap text-muted">{tr('Model')}</th></tr></thead><tbody><tr><td colspan="3" class="border-b border-[var(--rule)] py-5 text-center text-muted">{tr('No requests recorded yet')}</td></tr></tbody></table></div>
-          </section>
-        </div>
-        <div class="grid gap-6">
-          <section class="min-w-0" aria-label={tr('Health (24h)')}>
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Health (24h)')}</h2></div></div>
-            <div class="flex h-[130px] items-end gap-[3px] border-b border-[var(--rule)]" role="img" aria-label={tr('Health (24h)')}>{#each Array(12) as _, index (index)}<span class="flex-1 rounded-t-[3px] bg-accent/25 transition-colors hover:bg-accent" style="height:{20 + ((index * 17) % 70)}%"></span>{/each}</div>
-            <div class="mt-1.5 flex justify-between text-[11px] text-muted"><span>00:00</span><span>12:00</span><span>23:00</span></div>
-          </section>
-          <section class="min-w-0" aria-label={tr('Quota')}>
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Quota')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('No requests recorded yet')}</p></div></div>
-            <dl class="grid"><div class={kvRow}><dt class="text-xs text-muted">{tr('Requests')}</dt><dd class="m-0 text-right text-[13px]">{stats ? formatCount(stats.requests, locale) : '—'}</dd></div></dl>
-          </section>
-        </div>
+      <div class="grid items-start gap-4 xl:grid-cols-2">
+        <section class={panelClass} aria-label={tr('Connection info')}>
+          <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{tr('Connection info')}</h2><p class="mt-0.5 text-[13px] text-muted">{tr('Base URL')}</p></div></div>
+          <dl class="grid">
+            <div class={kvRow}><dt class="text-xs text-muted">{tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider.base_url}</dd></div>
+            <div class={kvRow}><dt class="text-xs text-muted">{tr('Protocol')}</dt><dd class="m-0 text-right text-[13px]">{provider.preferred_protocol}</dd></div>
+            <div class={kvRow}><dt class="text-xs text-muted">{tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider.model_prefix ?? '—'}</dd></div>
+            <div class={kvRow}><dt class="text-xs text-muted">{tr('Auth')}</dt><dd class="m-0 text-right text-[13px]">{store.isOAuthProvider ? tr(supportsKeys ? 'OAuth + API key' : 'OAuth 2.0') : provider.auth_type}</dd></div>
+            <div class={kvRow}><dt class="text-xs text-muted">{tr('Created')}</dt><dd class="m-0 text-right text-[13px]">{'created_at' in provider ? String(provider.created_at ?? '—') : '—'}</dd></div>
+          </dl>
+          {#if !store.isOAuthProvider}<div class="mt-4 overflow-auto rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-muted">curl {provider.base_url}/chat/completions \n  -H "Authorization: Bearer &lt;key&gt;" \n  -H "Content-Type: application/json"</pre></div>{/if}
+        </section>
+        <ProviderHealthCard {tr} {locale} health={store.health} onRetry={store.loadHealth} />
       </div>
     {:else if activeTab === 'accounts' && store.isOAuthProvider}
       <section class={panelClass + ' grid gap-5'}>

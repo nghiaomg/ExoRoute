@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 const providerFiles = [
   'ProviderDetailsPage.svelte',
+  'ProviderHealthCard.svelte',
   'ProviderDetailRoutePage.svelte',
   'ProviderDetailHeader.svelte',
   'ProviderKeysCard.svelte',
