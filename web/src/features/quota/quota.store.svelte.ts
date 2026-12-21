@@ -74,14 +74,14 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
   ));
   const missingKeys = $derived(views.filter((v) => v.provider.enabled && !(v.provider.api_key_count ?? 0)));
   const localProviders = $derived(views.filter((v) => isLocal(v.provider)));
-  const visibleViews = $derived.by(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return boardViews;
-    return boardViews.filter((view) =>
-      view.provider.name.toLowerCase().includes(q)
-      || view.accountViews.some((a) => a.account.name.toLowerCase().includes(q)),
-    );
-  });
+  const normalizedQuery = $derived(searchQuery.trim().toLowerCase());
+
+  function accountsForSearch(view: ProviderQuotaView): AccountQuotaView[] {
+    if (!normalizedQuery || view.provider.name.toLowerCase().includes(normalizedQuery)) return view.accountViews;
+    return view.accountViews.filter(({ account }) => account.name.toLowerCase().includes(normalizedQuery));
+  }
+
+  const visibleViews = $derived(boardViews.filter((view) => accountsForSearch(view).length > 0));
 
   let fetchAllAccounts = async function fetchAllAccounts(provider: Provider, cursor?: string): Promise<{ accounts: ProviderUsageAccount[]; nextCursor: string | null }> {
     const usage = await quotaApi.providerUsage(provider.id, cursor);
@@ -224,9 +224,13 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
 
   function mount() { void load(); return () => { generation += 1; }; }
   function toggleExpanded(view: ProviderQuotaView): void { view.expanded = !view.expanded; views = [...views]; }
-  function expandAll(): void { views = views.map((view) => ({ ...view, expanded: true })); }
+  function setAllExpanded(expanded: boolean): void {
+    for (const view of visibleViews) {
+      if (view.accounts.length > 1) view.expanded = expanded;
+    }
+  }
   function dispose() { generation += 1; }
-  return { mount, dispose, load, refresh, refreshAccount, loadMoreAccounts, openDetail, toggleExpanded, expandAll, hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, worstQuota, scrollToCard, get views() { return views; }, set views(value: typeof views) { views = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get detailOpen() { return detailOpen; }, set detailOpen(value: typeof detailOpen) { detailOpen = value; }, get detailView() { return detailView; }, set detailView(value: typeof detailView) { detailView = value; }, get detailAccount() { return detailAccount; }, set detailAccount(value: typeof detailAccount) { detailAccount = value; }, get reporting() { return reporting; }, get quotaCapableProviders() { return quotaCapableProviders; }, get allQuotaProvidersFresh() { return allQuotaProvidersFresh; }, get incompleteQuotaProviders() { return incompleteQuotaProviders; }, get boardViews() { return boardViews; }, get avgUtil() { return avgUtil; }, get nearLimit() { return nearLimit; }, get attentionAccounts() { return attentionAccounts; }, get totalAccounts() { return totalAccounts; }, get missingQuotaProviders() { return missingQuotaProviders; }, get missingKeys() { return missingKeys; }, get localProviders() { return localProviders; }, get visibleViews() { return visibleViews; } };
+  return { mount, dispose, load, refresh, refreshAccount, loadMoreAccounts, openDetail, toggleExpanded, setAllExpanded, accountsForSearch, hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, worstQuota, scrollToCard, get views() { return views; }, set views(value: typeof views) { views = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get detailOpen() { return detailOpen; }, set detailOpen(value: typeof detailOpen) { detailOpen = value; }, get detailView() { return detailView; }, set detailView(value: typeof detailView) { detailView = value; }, get detailAccount() { return detailAccount; }, set detailAccount(value: typeof detailAccount) { detailAccount = value; }, get reporting() { return reporting; }, get quotaCapableProviders() { return quotaCapableProviders; }, get allQuotaProvidersFresh() { return allQuotaProvidersFresh; }, get incompleteQuotaProviders() { return incompleteQuotaProviders; }, get boardViews() { return boardViews; }, get avgUtil() { return avgUtil; }, get nearLimit() { return nearLimit; }, get attentionAccounts() { return attentionAccounts; }, get totalAccounts() { return totalAccounts; }, get missingQuotaProviders() { return missingQuotaProviders; }, get missingKeys() { return missingKeys; }, get localProviders() { return localProviders; }, get visibleViews() { return visibleViews; } };
 }
 
 export type QuotaStore = ReturnType<typeof createQuotaStore>;
