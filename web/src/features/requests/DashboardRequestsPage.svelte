@@ -160,4 +160,4 @@
   </div>
 </section>
 
-<RequestDetailDrawer open={store.detailOpen} row={store.detailRow} providerName={store.detailRow ? providerLabel(store.detailRow) : undefined} {tr} {locale} onClose={() => (store.detailOpen = false)} />
+<RequestDetailDrawer row={store.detailRow} providerName={store.detailRow ? providerLabel(store.detailRow) : undefined} {tr} {locale} onClose={store.closeDetail} />

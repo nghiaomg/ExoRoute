@@ -40,4 +40,4 @@
   </tbody></table></div>
 </section>
 
-<RequestDetailDrawer open={selected !== null} row={selected} {tr} {locale} onClose={() => (selected = null)} />
+<RequestDetailDrawer row={selected} {tr} {locale} onClose={() => (selected = null)} />

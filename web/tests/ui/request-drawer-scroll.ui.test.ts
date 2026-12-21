@@ -34,6 +34,17 @@ beforeAll(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('request detail drawer scrolling', () => {
+  test('a closed drawer is hidden by the page styles', () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal modal--drawer request-detail-drawer';
+    document.body.append(dialog);
+    try {
+      expect(getComputedStyle(dialog).display).toBe('none');
+    } finally {
+      dialog.remove();
+    }
+  });
+
   test('the drawer is the only scroll container', async () => {
     const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
     vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
@@ -60,10 +71,12 @@ describe('request detail drawer scrolling', () => {
     expect(getComputedStyle(json).overflowY).not.toBe('auto');
     expect(getComputedStyle(json).overflowY).not.toBe('scroll');
 
-    const component = readFileSync(resolve(process.cwd(), 'src/components/ui/RequestDetailDrawer.svelte'), 'utf8');
-    expect(component).not.toMatch(/<dialog[^>]*\bopen=/);
-    expect(component).toContain('showModal()');
-    expect(component).toContain('noteDialogOpened()');
+    expect(document.body.style.overflow).toBe('hidden');
+    await fireEvent.click(dialog);
+    await vi.waitFor(() => expect(document.querySelector('dialog.request-detail-drawer')).toBeNull());
+    expect(document.body.style.overflow).not.toBe('hidden');
+    await fireEvent.click((await screen.findByText('hy4-flash')).closest('tr') as HTMLElement);
+    expect((await screen.findByRole('dialog') as HTMLDialogElement).open).toBe(true);
 
     const drawerCss = readFileSync(resolve(process.cwd(), 'src/components/ui/request-detail-drawer.css'), 'utf8');
     expect(drawerCss).toMatch(/dialog\.modal--drawer\.request-detail-drawer\[open\]\s*\{[^}]*position:\s*fixed[^}]*width:\s*min\(480px,\s*calc\(100vw - 24px\)\)[^}]*\}/s);
