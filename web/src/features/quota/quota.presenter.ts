@@ -59,7 +59,7 @@ export function createQuotaPresenter(translate: Translate, locale: Locale) {
 
   function quotaTone(usedPercent: number): 'ok' | 'warn' | 'bad' {
     const remaining = 100 - usedPercent;
-    if (remaining < 20) return 'bad';
+    if (remaining <= 20) return 'bad';
     if (remaining <= 50) return 'warn';
     return 'ok';
   }
@@ -67,15 +67,8 @@ export function createQuotaPresenter(translate: Translate, locale: Locale) {
   function quotaBarStyle(usedPercent: number): string {
     const remaining = Math.min(100, Math.max(0, 100 - usedPercent));
     const tone = quotaTone(usedPercent);
-    const [from, to] = tone === 'ok'
-      ? ['var(--mint)', 'var(--db-success)']
-      : tone === 'warn'
-        ? ['var(--accent)', 'var(--db-accent-glow, var(--accent))']
-        : ['var(--db-danger)', 'var(--db-danger)'];
-    const track = tone === 'bad'
-      ? 'color-mix(in srgb, var(--db-danger) 14%, var(--surface-sunken))'
-      : 'var(--surface-sunken)';
-    return `background: linear-gradient(to right, ${from} 0, ${to} ${remaining}%, ${track} ${remaining}% 100%)`;
+    const color = { ok: 'var(--ok)', warn: 'var(--warn)', bad: 'var(--fail)' }[tone];
+    return `width: ${remaining}%; background: ${color}`;
   }
 
   function quotaValue(quota: ProviderUsageQuota): string {
