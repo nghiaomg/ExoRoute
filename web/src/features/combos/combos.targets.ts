@@ -6,12 +6,12 @@ import type { TargetDraft } from './combos.store.svelte';
 export function rowColumns(strategy: string, kind: string): string {
   if (strategy === 'weighted') {
     return kind === 'combo'
-      ? 'grid-cols-[26px_minmax(240px,1fr)_72px_auto_32px]'
-      : 'grid-cols-[26px_minmax(200px,0.8fr)_minmax(220px,1fr)_72px_auto_32px]';
+      ? 'grid-cols-[26px_minmax(280px,320px)_72px_40px_32px]'
+      : 'grid-cols-[26px_minmax(240px,280px)_minmax(260px,320px)_32px_72px_40px_32px]';
   }
   return kind === 'combo'
-    ? 'grid-cols-[26px_minmax(240px,1fr)_auto_32px]'
-    : 'grid-cols-[26px_minmax(200px,0.8fr)_minmax(220px,1fr)_auto_32px]';
+    ? 'grid-cols-[26px_minmax(280px,320px)_40px_32px]'
+    : 'grid-cols-[26px_minmax(240px,280px)_minmax(260px,320px)_32px_40px_32px]';
 }
 
 export function reorderTargets<T extends { key: number }>(targets: readonly T[], from: number, to: number): T[] {

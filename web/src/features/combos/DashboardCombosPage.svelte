@@ -45,7 +45,7 @@
         <select class="select" bind:value={store.statusFilter} aria-label={tr('Filter by status')}><option value="all">{tr('All statuses')}</option><option value="on">{tr('Enabled')}</option><option value="off">{tr('Disabled')}</option></select>
       </label>
     </div>
-    <div class="combo-grid" aria-live="polite">
+    <div class="combo-grid grid grid-cols-4 gap-[16px] max-[1180px]:grid-cols-2 max-[720px]:grid-cols-1" aria-live="polite">
       {#each store.filteredCombos as combo (combo.id)}
         {@const usage = store.comboUsage(combo)}
         {@const pct = store.successPct(combo)}

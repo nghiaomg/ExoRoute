@@ -3,7 +3,7 @@
   import Dialog from "../../components/ui/Dialog.svelte";
   import Input from "../../components/ui/Input.svelte";
   import SelectOptions from "../../components/ui/SelectOptions.svelte";
-  import { GripVertical, LoaderCircle, Play } from '@lucide/svelte';
+  import { GripVertical, LoaderCircle, Play, Trash2 } from '@lucide/svelte';
   import { WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
   import type { Translate } from '../../lib/format';
   import type { TargetDraft, CombosStore } from './combos.store.svelte';
@@ -26,7 +26,7 @@
   const primaryAction = actionButton + ' border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] enabled:hover:opacity-90';
   const dangerAction = actionButton + ' border-[color-mix(in_srgb,var(--fail)_34%,var(--rule))] bg-[var(--fail-bg)] text-[var(--fail)] enabled:hover:bg-[color-mix(in_srgb,var(--fail)_14%,var(--surface))]';
   const iconAction = 'grid size-8 shrink-0 place-items-center rounded-lg border border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-2)] transition-colors enabled:hover:bg-[var(--hover)] enabled:hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:cursor-not-allowed disabled:opacity-45';
-  const targetField = 'grid min-w-0 gap-1 max-[700px]:col-start-2';
+  const targetField = 'grid min-w-0 gap-1';
   const targetLabel = 'text-[11px] font-semibold text-[var(--ink-2)]';
 
   function targetIssue(target: TargetDraft): string {
@@ -59,7 +59,7 @@
   actions={{ onClose: requestClose }}
 >
   <form class="modal-form combo-editor-form grid min-h-0 grid-rows-[minmax(0,1fr)_auto]" onsubmit={(e) => { e.preventDefault(); void store.saveCombo(); }}>
-    <div class="combo-editor-body grid min-h-0 content-start gap-4 overflow-y-auto overscroll-contain pr-1">
+    <div class="combo-editor-body grid min-h-0 min-w-0 content-start gap-4 overflow-x-auto overflow-y-auto overscroll-contain pr-1">
       <p class="modal-description m-0 text-[11.5px] leading-normal text-[var(--ink-2)]">{tr('Chain provider targets with a routing strategy.')}</p>
 
       <div class="modal-fields combo-config-grid grid grid-cols-2 gap-3.5 max-[700px]:grid-cols-1">
@@ -78,13 +78,10 @@
           <Input value={store.editingCombo?.name ?? store.cfName} maxlength={120} placeholder={tr('e.g. auto or fast/*')} ariaLabel={tr('Served model alias')} readonly />
           <small class="text-[11.5px] leading-snug text-[var(--ink-2)]">{tr('The combo name is the model alias clients request.')}</small>
         </label>
-        <label class="combo-retry-setting flex w-full cursor-pointer items-start gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--surface)] p-[9px_10px]">
-          <Input type="checkbox" class="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" bind:checked={store.cfRetryUntilSuccess} />
-          <span class="grid min-w-0 gap-[3px]">
-            <strong class="text-xs font-semibold text-[var(--ink)]">{tr('Retry until success')}</strong>
-            <small class="max-w-[62ch] text-[11.5px] leading-snug text-[var(--ink-2)]">{tr('Restart the combo after every target fails.')}</small>
-            <small class="max-w-[62ch] text-[11.5px] leading-snug text-[var(--ink-2)]">{tr('A provider may have processed an earlier attempt; 400 and 413 stop retries.')}</small>
-          </span>
+        <label class="combo-retry-setting col-span-2 flex min-w-0 cursor-pointer items-center gap-2 max-[700px]:col-span-1" title={tr('A provider may have processed an earlier attempt; 400 and 413 stop retries.')}>
+          <Input type="checkbox" class="size-4 shrink-0 accent-[var(--accent)]" bind:checked={store.cfRetryUntilSuccess} />
+          <span class="text-[12px] font-medium text-[var(--ink)]">{tr('Retry until success')}</span>
+          <small class="min-w-0 truncate text-[11px] text-[var(--ink-2)]">{tr('Restart the combo after every target fails.')}</small>
         </label>
       </div>
 
@@ -98,12 +95,12 @@
           <p class="target-empty m-0 py-2.5 text-center text-xs text-[var(--ink-2)]">{tr('No targets configured')}</p>
         {/if}
 
-        <div class="combo-target-rows grid gap-2" role="list">
+        <div class="combo-target-rows grid min-w-max gap-2" role="list">
           {#each store.cfTargets as target, i (target.key)}
             {@const issue = targetIssue(target)}
             <div
               role="listitem"
-              class="combo-target-row {rowColumns(target.kind)} grid min-w-0 items-end gap-2 rounded-[9px] border border-[var(--rule)] bg-[var(--surface)] p-2 max-[700px]:grid-cols-[26px_minmax(0,1fr)] {issue ? 'border-l-[3px] border-l-[var(--fail)]' : ''} {store.dragKey === target.key ? 'opacity-45' : ''}"
+              class="combo-target-row {rowColumns(target.kind)} grid min-w-0 items-end gap-2 rounded-[9px] border border-[var(--rule)] bg-[var(--surface)] p-2 {issue ? 'border-l-[3px] border-l-[var(--fail)]' : ''} {store.dragKey === target.key ? 'opacity-45' : ''}"
               draggable="true"
               ondragstart={(event) => handleDragStart(event, target.key)}
               ondragover={(event) => handleDragOver(event, i)}
@@ -147,7 +144,7 @@
 
               {#if target.kind === 'provider'}
                 <Button
-                  class="icon-action target-test-btn {iconAction} max-[700px]:col-start-2 max-[700px]:justify-self-start enabled:hover:bg-[var(--accent-tint)] enabled:hover:text-[var(--accent)]"
+                  class="icon-action target-test-btn {iconAction} enabled:hover:bg-[var(--accent-tint)] enabled:hover:text-[var(--accent)]"
                   type="button"
                   title={tr('Test model')}
                   aria-label={tr('Test model {model}', { model: target.model || tr('target') })}
@@ -176,14 +173,14 @@
                 />
               {/if}
 
-              <label class="switch max-[700px]:col-start-2 max-[700px]:justify-self-start" title={tr('Target enabled')}>
+              <label class="switch" title={tr('Target enabled')}>
                 <Input type="checkbox" bind:checked={target.enabled} />
                 <span class="switch-track"><span class="switch-thumb"></span></span>
               </label>
-              <Button class="icon-action danger {iconAction} max-[700px]:col-start-2 max-[700px]:justify-self-start" type="button" title={tr('Remove target')} aria-label={tr('Remove target')} onclick={() => removeTarget(i)}><svg class="icon"><use href="#i-trash" /></svg></Button>
+              <Button class="icon-action danger {iconAction}" type="button" title={tr('Remove target')} aria-label={tr('Remove target')} onclick={() => removeTarget(i)}><Trash2 size={14} /></Button>
 
               {#if issue}
-                <p class="target-row-error [grid-column:2/-1] m-0 text-[11.5px] leading-snug text-[var(--fail)] max-[700px]:col-start-2" id={`target-error-${target.key}`} role="alert">{issue}</p>
+                <p class="target-row-error [grid-column:2/-1] m-0 text-[11.5px] leading-snug text-[var(--fail)]" id={`target-error-${target.key}`} role="alert">{issue}</p>
               {/if}
             </div>
           {/each}
