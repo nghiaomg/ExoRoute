@@ -538,7 +538,7 @@ fn latency_summary(buckets: &[i64], totals: &GroupCounts) -> serde_json::Value {
     })
 }
 
-fn non_negative_log_value(record: &Record, name: &str) -> Result<i64, StorageError> {
+pub(super) fn non_negative_log_value(record: &Record, name: &str) -> Result<i64, StorageError> {
     match record.optional_integer(name)? {
         Some(value) if value >= 0 => Ok(value),
         Some(_) => Err(StorageError::Invalid(format!(
@@ -548,7 +548,7 @@ fn non_negative_log_value(record: &Record, name: &str) -> Result<i64, StorageErr
     }
 }
 
-fn request_log_created_at(index_key: &str) -> Result<i64, StorageError> {
+pub(super) fn request_log_created_at(index_key: &str) -> Result<i64, StorageError> {
     let malformed = || StorageError::Invalid("request log time index is malformed".to_owned());
     let created_at = index_key
         .strip_prefix(db::REQUEST_LOG_INDEX_PREFIX)

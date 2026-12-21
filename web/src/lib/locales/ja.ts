@@ -3243,4 +3243,8 @@ export const ja: Catalog = {
   "Keep editing": "編集を続ける",
   "Restart the combo after every target fails.": "すべてのターゲットが失敗したらコンボを再開します。",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "プロバイダーが以前の試行を処理した可能性があります。400 と 413 では再試行を停止します。",
+  "Traffic by model and provider from retained requests.": "保存されたリクエストに基づくモデルとプロバイダー別のトラフィック。",
+  "Start date": "開始日時",
+  "End date": "終了日時",
+  "Select a past range between one minute and 90 days.": "過去の期間を1分から90日の範囲で選択してください。",
 };

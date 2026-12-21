@@ -1521,3 +1521,56 @@ async fn api_key_summaries_cover_used_and_unused_keys_in_one_read() {
     drop(database);
     let _ = fs::remove_dir_all(&path);
 }
+
+#[tokio::test]
+async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
+    use super::traffic::{TrafficWindow, traffic_series};
+
+    let (database, path) = test_db().await;
+    let start = 1_800_000_000;
+    let end = start + 3600;
+    database
+        .write(move |transaction| {
+            for (id, offset, provider, input) in [
+                ("before", -1, "provider-a", 50),
+                ("first", 0, "provider-a", 2),
+                ("second", 10, "provider-b", 20),
+                ("later", 300, "provider-a", 3),
+                ("after", 3600, "provider-b", 100),
+            ] {
+                let time = db::format_utc_timestamp((start + offset) as u64);
+                let row = Record::new()
+                    .with("model", Field::Text("same-model".to_owned()))
+                    .with("provider_id", Field::Text(provider.to_owned()))
+                    .with("input_tokens", Field::I64(input))
+                    .with("output_tokens", Field::I64(4))
+                    .with("cached_tokens", Field::I64(1));
+                transaction.put(Table::RequestLogs, id, &row)?;
+                transaction.put(
+                    Table::RequestLogIndex,
+                    &db::request_log_index_key(&time, id)?,
+                    &id,
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed time-indexed requests");
+    let window = TrafficWindow::new(start, end, end).expect("valid hour");
+    let series = database
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .expect("traffic buckets");
+    let value = serde_json::to_value(series).expect("serialize traffic");
+    assert_eq!(value["starts"].as_array().expect("starts").len(), 12);
+    assert_eq!(value["requests"][0]["provider"], "provider-a");
+    assert_eq!(value["requests"][0]["points"][0]["requests"], 1);
+    assert_eq!(value["requests"][0]["points"][1]["requests"], 1);
+    assert_eq!(value["tokens"][0]["provider"], "provider-b");
+    assert_eq!(value["tokens"][0]["points"][0]["tokens"], 25);
+    assert_eq!(value["tokens"][0]["points"][11]["tokens"], 0);
+    assert!(TrafficWindow::new(start, end + 1, end).is_none());
+    assert!(TrafficWindow::new(start, start + 91 * 86_400, start + 91 * 86_400).is_none());
+    drop(database);
+    fs::remove_dir_all(path).expect("remove test database");
+}

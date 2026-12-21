@@ -3238,4 +3238,8 @@ export const vi: Record<TranslationKey, string> = {
   "Keep editing": "Tiếp tục chỉnh sửa",
   "Restart the combo after every target fails.": "Khởi động lại combo sau khi mọi đích đều thất bại.",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Một nhà cung cấp có thể đã xử lý một lần thử trước; 400 và 413 sẽ dừng thử lại.",
+  "Traffic by model and provider from retained requests.": "Lưu lượng theo mô hình và nhà cung cấp từ các yêu cầu còn được lưu.",
+  "Start date": "Ngày bắt đầu",
+  "End date": "Ngày kết thúc",
+  "Select a past range between one minute and 90 days.": "Chọn khoảng thời gian trong quá khứ từ một phút đến 90 ngày.",
 };

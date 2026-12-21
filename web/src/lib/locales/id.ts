@@ -3243,4 +3243,8 @@ export const id: Catalog = {
   "Keep editing": "Lanjut mengedit",
   "Restart the combo after every target fails.": "Mulai ulang combo setelah semua target gagal.",
   "A provider may have processed an earlier attempt; 400 and 413 stop retries.": "Penyedia mungkin telah memproses percobaan sebelumnya; 400 dan 413 menghentikan percobaan ulang.",
+  "Traffic by model and provider from retained requests.": "Lalu lintas menurut model dan penyedia dari permintaan yang disimpan.",
+  "Start date": "Tanggal mulai",
+  "End date": "Tanggal selesai",
+  "Select a past range between one minute and 90 days.": "Pilih rentang waktu lampau antara satu menit dan 90 hari.",
 };
