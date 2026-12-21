@@ -5,6 +5,7 @@
   import type { Translate } from '../../lib/format';
   import { formatCount } from '../../lib/format';
   import { copyText } from '../../lib/clipboard';
+  import { modalLayer } from '../../lib/modal-layer';
   import type { ProviderQuotaView } from './quota.store.svelte';
   import { createQuotaStore, type ConnectionState } from './quota.store.svelte';
   import './quota-v2.css';
@@ -77,7 +78,7 @@
     </div>
   </section>
 
-  <dialog class="modal modal--drawer" open={store.detailOpen} onclose={() => (store.detailOpen = false)}>
+  <dialog class="modal modal--drawer" use:modalLayer={{ open: store.detailOpen, handleDismiss: true }} onclose={() => (store.detailOpen = false)}>
     <div class="modal-head"><div><h2>{tr('{name} quota', { name: store.detailView?.provider.name ?? tr('Provider') })}</h2><p>{store.detailView?.plan ? tr('{plan} plan', { plan: store.detailView.plan }) : store.detailView?.provider.base_url}</p></div></div>
     <div class="modal-body">
       {#if store.detailAccount}<div class="card"><div class="card-head"><strong>{store.detailAccount.account.name || tr('key')}</strong><span class="badge">{store.accountStatusLabel(store.detailAccount.account.status)}</span></div><p class="card-sub">{store.accountSummary(store.detailAccount)}</p></div>{/if}
