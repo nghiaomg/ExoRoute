@@ -29,3 +29,25 @@ describe('dashboard CSS contracts', () => {
   });
 });
 
+const dialog = readFileSync(resolve(process.cwd(), 'src/styles/dialog.css'), 'utf8');
+
+describe('combo dialog CSS remainder', () => {
+  test('drawer classes emitted by Dialog.svelte have rules', () => {
+    for (const rule of ['.drawer-header', '.drawer-body']) {
+      expect(dialog).toContain(rule);
+    }
+  });
+
+  test('button classes emitted by Button.svelte have rules', () => {
+    expect(css).toContain('.button-size-default');
+  });
+
+  test('combo feature stylesheet has no Svelte-only :global selectors', () => {
+    expect(combo).not.toContain(':global(');
+  });
+
+  test('inline icons have a base size rule', () => {
+    expect(css).toContain('.icon {');
+  });
+});
+
