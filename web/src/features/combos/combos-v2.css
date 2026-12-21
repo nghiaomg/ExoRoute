@@ -6,10 +6,6 @@
 .chain-item .chain-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-width: 0; flex: 1; }
 .chain-item .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chain-item .chain-provider { color: var(--ink-2); font-size: 11px; }
-.combo-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; background: var(--rule); }
-.combo-stats > div { display: grid; gap: 2px; padding: 8px 9px; background: var(--surface); min-width: 0; }
-.combo-stats span { color: var(--ink-2); font-size: 10.5px; }
-.combo-stats strong { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .strategy-hint { padding: 9px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; line-height: 1.5; }
 .test-step { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
 .test-step:last-child { border-bottom: 0; }
@@ -19,8 +15,6 @@
 .combo-desc { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .combo-grid .card-title { margin: 0; }
 .combo-grid .card-head { flex-wrap: wrap; }
-.combo-stats-detail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.combo-stats strong { overflow: hidden; text-overflow: ellipsis; }
 .combo-detail-content { display: grid; gap: 14px; }
 .combo-detail-content p { margin: 0; overflow-wrap: anywhere; }
 .combo-dates { display: grid; gap: 8px; font-size: 12px; }
@@ -53,3 +47,4 @@ dialog:has(> .combo-dialog)[open] { width: min(880px, calc(100vw - 32px)); }
 }
 .combo-alias-copy { border: 0; padding: 0; background: transparent; color: inherit; overflow-wrap: anywhere; cursor: pointer; }
 .combo-alias-copy:hover { text-decoration: underline; }
+.metrics.combo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }

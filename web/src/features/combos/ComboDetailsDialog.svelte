@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { FlaskConical, Pencil } from '@lucide/svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
   import { formatDate, type Translate } from '../../lib/format';
   import type { Locale } from '../../lib/i18n';
   import type { GatewayCombo, RequestLog } from '../../lib/types';
   import type { CombosStore } from './combos.store.svelte';
   import ComboChain from './ComboChain.svelte';
-  import ComboStats from './ComboStats.svelte';
 
   let { combo, store, tr, locale, onClose, onEdit, onTest }: { combo: GatewayCombo; store: CombosStore; tr: Translate; locale: Locale; onClose: () => void; onEdit: () => void; onTest: () => void } = $props();
   let open = $state(true);
@@ -35,7 +35,6 @@
       <span class="chip">{combo.targets.length} {tr('targets')}</span>
     </div>
     {#if combo.description}<p class="small muted whitespace-pre-wrap">{combo.description}</p>{/if}
-    <ComboStats usage={store.comboUsage(combo)} complete={store.usageComplete} {tr} {locale} />
     <div><h3 class="field-label mb-8">{tr('Targets')}</h3><ComboChain {combo} {store} {tr} /></div>
     <div class="subtle-panel combo-dates">
       <div class="row row--between"><span>{tr('Created at')}</span><span>{combo.created_at ? formatDate(combo.created_at, locale) : '—'}</span></div>
@@ -66,9 +65,9 @@
     </div>
   </div>
   <div class="modal-actions combo-dialog-actions">
-    <button class="btn btn--ghost" type="button" onclick={onTest}>{tr('Test')}</button>
+    <button class="btn btn--ghost btn--icon" type="button" aria-label={tr('Test')} title={tr('Test')} onclick={onTest}><FlaskConical size={16} aria-hidden="true" /></button>
     <span class="spacer"></span>
     <button class="btn" type="button" onclick={onClose}>{tr('Close')}</button>
-    <button class="btn btn--solid" type="button" onclick={onEdit}>{tr('Edit combo')}</button>
+    <button class="btn btn--solid btn--icon" type="button" aria-label={tr('Edit combo')} title={tr('Edit combo')} onclick={onEdit}><Pencil size={16} aria-hidden="true" /></button>
   </div>
 </Dialog>

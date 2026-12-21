@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Eye, Pencil } from '@lucide/svelte';
   import { onDestroy, onMount } from 'svelte';
   import { formatCount, formatCostMicroUsd } from '../../lib/format';
   import { formatUtcTimestamp } from '../../lib/format-utc';
@@ -120,8 +121,8 @@
               <td class="num">{metrics?.loaded ? formatCount(metrics.requests, locale) : '—'}{#if metrics?.loaded && metrics.failures > 0}<div class="small muted">{formatCount(metrics.failures, locale)} {tr('Failed requests')}</div>{/if}</td>
               <td class="small muted nowrap">{store.idleText(key)}</td>
               <td><div class="row-actions">
-                <button class="btn btn--sm key-action-pill btn-xs-outline" type="button" aria-label={tr('Details')} onclick={(e) => { e.stopPropagation(); onNavigate(`api-key-detail:${key.id}`); }}>{tr('Details')}</button>
-                <button class="btn btn--sm" type="button" aria-label={tr('Edit')} onclick={(e) => { e.stopPropagation(); store.openEdit(key); }}>{tr('Edit')}</button>
+                <button class="btn btn--sm btn--icon" type="button" title={tr('Details')} aria-label={tr('Details')} onclick={(e) => { e.stopPropagation(); onNavigate(`api-key-detail:${key.id}`); }}><Eye size={16} aria-hidden="true" /></button>
+                <button class="btn btn--sm btn--icon" type="button" title={tr('Edit')} aria-label={tr('Edit')} onclick={(e) => { e.stopPropagation(); store.openEdit(key); }}><Pencil size={16} aria-hidden="true" /></button>
                 <ApiKeyRowMenu {tr} apiKey={key} open={store.menuKey === key.id} onToggle={() => store.toggleEnabled(key)} onToggleMenu={() => store.toggleMenu(key.id)} onClose={store.closeMenu} onRegenerate={() => { store.closeMenu(); store.openRotate(key); }} onCopyPrefix={() => { store.closeMenu(); copyPrefix(key); }} onRevoke={() => { store.closeMenu(); store.askConfirm(key, 'disable'); }} onDelete={() => { store.closeMenu(); store.askConfirm(key, 'delete'); }} />
               </div></td>
             </tr>
