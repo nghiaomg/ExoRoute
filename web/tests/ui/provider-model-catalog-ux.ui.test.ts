@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import claudeLogo from '../../../assets/models/claude.svg?url';
+import metaLogo from '../../../assets/models/meta.svg?url';
 import ProviderModelTests from '../../src/features/providers/ProviderModelTests.svelte';
 import { modelTestApi, providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
@@ -33,8 +35,8 @@ describe('saved models catalog UX', () => {
       provider_id: provider.id, model,
     }));
     render(ProviderModelTests, { props: { provider, models: targets, tr, onDeleteModel: async () => {} } });
-    expect(screen.getByText('nvidia/llama-4').closest('article')?.querySelector('img')?.getAttribute('src')).toContain('meta.svg');
-    expect(screen.getByText('claude-sonnet-5').closest('article')?.querySelector('img')?.getAttribute('src')).toContain('claude.svg');
+    expect(screen.getByText('nvidia/llama-4').closest('article')?.querySelector('img')?.getAttribute('src')).toBe(metaLogo);
+    expect(screen.getByText('claude-sonnet-5').closest('article')?.querySelector('img')?.getAttribute('src')).toBe(claudeLogo);
     const custom = screen.getByText('custom-preview').closest('article');
     expect(custom?.querySelector('img')).toBeNull();
     expect(custom?.textContent).toContain('CU');
