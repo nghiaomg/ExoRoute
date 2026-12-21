@@ -6,6 +6,7 @@
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import type { GatewayApiKey } from '../../lib/types';
+  import MobileRecordList from '../../components/ui/MobileRecordList.svelte';
   import ApiKeyDetailPage from './ApiKeyDetailPage.svelte';
   import ApiKeyFormDialog from './ApiKeyFormDialog.svelte';
   import ApiKeyRowMenu from './ApiKeyRowMenu.svelte';
@@ -47,6 +48,26 @@
   function copyPrefix(key: GatewayApiKey): void { void store.copyValue(key.id.slice(0, 12), tr('API key')); }
 </script>
 
+{#snippet keyCard(key: GatewayApiKey)}
+  {@const status = statusOf(key)}
+  {@const budget = budgetOf(key)}
+  {@const metrics = store.metrics[key.id]}
+  <span class="flex min-w-0 items-center justify-between gap-2">
+    <strong class="truncate text-[13px] font-semibold">{key.name}</strong>
+    <span class="badge {status.badge}">{status.label}</span>
+  </span>
+  <span class="flex min-w-0 flex-wrap items-center gap-1.5">
+    {#each scopeChips(key) as chip (chip)}<span class="chip">{chip}</span>{/each}
+    {#if key.rpm != null}<span class="chip">RPM {key.rpm}</span>{/if}
+    <span class="chip">{metrics?.loaded ? formatCount(metrics.requests, locale) : '—'} {tr('Requests')}</span>
+  </span>
+  <span class="flex min-w-0 items-center justify-between gap-2 text-[11px] text-muted">
+    <span class="truncate">{expiryText(key)}</span>
+    <span class="truncate">{store.idleText(key)}</span>
+  </span>
+  {#if budget.pct !== null}<span class="progress"><i class={budget.tone} style="width:{budget.pct}%"></i></span>{/if}
+{/snippet}
+
 {#if store.detailRouteId}
   <ApiKeyDetailPage apiKey={store.detailKey} keyId={store.detailRouteId} loading={store.loading} error={store.error} {tr} {locale} actions={{ onBack: () => onNavigate('api-keys'), onEdit: store.openEdit, onToggle: store.toggleEnabled, onNavigate, onRetry: () => store.load() }} />
 {:else}
@@ -72,7 +93,7 @@
         </label>
         <button class="btn btn--sm btn--ghost" type="button" style="align-self:flex-end" hidden={!store.searchQuery.trim() && store.statusFilter === 'all' && store.scopeFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
       </div>
-      <div class="table-wrap" aria-live="polite">
+      <div class="table-wrap max-[720px]:hidden" aria-live="polite">
         <table class="key-table"><thead><tr>
           <th scope="col">{tr('Key name')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Access scope')}</th><th scope="col" class="num">{tr('RPM')}</th><th scope="col">{tr('Monthly budget')}</th><th scope="col">{tr('Expires')}</th><th scope="col" class="num">{tr('Requests')}</th><th scope="col">{tr('Last used')}</th><th scope="col" class="num">{tr('Actions')}</th>
         </tr></thead><tbody>
@@ -106,6 +127,9 @@
             </tr>
           {:else}<tr><td colspan="9" class="empty">{store.keys.length ? tr('No keys match the current filters.') : tr('No keys yet')}</td></tr>{/each}
         </tbody></table>
+      </div>
+      <div class="px-1 min-[721px]:hidden">
+        <MobileRecordList items={store.visibleKeys} itemKey={(key) => key.id} label={tr('API keys')} onOpen={(key) => onNavigate(`api-key-detail:${key.id}`)} emptyText={store.keys.length ? tr('No keys match the current filters.') : tr('No keys yet')} content={keyCard} />
       </div>
     </section>
   {/if}

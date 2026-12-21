@@ -52,8 +52,7 @@
       </div>
     </div>
   </div>
-
-  <div class="flex flex-wrap gap-1.5">
+  <div class="flex flex-wrap gap-1.5 max-[720px]:[&_button]:min-h-11 max-[720px]:[&_button]:flex-1">
     <Button variant="secondary" class={actionButton} size="compact" type="button" disabled={store.testing || store.toggling} onclick={store.testConnection}><PlugZap size={14} />{store.testing ? tr('Testing connection') : tr('Test connection')}</Button>
     <Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onEdit}>{tr('Provider Configurations')}</Button>
     {#if provider.capabilities?.api_keys === true}<Button variant="secondary" class={actionButton} size="compact" type="button" onclick={onManageKeys}>{tr('Manage keys')}</Button>{/if}

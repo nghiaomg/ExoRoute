@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { formatCount, formatCostMicroUsd, formatCompactTokenTotal } from '../../lib/format';
   import StatsCard from '../../components/ui/StatsCard.svelte';
+  import MobileRecordList from '../../components/ui/MobileRecordList.svelte';
   import type { Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import type { RequestLiveRow, RequestLog } from '../../lib/types';
@@ -51,6 +52,25 @@
   onMount(() => { void store.loadFirstPage(); });
   onDestroy(() => { store.dispose(); });
 </script>
+
+{#snippet requestCard(row: RequestLog | RequestLiveRow)}
+  <span class="flex min-w-0 items-center justify-between gap-2">
+    <span class="flex min-w-0 items-center gap-2">
+      <span class="status-code badge {statusClass(row)}">{statusText(row)}</span>
+      <strong class="truncate text-[13px] font-semibold">{row.model}</strong>
+    </span>
+    <span class="shrink-0 font-mono text-[11px] text-muted">{timeLabel(row)}</span>
+  </span>
+  <span class="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-muted">
+    <span>{providerLabel(row)}</span>
+    <span aria-hidden="true">·</span>
+    <span>{durationLabel(row)}</span>
+    <span aria-hidden="true">·</span>
+    <span>{formatCount(row.input_tokens ?? 0, locale)} / {formatCount(row.output_tokens ?? 0, locale)}</span>
+    <span aria-hidden="true">·</span>
+    <span>{formatCostMicroUsd(row.cost_micro_usd) || '—'}</span>
+  </span>
+{/snippet}
 
 <div class="page-head">
   <div><h1>{tr('Requests')}</h1><p class="lede">{tr('Inspect gateway traffic and debug failures.')}</p></div>
@@ -114,7 +134,7 @@
     {#if store.keyFilter}<span class="filter-chip">{tr('API keys')}: {store.keyOptions.find((key) => key.id === store.keyFilter)?.name ?? store.keyFilter}<button type="button" aria-label={tr('Dismiss')} onclick={() => clearFilter('key')}>×</button></span>{/if}
     {#if store.endpointFilter !== 'all'}<span class="filter-chip">{tr('Endpoint')}: {store.endpointFilter}<button type="button" aria-label={tr('Dismiss')} onclick={() => clearFilter('endpoint')}>×</button></span>{/if}
   </div>
-  <div class="table-wrap"><table class="req-table"><thead><tr><th scope="col">{tr('Time')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th>{#if !store.hiddenColumns.provider}<th scope="col">{tr('Provider')}</th>{/if}{#if !store.hiddenColumns.key}<th scope="col">{tr('Key')}</th>{/if}<th scope="col" class="num">{tr('Latency')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Cost')}</th></tr></thead><tbody>
+  <div class="table-wrap max-[720px]:hidden"><table class="req-table"><thead><tr><th scope="col">{tr('Time')}</th><th scope="col">{tr('Status')}</th><th scope="col">{tr('Model')}</th>{#if !store.hiddenColumns.provider}<th scope="col">{tr('Provider')}</th>{/if}{#if !store.hiddenColumns.key}<th scope="col">{tr('Key')}</th>{/if}<th scope="col" class="num">{tr('Latency')}</th><th scope="col" class="num">{tr('Tokens')}</th><th scope="col" class="num">{tr('Cost')}</th></tr></thead><tbody>
     {#each store.visibleRows as row, index (isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`)}
       <tr data-clickable onclick={() => store.openDetail(row)} tabindex="0">
         <td class="mono">{timeLabel(row)}</td>
@@ -128,6 +148,9 @@
       </tr>
     {:else}<tr><td colspan={store.tableColumnCount} class="empty empty-state">{tr('No requests match the current filters.')}</td></tr>{/each}
   </tbody></table></div>
+  <div class="px-1 min-[721px]:hidden">
+    <MobileRecordList items={store.visibleRows} itemKey={(row, index) => isLiveRequest(row) ? row.live_id : `${requestIdentity(row)}:${index}`} label={tr('Requests')} onOpen={(row) => store.openDetail(row)} emptyText={tr('No requests match the current filters.')} content={requestCard} />
+  </div>
   <div class="pagination">
     <div class="page-controls">
       <button class="page-num" type="button" onclick={store.prevPage} disabled={!store.cursorStack.length || store.loadingMore}>← {tr('Prev')}</button>
