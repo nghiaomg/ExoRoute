@@ -8,7 +8,8 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
   const pages: Array<[string, string[], string]> = [
     ['web/src/features/providers/ProviderDetailsPage.svelte', ['role="tablist"', 'role="tabpanel"'], 'role="tablist"'],
     ['web/src/features/proxies/DashboardProxiesPage.svelte', ['proxy-grid', 'endpoint-list', 'proxy-foot'], 'proxy-grid'],
-    ['web/src/features/quota/DashboardQuotaPage.svelte', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
+    ['web/src/features/quota/DashboardQuotaPage.svelte', ['quota-grid', 'QuotaProviderCard'], 'quota-grid'],
+    ['web/src/features/quota/QuotaProviderCard.svelte', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
     ['web/src/features/settings/DashboardSettingsPage.svelte', ['role="tablist"', 'role="tabpanel"', 'grid gap-[18px]'], 'grid gap-[18px]'],
     ['web/src/features/chat/DashboardChatPage.svelte', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
     ['web/src/features/help/DashboardHelpPage.svelte', ['grid-cols-4', 'min-[1001px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]', 'Gateway endpoint'], 'grid-cols-4'],
