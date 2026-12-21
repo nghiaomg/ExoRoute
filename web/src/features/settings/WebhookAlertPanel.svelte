@@ -24,7 +24,7 @@
 {#if store.loading}
   <section class="panel surface flex flex-col" aria-busy="true">
     <div class="card-head"><h2>{tr('Alerting & webhooks')}</h2></div>
-    <div class="resource-limits-state" aria-live="polite"><LoaderCircle size={15} class="spin" />{tr('Loading…')}</div>
+    <div class="rounded-lg bg-surface-sunken px-2.5 py-2 text-[12.5px] text-muted" aria-live="polite"><LoaderCircle size={15} class="spin" />{tr('Loading…')}</div>
   </section>
 {:else}
   <section class="panel surface flex flex-col" aria-labelledby="webhook-alert-heading">
@@ -34,12 +34,12 @@
     <p class="card-sub">{tr('Send gateway alerts to a JSON endpoint, Discord, or Telegram.')}</p>
 
     {#if store.errorMessage}
-      <div class="resource-limits-error" role="alert">
+      <div class="rounded-lg bg-[var(--fail-bg)] px-2.5 py-2 text-[12.5px] text-fail" role="alert">
         <span>{store.errorMessage}</span>
         {#if !store.loaded}<Button class="secondary-button compact" type="button" onclick={() => void store.load()}>{tr('Retry')}</Button>{/if}
       </div>
     {/if}
-    {#if store.successMessage}<div class="resource-limits-success" role="status">{store.successMessage}</div>{/if}
+    {#if store.successMessage}<div class="rounded-lg bg-[var(--ok-bg)] px-2.5 py-2 text-[12.5px] text-ok" role="status">{store.successMessage}</div>{/if}
 
     {#if store.loaded}
       <form class="mt-3 grid gap-3" onsubmit={(event) => { event.preventDefault(); void store.save(); }}>
@@ -114,7 +114,7 @@
       </form>
 
       {#if store.testMessage}
-        <div class={store.testMessage.ok ? 'resource-limits-success' : 'resource-limits-error'} role="status">
+        <div class={store.testMessage.ok ? 'rounded-lg bg-[var(--ok-bg)] px-2.5 py-2 text-[12.5px] text-ok' : 'rounded-lg bg-[var(--fail-bg)] px-2.5 py-2 text-[12.5px] text-fail'} role="status">
           {store.testMessage.text}
         </div>
       {/if}
