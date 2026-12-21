@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardOverviewPage from '../../src/features/overview/DashboardOverviewPage.svelte';
 import { apiKeyApi, comboApi, overviewApi, providerApi, requestApi, settingsApi, statisticsApi } from '../../src/lib/api';
@@ -29,6 +29,38 @@ describe('overview data sources', () => {
     await waitFor(() => expect(metricValue('Requests')).toBe('23'));
     expect(document.body.textContent).not.toContain('987');
     expect(keys).not.toHaveBeenCalled();
+  });
+  test('uses the header range for statistics and traffic, including validated custom dates', async () => {
+    setupApi();
+    const traffic = vi.spyOn(statisticsApi, 'traffic').mockResolvedValue({ starts: [], requests: [], tokens: [], truncated: false });
+    renderPage();
+    const header = await screen.findByRole('group', { name: 'Time range' });
+    expect(screen.getAllByRole('group', { name: 'Time range' })).toHaveLength(1);
+    expect(header.closest('.period')?.textContent).toContain('Updated at');
+    expect(traffic).toHaveBeenLastCalledWith({ range: '24H' }, expect.any(AbortSignal));
+    for (const [range, stats] of [['7D', '7d'], ['30D', '30d']]) {
+      await fireEvent.click(within(header).getByRole('button', { name: range }));
+      await waitFor(() => expect(traffic).toHaveBeenLastCalledWith({ range }, expect.any(AbortSignal)));
+      expect(statisticsApi.statistics).toHaveBeenLastCalledWith(stats);
+    }
+    for (const range of ['1H', '90D']) {
+      await fireEvent.click(within(header).getByRole('button', { name: range }));
+      await waitFor(() => expect(traffic).toHaveBeenLastCalledWith({ range }, expect.any(AbortSignal)));
+      expect(metricValue('Requests')).toBe('');
+    }
+    await fireEvent.click(within(header).getByRole('button', { name: 'Custom' }));
+    expect(statisticsApi.statistics).toHaveBeenCalledTimes(3);
+    const from = '2025-03-01T10:00';
+    const to = '2025-03-01T12:00';
+    await fireEvent.input(screen.getByLabelText('Start date'), { target: { value: to } });
+    await fireEvent.input(screen.getByLabelText('End date'), { target: { value: from } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByRole('alert').textContent).toContain('Select a past range');
+    expect(traffic).toHaveBeenCalledTimes(5);
+    await fireEvent.input(screen.getByLabelText('Start date'), { target: { value: from } });
+    await fireEvent.input(screen.getByLabelText('End date'), { target: { value: to } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(traffic).toHaveBeenLastCalledWith({ start: Date.parse(from) / 1000, end: Date.parse(to) / 1000 }, expect.any(AbortSignal)));
   });
   test('does not render fabricated zero data on failure', async () => {
     setupApi(); vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline')); renderPage();

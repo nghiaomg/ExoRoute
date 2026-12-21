@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import OverviewTrafficChart from '../../src/features/overview/OverviewTrafficChart.svelte';
 import { statisticsApi } from '../../src/lib/api';
@@ -14,7 +14,7 @@ const providers = ['a', 'b'].map((id) => ({ id, name: `Provider ${id.toUpperCase
 
 function setup() {
   const traffic = vi.spyOn(statisticsApi, 'traffic').mockResolvedValue(series);
-  render(OverviewTrafficChart, { props: { tr: (key) => key, locale: 'en', providers, revision: null } });
+  render(OverviewTrafficChart, { props: { tr: (key) => key, locale: 'en', providers, revision: null, selection: { range: '24H' } } });
   return traffic;
 }
 
@@ -29,22 +29,20 @@ test('stacks provider-qualified models and changes units without reloading', asy
   await fireEvent.click(screen.getByRole('tab', { name: 'Tokens' }));
   const tokens = screen.getByRole('button', { name: /: 120 Tokens$/ });
   await fireEvent.click(tokens);
-  expect(screen.getByText('100')).toBeTruthy();
+  expect(within(screen.getByRole('table')).getByText('100')).toBeTruthy();
+  await fireEvent.keyDown(tokens, { key: 'Escape' });
+  expect(screen.queryByRole('table')).toBeNull();
   expect(traffic).toHaveBeenCalledOnce();
 });
 
-test('loads the selected range and submits both custom endpoints', async () => {
-  const traffic = setup();
-  await screen.findByText('gpt-test - Provider A');
-  for (const range of ['1H', '7D', '30D', '90D']) {
-    await fireEvent.click(screen.getByRole('button', { name: range }));
-    await waitFor(() => expect(traffic).toHaveBeenLastCalledWith({ range }, expect.any(AbortSignal)));
-  }
-  await fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
-  const from = '2025-03-01T10:00';
-  const to = '2025-03-01T12:00';
-  await fireEvent.input(screen.getByLabelText('Start date'), { target: { value: from } });
-  await fireEvent.input(screen.getByLabelText('End date'), { target: { value: to } });
-  await fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-  await waitFor(() => expect(traffic).toHaveBeenLastCalledWith({ start: Date.parse(from) / 1000, end: Date.parse(to) / 1000 }, expect.any(AbortSignal)));
+test('shows only contributing models on hover and clears on pointer leave', async () => {
+  setup();
+  const bucket = await screen.findByRole('button', { name: /: 1 Requests$/ });
+  await fireEvent.pointerEnter(bucket);
+  const table = screen.getByRole('table');
+  expect(within(table).getByRole('rowheader', { name: 'gpt-test - Provider A' })).toBeTruthy();
+  expect(within(table).getByRole('cell', { name: '1' })).toBeTruthy();
+  expect(within(table).queryByText('gpt-test - Provider B')).toBeNull();
+  await fireEvent.pointerLeave(bucket);
+  expect(screen.queryByRole('table')).toBeNull();
 });
