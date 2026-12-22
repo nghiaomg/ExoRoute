@@ -489,27 +489,38 @@ mod instance {
 
     #[tokio::test]
     async fn a_foreign_process_is_never_killed() {
+        use std::{
+            io::{BufRead, BufReader, Write},
+            process::{Command, Stdio},
+        };
+
         let dir = test_dir();
         let bind: SocketAddr = "127.0.0.1:2".parse().expect("addr");
         let pid_file = dir.join("exoroute-2.pid");
-        let mut child = std::process::Command::new("sleep")
-            .arg("30")
+        let mut child = Command::new("cat")
+            .arg0("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
             .spawn()
-            .expect("spawn");
+            .expect("spawn foreign process");
+        let mut input = child.stdin.take().expect("child input");
+        let mut output = BufReader::new(child.stdout.take().expect("child output"));
+        writeln!(input, "ready").expect("send readiness probe");
+        let mut ready = String::new();
+        output.read_line(&mut ready).expect("read readiness reply");
+        assert_eq!(ready, "ready\n");
+
         std::fs::write(&pid_file, child.id().to_string()).expect("write pid");
+        let claim_result = claim(bind, &dir).await;
+        let child_still_running = child.try_wait().expect("status").is_none();
 
-        let error = claim(bind, &dir)
-            .await
-            .expect_err("foreign process is rejected");
-        assert!(error.to_string().contains("not ExoRoute"));
-        assert!(
-            child.try_wait().expect("status").is_none(),
-            "foreign process still runs"
-        );
-
-        let _ = child.kill();
-        let _ = child.wait();
+        drop(input);
+        child.wait().expect("reap foreign process");
         let _ = std::fs::remove_dir_all(&dir);
+
+        let error = claim_result.expect_err("foreign process is rejected");
+        assert!(error.to_string().contains("not ExoRoute"));
+        assert!(child_still_running, "foreign process still runs");
     }
 
     #[tokio::test]
