@@ -1,6 +1,6 @@
 //! Request-log lifecycle: startup index repair and retention pruning.
 //!
-//! The time/descending secondary indexes are reconciled at startup so older
+//! The time and API key secondary indexes are reconciled at startup so older
 //! environments keep showing history, and pruned in bounded batches so the
 //! retention worker can yield between batches.
 
@@ -8,8 +8,7 @@ use super::{REQUEST_LOG_INDEX_FORMAT_KEY, REQUEST_LOG_INDEX_FORMAT_VERSION};
 use crate::infra::{
     db::keys::{
         REQUEST_LOG_API_KEY_INDEX_PREFIX, REQUEST_LOG_DESC_INDEX_PREFIX, REQUEST_LOG_INDEX_PREFIX,
-        request_log_api_key_index_key, request_log_desc_index_key,
-        request_log_desc_index_key_from_time_key, request_log_index_key,
+        request_log_api_key_index_key, request_log_index_key,
     },
     storage::{Database, Record, StorageError, Table},
 };
@@ -139,13 +138,6 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
                     {
                         return Ok(true);
                     }
-                    let desc_key = request_log_desc_index_key(created_at, id)?;
-                    if transaction
-                        .get::<String>(Table::RequestLogIndex, &desc_key)?
-                        .is_none()
-                    {
-                        return Ok(true);
-                    }
                     if let Some(api_key_id) = record.optional_text("api_key_id")? {
                         let per_key = request_log_api_key_index_key(api_key_id, created_at, id)?;
                         if transaction
@@ -166,7 +158,7 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
         return Ok(());
     }
 
-    // Rebuild all three indexes page by page. Each pass clears the index
+    // Rebuild the indexes page by page. Each pass clears the index
     // entries for its page? No: a pass clears every index entry once, then
     // indexes one primary page and records progress in the format marker
     // only when the final page lands. If the process dies mid-repair the
@@ -223,9 +215,7 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
                         last_id = Some(id.clone());
                         let created_at = record.text("created_at")?;
                         let index_key = request_log_index_key(created_at, id)?;
-                        let descending_index_key = request_log_desc_index_key(created_at, id)?;
                         transaction.put(Table::RequestLogIndex, &index_key, id)?;
-                        transaction.put(Table::RequestLogIndex, &descending_index_key, id)?;
                         if let Some(api_key_id) = record.optional_text("api_key_id")? {
                             let per_key =
                                 request_log_api_key_index_key(api_key_id, created_at, id)?;
@@ -261,6 +251,30 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
         .await
 }
 
+/// The ascending time index supports reverse scans, so older descending
+/// entries can be removed without changing which logs remain reachable.
+pub(super) async fn drop_legacy_descending_index(database: &Database) -> Result<(), StorageError> {
+    loop {
+        let deleted = database
+            .write(|transaction| {
+                let entries = transaction.scan_prefix::<String>(
+                    Table::RequestLogIndex,
+                    REQUEST_LOG_DESC_INDEX_PREFIX,
+                    REQUEST_LOG_PRUNE_BATCH_SIZE,
+                )?;
+                let count = entries.len();
+                for (key, _) in entries {
+                    transaction.delete(Table::RequestLogIndex, &key)?;
+                }
+                Ok(count)
+            })
+            .await?;
+        if deleted < REQUEST_LOG_PRUNE_BATCH_SIZE {
+            return Ok(());
+        }
+    }
+}
+
 /// Remove at most one bounded batch from the oldest end of the time index.
 /// The retention worker can yield and retry until this returns `false`.
 pub async fn prune_request_logs_batch(
@@ -285,8 +299,7 @@ pub async fn prune_request_logs_batch(
                     "request log counter is invalid".to_owned(),
                 ));
             }
-            let overflow = usize::try_from(request_count.saturating_sub(i64::from(max_rows)))
-                .unwrap_or(usize::MAX);
+            let overflow = (request_count - i64::from(max_rows)).max(0);
             let entries = transaction.scan_prefix::<String>(
                 Table::RequestLogIndex,
                 REQUEST_LOG_INDEX_PREFIX,
@@ -303,9 +316,7 @@ pub async fn prune_request_logs_batch(
                         "request log index entry is malformed".to_owned(),
                     ));
                 };
-                if created_at >= cutoff.as_str()
-                    && usize::try_from(deleted).unwrap_or(usize::MAX) >= overflow
-                {
+                if created_at >= cutoff.as_str() && deleted >= overflow {
                     break;
                 }
                 // The per-key index entry is derived from the primary row,
@@ -316,10 +327,6 @@ pub async fn prune_request_logs_batch(
                 };
                 let record_removed = transaction.delete(Table::RequestLogs, &id)?;
                 changed |= transaction.delete(Table::RequestLogIndex, &index_key)?;
-                changed |= transaction.delete(
-                    Table::RequestLogIndex,
-                    &request_log_desc_index_key_from_time_key(&index_key, &id)?,
-                )?;
                 if let Some(api_key_id) = api_key_id.as_deref() {
                     let per_key = request_log_api_key_index_key(api_key_id, created_at, &id)?;
                     changed |= transaction.delete(Table::RequestLogIndex, &per_key)?;

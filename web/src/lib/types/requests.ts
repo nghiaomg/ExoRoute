@@ -78,10 +78,16 @@ export interface RequestLogPage {
   requests: RequestLog[];
   next_cursor?: string | null;
   page_size: number;
+  page?: number;
+  total?: number;
+  page_count?: number;
+  partial?: boolean;
 }
 
 export interface RequestLogFilters {
   cursor?: string | null;
+  page?: number;
+  client_protocol?: string;
   api_key_id?: string;
   model?: string;
   provider_id?: string;

@@ -11,6 +11,7 @@ pub fn request_log_index_key(created_at: &str, id: &str) -> Result<String, Stora
     Ok(key)
 }
 
+#[cfg(test)]
 pub fn request_log_desc_index_key(created_at: &str, id: &str) -> Result<String, StorageError> {
     let key = format!(
         "{REQUEST_LOG_DESC_INDEX_PREFIX}{}{}/{}",
@@ -212,18 +213,7 @@ pub fn provider_api_key_order_key(
     Ok(key)
 }
 
-pub(super) fn request_log_desc_index_key_from_time_key(
-    index_key: &str,
-    id: &str,
-) -> Result<String, StorageError> {
-    let created_at = index_key
-        .strip_prefix(REQUEST_LOG_INDEX_PREFIX)
-        .and_then(|suffix| suffix.split_once('/'))
-        .map(|(created_at, _)| created_at)
-        .ok_or_else(|| StorageError::Invalid("request log time index is malformed".to_owned()))?;
-    request_log_desc_index_key(created_at, id)
-}
-
+#[cfg(test)]
 fn reverse_sort_component(value: &str) -> String {
     let mut encoded = String::with_capacity(value.len().saturating_mul(2).saturating_add(2));
     for byte in value.bytes() {
