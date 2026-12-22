@@ -47,14 +47,14 @@ export function createShellStore(options: ShellStoreOptions) {
     { id: 'proxies', label: tr()('Proxies'), icon: 'i-link', count: '' },
     { id: 'quota', label: tr()('Quota'), icon: 'i-chart', count: '' },
     { id: 'requests', label: tr()('Requests'), icon: 'i-clipboard', count: '' },
-    { id: 'chat', label: tr()('Chat'), icon: 'i-video', count: '' },
+    { id: 'chat', label: tr()('Chat'), icon: 'i-chat', count: '' },
   ]);
 
   const bottomItems = $derived([
     { id: 'overview', label: tr()('Overview'), icon: 'i-grid' },
     { id: 'providers', label: tr()('Providers'), shortLabel: tr()('Providers compact'), icon: 'i-link' },
     { id: 'requests', label: tr()('Requests'), icon: 'i-clipboard' },
-    { id: 'chat', label: tr()('Chat'), shortLabel: tr()('Chat compact'), icon: 'i-video' },
+    { id: 'chat', label: tr()('Chat'), shortLabel: tr()('Chat compact'), icon: 'i-chat' },
     { id: 'more', label: tr()('More'), icon: 'i-menu' },
   ]);
 
