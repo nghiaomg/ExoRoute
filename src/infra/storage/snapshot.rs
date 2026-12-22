@@ -129,7 +129,9 @@ pub fn validate_snapshot_entries(entries: &[SnapshotEntry]) -> Result<(), Storag
     }
     let dictionary = dictionary::request_log_dictionary_from_entries(entries);
     for entry in entries {
-        if excluded_from_snapshot(entry.table, true) {
+        if excluded_from_snapshot(entry.table, true)
+            || entry.table == Table::Meta && super::request_packs::internal_key(&entry.key)
+        {
             return Err(StorageError::Invalid(format!(
                 "snapshot contains runtime-only table '{}' entries",
                 entry.table.name()

@@ -3,6 +3,7 @@
 //! All scans are prefix-bounded and limit-bounded so request handlers cannot
 //! materialize user-growable tables with a single call.
 
+use super::request_packs::{self, PackReader};
 use crate::infra::storage::environment::RawDatabase;
 use crate::infra::storage::{StorageError, Table, codec, keys};
 use serde::de::DeserializeOwned;
@@ -52,6 +53,7 @@ where
 pub struct ReadTxn<'view, 'env> {
     pub(super) txn: &'view heed::RoTxn<'env, heed::WithoutTls>,
     pub(super) tables: &'view std::collections::HashMap<Table, RawDatabase>,
+    pub(super) packs: PackReader<'view>,
 }
 
 impl ReadTxn<'_, '_> {
@@ -69,7 +71,7 @@ impl ReadTxn<'_, '_> {
         keys::validate_key(key)?;
         self.database(table)?
             .get(self.txn, key)?
-            .map(|bytes| codec::decode_stored_record(table, bytes))
+            .map(|bytes| self.packs.decode(table, key, bytes))
             .transpose()
     }
 
@@ -79,10 +81,14 @@ impl ReadTxn<'_, '_> {
     #[cfg(test)]
     pub(crate) fn get_raw(&self, table: Table, key: &str) -> Result<Option<Vec<u8>>, StorageError> {
         keys::validate_key(key)?;
-        Ok(self
-            .database(table)?
+        self.database(table)?
             .get(self.txn, key)?
-            .map(|bytes| bytes.to_vec()))
+            .map(|bytes| {
+                self.packs
+                    .payload(table, bytes)
+                    .map(std::borrow::Cow::into_owned)
+            })
+            .transpose()
     }
 
     pub fn scan_prefix<T: DeserializeOwned>(
@@ -120,7 +126,7 @@ impl ReadTxn<'_, '_> {
                 if !key.starts_with(prefix) {
                     break;
                 }
-                values.push((key.to_owned(), codec::decode_stored_record(table, value)?));
+                values.push((key.to_owned(), self.packs.decode(table, key, value)?));
                 if values.len() == limit {
                     break;
                 }
@@ -128,7 +134,7 @@ impl ReadTxn<'_, '_> {
         } else if prefix.is_empty() {
             for item in database.iter(self.txn)? {
                 let (key, value) = item?;
-                values.push((key.to_owned(), codec::decode_stored_record(table, value)?));
+                values.push((key.to_owned(), self.packs.decode(table, key, value)?));
                 if values.len() == limit {
                     break;
                 }
@@ -136,7 +142,7 @@ impl ReadTxn<'_, '_> {
         } else {
             for item in database.prefix_iter(self.txn, prefix)? {
                 let (key, value) = item?;
-                values.push((key.to_owned(), codec::decode_stored_record(table, value)?));
+                values.push((key.to_owned(), self.packs.decode(table, key, value)?));
                 if values.len() == limit {
                     break;
                 }
@@ -171,7 +177,7 @@ impl ReadTxn<'_, '_> {
         if prefix.is_empty() {
             for item in database.iter(self.txn)? {
                 let (key, value) = item?;
-                let decoded: T = codec::decode_stored_record(table, value)?;
+                let decoded: T = self.packs.decode(table, key, value)?;
                 acc = f(acc, key, decoded).into_fold_result()?;
                 seen += 1;
                 if seen == limit {
@@ -181,7 +187,7 @@ impl ReadTxn<'_, '_> {
         } else {
             for item in database.prefix_iter(self.txn, prefix)? {
                 let (key, value) = item?;
-                let decoded: T = codec::decode_stored_record(table, value)?;
+                let decoded: T = self.packs.decode(table, key, value)?;
                 acc = f(acc, key, decoded).into_fold_result()?;
                 seen += 1;
                 if seen == limit {
@@ -216,7 +222,7 @@ impl ReadTxn<'_, '_> {
         if prefix.is_empty() {
             for item in database.iter(self.txn)? {
                 let (key, value) = item?;
-                let decoded: T = codec::decode_stored_record(table, value)?;
+                let decoded: T = self.packs.decode(table, key, value)?;
                 f(key, decoded).into_for_each_result()?;
                 seen += 1;
                 if seen == limit {
@@ -226,7 +232,7 @@ impl ReadTxn<'_, '_> {
         } else {
             for item in database.prefix_iter(self.txn, prefix)? {
                 let (key, value) = item?;
-                let decoded: T = codec::decode_stored_record(table, value)?;
+                let decoded: T = self.packs.decode(table, key, value)?;
                 f(key, decoded).into_for_each_result()?;
                 seen += 1;
                 if seen == limit {
@@ -258,7 +264,7 @@ impl ReadTxn<'_, '_> {
         );
         for entry in database.rev_range(self.txn, &bounds)?.take(limit) {
             let (key, value) = entry?;
-            visit(key, codec::decode_stored_record(table, value)?)?;
+            visit(key, self.packs.decode(table, key, value)?)?;
         }
         Ok(())
     }
@@ -279,12 +285,23 @@ impl ReadTxn<'_, '_> {
         }
         let database = self.database(table)?;
         let mut values = Vec::with_capacity(limit.min(256));
+        if let Some(cursor) = after.filter(|cursor| cursor.starts_with(prefix)) {
+            let bounds = (
+                std::ops::Bound::Included(prefix),
+                std::ops::Bound::Excluded(cursor),
+            );
+            for item in database.rev_range(self.txn, &bounds)?.take(limit) {
+                let (key, value) = item?;
+                values.push((key.to_owned(), self.packs.decode(table, key, value)?));
+            }
+            return Ok(values);
+        }
         for item in database.rev_prefix_iter(self.txn, prefix)? {
             let (key, value) = item?;
             if after.is_some_and(|cursor| key >= cursor) {
                 continue;
             }
-            values.push((key.to_owned(), codec::decode_record(value)?));
+            values.push((key.to_owned(), self.packs.decode(table, key, value)?));
             if values.len() == limit {
                 break;
             }
@@ -308,7 +325,9 @@ impl ReadTxn<'_, '_> {
             for item in database.iter(self.txn)? {
                 let (raw_key, raw_value) = item?;
                 let key = raw_key.to_owned();
-                if table == Table::Meta && key == "storage_format_version" {
+                if table == Table::Meta
+                    && (key == "storage_format_version" || request_packs::internal_key(&key))
+                {
                     continue;
                 }
                 let value = if !include_request_logs
@@ -321,7 +340,9 @@ impl ReadTxn<'_, '_> {
                     record.insert("request_count", Field::I64(0));
                     codec::encode_record(&record)?
                 } else {
-                    raw_value.to_vec()
+                    self.packs
+                        .snapshot_payload(table, &key, raw_value)?
+                        .into_owned()
                 };
                 bytes_seen = bytes_seen
                     .checked_add(key.len())

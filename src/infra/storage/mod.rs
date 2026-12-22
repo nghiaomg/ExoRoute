@@ -31,6 +31,7 @@ pub(crate) mod fs_guard;
 mod keys;
 mod read_txn;
 mod records;
+mod request_packs;
 mod snapshot;
 #[cfg(test)]
 mod tests;
@@ -51,7 +52,9 @@ pub use write_txn::WriteTxn;
 /// readers ignore — must not raise it: the gate below refuses to open a newer
 /// environment and to import a newer backup, so a bump locks an installed older
 /// build out of the user's own data until that user upgrades.
-pub(crate) const STORAGE_FORMAT_VERSION: u32 = 4;
+pub(crate) const STORAGE_FORMAT_VERSION: u32 = 6;
+/// Portable archives carry logical rows and do not contain pack references.
+pub(crate) const PORTABLE_BACKUP_STORAGE_VERSION: u32 = 4;
 
 /// Pre-release revisions that were withdrawn before release. Each one is
 /// additive over [`STORAGE_FORMAT_VERSION`] — a new named table or an optional

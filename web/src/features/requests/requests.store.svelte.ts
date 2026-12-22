@@ -1,9 +1,9 @@
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
 import { pendingRequestSearch, showDashboardToast } from '../../lib/dashboard-ui';
-import type { Provider, RequestLiveRow, RequestLog, RequestStatistics } from '../../lib/types';
+import type { Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
 import { parseUtcTimestamp, type Translate } from '../../lib/format';
 import { isLiveRequest } from '../../lib/types';
-import { applyRequestLiveEvent, createRequestLiveState, mergeFinishedRequests, requestIdentity } from './request.state';
+import { applyRequestLiveEvent, createRequestLiveState, requestIdentity } from './request.state';
 import { requestOutcome, requestPageMetrics } from './request.metrics';
 import { requestsCsvFilename, requestsToCsv } from './request.csv';
 import { defaultColumnLayout, loadColumnLayout, moveRequestColumn, saveColumnLayout, type HideableRequestField, type RequestColumn, type RequestColumnLayout } from './request.visibility';
@@ -30,8 +30,12 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   let loadingMore = $state(false);
   let errorMessage = $state('');
   let generation = 0;
-  let nextCursor = $state<string | null>(null);
-  let cursorStack = $state<string[]>([]);
+  let pageAbort: AbortController | null = null;
+  let currentPage = $state(1);
+  let pageCount = $state(0);
+  let total = $state(0);
+  let partial = $state(false);
+  let persistedRows = $state<RequestLog[]>([]);
   let liveClock = $state(Date.now());
   let liveActive = $state(0);
   let search = $state('');
@@ -40,7 +44,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   let modelFilter = $state('');
   let keyFilter = $state('');
   let endpointFilter = $state('all');
-  let rangeFilter = $state<RangeFilter>('24h');
+  let rangeFilter = $state<RangeFilter>('all');
   let autoRefresh = $state(true);
   let columnLayout = $state(loadColumnLayout());
   let detailRow = $state<Row | null>(null);
@@ -65,6 +69,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
       if (statusFilter === '5xx' && !(row.status != null && row.status >= 500)) return false;
       if (statusFilter === 'success' && requestOutcome(row) !== 'success') return false;
       if (statusFilter === 'failure' && requestOutcome(row) !== 'failure') return false;
+      if (providerFilter && row.provider_id !== providerFilter) return false;
       if (modelFilter && row.model !== modelFilter) return false;
       if (keyFilter && row.api_key_id !== keyFilter) return false;
       if (endpointFilter !== 'all' && row.client_protocol !== endpointFilter) return false;
@@ -118,66 +123,79 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
 
   const statisticsRefresher = createStatisticsLiveRefresher({ minIntervalMs: 3000, refresh: () => { void loadStatistics(rangeFilter); } });
 
-  async function loadFirstPage(): Promise<void> {
+  function requestFilters(): RequestLogFilters {
+    return {
+      provider_id: providerFilter || undefined,
+      api_key_id: keyFilter || undefined,
+      model: modelFilter || undefined,
+      client_protocol: endpointFilter === 'all' ? undefined : endpointFilter,
+      status: statusFilter === 'all' || statusFilter === 'live' ? undefined : statusFilter,
+      q: search.trim() || undefined,
+      created_after: rangeFilter === 'all' ? undefined : new Date(Date.now() - RANGE_MS[rangeFilter]).toISOString(),
+    };
+  }
+
+  async function loadPage(page: number, filters: RequestLogFilters, replace: boolean): Promise<void> {
     const gen = ++generation;
-    loading = true;
+    pageAbort?.abort();
+    const controller = new AbortController();
+    pageAbort = controller;
+    loading = replace;
+    loadingMore = !replace;
     errorMessage = '';
-    onConnectionChange('loading');
+    if (replace) onConnectionChange('loading');
     try {
-      const [page, providerRows] = await Promise.all([
-        requestApi.requests(providerFilter && providerFilter !== 'all' ? { provider_id: providerFilter } : {}),
-        providerApi.providers().catch(() => [] as Provider[]),
-      ]);
+      const result = await requestApi.requests({ ...filters, page }, controller.signal);
       if (gen !== generation) return;
-      providers = providerRows;
-      void loadStatistics(rangeFilter);
-      const liveRows = Array.from(liveState.requests.values());
-      rows = mergeFinishedRequests(page.requests, null, liveState.pendingFinished, {}).requests;
-      rows = [...liveRows, ...rows].slice(0, 50);
-      nextCursor = page.next_cursor ?? null;
-      cursorStack = [];
+      const lastPage = Math.max(1, result.page_count ?? page);
+      if (page > lastPage) {
+        await loadPage(lastPage, filters, replace);
+        return;
+      }
+      currentPage = result.page ?? page;
+      pageCount = result.page_count ?? (result.next_cursor ? page + 1 : page);
+      total = result.total ?? result.requests.length;
+      partial = result.partial ?? false;
+      persistedRows = result.requests;
+      if (page === 1) {
+        for (const row of persistedRows) liveState.pendingFinished.delete(requestIdentity(row));
+      }
+      syncRowsFromLive();
       onConnectionChange('loaded');
     } catch (error) {
-      if (gen !== generation) return;
-      errorMessage = error instanceof Error ? error.message : tr()('Could not load requests.');
-      onConnectionChange('error');
+      if (gen !== generation || controller.signal.aborted) return;
+      const message = error instanceof Error ? error.message : tr()('Could not load requests.');
+      if (replace) {
+        persistedRows = [];
+        currentPage = 1;
+        syncRowsFromLive();
+        pageCount = 0;
+        total = 0;
+        errorMessage = message;
+        onConnectionChange('error');
+      } else {
+        showDashboardToast(message);
+      }
     } finally {
-      if (gen === generation) loading = false;
+      if (gen === generation) {
+        loading = false;
+        loadingMore = false;
+      }
     }
   }
 
-  async function loadPage(cursor: string | null, pushStack: boolean): Promise<void> {
-    if (loadingMore) return;
-    loadingMore = true;
-    try {
-      const page = await requestApi.requests({ ...(providerFilter && providerFilter !== 'all' ? { provider_id: providerFilter } : {}), ...(cursor ? { cursor } : {}) });
-      const liveRows = Array.from(liveState.requests.values());
-      rows = mergeFinishedRequests(page.requests, cursor, liveState.pendingFinished, {}).requests;
-      rows = [...liveRows, ...rows].slice(0, 50);
-      if (pushStack && cursor) cursorStack = [...cursorStack, cursor];
-      nextCursor = page.next_cursor ?? null;
-    } catch (error) {
-      showDashboardToast(error instanceof Error ? error.message : tr()('Could not load page'));
-    } finally {
-      loadingMore = false;
-    }
-  }
-
-  function nextPage() { if (!nextCursor) return; void loadPage(nextCursor, true); }
-  function prevPage() {
-    if (!cursorStack.length) return;
-    const stack = [...cursorStack]; stack.pop();
-    const cursor = stack.length ? stack[stack.length - 1] : null;
-    cursorStack = stack.slice(0, -1);
-    void loadPage(cursor, false);
+  function goToPage(page: number) {
+    if (loading || loadingMore || !Number.isInteger(page) || page < 1 || page > pageCount || page === currentPage) return;
+    void loadPage(page, requestFilters(), false);
   }
 
   async function exportCsv() {
     try {
+      const filters = requestFilters();
       const collected: RequestLog[] = [];
       let cursor: string | null | undefined = null;
       for (let i = 0; i < 20 && collected.length < 1000; i++) {
-        const page = await requestApi.requests({ ...(providerFilter && providerFilter !== 'all' ? { provider_id: providerFilter } : {}), ...(cursor ? { cursor } : {}) });
+        const page = await requestApi.requests({ ...filters, cursor });
         collected.push(...page.requests);
         cursor = page.next_cursor ?? null;
         if (!cursor) break;
@@ -195,11 +213,15 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   }
 
   function syncRowsFromLive() {
-    const liveRows = Array.from(liveState.requests.values());
-    const finishedRows = Array.from(liveState.pendingFinished.values());
-    const identities = new Set(rows.map(requestIdentity));
-    rows = [...liveRows, ...finishedRows.filter((r) => !identities.has(requestIdentity(r))), ...rows.filter((r) => !isLiveRequest(r))].slice(0, 50);
     liveActive = liveState.activeCount;
+    if (currentPage !== 1 && statusFilter !== 'live') {
+      rows = persistedRows;
+      return;
+    }
+    const liveRows = Array.from(liveState.requests.values());
+    const committedIds = new Set(persistedRows.map(requestIdentity));
+    const pending = [...liveState.pendingFinished.values()].filter((row) => !committedIds.has(requestIdentity(row)));
+    rows = [...liveRows, ...pending, ...persistedRows];
   }
 
   function startLive() {
@@ -210,7 +232,8 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
       const result = applyRequestLiveEvent(liveState, event, {});
       Object.assign(liveState, result.state);
       if (result.finished) liveState.pendingFinished.set(requestIdentity(result.finished), result.finished);
-      syncRowsFromLive();
+      if (loading) liveActive = liveState.activeCount;
+      else syncRowsFromLive();
     }, liveAbort.signal);
     liveTimer = setInterval(() => { liveClock = Date.now(); }, 1000);
   }
@@ -222,6 +245,26 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
 
   function openDetail(row: Row) { detailRow = row; }
   function closeDetail() { detailRow = null; }
+
+  $effect(() => {
+    const filters = requestFilters();
+    const timer = setTimeout(() => {
+      void loadPage(1, filters, true);
+    }, filters.q ? 220 : 0);
+    return () => {
+      clearTimeout(timer);
+      generation++;
+      pageAbort?.abort();
+    };
+  });
+
+  $effect(() => {
+    void loadStatistics(rangeFilter);
+  });
+
+  function mount(): void {
+    void providerApi.providers().then((result) => (providers = result)).catch(() => {});
+  }
 
   $effect(() => {
     if (autoRefresh) startLive(); else stopLive();
@@ -236,6 +279,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
 
   function dispose() {
     generation += 1; statsGeneration += 1;
+    pageAbort?.abort(); pageAbort = null;
     statsAbort?.abort(); statsAbort = null;
     statisticsRefresher.dispose(); stopLive(); unsubSearch?.();
   }
@@ -243,7 +287,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
   return {
     get rows() { return rows; }, get providers() { return providers; }, get stats() { return stats; },
     get loading() { return loading; }, get loadingMore() { return loadingMore; }, get errorMessage() { return errorMessage; },
-    get nextCursor() { return nextCursor; }, get cursorStack() { return cursorStack; }, set cursorStack(v: string[]) { cursorStack = v; },
+    get currentPage() { return currentPage; }, get pageCount() { return pageCount; }, get total() { return total; }, get pageRows() { return persistedRows.length; }, get partial() { return partial; },
     get liveClock() { return liveClock; }, get liveActive() { return liveActive; },
     get search() { return search; }, set search(v: string) { search = v; },
     get statusFilter() { return statusFilter; }, set statusFilter(v: StatusFilter) { statusFilter = v; },
@@ -253,7 +297,7 @@ export function createRequestsStore(tr: () => Translate, onConnectionChange: (st
     get columnLayout() { return columnLayout; },
     get detailRow() { return detailRow; }, get providerNameById() { return providerNameById; },
     get visibleRows() { return visibleRows; }, get metrics() { return metrics; },
-    toggleVisibleColumn, moveColumn, resetColumns, clearFilters, loadStatistics, loadFirstPage, loadPage, nextPage, prevPage, exportCsv, openDetail, closeDetail, dispose,
+    toggleVisibleColumn, moveColumn, resetColumns, clearFilters, mount, goToPage, exportCsv, openDetail, closeDetail, dispose,
   };
 }
 
