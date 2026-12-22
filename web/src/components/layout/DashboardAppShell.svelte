@@ -9,6 +9,7 @@
   import { type Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import { failureAlertMessage } from '../../lib/failure-rate';
+  import { watchMediaQuery } from '../../lib/browser';
   import { createShellStore } from './shell.store.svelte';
   import './mobile/mobile-navigation.css';
 
@@ -55,14 +56,9 @@
   let tabHeight = $state(0);
   const tabOffset = $derived(tabHeight > 0 ? `${tabHeight}px` : undefined);
 
-  $effect(() => {
-    const mobileViewport = window.matchMedia('(max-width: 900px)');
-    function closeAboveBreakpoint(event: MediaQueryListEvent): void {
-      if (!event.matches) moreOpen = false;
-    }
-    mobileViewport.addEventListener('change', closeAboveBreakpoint);
-    return () => mobileViewport.removeEventListener('change', closeAboveBreakpoint);
-  });
+  $effect(() => watchMediaQuery('(max-width: 900px)', (isMobile) => {
+    if (!isMobile) moreOpen = false;
+  }));
 
   const store = createShellStore({
     getPage: () => page,
