@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Search } from '@lucide/svelte';
+  import DashboardIconSprite from './DashboardIconSprite.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
   import MobileMoreSheet from './mobile/MobileMoreSheet.svelte';
   import MobileTabBar from './mobile/MobileTabBar.svelte';
@@ -8,7 +9,9 @@
   import { type Locale } from '../../lib/i18n';
   import type { Translate } from '../../lib/format';
   import { failureAlertMessage } from '../../lib/failure-rate';
+  import { watchMediaQuery } from '../../lib/browser';
   import { createShellStore } from './shell.store.svelte';
+  import './mobile/mobile-navigation.css';
 
   export interface ShellState {
     page: string;
@@ -48,7 +51,14 @@
   const onThemeToggle = $derived(actions.onThemeToggle ?? (() => {}));
   const themeToggleLabel = $derived(theme === 'dark' ? tr('Switch to light mode') : tr('Switch to dark mode'));
   const onTopSearch = $derived(actions.onTopSearch);
+  const moreSheetId = 'dashboard-mobile-menu';
   let moreOpen = $state(false);
+  let tabHeight = $state(0);
+  const tabOffset = $derived(tabHeight > 0 ? `${tabHeight}px` : undefined);
+
+  $effect(() => watchMediaQuery('(max-width: 900px)', (isMobile) => {
+    if (!isMobile) moreOpen = false;
+  }));
 
   const store = createShellStore({
     getPage: () => page,
@@ -75,7 +85,8 @@
 
 <svelte:window onclick={store.onShellClick} />
 
-<div class="app dashboard-app dashboard-page-{page}">
+<div class="app dashboard-app dashboard-page-{page}" style:--mobile-tab-height={tabOffset}>
+  <DashboardIconSprite />
   <a href="#main-content" class="sr-only">{tr('Skip to main content')}</a>
   <aside class="sidebar max-[900px]:hidden!" id="dashboard-sidebar" aria-label={tr('Main navigation')}>
     <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
@@ -155,17 +166,17 @@
       </div>
     {/if}
 
-    <main id="main-content" class="content grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-[40px] p-[32px] [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-[26px] max-[900px]:p-[20px_16px] max-[900px]:pb-24!" tabindex="-1">
+    <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-[40px] p-[32px] [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-[26px] max-[900px]:p-[20px_16px]" tabindex="-1">
       {@render children?.()}
     </main>
   </div>
-  <MobileTabBar items={store.bottomItems} activePage={activeTab} {tr} onSelect={handleTab} />
+  <MobileTabBar items={store.bottomItems} activePage={activeTab} {moreOpen} {moreSheetId} bind:height={tabHeight} {tr} onSelect={handleTab} />
 </div>
 
-<MobileMoreSheet bind:open={moreOpen} items={moreItems} activePage={store.navPage} {tr} onNavigate={store.handleNav} onSignOut={onSignOut} />
+<MobileMoreSheet id={moreSheetId} bind:open={moreOpen} items={moreItems} activePage={store.navPage} {tr} onNavigate={store.handleNav} onSignOut={onSignOut} />
 
 {#if $toast}
-  <div class="toast-stack max-[900px]:bottom-[calc(76px+env(safe-area-inset-bottom))]!">
+  <div class="toast-stack dashboard-toast-stack" style:--mobile-tab-height={tabOffset}>
     <div data-dashboard-toast={$toast.id} class="toast {$toast.tone === 'error' ? 'toast--fail' : 'toast--ok'}" role={$toast.tone === 'error' ? 'alert' : 'status'} onmouseenter={store.pauseDashboardToast} onmouseleave={store.resumeDashboardToast} onfocusin={store.pauseDashboardToast} onfocusout={store.resumeDashboardToast}>
       <div><strong>{$toast.tone === 'error' ? tr('Error') : tr('Success')}</strong><span>{$toast.message}</span></div>
       <button type="button" class="btn btn--sm" aria-label={tr('Dismiss')} onclick={store.dismissDashboardToast}>×</button>

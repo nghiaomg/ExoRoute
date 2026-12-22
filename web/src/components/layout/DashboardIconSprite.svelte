@@ -1,4 +1,4 @@
-<svg class="icon-library" aria-hidden="true" focusable="false">
+<svg class="icon-library absolute pointer-events-none" width="0" height="0" aria-hidden="true" focusable="false">
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
