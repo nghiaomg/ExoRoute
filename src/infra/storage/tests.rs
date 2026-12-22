@@ -974,9 +974,7 @@ async fn storage_version_gate_refuses_only_unknown_newer_revisions() {
         );
     }
     assert!(!is_readable_storage_version(0), "0 is never a revision");
-    // 6 is the first revision this build has no reading path for; 5 was
-    // withdrawn before release and is handled as a re-stamp.
-    assert!(!is_readable_storage_version(6));
+    assert!(!is_readable_storage_version(STORAGE_FORMAT_VERSION + 1));
 
     let root = test_path("storage-version-gate");
     let path = root.join("exoroute.lmdb");
@@ -984,7 +982,13 @@ async fn storage_version_gate_refuses_only_unknown_newer_revisions() {
         .await
         .expect("open environment");
     database
-        .write(|transaction| transaction.put(Table::Meta, "storage_format_version", &6_u32))
+        .write(|transaction| {
+            transaction.put(
+                Table::Meta,
+                "storage_format_version",
+                &(STORAGE_FORMAT_VERSION + 1),
+            )
+        })
         .await
         .expect("stamp an unknown newer revision");
     drop(database);
@@ -1128,4 +1132,295 @@ async fn fold_prefix_aggregates_without_materializing_a_vec() {
 
     drop(database);
     let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn request_packs_migrate_reopen_and_purge_without_changing_configuration() {
+    let path = test_path("request-pack-migration");
+    let db = Database::open_for_test(&path, 4 * 1024 * 1024)
+        .await
+        .expect("open legacy database");
+    db.write(|txn| {
+        txn.put(Table::Meta, "storage_format_version", &4_u32)?;
+        txn.put(
+            Table::ApiKeys,
+            "gateway-key",
+            &Record::new().with("token_hash", Field::Text("existing-token-hash".to_owned())),
+        )?;
+        txn.put(
+            Table::Providers,
+            "provider",
+            &Record::new().with("name", Field::Text("Existing provider".to_owned())),
+        )?;
+        txn.put(
+            Table::ProviderApiKeys,
+            "provider-key",
+            &Record::new().with(
+                "encrypted_key",
+                Field::Text("existing-encrypted-credential".to_owned()),
+            ),
+        )?;
+        let log = Record::new().with("model", Field::Text("legacy-model".to_owned()));
+        txn.put_raw(Table::RequestLogs, "legacy", &codec::encode_record(&log)?)?;
+        let key = crate::infra::db::request_log_index_key("2026-09-10 07:10:00", "legacy")?;
+        txn.put_raw(
+            Table::RequestLogIndex,
+            &key,
+            &codec::encode_record(&"legacy")?,
+        )
+    })
+    .await
+    .expect("seed legacy rows");
+    drop(db);
+
+    let db = Database::open_for_test(&path, 4 * 1024 * 1024)
+        .await
+        .expect("upgrade the environment");
+    db.migrate_request_packs()
+        .await
+        .expect("migrate inline logs");
+    let db = db
+        .compact_migrated_request_packs()
+        .await
+        .expect("compact and reopen");
+    let snapshot = db
+        .snapshot_entries(true, 1024 * 1024)
+        .await
+        .expect("export portable rows");
+    let log = snapshot
+        .iter()
+        .find(|entry| entry.table == Table::RequestLogs)
+        .expect("exported log");
+    assert_eq!(
+        decode_request_log_bytes::<Record>(&log.value, None)
+            .unwrap()
+            .text("model")
+            .unwrap(),
+        "legacy-model"
+    );
+    assert!(
+        snapshot
+            .iter()
+            .all(|entry| entry.table != Table::Meta || !request_packs::internal_key(&entry.key))
+    );
+    assert_eq!(fs::read_dir(path.join("request-packs")).unwrap().count(), 1);
+    drop(db);
+
+    let db = Database::open_for_test(&path, 4 * 1024 * 1024)
+        .await
+        .expect("reopen migrated environment");
+    db.migrate_request_packs()
+        .await
+        .expect("migration is idempotent");
+    assert_eq!(fs::read_dir(path.join("request-packs")).unwrap().count(), 1);
+    db.write(|txn| txn.clear(Table::RequestLogs))
+        .await
+        .expect("clear request payloads");
+    db.reap_request_packs()
+        .await
+        .expect("reap unreferenced packs");
+    assert_eq!(fs::read_dir(path.join("request-packs")).unwrap().count(), 0);
+    db.read(|txn| {
+        assert!(txn.get::<Record>(Table::RequestLogs, "legacy")?.is_none());
+        for (table, id, field, expected) in [
+            (
+                Table::ApiKeys,
+                "gateway-key",
+                "token_hash",
+                "existing-token-hash",
+            ),
+            (Table::Providers, "provider", "name", "Existing provider"),
+            (
+                Table::ProviderApiKeys,
+                "provider-key",
+                "encrypted_key",
+                "existing-encrypted-credential",
+            ),
+        ] {
+            assert_eq!(
+                txn.get::<Record>(table, id)?
+                    .expect("configuration survives")
+                    .text(field)?,
+                expected
+            );
+        }
+        Ok(())
+    })
+    .await
+    .expect("check configuration after purge");
+    db.replace_snapshot_entries(snapshot)
+        .await
+        .expect("restore the portable backup");
+    db.read(|txn| {
+        assert_eq!(
+            txn.get::<Record>(Table::RequestLogs, "legacy")?
+                .unwrap()
+                .text("model")?,
+            "legacy-model"
+        );
+        assert!(txn.get::<Record>(Table::ApiKeys, "gateway-key")?.is_some());
+        Ok(())
+    })
+    .await
+    .expect("read restored archive");
+    drop(db);
+    fs::remove_dir_all(path).expect("remove test database");
+}
+
+#[tokio::test]
+async fn failed_request_pack_append_does_not_publish_a_log_or_poison_the_next_append() {
+    let path = test_path("request-pack-abort");
+    let db = Database::open_for_test(&path, 4 * 1024 * 1024)
+        .await
+        .expect("open environment");
+    db.write(|txn| {
+        txn.put(
+            Table::RequestLogs,
+            "first",
+            &Record::new().with("model", Field::Text("first".to_owned())),
+        )
+    })
+    .await
+    .expect("commit initial log");
+    let failed = db
+        .write(|txn| {
+            txn.put(
+                Table::RequestLogs,
+                "aborted",
+                &Record::new().with("model", Field::Text("aborted".to_owned())),
+            )?;
+            Err::<(), _>(StorageError::Conflict)
+        })
+        .await;
+    assert!(matches!(failed, Err(StorageError::Conflict)));
+    drop(db);
+
+    let db = Database::open_for_test(&path, 4 * 1024 * 1024)
+        .await
+        .expect("reopen environment");
+    db.write(|txn| {
+        txn.put(
+            Table::RequestLogs,
+            "second",
+            &Record::new().with("model", Field::Text("second".to_owned())),
+        )
+    })
+    .await
+    .expect("append after interrupted write");
+    db.read(|txn| {
+        assert!(txn.get::<Record>(Table::RequestLogs, "aborted")?.is_none());
+        for key in ["first", "second"] {
+            assert_eq!(
+                txn.get::<Record>(Table::RequestLogs, key)?
+                    .unwrap()
+                    .text("model")?,
+                key
+            );
+        }
+        Ok(())
+    })
+    .await
+    .expect("read committed logs");
+    drop(db);
+    fs::remove_dir_all(path).expect("remove test database");
+}
+
+#[tokio::test]
+#[ignore = "request storage footprint benchmark"]
+async fn request_pack_storage_footprint() {
+    const ROWS: usize = 10_000;
+    const BATCH: usize = 128;
+    let root = test_path("request-pack-footprint");
+    let records = Arc::new((0..ROWS).map(|i| {
+        let id = uuid::Uuid::new_v4().to_string();
+        let model = ["gpt-4o-mini", "claude-sonnet-4-5", "gemini-2.5-flash"][i % 3];
+        let time = crate::infra::db::format_utc_timestamp(1_790_000_000 + i as u64);
+        let record = Record::new()
+            .with("id", Field::Text(id.clone()))
+            .with("request_id", Field::Text(uuid::Uuid::new_v4().to_string()))
+            .with("route_alias", Field::Text("production-default".to_owned()))
+            .with("route_id", Field::Text("route-production-default".to_owned()))
+            .with("provider_id", Field::Text(format!("provider-{}", i % 3)))
+            .with("provider_credential_id", Field::Text(format!("credential-{}", i % 8)))
+            .with("api_key_id", Field::Text(format!("client-{}", i % 16)))
+            .with("model", Field::Text(model.to_owned()))
+            .with("client_protocol", Field::Text("chat_completions".to_owned()))
+            .with("upstream_protocol", Field::Text("chat_completions".to_owned()))
+            .with("status", Field::I64(if i % 20 == 0 { 429 } else { 200 }))
+            .with("duration_ms", Field::I64(100 + (i % 2500) as i64))
+            .with("input_tokens", Field::I64(40 + (i % 3000) as i64))
+            .with("output_tokens", Field::I64(10 + (i % 1700) as i64))
+            .with("cached_tokens", Field::I64((i % 800) as i64))
+            .with("cache_input_tokens", Field::Null)
+            .with("reasoning_effort", Field::Null)
+            .with("cost_micro_usd", Field::I64(1 + (i % 126) as i64))
+            .with("error", if i % 20 == 0 {
+                Field::Text("Upstream rate limit exceeded while waiting for available request capacity".to_owned())
+            } else { Field::Null })
+            .with("created_at", Field::Text(time.clone()));
+        (id, time, record)
+    }).collect::<Vec<_>>());
+
+    for mode in ["raw-inline", "compressed-inline", "compressed-packs"] {
+        let path = root.join(mode);
+        let db = Database::open_for_test(&path, 32 * 1024 * 1024)
+            .await
+            .expect("open benchmark environment");
+        for start in (0..records.len()).step_by(BATCH) {
+            let records = records.clone();
+            db.write(move |txn| {
+                for (id, time, row) in records.iter().skip(start).take(BATCH) {
+                    if mode == "compressed-packs" {
+                        txn.put(Table::RequestLogs, id, row)?;
+                    } else {
+                        let bytes = if mode == "raw-inline" {
+                            codec::encode_record(row)?
+                        } else {
+                            codec::encode_record_maybe_compressed(row)?
+                        };
+                        txn.put_raw(Table::RequestLogs, id, &bytes)?;
+                    }
+                    if mode != "compressed-packs" {
+                        let legacy = crate::infra::db::request_log_desc_index_key(time, id)?;
+                        txn.put_raw(Table::RequestLogIndex, &legacy, &codec::encode_record(id)?)?;
+                    }
+                    for key in [
+                        crate::infra::db::request_log_index_key(time, id)?,
+                        crate::infra::db::request_log_api_key_index_key(
+                            row.text("api_key_id")?,
+                            time,
+                            id,
+                        )?,
+                    ] {
+                        if mode == "compressed-packs" {
+                            txn.put(Table::RequestLogIndex, &key, id)?;
+                        } else {
+                            txn.put_raw(Table::RequestLogIndex, &key, &codec::encode_record(id)?)?;
+                        }
+                    }
+                }
+                Ok(())
+            })
+            .await
+            .expect("write benchmark logs");
+        }
+        db.write(|txn| txn.put(Table::Meta, request_packs::COMPACT_KEY, &true))
+            .await
+            .expect("request equally compacted environments");
+        let db = db
+            .compact_migrated_request_packs()
+            .await
+            .expect("compact benchmark file");
+        let lmdb = fs::metadata(path.join("data.mdb")).unwrap().len();
+        let packs = fs::read_dir(path.join("request-packs"))
+            .unwrap()
+            .map(|file| file.unwrap().metadata().unwrap().len())
+            .sum::<u64>();
+        println!(
+            "{mode}: rows={ROWS} lmdb={lmdb} packs={packs} total={}",
+            lmdb + packs
+        );
+        drop(db);
+    }
+    fs::remove_dir_all(root).expect("remove benchmark environments");
 }

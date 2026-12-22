@@ -618,3 +618,48 @@ async fn deleting_request_logs_requires_a_step_up_proof() {
     let Json(payload) = accepted.expect("delete with proof");
     assert!(payload.get("deleted_count").is_some(), "{payload}");
 }
+
+#[tokio::test]
+async fn numbered_request_pages_count_matches_before_skipping_old_rows() {
+    let database = TestDatabase::open().await;
+    database
+        .db
+        .write(|txn| {
+            for (id, time, error) in [
+                ("older-failure", "2026-09-10 07:10:00", Some("timeout")),
+                ("success", "2026-09-11 07:10:00", None),
+                (
+                    "newer-failure",
+                    "2026-09-12 07:10:00",
+                    Some("upstream error"),
+                ),
+            ] {
+                txn.put(Table::RequestLogs, id, &request_log_record(id, time, error))?;
+                txn.put(
+                    Table::RequestLogIndex,
+                    &crate::infra::db::request_log_index_key(time, id)?,
+                    &id,
+                )?;
+            }
+            txn.put(Table::Meta, "request_log_count", &3_i64)
+        })
+        .await
+        .expect("seed retained requests");
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(page) = list_requests(
+        State(state.admin),
+        Query(RequestLogQuery {
+            limit: Some(1),
+            page: Some(2),
+            status: Some("failure".to_owned()),
+            client_protocol: Some("chat_completions".to_owned()),
+            ..Default::default()
+        }),
+    )
+    .await
+    .expect("load filtered page two");
+    assert_eq!(page["total"], 2);
+    assert_eq!(page["page_count"], 2);
+    assert_eq!(page["page"], 2);
+    assert_eq!(page["requests"][0]["id"], "older-failure");
+}

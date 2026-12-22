@@ -14,7 +14,6 @@ pub(super) async fn persist_batch(
             TelemetryMessage::RequestLog(record) => {
                 let stored = request_log_record(record, &now)?;
                 let index = db::request_log_index_key(&now, &record.id)?;
-                let descending_index = db::request_log_desc_index_key(&now, &record.id)?;
                 let api_key_index = record
                     .api_key_id
                     .as_deref()
@@ -22,13 +21,7 @@ pub(super) async fn persist_batch(
                         db::request_log_api_key_index_key(api_key_id, &now, &record.id)
                     })
                     .transpose()?;
-                logs.push((
-                    record.id.clone(),
-                    stored,
-                    index,
-                    descending_index,
-                    api_key_index,
-                ));
+                logs.push((record.id.clone(), stored, index, api_key_index));
             }
             TelemetryMessage::ApiKeyUsage(api_key_id) => {
                 let count = api_key_counts.entry(api_key_id.clone()).or_default();
@@ -72,10 +65,9 @@ pub(super) async fn persist_batch(
     }
 
     db.write(move |transaction| {
-        for (id, record, index_key, descending_index, api_key_index) in &logs {
+        for (id, record, index_key, api_key_index) in &logs {
             transaction.put_if_absent(Table::RequestLogs, id, record)?;
             transaction.put_if_absent(Table::RequestLogIndex, index_key, id)?;
-            transaction.put_if_absent(Table::RequestLogIndex, descending_index, id)?;
             if let Some(api_key_index) = api_key_index {
                 transaction.put_if_absent(Table::RequestLogIndex, api_key_index, id)?;
             }

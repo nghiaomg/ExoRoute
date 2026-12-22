@@ -5,6 +5,8 @@ export const requestApi = {
   requests: (filters: RequestLogFilters = {}, signal?: AbortSignal) => {
     const params = new URLSearchParams({ limit: String(filters.limit ?? 50) });
     if (filters.cursor) params.set('cursor', filters.cursor);
+    if (filters.page !== undefined) params.set('page', String(filters.page));
+    if (filters.client_protocol) params.set('client_protocol', filters.client_protocol);
     if (filters.api_key_id?.trim()) params.set('api_key_id', filters.api_key_id.trim());
     if (filters.model?.trim()) params.set('model', filters.model.trim());
     if (filters.route_id) params.set('route_id', filters.route_id);

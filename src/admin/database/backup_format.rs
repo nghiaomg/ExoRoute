@@ -16,7 +16,7 @@ use std::{
 #[cfg(test)]
 pub(crate) fn encode_backup(entries: Vec<SnapshotEntry>) -> Result<Vec<u8>, &'static str> {
     let payload = BackupPayload {
-        storage_format_version: crate::infra::storage::STORAGE_FORMAT_VERSION,
+        storage_format_version: crate::infra::storage::PORTABLE_BACKUP_STORAGE_VERSION,
         entries,
     };
     // Fixint encoding matches `decode_backup`'s reader (u32/u64 LE tags), and
@@ -53,7 +53,7 @@ pub(crate) fn write_backup_archive(
         .ok_or("Could not create database backup.")?;
     let payload_path = parent.join("backup-payload.tmp");
     let payload = BackupPayload {
-        storage_format_version: crate::infra::storage::STORAGE_FORMAT_VERSION,
+        storage_format_version: crate::infra::storage::PORTABLE_BACKUP_STORAGE_VERSION,
         entries,
     };
     let payload_len = bincode::DefaultOptions::new()

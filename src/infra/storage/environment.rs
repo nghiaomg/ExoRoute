@@ -12,6 +12,7 @@ use crate::infra::storage::{
         read_map_size_marker, resize_with_marker_cleanup, secure_environment_files,
         write_map_size_marker,
     },
+    request_packs::{self, ActivePack, PackReader, PackWriter},
     snapshot,
 };
 use heed::{
@@ -53,8 +54,11 @@ pub(super) struct DatabaseInner {
     env: Env<WithoutTls>,
     tables: HashMap<Table, RawDatabase>,
     path: PathBuf,
+    request_packs: PathBuf,
+    reap_cursor: std::sync::Mutex<Option<std::fs::ReadDir>>,
     pub(super) map_size: AtomicUsize,
     map_size_limit: usize,
+    initial_map_size: usize,
     resize_gate: Arc<RwLock<()>>,
     operation_slots: Arc<Semaphore>,
     writer: Arc<Mutex<()>>,
@@ -92,9 +96,13 @@ impl Database {
         }
         let path = path.to_path_buf();
         let open_path = path.clone();
+        let request_packs = path.join("request-packs");
         let opened = task::spawn_blocking(move || {
             ensure_environment_directory(&open_path)?;
             preflight_environment_files(&open_path)?;
+            ensure_environment_directory(&open_path.join("request-packs"))?;
+            #[cfg(unix)]
+            std::fs::File::open(&open_path)?.sync_all()?;
             let map_size = read_map_size_marker(&open_path, initial_map_size, map_size_limit)?;
             let mut options = EnvOpenOptions::new().read_txn_without_tls();
             options
@@ -147,8 +155,11 @@ impl Database {
                 env: opened.0,
                 tables: opened.1,
                 path,
+                request_packs,
+                reap_cursor: std::sync::Mutex::new(None),
                 map_size: AtomicUsize::new(opened.2),
                 map_size_limit,
+                initial_map_size,
                 resize_gate: Arc::new(RwLock::new(())),
                 operation_slots: Arc::new(Semaphore::new(MAX_DATABASE_OPERATIONS)),
                 writer: Arc::new(Mutex::new(())),
@@ -222,6 +233,7 @@ impl Database {
             let view = ReadTxn {
                 txn: &txn,
                 tables: &inner.tables,
+                packs: PackReader::new(&inner.request_packs),
             };
             operation(&view)
         })
@@ -262,8 +274,12 @@ impl Database {
                         let mut view = WriteTxn {
                             txn: &mut txn,
                             tables: &inner.tables,
+                            packs: PackReader::new(&inner.request_packs),
+                            pack_writer: PackWriter::new(&inner.request_packs),
                         };
-                        operation(&mut view)
+                        let value = operation(&mut view)?;
+                        view.pack_writer.finish()?;
+                        Ok(value)
                     };
                     match result {
                         Ok(value) => txn.commit().map(|()| value).map_err(StorageError::from),
@@ -283,6 +299,111 @@ impl Database {
                 result => return result,
             }
         }
+    }
+
+    pub(crate) async fn migrate_request_packs(&self) -> Result<(), StorageError> {
+        if self
+            .read(|transaction| transaction.get::<bool>(Table::Meta, request_packs::MIGRATED_KEY))
+            .await?
+            == Some(true)
+        {
+            return Ok(());
+        }
+        let mut cursor: Option<String> = None;
+        loop {
+            let previous = cursor.clone();
+            let next = self
+                .write(move |transaction| transaction.pack_legacy_page(previous.as_deref()))
+                .await?;
+            match next {
+                Some(key) => cursor = Some(key),
+                None => break,
+            }
+        }
+        let mut cursor: Option<String> = None;
+        loop {
+            let previous = cursor.clone();
+            let next = self
+                .write(move |transaction| {
+                    transaction.compact_request_index_page(previous.as_deref())
+                })
+                .await?;
+            match next {
+                Some(key) => cursor = Some(key),
+                None => return Ok(()),
+            }
+        }
+    }
+
+    pub(crate) async fn compact_migrated_request_packs(self) -> Result<Self, StorageError> {
+        if self
+            .read(|transaction| transaction.get::<bool>(Table::Meta, request_packs::COMPACT_KEY))
+            .await?
+            != Some(true)
+        {
+            return Ok(self);
+        }
+        let inner = Arc::try_unwrap(self.inner).map_err(|_| {
+            StorageError::Invalid(
+                "request pack compaction requires exclusive startup access".to_owned(),
+            )
+        })?;
+        let path = inner.path.clone();
+        let initial_size = inner.initial_map_size;
+        let size_limit = inner.map_size_limit;
+        let compacted = task::spawn_blocking(move || compact_closed_environment(inner))
+            .await
+            .map_err(|error| StorageError::Task(format!("LMDB compaction task failed: {error}")))?;
+        let database = Self::open_with_map_bounds(&path, initial_size, size_limit).await?;
+        match compacted {
+            Ok(()) => {
+                database
+                    .write(|transaction| {
+                        transaction.delete(Table::Meta, request_packs::COMPACT_KEY)?;
+                        Ok(())
+                    })
+                    .await?
+            }
+            Err(error) => {
+                tracing::warn!(%error, "could not compact the migrated LMDB file; retrying on next startup")
+            }
+        }
+        Ok(database)
+    }
+
+    pub(crate) async fn reap_request_packs(&self) -> Result<(), StorageError> {
+        let slot = self
+            .inner
+            .operation_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| StorageError::Busy)?;
+        let writer = self.inner.writer.clone().lock_owned().await;
+        let gate = self.inner.resize_gate.clone().write_owned().await;
+        let inner = self.inner.clone();
+        task::spawn_blocking(move || {
+            let (_slot, _writer, _gate) = (slot, writer, gate);
+            let txn = inner.env.read_txn()?;
+            let view = ReadTxn {
+                txn: &txn,
+                tables: &inner.tables,
+                packs: PackReader::new(&inner.request_packs),
+            };
+            let active = view.get::<ActivePack>(Table::Meta, request_packs::ACTIVE_KEY)?;
+            let mut cursor = inner.reap_cursor.lock().map_err(|_| {
+                StorageError::Backend("request pack maintenance cursor is unavailable".to_owned())
+            })?;
+            request_packs::reap_batch(&inner.request_packs, &mut cursor, |id| {
+                Ok(active.is_some_and(|pack| pack.id == *id.as_bytes())
+                    || view
+                        .get::<u64>(Table::Meta, &request_packs::count_key(id))?
+                        .is_some())
+            })
+        })
+        .await
+        .map_err(|error| {
+            StorageError::Task(format!("request pack maintenance task failed: {error}"))
+        })?
     }
 
     /// Reclaims reader slots left behind by crashed processes. Runs on the
@@ -351,6 +472,40 @@ impl Database {
     }
 }
 
+fn compact_closed_environment(inner: DatabaseInner) -> Result<(), StorageError> {
+    use std::{fs, io};
+    let temp_path = inner.path.join(".request-pack-compact.tmp");
+    match fs::symlink_metadata(&temp_path) {
+        Ok(meta) if meta.is_file() => fs::remove_file(&temp_path)?,
+        Ok(_) => {
+            return Err(StorageError::Invalid(
+                "LMDB compact staging path is not a regular file".to_owned(),
+            ));
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut temp = options.open(&temp_path)?;
+    crate::config::ensure_private_file(&temp_path)?;
+    inner
+        .env
+        .copy_to_file(&mut temp, heed::CompactionOption::Enabled)?;
+    temp.sync_all()?;
+    drop(temp);
+    inner.env.prepare_for_closing().wait();
+    fs::rename(&temp_path, inner.path.join("data.mdb"))?;
+    #[cfg(unix)]
+    fs::File::open(&inner.path)?.sync_all()?;
+    Ok(())
+}
+
 fn bootstrap_storage_version(
     txn: &mut heed::RwTxn<'_>,
     tables: &HashMap<Table, RawDatabase>,
@@ -385,6 +540,7 @@ fn bootstrap_storage_version(
             // is created above and initialized by the domain layer.
             stamp_storage_version(txn, meta)?;
         }
+        Some(4) if STORAGE_FORMAT_VERSION >= 6 => stamp_storage_version(txn, meta)?,
         Some(version) if WITHDRAWN_STORAGE_FORMAT_VERSIONS.contains(&version) => {
             // A withdrawn revision was stamped only by unreleased builds. It is
             // additive, so records stay readable and an older build keeps

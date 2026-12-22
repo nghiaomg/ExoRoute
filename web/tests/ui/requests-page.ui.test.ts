@@ -345,3 +345,23 @@ describe('production requests page', () => {
     expect(vi.mocked(statisticsApi.statistics).mock.calls.length).toBeGreaterThan(statisticsCalls);
   });
 });
+
+test('jumps to numbered history pages and resets remote search to page one', async () => {
+  mockLiveFeed([]);
+  const fetch = vi.spyOn(requestApi, 'requests').mockImplementation(async (filters = {}) => ({
+    requests: filters.q ? [finishedRows[2]] : [finishedRows[filters.page === 2 ? 1 : 0]],
+    page_size: 50,
+    page: filters.page,
+    page_count: filters.q ? 1 : 3,
+    total: filters.q ? 1 : 113,
+  }));
+  renderPage();
+  const second = await screen.findByRole('button', { name: 'Page 2' });
+  await fireEvent.click(second);
+  await waitFor(() => expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), expect.any(AbortSignal)));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Page 2' }).getAttribute('aria-current')).toBe('page'));
+
+  await fireEvent.input(screen.getByRole('searchbox', { name: 'Search requests' }), { target: { value: 'anthropic' } });
+  await waitFor(() => expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, q: 'anthropic' }), expect.any(AbortSignal)));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Page 2' })).toBeNull());
+});
