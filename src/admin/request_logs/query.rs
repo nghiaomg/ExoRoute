@@ -4,8 +4,8 @@
 use super::*;
 use crate::infra::db::RequestLogStore;
 use crate::infra::db::proxies::ProxyRecordStore;
-use crate::infra::db::stores::ApiKeyStore;
-use crate::infra::storage::StorageError;
+use crate::infra::db::stores::{ApiKeyStore, ProviderReadStore};
+use crate::infra::storage::{StorageError, Table};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -14,6 +14,8 @@ use std::collections::HashMap;
 pub(crate) struct RequestLogQuery {
     pub(super) limit: Option<i64>,
     pub(super) cursor: Option<String>,
+    pub(super) page: Option<usize>,
+    pub(super) client_protocol: Option<String>,
     pub(super) api_key_id: Option<String>,
     pub(super) model: Option<String>,
     pub(super) provider_id: Option<String>,
@@ -41,6 +43,24 @@ pub(crate) async fn list_requests(
             "Request page size must be between 1 and 200.",
         ));
     }
+    let numbered = query.page.is_some();
+    let page = query.page.unwrap_or(1);
+    let offset = page
+        .checked_sub(1)
+        .and_then(|index| index.checked_mul(limit as usize))
+        .filter(|offset| *offset < 100_000)
+        .ok_or_else(|| {
+            fail(
+                StatusCode::BAD_REQUEST,
+                "Request page is outside the retained history limit.",
+            )
+        })?;
+    if numbered && query.cursor.is_some() {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "Use a request page or a cursor, not both.",
+        ));
+    }
     let cursor = query
         .cursor
         .as_deref()
@@ -62,6 +82,7 @@ pub(crate) async fn list_requests(
     let route_id = request_filter(query.route_id, "route ID")?;
     let route_alias = request_filter(query.route_alias, "route alias")?;
     let provider_id = request_filter(query.provider_id, "provider ID")?;
+    let client_protocol = request_filter(query.client_protocol, "client protocol")?;
     let search = request_filter(query.q, "request search")?.map(|value| value.to_lowercase());
     let status = match query
         .status
@@ -98,17 +119,41 @@ pub(crate) async fn list_requests(
     let created_after_filter = created_after;
     let created_before_filter = created_before;
     let search_filter = search;
-    let (requests, next_cursor) = state.db
+    let has_filters = api_key_filter.is_some()
+        || model_filter.is_some()
+        || provider_filter.is_some()
+        || route_id.is_some()
+        || route_alias.is_some()
+        || status.is_some()
+        || client_protocol.is_some()
+        || search_filter.is_some()
+        || created_after_filter.is_some()
+        || created_before_filter.is_some();
+    let count_matches = numbered && has_filters;
+    let (requests, next_cursor, total, partial) = state.db
         .read(move |transaction| {
             let mut rows = Vec::<(Value, String, String)>::with_capacity(limit.saturating_add(1));
             let mut proxy_ids = std::collections::BTreeSet::new();
             let mut next_key = after;
             let mut scanned = 0usize;
+            let mut matched = 0usize;
+            let mut partial = false;
+            let known_total = if numbered {
+                let total = transaction.get::<i64>(Table::Meta, "request_log_count")?
+                    .ok_or_else(|| StorageError::Invalid("request log counter is missing".to_owned()))?;
+                Some(usize::try_from(total).map_err(|_| StorageError::Invalid("request log counter is invalid".to_owned()))?)
+            } else {
+                None
+            };
             let mut exhausted = false;
-            while rows.len() <= limit && !exhausted {
+            while (count_matches || rows.len() <= limit) && !exhausted {
                 let remaining = 100_000usize.saturating_sub(scanned);
                 if remaining == 0 {
-                    return Err(StorageError::Busy);
+                    if !numbered {
+                        return Err(StorageError::Busy);
+                    }
+                    partial = known_total.is_some_and(|total| total > scanned);
+                    break;
                 }
                 let batch_limit = remaining.min(256);
                 // The ascending index exists in every request-log format. Reading it in
@@ -121,6 +166,9 @@ pub(crate) async fn list_requests(
                 for (index_key, id) in page {
                     next_key = Some(index_key);
                     scanned += 1;
+                    if numbered && !has_filters && scanned <= offset {
+                        continue;
+                    }
                     let record = transaction.request_log_record(&id)?
                         .ok_or_else(|| {
                             StorageError::Invalid(
@@ -167,7 +215,11 @@ pub(crate) async fn list_requests(
                         (None, Some(before)) => created_epoch.is_some_and(|value| value <= before),
                         (Some(after), Some(before)) => created_epoch.is_some_and(|value| (after..=before).contains(&value)),
                     };
-                    if !(matches_api_key && matches_model && matches_provider && matches_route && matches_status && matches_time) {
+                    let matches_protocol = match client_protocol.as_deref() {
+                        Some(protocol) => record.text("client_protocol")? == protocol,
+                        None => true,
+                    };
+                    if !(matches_api_key && matches_model && matches_provider && matches_route && matches_status && matches_time && matches_protocol) {
                         continue;
                     }
                     if let Some(needle) = search_filter.as_deref() {
@@ -180,8 +232,21 @@ pub(crate) async fn list_requests(
                                 .and_then(|key| key.optional_text("name").ok().flatten().map(str::to_owned)),
                             None => None,
                         };
-                        let haystack = [model_value.to_lowercase(), route_alias.to_lowercase(), api_key_name_for_search.unwrap_or_default().to_lowercase(), row_provider_id.unwrap_or_default().to_lowercase()].join(" ");
+                        let provider_name = match row_provider_id {
+                            Some(id) => transaction.provider_record(id)?
+                                .map(|provider| provider.optional_text("name").map(|name| name.map(str::to_owned)))
+                                .transpose()?.flatten(),
+                            None => None,
+                        };
+                        let haystack = [model_value, route_alias, api_key_name_for_search.as_deref().unwrap_or_default(),
+                            row_provider_id.unwrap_or_default(), provider_name.as_deref().unwrap_or_default()].join(" ").to_lowercase();
                         if !haystack.contains(needle) {
+                            continue;
+                        }
+                    }
+                    if count_matches {
+                        matched += 1;
+                        if matched <= offset || rows.len() > limit {
                             continue;
                         }
                     }
@@ -236,7 +301,7 @@ pub(crate) async fn list_requests(
                         created_at,
                         id,
                     ));
-                    if rows.len() > limit {
+                    if rows.len() > limit && !count_matches {
                         break;
                     }
                 }
@@ -276,13 +341,20 @@ pub(crate) async fn list_requests(
             Ok((
                 rows.into_iter().map(|(row, _, _)| row).collect::<Vec<_>>(),
                 next_cursor,
+                if count_matches { Some(matched) } else { known_total },
+                partial,
             ))
         })
         .await
         .map_err(internal)?;
-    Ok(Json(
-        json!({"requests":requests,"next_cursor":next_cursor,"page_size":limit}),
-    ))
+    let mut response = json!({"requests":requests,"next_cursor":next_cursor,"page_size":limit});
+    if let Some(total) = total {
+        response["page"] = json!(page);
+        response["total"] = json!(total);
+        response["page_count"] = json!(total.min(100_000).div_ceil(limit));
+        response["partial"] = json!(partial);
+    }
+    Ok(Json(response))
 }
 
 #[derive(Clone, Copy)]

@@ -315,13 +315,6 @@ pub fn index_request_log(
             .map_err(|_| "The backup contains an invalid request log index.")?,
         id.to_owned(),
     )?;
-    put_index(
-        indexes,
-        Table::RequestLogIndex,
-        crate::infra::db::keys::request_log_desc_index_key(created_at, id)
-            .map_err(|_| "The backup contains an invalid request log index.")?,
-        id.to_owned(),
-    )?;
     if let Some(api_key_id) = record
         .optional_text("api_key_id")
         .map_err(|_| "The backup contains an invalid request log.")?

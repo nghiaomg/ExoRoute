@@ -121,7 +121,7 @@ async fn repairs_request_log_indexes_before_the_first_requests_read() {
         .expect("read repaired request indexes");
     assert_eq!(indexes.0, Some(1));
     assert_eq!(indexes.1.as_deref(), Some("log-legacy"));
-    assert_eq!(indexes.2.as_deref(), Some("log-legacy"));
+    assert_eq!(indexes.2, None);
 
     drop(reopened);
     let _ = fs::remove_dir_all(path);
@@ -144,6 +144,11 @@ async fn repairs_missing_request_log_indexes_even_when_format_marker_is_current(
                 &Record::new()
                     .with("id", Field::Text("log-stale-index".to_owned()))
                     .with("created_at", Field::Text("2026-09-15 07:11:00".to_owned())),
+            )?;
+            transaction.put(
+                Table::RequestLogIndex,
+                &request_log_desc_index_key("2026-09-15 07:11:00", "log-stale-index")?,
+                &"log-stale-index",
             )?;
             transaction.put(Table::Meta, "request_log_count", &1_i64)?;
             transaction.put(
@@ -173,7 +178,7 @@ async fn repairs_missing_request_log_indexes_even_when_format_marker_is_current(
         .await
         .expect("read reconciled request indexes");
     assert_eq!(indexes.0.as_deref(), Some("log-stale-index"));
-    assert_eq!(indexes.1.as_deref(), Some("log-stale-index"));
+    assert_eq!(indexes.1, None);
 
     drop(reopened);
     let _ = fs::remove_dir_all(path);

@@ -150,6 +150,17 @@ Every flag has a short form. Command line values win over environment, `.env`, a
 
 Each listen port has one owner. Starting ExoRoute on a port already held by an ExoRoute instance stops that recorded process first, then replaces it. The per-port record lives at `~/.exoroute/exoroute-<port>.pid`; a foreign process holding the port is reported and never killed. Use `-p <another port>` with a separate `--data-dir` or `--database` to run independent instances side by side; one process owns each LMDB environment.
 
+### Request history storage
+
+The Requests page can jump to a numbered page, and its filters search the retained history. Older requests can be viewed using the **All** time range. The configured request log retention days and row limit still determine which requests remain available.
+
+Request payloads are compressed with Zstandard and stored in pack files in `request-packs/` inside the configured LMDB environment. The main LMDB file stores configuration, encrypted provider credentials, API keys, request indexes and pack references. The existing clear-history operation removes request references and allows unused packs to be reclaimed.
+
+On upgrade, ExoRoute moves existing inline request payloads in bounded batches under the startup database lock and compacts the LMDB file to reclaim their old pages. Migration is resumable. It leaves API keys, providers and the existing master key in place. If compaction cannot complete, the migrated data remains usable and compaction is retried at the next startup.
+
+Use the dashboard export/import for a portable backup, or stop ExoRoute before copying the entire database environment directory (including `request-packs/`). Keep the existing master key separately to restore encrypted provider credentials. Older binaries cannot open the new live storage layout. Compression savings depend on the request mix and the size of the indexes.
+
+
 ### Reverse Proxy Note (A14-10)
 
 `EXOROUTE_TRUST_PROXY_HEADERS=true` accepts `X-Forwarded-For` **only when the direct TCP peer is loopback** (`127.0.0.1` or `::1`). The value must be exactly one valid IP address: header chains (multiple header lines or comma-separated lists) are rejected and the peer address is used instead. If you put ExoRoute behind a TLS reverse proxy on the same host, that proxy **must overwrite** `X-Forwarded-For` with the real client address (for nginx: `proxy_set_header X-Forwarded-For $remote_addr;`) rather than appending to a client-supplied value — otherwise a client can spoof the address used for per-client rate limits and session checks. Leave the setting off for direct connections.

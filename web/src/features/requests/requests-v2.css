@@ -100,3 +100,6 @@
   .req-vis-container { position: static; }
   .req-vis-container .req-vis-dropdown { inset-inline: 10px; top: auto; margin-block-start: 6px; width: auto; }
 }
+
+.requests-log-panel .page-controls { flex-wrap: wrap; }
+.request-page-jump .input { width: 5rem; min-width: 0; }

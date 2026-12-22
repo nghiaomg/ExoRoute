@@ -24,7 +24,11 @@
     if (key === 'key') store.keyFilter = '';
     if (key === 'endpoint') store.endpointFilter = 'all';
   }
-  onMount(() => { void store.loadFirstPage(); });
+  let pageInput = $state('');
+  const pageNumbers = $derived([...new Set([1, store.currentPage - 1, store.currentPage, store.currentPage + 1, store.pageCount])]
+    .filter((page) => page >= 1 && page <= store.pageCount).sort((a, b) => a - b));
+
+  onMount(store.mount);
   onDestroy(() => { store.dispose(); });
 </script>
 
@@ -47,17 +51,17 @@
 </div>
 <section class="panel requests-log-panel">
   <div class="sec-head">
-    <div><h2>{tr('Requests')}</h2><p>{tr('Showing {count} of {total} requests', { count: store.visibleRows.length, total: store.stats ? formatCount(store.stats.total_requests, locale) : '—' })}</p></div>
+    <div><h2>{tr('Requests')}</h2><p>{tr('Showing {count} of {total} requests', { count: store.statusFilter === 'live' ? store.visibleRows.length : store.pageRows, total: store.loading ? '—' : formatCount(store.total, locale) })}</p></div>
     <div class="req-toolbar">
       <RequestColumnVisibilityMenu {tr} layout={store.columnLayout} onToggle={store.toggleVisibleColumn} onMove={store.moveColumn} onReset={store.resetColumns} />
       <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search && store.statusFilter === 'all' && !store.providerFilter && !store.modelFilter && !store.keyFilter && store.endpointFilter === 'all'} onclick={store.clearFilters}>{tr('Clear filters')}</button>
     </div>
   </div>
   <div class="filters req-filters">
-    <label class="field field--inline req-filter req-filter--search"><span class="sr-only">{tr('Search requests')}</span><input class="input" type="search" bind:value={store.search} aria-label={tr('Search requests')} placeholder={tr('Search model, key, provider…')} /></label>
+    <label class="field field--inline req-filter req-filter--search"><span class="sr-only">{tr('Search requests')}</span><input class="input" type="search" maxlength="256" bind:value={store.search} aria-label={tr('Search requests')} placeholder={tr('Search model, key, provider…')} /></label>
     <label class="field field--inline req-filter">
       <span class="sr-only">{tr('Time range')}</span>
-      <select class="select" aria-label={tr('Time range')} value={store.rangeFilter} onchange={(event) => { store.rangeFilter = event.currentTarget.value as typeof store.rangeFilter; void store.loadStatistics(store.rangeFilter); }}>
+      <select class="select" aria-label={tr('Time range')} value={store.rangeFilter} onchange={(event) => { store.rangeFilter = event.currentTarget.value as typeof store.rangeFilter; }}>
         {#each RANGE_OPTIONS as option (option)}<option value={option}>{tr(RANGE_LABEL[option])}</option>{/each}
       </select>
     </label>
@@ -91,13 +95,36 @@
     {#if store.endpointFilter !== 'all'}<span class="filter-chip">{tr('Endpoint')}: {store.endpointFilter}<button type="button" aria-label={tr('Dismiss')} onclick={() => clearFilter('endpoint')}>×</button></span>{/if}
   </div>
   <RequestRecords {tr} {locale} rows={store.visibleRows} providers={store.providers} layout={store.columnLayout} liveClock={store.liveClock} onOpen={store.openDetail} />
-  <div class="pagination">
-    <div class="page-controls">
-      <button class="page-num" type="button" onclick={store.prevPage} disabled={!store.cursorStack.length || store.loadingMore}>← {tr('Prev')}</button>
-      <button class="page-num" type="button" onclick={store.nextPage} disabled={!store.nextCursor || store.loadingMore}>{tr('Next')} →</button>
-    </div>
-    <span class="stamp">{store.loadingMore ? tr('Loading…') : tr('{count} rows', { count: store.visibleRows.length })}</span>
-  </div>
+  {#if store.errorMessage}<p class="form-error" role="alert">{store.errorMessage}</p>{/if}
+  {#if store.partial}<p class="small muted" role="status">{tr('Partial data')}</p>{/if}
+  {#if store.statusFilter !== 'live' && store.pageCount > 1}
+    <nav class="pagination" aria-label={tr('Requests')}>
+      <div class="page-controls">
+        <button class="page-num" type="button" onclick={() => store.goToPage(store.currentPage - 1)}
+          disabled={store.currentPage <= 1 || store.loading || store.loadingMore}>← {tr('Prev')}</button>
+        {#each pageNumbers as page, index (page)}
+          {#if index > 0 && page - pageNumbers[index - 1] > 1}<span aria-hidden="true">…</span>{/if}
+          <button class="page-num" type="button" aria-label={tr('Page {current}', { current: page })}
+            aria-current={page === store.currentPage ? 'page' : undefined}
+            disabled={store.loading || store.loadingMore}
+            onclick={() => store.goToPage(page)}>{formatCount(page, locale)}</button>
+        {/each}
+        <button class="page-num" type="button" onclick={() => store.goToPage(store.currentPage + 1)}
+          disabled={store.currentPage >= store.pageCount || store.loading || store.loadingMore}>{tr('Next')} →</button>
+      </div>
+      <form class="page-controls request-page-jump" onsubmit={(event) => {
+        event.preventDefault();
+        store.goToPage(Number(pageInput));
+        pageInput = '';
+      }}>
+        <input class="input" type="number" min="1" max={store.pageCount} required placeholder={String(store.currentPage)}
+          aria-label={tr('Page {current}', { current: store.currentPage })} value={pageInput}
+          oninput={(event) => (pageInput = event.currentTarget.value)} />
+        <button class="btn btn--sm" type="submit" disabled={store.loading || store.loadingMore}>{tr('Apply')}</button>
+      </form>
+    </nav>
+  {/if}
+  <span class="stamp" aria-live="polite">{store.loading || store.loadingMore ? tr('Loading…') : tr('{count} rows', { count: store.visibleRows.length })}</span>
 </section>
 
 <RequestDetailDrawer row={store.detailRow} providerName={store.detailRow ? providerLabel(store.detailRow) : undefined} {tr} {locale} onClose={store.closeDetail} />

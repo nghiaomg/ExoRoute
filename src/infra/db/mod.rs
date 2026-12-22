@@ -33,14 +33,14 @@ pub(crate) mod settings_service;
 pub mod stores;
 pub mod stream_store;
 pub mod webhooks;
-#[allow(unused_imports)]
-pub use keys::REQUEST_LOG_DESC_INDEX_PREFIX;
+#[cfg(test)]
+pub use keys::request_log_desc_index_key;
 pub use keys::{
     REQUEST_LOG_INDEX_PREFIX, provider_api_key_created_prefix, provider_api_key_identity_index_key,
     provider_api_key_identity_index_prefix, provider_api_key_index_key,
     provider_api_key_index_prefix, provider_api_key_order_key, provider_model_index_key,
     provider_model_index_prefix, provider_model_key, request_log_api_key_index_key,
-    request_log_api_key_index_prefix, request_log_desc_index_key, request_log_index_key,
+    request_log_api_key_index_prefix, request_log_index_key,
 };
 pub(crate) use settings_records::{
     gateway_limits_from_record, operational_settings_from_record, output_styles_from_record,
@@ -147,6 +147,9 @@ async fn connect_inner(path: &Path, _for_test: bool) -> Result<Database, Storage
     // test runs.
     #[cfg(not(test))]
     crate::infra::storage::load_request_log_dictionary(&database).await;
+    request_logs::drop_legacy_descending_index(&database).await?;
+    database.migrate_request_packs().await?;
+    let database = database.compact_migrated_request_packs().await?;
     bootstrap::initialize_storage(&database).await?;
     request_logs::repair_request_log_indexes(&database).await?;
     bootstrap::recover_abandoned_stream_runs(&database).await?;
