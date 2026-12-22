@@ -1574,3 +1574,101 @@ async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
     drop(database);
     fs::remove_dir_all(path).expect("remove test database");
 }
+
+#[tokio::test]
+async fn traffic_series_survives_reopen_and_startup_retention() {
+    use super::traffic::{TrafficWindow, traffic_series};
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let window = TrafficWindow::new(now - 3600, now, now).expect("valid hour");
+    database
+        .write(move |transaction| {
+            for (id, age, tokens) in [
+                ("expired", 2 * 86_400, 50),
+                ("recent-first", 600, 7),
+                ("recent-last", 60, 11),
+            ] {
+                let timestamp = db::format_utc_timestamp((now - age) as u64);
+                let record = Record::new()
+                    .with("created_at", Field::Text(timestamp.clone()))
+                    .with("model", Field::Text("test-model".to_owned()))
+                    .with("provider_id", Field::Text("test-provider".to_owned()))
+                    .with("input_tokens", Field::I64(tokens));
+                transaction.put(Table::RequestLogs, id, &record)?;
+                transaction.put(
+                    Table::RequestLogIndex,
+                    &db::request_log_index_key(&timestamp, id)?,
+                    &id,
+                )?;
+                transaction.put(
+                    Table::RequestLogIndex,
+                    &db::request_log_desc_index_key(&timestamp, id)?,
+                    &id,
+                )?;
+            }
+            transaction.put(Table::Meta, "request_log_count", &3_i64)
+        })
+        .await
+        .expect("seed retained and expired request logs");
+    let before = database
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .expect("read traffic before restart");
+    let before = serde_json::to_value(before).expect("serialize traffic");
+    assert_eq!(before["requests"][0]["points"][10]["requests"], 1);
+    assert_eq!(before["tokens"][0]["points"][11]["tokens"], 11);
+    drop(database);
+
+    let database = db::connect(&path).await.expect("reopen LMDB");
+    assert!(
+        db::prune_request_logs_batch(&database, 1, 100_000)
+            .await
+            .expect("run startup retention")
+    );
+    assert!(
+        !db::prune_request_logs_batch(&database, 1, 100_000)
+            .await
+            .expect("finish startup retention")
+    );
+    let after = database
+        .read(move |txn| {
+            assert!(txn.get::<Record>(Table::RequestLogs, "expired")?.is_none());
+            assert_eq!(txn.get::<i64>(Table::Meta, "request_log_count")?, Some(2));
+            traffic_series(txn, window)
+        })
+        .await
+        .expect("read traffic after restart");
+    assert_eq!(
+        serde_json::to_value(after).expect("serialize traffic"),
+        before
+    );
+
+    assert!(
+        db::prune_request_logs_batch(&database, 1, 1)
+            .await
+            .expect("enforce a lower row cap")
+    );
+    assert!(
+        !db::prune_request_logs_batch(&database, 1, 1)
+            .await
+            .expect("finish row cap pruning")
+    );
+    database
+        .read(|txn| {
+            assert!(
+                txn.get::<Record>(Table::RequestLogs, "recent-first")?
+                    .is_none()
+            );
+            assert!(
+                txn.get::<Record>(Table::RequestLogs, "recent-last")?
+                    .is_some()
+            );
+            assert_eq!(txn.get::<i64>(Table::Meta, "request_log_count")?, Some(1));
+            Ok(())
+        })
+        .await
+        .expect("only the oldest excess row is pruned");
+    drop(database);
+    fs::remove_dir_all(path).expect("remove test database");
+}
