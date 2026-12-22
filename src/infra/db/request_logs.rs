@@ -285,8 +285,7 @@ pub async fn prune_request_logs_batch(
                     "request log counter is invalid".to_owned(),
                 ));
             }
-            let overflow = usize::try_from(request_count.saturating_sub(i64::from(max_rows)))
-                .unwrap_or(usize::MAX);
+            let overflow = (request_count - i64::from(max_rows)).max(0);
             let entries = transaction.scan_prefix::<String>(
                 Table::RequestLogIndex,
                 REQUEST_LOG_INDEX_PREFIX,
@@ -303,9 +302,7 @@ pub async fn prune_request_logs_batch(
                         "request log index entry is malformed".to_owned(),
                     ));
                 };
-                if created_at >= cutoff.as_str()
-                    && usize::try_from(deleted).unwrap_or(usize::MAX) >= overflow
-                {
+                if created_at >= cutoff.as_str() && deleted >= overflow {
                     break;
                 }
                 // The per-key index entry is derived from the primary row,
