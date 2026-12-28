@@ -2,11 +2,11 @@ import { Match, Show, Switch, createEffect, onMount } from 'solid-js';
 import type { Component } from 'svelte';
 import DashboardAppShellSolid from './components/layout/DashboardAppShellSolid';
 import LegacySvelteHost from './components/legacy/LegacySvelteHost';
+import NotFoundPageSolid from './components/layout/NotFoundPageSolid';
 import LoginPageSolid from './features/auth/LoginPageSolid';
-import ProviderOAuthCallbackFlow from './features/providers/ProviderOAuthCallbackFlow.svelte';
+import ProviderOAuthCallbackFlowSolid from './features/providers/ProviderOAuthCallbackFlowSolid';
 import DocsRouteSolid from './features/docs/DocsRouteSolid';
-import KeyPortalPage from './features/key-portal/KeyPortalPage.svelte';
-import NotFoundPage from './components/layout/NotFoundPage.svelte';
+import KeyPortalPageSolid from './features/key-portal/KeyPortalPageSolid';
 import { createAppStore } from './app.store';
 import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/app-router';
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
@@ -62,19 +62,16 @@ export default function AppSolid() {
 
   return (
     <>
-      <LegacySvelteHost
-        component={asLegacyComponent(ProviderOAuthCallbackFlow)}
-        componentProps={{
-          tr: store.tr,
-          mustChangePassword: store.mustChangePassword,
-          authVersion: store.authVersion,
-          notice: store.providerOAuthNotice,
-          noticeTone: store.providerOAuthNoticeTone,
-          onNoticeChange: (notice: string) => { store.providerOAuthNotice = notice; },
-          onNoticeToneChange: (tone: 'info' | 'success' | 'error') => { store.providerOAuthNoticeTone = tone; },
-          onNavigate: store.navigateTo,
-          onRefresh: store.refreshCurrentPage,
-        }}
+      <ProviderOAuthCallbackFlowSolid
+        tr={store.tr}
+        mustChangePassword={store.mustChangePassword}
+        authVersion={store.authVersion}
+        notice={store.providerOAuthNotice}
+        noticeTone={store.providerOAuthNoticeTone}
+        onNoticeChange={(notice) => { store.providerOAuthNotice = notice; }}
+        onNoticeToneChange={(tone) => { store.providerOAuthNoticeTone = tone; }}
+        onNavigate={store.navigateTo}
+        onRefresh={store.refreshCurrentPage}
       />
 
       <Switch>
@@ -85,7 +82,7 @@ export default function AppSolid() {
           <DocsRouteSolid {...docsProps()} />
         </Match>
         <Match when={store.keyPortalActive && store.keyPortalSession}>
-          <LegacySvelteHost component={asLegacyComponent(KeyPortalPage)} componentProps={{ tr: store.tr, locale: store.locale, session: store.keyPortalSession, onSignOut: store.signOutOfKeyPortal }} />
+          <KeyPortalPageSolid tr={store.tr} locale={store.locale} session={store.keyPortalSession!} onSignOut={store.signOutOfKeyPortal} />
         </Match>
         <Match when={store.currentPage === 'login'}>
           <LoginPageSolid
@@ -96,7 +93,7 @@ export default function AppSolid() {
           />
         </Match>
         <Match when={store.currentPage === 'not-found'}>
-          <LegacySvelteHost component={asLegacyComponent(NotFoundPage)} componentProps={{ tr: store.tr, onNavigate: (target: DashboardPage) => store.navigateTo(target), onDocs: () => store.navigateToDocs('docs') }} />
+          <NotFoundPageSolid tr={store.tr} onNavigate={(target: DashboardPage) => store.navigateTo(target)} onDocs={() => store.navigateToDocs('docs')} />
         </Match>
         <Match when={store.useDashboardShell}>
           <DashboardAppShellSolid

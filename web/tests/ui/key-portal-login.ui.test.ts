@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import LoginPage from '../../src/features/auth/LoginPage.svelte';
-import KeyPortalPage from '../../src/features/key-portal/KeyPortalPage.svelte';
+import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPageSolid';
 import { KeyPortalError, keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
 import type { Translate } from '../../src/lib/format';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -67,6 +68,7 @@ function renderLogin(onKeyPortalLogin = vi.fn()) {
 }
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
@@ -111,7 +113,7 @@ describe('API key login and read-only key portal', () => {
   test('portal renders KPIs, breakdown, recent requests and sign out', async () => {
     const load = vi.spyOn(keyPortalApi, 'stats').mockResolvedValue(stats);
     const onSignOut = vi.fn();
-    render(KeyPortalPage, { props: { tr, locale: 'en', session, onSignOut } });
+    renderSolid(KeyPortalPageSolid, { tr, locale: 'en', session, onSignOut });
     expect(await screen.findByText('128')).toBeTruthy();
     expect(screen.getByLabelText('Time range')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Model breakdown' })).toBeTruthy();

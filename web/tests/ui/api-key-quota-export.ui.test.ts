@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
-import KeyPortalPage from '../../src/features/key-portal/KeyPortalPage.svelte';
-import { apiKeyApi, providerApi, statisticsApi, keyPortalApi } from '../../src/lib/api';
+import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPageSolid';
+import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import { keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -49,7 +50,7 @@ function setupAdmin() {
   return render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate: () => {} } });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('API key budget, expiry and usage export', () => {
   test('create sends budget cap in micro-USD and an ISO expiration', async () => {
@@ -86,7 +87,7 @@ describe('API key budget, expiry and usage export', () => {
       ...portalSession,
       key: { ...portalSession.key, max_cost_micro_usd: 25_000_000, spent_cost_micro_usd: 4_200_000, expires_at: '2027-01-15T00:00:00.000Z' },
     } as KeyPortalSession;
-    render(KeyPortalPage, { props: { tr, locale: 'en', session, onSignOut: () => {} } });
+    renderSolid(KeyPortalPageSolid, { tr, locale: 'en', session, onSignOut: () => {} });
     await screen.findByText('1');
     await waitFor(() => expect(document.body.textContent).toContain('$4.20'));
     expect(document.body.textContent).toContain('2027');
