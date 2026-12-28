@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
+  import { mountInput } from './mountInput';
+  import type { InputSolidProps, InputVariant } from './InputSolid';
+
+  export type { InputVariant } from './InputSolid';
 
   type InputEventHandler = NonNullable<HTMLInputAttributes['oninput']>;
   type ChangeEventHandler = NonNullable<HTMLInputAttributes['onchange']>;
-  
-  type InputVariant = 'native' | 'combobox' | 'password' | 'field';
 
   interface Props extends Omit<HTMLInputAttributes, 'type' | 'value' | 'checked' | 'class' | 'oninput' | 'onchange'> {
     type?: HTMLInputAttributes['type'];
@@ -14,7 +17,6 @@
     class?: string;
     element?: HTMLInputElement | null;
     variant?: InputVariant;
-    
     bare?: boolean;
     oninput?: InputEventHandler;
     onchange?: ChangeEventHandler;
@@ -25,7 +27,7 @@
     type = 'text',
     value = $bindable<string | number | undefined>(),
     checked = $bindable(false),
-    group = $bindable<string | number>(),
+    group = $bindable<string | number | undefined>(),
     class: className = '',
     element = $bindable<HTMLInputElement | null>(null),
     variant = 'native',
@@ -36,33 +38,44 @@
     ...attributes
   }: Props = $props();
 
-  function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
-    value = type === 'number' || type === 'range' ? event.currentTarget.valueAsNumber : event.currentTarget.value;
-    oninput?.(event);
+  let host: HTMLSpanElement;
+  let mounted: ReturnType<typeof mountInput> | undefined = $state.raw();
+
+  function currentProps(): InputSolidProps {
+    return {
+      type: type ?? 'text',
+      value,
+      checked,
+      group,
+      className,
+      bare,
+      attributes: attributes as unknown as InputSolidProps['attributes'],
+      ariaLabel,
+      onInput: (event) => {
+        const input = event.currentTarget as HTMLInputElement;
+        if (type !== 'checkbox' && type !== 'radio' && type !== 'file') {
+          value = type === 'number' || type === 'range' ? input.valueAsNumber : input.value;
+        }
+        oninput?.(event as Parameters<InputEventHandler>[0]);
+      },
+      onChange: (event) => onchange?.(event as Parameters<ChangeEventHandler>[0]),
+      onCheckedChange: (nextChecked) => { checked = nextChecked; },
+      onGroupChange: (nextGroup) => { group = nextGroup; },
+      onElementChange: (nextElement) => { element = nextElement; },
+    };
   }
 
-  function handleChange(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
-    checked = event.currentTarget.checked;
-    onchange?.(event);
-  }
+  onMount(() => {
+    mounted = mountInput(host, currentProps());
+    return () => {
+      mounted?.dispose();
+      element = null;
+    };
+  });
 
-  function forwardChange(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
-    onchange?.(event);
-  }
-
-  
-  const controlClass =
-    'h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!';
+  $effect(() => {
+    mounted?.update(currentProps());
+  });
 </script>
 
-{#if type === 'checkbox'}
-  <input bind:this={element} type="checkbox" bind:checked value={value ?? undefined} class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={oninput} onchange={handleChange} />
-{:else if type === 'radio'}
-  <input bind:this={element} type="radio" bind:group value={value ?? undefined} class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={oninput} onchange={forwardChange} />
-{:else if type === 'file'}
-  <input bind:this={element} type="file" class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={oninput} onchange={forwardChange} />
-{:else if type === 'range' || type === 'hidden'}
-  <input bind:this={element} {type} bind:value class={className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={handleInput} onchange={forwardChange} />
-{:else}
-  <input bind:this={element} {type} bind:value class={(bare ? '' : controlClass) + ' ' + className} {...attributes} aria-label={ariaLabel ?? attributes['aria-label']} oninput={handleInput} onchange={forwardChange} />
-{/if}
+<span bind:this={host} class="contents"></span>

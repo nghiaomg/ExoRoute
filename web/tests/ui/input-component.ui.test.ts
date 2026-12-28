@@ -4,6 +4,8 @@ import Input from '../../src/components/ui/Input.svelte';
 import FormField from '../../src/components/ui/FormField.svelte';
 import PasswordInput from '../../src/components/ui/PasswordInput.svelte';
 import PasswordInputHarness from './support/PasswordInputHarness.svelte';
+import InputRadioHarness from './support/InputRadioHarness.svelte';
+import InputElementHarness from './support/InputElementHarness.svelte';
 
 describe('shared Input', () => {
   test('preserves the standard aria-label attribute', () => {
@@ -41,8 +43,22 @@ describe('shared Input', () => {
     render(Input, { props: { type: 'file', ariaLabel: 'Upload', onchange: onChange } });
     const fileInput = screen.getByLabelText('Upload') as HTMLInputElement;
     expect(fileInput.type).toBe('file');
+    expect(fileInput).toBe(screen.getByLabelText('Upload'));
     await fireEvent.change(fileInput);
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps a bound radio group in sync with native selection', async () => {
+    render(InputRadioHarness);
+    const radio = screen.getByRole('radio', { name: 'Second option' });
+    await fireEvent.click(radio);
+    expect((radio as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByTestId('selected-option').textContent).toBe('second');
+  });
+
+  test('returns the native input element through its binding', () => {
+    render(InputElementHarness);
+    expect(screen.getByTestId('element-type').textContent).toBe('file');
   });
 });
 
