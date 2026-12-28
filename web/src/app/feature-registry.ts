@@ -27,7 +27,7 @@ const pageEntries: ReadonlyArray<PageEntry> = [
   { route: 'api-key-detail', title: 'Key details', loader: () => import('../features/api-keys/DashboardApiKeysPage.svelte'), shell: true },
   { route: 'settings', title: 'Settings', loader: () => import('../features/settings/DashboardSettingsPage.svelte'), shell: true },
   { route: 'chat', title: 'Chat', loader: () => import('../features/chat/DashboardChatPage.svelte'), shell: true },
-  { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPage.svelte'), shell: true },
+  { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPageSolid'), shell: true },
 ];
 
 const DETAIL_PREFIXES = ['api-key-detail', 'provider-detail'] as const;

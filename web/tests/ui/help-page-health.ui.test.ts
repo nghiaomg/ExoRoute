@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardHelpPage from '../../src/features/help/DashboardHelpPage.svelte';
+import DashboardHelpPageSolid from '../../src/features/help/DashboardHelpPageSolid';
 import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayApiKey, Provider } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -50,9 +51,7 @@ function setupApi(providers: Provider[], keys: GatewayApiKey[]): void {
 }
 
 function renderPage() {
-  return render(DashboardHelpPage, {
-    props: { tr, locale: 'en', onNavigate: () => {} },
-  });
+  return renderSolid(DashboardHelpPageSolid, { tr, locale: 'en', onNavigate: () => {} });
 }
 
 function healthSection(): HTMLElement {
@@ -70,6 +69,7 @@ function healthTile(label: string): HTMLElement {
 }
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
 });
 
@@ -100,5 +100,45 @@ describe('Help page configuration health', () => {
     });
     expect(healthSection().querySelectorAll('button').length).toBe(3);
     expect(screen.queryByText('Providers in cooldown')).toBeNull();
+  });
+});
+
+describe('Solid Help interactions', () => {
+  test('search filters help topics and status codes and can be cleared', async () => {
+    setupApi([], []);
+    renderPage();
+
+    const search = screen.getByRole('searchbox', { name: 'Search help topics' });
+    await fireEvent.input(search, { target: { value: 'backup' } });
+    expect(await screen.findByText('How do I back up my configuration?')).toBeTruthy();
+    expect(screen.queryByText('How does failover between providers work?')).toBeNull();
+
+    await fireEvent.input(search, { target: { value: '429' } });
+    expect(await screen.findByText('Too many requests')).toBeTruthy();
+    expect(screen.queryByText('Unauthorized')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(await screen.findByText('How does failover between providers work?')).toBeTruthy();
+  });
+
+  test('protocol tiles reveal the complete URL and authentication header', async () => {
+    setupApi([], []);
+    renderPage();
+
+    await fireEvent.click(screen.getByRole('button', { name: /POST .*\/v1\/chat\/completions/ }));
+    expect(await screen.findByText(/\/v1\/chat\/completions/, { selector: 'strong' })).toBeTruthy();
+    expect(screen.getByText('Authorization: Bearer <KEY>')).toBeTruthy();
+  });
+
+  test('diagnostic preview opens as a dialog and closes cleanly', async () => {
+    setupApi([], []);
+    renderPage();
+
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Copy diagnostics' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Diagnostic bundle' });
+    expect(dialog.textContent).toContain('No secrets are included in this report.');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Diagnostic bundle' })).toBeNull());
   });
 });

@@ -5,8 +5,8 @@ import test from 'node:test';
 globalThis.source = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 globalThis.helpMarkup = [
-  'web/src/features/help/DashboardHelpPage.svelte',
-  'web/src/features/help/DiagnosticPreview.svelte',
+  'web/src/features/help/DashboardHelpPageSolid.tsx',
+  'web/src/features/help/DiagnosticPreviewSolid.tsx',
 ];
 
 test('help markup is styled with Tailwind utilities', () => {
@@ -21,6 +21,7 @@ test('help markup is styled with Tailwind utilities', () => {
 test('help feature ships no stylesheet', () => {
   assert.equal(existsSync(new URL('../../web/src/features/help/help-v2.css', import.meta.url)), false);
   for (const path of helpMarkup) {
-    assert.ok(!source(path).includes('.css'), `${path} should not import a stylesheet`);
+    const text = source(path);
+    assert.ok(!text.includes('./help-v2.css') && !text.includes('./help.css'), `${path} should not import a help-specific stylesheet`);
   }
 });

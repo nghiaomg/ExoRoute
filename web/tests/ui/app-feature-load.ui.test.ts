@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import App from '../../src/App.svelte';
 import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
-import HelpPage from '../../src/features/help/DashboardHelpPage.svelte';
+import HelpPage from '../../src/features/help/DashboardHelpPageSolid';
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
 import { setAdminAccessToken, apiKeyApi, overviewApi, providerApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
@@ -125,5 +125,18 @@ describe('dashboard feature loading', () => {
     expect(await screen.findByRole('heading', { name: 'Quota' })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('No providers configured.')).toBeTruthy());
     expect(loadFeature).toHaveBeenCalledWith('quota');
+  });
+
+  test('help renders through its Solid route chunk', async () => {
+    vi.spyOn(overviewApi, 'overview').mockRejectedValue(new Error('offline'));
+    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
+    loadFeature.mockResolvedValue({ default: HelpPage });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/help');
+    render(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Help Center' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Gateway endpoint' })).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('help');
   });
 });
