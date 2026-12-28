@@ -5,14 +5,14 @@ import { describe, expect, test } from 'vitest';
 const read = (file: string) => readFileSync(resolve(process.cwd(), 'src/features/api-keys', file), 'utf8');
 
 describe('API key detail Tailwind conversion', () => {
-  test('the detail page carries no component stylesheet or style block', () => {
-    const page = read('ApiKeyDetailPage.svelte');
+  test('the Solid detail page carries no component stylesheet or style block', () => {
+    const page = read('ApiKeyDetailPage.tsx');
     expect(page).not.toMatch(/<style\b/);
     expect(page).not.toMatch(/api-key-detail-v2\.css/);
   });
 
   test('the detail page keeps its semantic structure', () => {
-    const page = read('ApiKeyDetailPage.svelte');
+    const page = read('ApiKeyDetailPage.tsx');
     expect(page).toContain('aria-labelledby="api-key-detail-title"');
     expect(page).toContain('aria-labelledby="detail-scope-title"');
     expect(page).toContain('aria-labelledby="detail-limits-title"');

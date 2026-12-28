@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ApiKeyDetailPage from '../../src/features/api-keys/ApiKeyDetailPage.svelte';
-import { apiKeyApi } from '../../src/lib/api';
+import ApiKeyDetailPage from '../../src/features/api-keys/ApiKeyDetailPage';
+import { apiKeyApi, requestApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const key: GatewayApiKey = { id: 'key-detail', name: 'cloud', enabled: true, created_at: '2026-11-10 17:43:00', last_used_at: '2026-11-17 19:54:00' };
@@ -22,11 +23,12 @@ function renderPage() {
   } });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('API key detail page', () => {
   test('renders the usage metrics and the outcome/token panels', async () => {
     const load = vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     renderPage();
 
     expect(await screen.findByText('API key usage')).toBeTruthy();
@@ -39,6 +41,7 @@ describe('API key detail page', () => {
 
   test('range buttons reload statistics', async () => {
     const load = vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     renderPage();
     await screen.findByText('API key usage');
     await fireEvent.click(screen.getByRole('button', { name: '7 days' }));
@@ -47,6 +50,7 @@ describe('API key detail page', () => {
 
   test('lists the per-model requests with a total row', async () => {
     vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     renderPage();
     expect(await screen.findByText('gpt-4o')).toBeTruthy();
     expect(screen.getByText('86.4%')).toBeTruthy();
@@ -56,6 +60,7 @@ describe('API key detail page', () => {
 
   test('renders a safe empty state when statistics fail', async () => {
     vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockRejectedValue(new Error('offline'));
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     renderPage();
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByText('Request outcomes')).toBeNull();

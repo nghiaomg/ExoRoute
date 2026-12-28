@@ -20,7 +20,7 @@ describe('shared UI primitive standardization', () => {
   });
 
   test('owned files contain no legacy important overrides', () => {
-    const owned = ['web/src/features/docs/DocsLayout.tsx', 'web/src/features/overview/OverviewRequests.tsx', 'web/src/features/providers/ProviderDetailHeader.svelte', 'web/src/features/providers/ProviderConfigDialog.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/api-keys/ApiKeyDetailPage.svelte', 'web/src/features/proxies/DashboardProxiesPage.tsx'];
+    const owned = ['web/src/features/docs/DocsLayout.tsx', 'web/src/features/overview/OverviewRequests.tsx', 'web/src/features/providers/ProviderDetailHeader.svelte', 'web/src/features/providers/ProviderConfigDialog.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/api-keys/ApiKeyDetailPage.tsx', 'web/src/features/proxies/DashboardProxiesPage.tsx'];
     for (const relative of owned) {
       const text = readFileSync(sourcePath(relative), 'utf8');
       expect(text).not.toContain('!important');

@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ApiKeyDetailPage from '../../src/features/api-keys/ApiKeyDetailPage.svelte';
+import ApiKeyDetailPage from '../../src/features/api-keys/ApiKeyDetailPage';
 import { apiKeyApi, requestApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const key: GatewayApiKey = {
@@ -26,6 +27,8 @@ function renderPage() {
     },
   });
 }
+
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
   test('renders kpi cards, scope and limits panels', async () => {
     vi.spyOn(apiKeyApi, 'apiKeyStatistics').mockResolvedValue(stats);

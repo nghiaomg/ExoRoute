@@ -1,8 +1,6 @@
 import { For, onCleanup, onMount, Show } from 'solid-js';
-import type { Component as SvelteComponent } from 'svelte';
 import { Eye, Pencil } from 'lucide-solid';
-import LegacySvelteHost from '../../components/legacy/LegacySvelteHost';
-import ApiKeyDetailPage from './ApiKeyDetailPage.svelte';
+import ApiKeyDetailPage from './ApiKeyDetailPage';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import type { Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
@@ -50,22 +48,6 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
   };
   const expiryText = (key: GatewayApiKey): string => key.expires_at ? formatUtcTimestamp(key.expires_at, props.locale) ?? key.expires_at : props.tr('Never used');
   const copyPrefix = (key: GatewayApiKey) => void store.copyValue(key.id.slice(0, 12), props.tr('API key'));
-  const detailProps = () => ({
-    apiKey: store.detailKey,
-    keyId: store.detailRouteId ?? '',
-    loading: store.loading,
-    error: store.error,
-    tr: props.tr,
-    locale: props.locale,
-    actions: {
-      onBack: () => props.onNavigate('api-keys'),
-      onEdit: store.openEdit,
-      onToggle: store.toggleEnabled,
-      onNavigate: props.onNavigate,
-      onRetry: () => void store.load(),
-    },
-  });
-
   return <div class="grid min-w-0 gap-[32px]">
     <Show when={store.detailRouteId} fallback={<>
       <header class="flex min-w-0 flex-wrap items-end justify-between gap-6">
@@ -137,7 +119,21 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
         <div class="flex items-center justify-between gap-3 rounded-xl border border-fail/30 bg-fail/10 p-3 text-sm text-fail" role="alert"><span>{store.error}</span><button class={button} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button></div>
       </Show>
     </>}>
-      <LegacySvelteHost component={ApiKeyDetailPage as unknown as SvelteComponent<Record<string, unknown>>} componentProps={detailProps()} />
+      <ApiKeyDetailPage
+        apiKey={store.detailKey}
+        keyId={store.detailRouteId ?? ''}
+        loading={store.loading}
+        error={store.error}
+        tr={props.tr}
+        locale={props.locale}
+        actions={{
+          onBack: () => props.onNavigate('api-keys'),
+          onEdit: store.openEdit,
+          onToggle: store.toggleEnabled,
+          onNavigate: props.onNavigate,
+          onRetry: () => void store.load(),
+        }}
+      />
     </Show>
 
     <ApiKeyFormDialog tr={props.tr} open={() => store.keyDialogOpen} editing={false} name={() => store.newName} setName={(value) => { store.newName = value; }} enabled={() => true} setEnabled={() => {}} budget={() => store.newBudget} setBudget={(value) => { store.newBudget = value; }} rpm={() => store.newRpm} setRpm={(value) => { store.newRpm = value; }} expiresAt={() => store.newExpiresAt} setExpiresAt={(value) => { store.newExpiresAt = value; }} providers={() => store.providerOptions} selectedProviderIds={() => store.newProviders} setSelectedProviderIds={(value) => { store.newProviders = value; }} modelRules={() => store.newModels} setModelRules={(value) => { store.newModels = value; }} busy={() => store.busy} error={() => store.error} onSubmit={(event) => void store.submitCreate(event)} onClose={() => { store.keyDialogOpen = false; }} />
