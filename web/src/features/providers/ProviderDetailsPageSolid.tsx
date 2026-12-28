@@ -12,7 +12,7 @@ import ProviderDeleteConfirmDialogSolid from './ProviderDeleteConfirmDialogSolid
 import { resolveAuthPanel } from './auth-panel.registry';
 import ProviderConfigDialog from './ProviderConfigDialog.svelte';
 import ProviderKeysCardSolid from './ProviderKeysCardSolid';
-import ProviderModelCatalog from './ProviderModelCatalog.svelte';
+import ProviderModelCatalogSolid from './ProviderModelCatalogSolid';
 import ProviderModelRouting from './ProviderModelRouting.svelte';
 import '../../styles/dialog.css';
 
@@ -104,7 +104,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         <Show when={activeTab() === 'keys' && supportsKeys()}>
           <section class={`${panelClass} grid gap-5`}><ProviderKeysCardSolid {...providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} /></section>
         </Show>
-        <Show when={activeTab() === 'models'}><div class={panelClass}><LegacySvelteHost component={asLegacyComponent(ProviderModelCatalog)} componentProps={{ provider: provider(), open: true, tr: props.tr, onProviderChanged: props.onProviderChanged }} /></div></Show>
+        <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={props.onProviderChanged} /></div></Show>
         <Show when={activeTab() === 'routing'}><div class={panelClass}><LegacySvelteHost component={asLegacyComponent(ProviderModelRouting)} componentProps={{ provider: provider(), tr: props.tr }} /></div></Show>
         <Show when={activeTab() === 'test'}><div class={panelClass}><h2 class="text-base font-semibold">{props.tr('Test model')}</h2><p class="mt-2 text-xs leading-normal text-muted">{props.tr('No requests recorded yet')}</p></div></Show>
         <Show when={activeTab() === 'settings'}>
