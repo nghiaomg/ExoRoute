@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProxiesPage from '../../src/features/proxies/DashboardProxiesPage.svelte';
+import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPageSolid';
 import { proxyApi } from '../../src/lib/api/proxies';
 import type { GatewayProxy, Translate } from '../../src/lib/types';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -28,7 +29,7 @@ function statValue(heading: string): string {
   return value;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('proxy overview cards', () => {
   test('summarizes configured proxies and filters to enabled groups', async () => {
@@ -36,7 +37,7 @@ describe('proxy overview cards', () => {
     vi.spyOn(proxyApi, 'proxies').mockResolvedValue(proxies);
     vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
 
-    render(DashboardProxiesPage, { props: { tr, locale: 'en' } });
+    renderSolid(DashboardProxiesPageSolid, { tr });
 
     expect(await screen.findByText('Total proxies')).toBeTruthy();
     expect(statValue('Total proxies')).toBe('2');
@@ -51,5 +52,37 @@ describe('proxy overview cards', () => {
     await fireEvent.change(screen.getByRole('combobox', { name: 'Filter by status' }), { target: { value: 'enabled' } });
     expect(screen.getByText('Residential')).toBeTruthy();
     expect(screen.queryByText('Backup')).toBeNull();
+  });
+
+  test('bulk import validates endpoint lines and reports created proxy groups', async () => {
+    vi.spyOn(proxyApi, 'proxies').mockResolvedValue(proxies);
+    vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
+    const bulkCreate = vi.spyOn(proxyApi, 'bulkCreateProxies').mockResolvedValue({ ok: true, created: 2, ids: ['created-1', 'created-2'] });
+    renderSolid(DashboardProxiesPageSolid, { tr });
+    await screen.findByText('Residential');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Bulk add' }));
+    const list = screen.getByRole('textbox', { name: 'Proxy list' });
+    await fireEvent.input(list, { target: { value: '10.0.0.1:8080\nhttps://proxy.example:8443' } });
+    expect(screen.getByRole('button', { name: 'Create 2 proxies' }).disabled).toBe(false);
+    await fireEvent.click(screen.getByRole('button', { name: 'Create 2 proxies' }));
+
+    expect(bulkCreate).toHaveBeenCalledOnce();
+    expect(await screen.findByText('Created 2 proxies.')).toBeTruthy();
+  });
+
+  test('proxy delete dialog confirms deletion and reloads the list', async () => {
+    vi.spyOn(proxyApi, 'proxies').mockResolvedValue(proxies);
+    vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
+    const deleteProxy = vi.spyOn(proxyApi, 'deleteProxy').mockResolvedValue(undefined);
+    renderSolid(DashboardProxiesPageSolid, { tr });
+    await screen.findByText('Residential');
+
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Delete proxy' })).toBeTruthy();
+    expect(screen.getByText('Delete Residential? This cannot be undone.')).toBeTruthy();
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!);
+    expect(deleteProxy).toHaveBeenCalledWith('proxy-a');
+    expect(await screen.findByText('Residential')).toBeTruthy();
   });
 });

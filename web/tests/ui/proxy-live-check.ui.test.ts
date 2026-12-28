@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProxiesPage from '../../src/features/proxies/DashboardProxiesPage.svelte';
+import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPageSolid';
 import { proxyApi } from '../../src/lib/api/proxies';
 import { en } from '../../src/lib/locales/en';
 import type { GatewayProxy, Translate } from '../../src/lib/types';
 import type { ProxyCheckResponse } from '../../src/lib/types/proxies';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 // Resolves through the real English dictionary so the assertions cover the
 // strings the dashboard actually renders.
@@ -37,7 +38,7 @@ const checkResponse: ProxyCheckResponse = {
   die_count: 1,
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('proxy live check', () => {
   test('hides the chips until a check runs, then renders live and die counts', async () => {
@@ -45,7 +46,7 @@ describe('proxy live check', () => {
     vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
     const checkProxy = vi.spyOn(proxyApi, 'checkProxy');
 
-    render(DashboardProxiesPage, { props: { tr, locale: 'en' } });
+    renderSolid(DashboardProxiesPageSolid, { tr });
     await screen.findByText('Residential');
 
     expect(screen.queryByText('Live · 2')).toBeNull();
@@ -75,7 +76,7 @@ describe('proxy live check', () => {
     vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
     vi.spyOn(proxyApi, 'checkProxy').mockRejectedValueOnce(new Error('conflict'));
 
-    render(DashboardProxiesPage, { props: { tr, locale: 'en' } });
+    renderSolid(DashboardProxiesPageSolid, { tr });
     await screen.findByText('Residential');
 
     fireEvent.click(screen.getByRole('button', { name: 'Check live' }));

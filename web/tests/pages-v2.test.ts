@@ -7,7 +7,7 @@ const source = (path: string): string => readFileSync(new URL(`../../${path}`, i
 test('v2 dashboard pages use their sketch-style roots and feature styles', () => {
   const pages: Array<[string, string[], string]> = [
     ['web/src/features/providers/ProviderDetailsPage.svelte', ['role="tablist"', 'role="tabpanel"'], 'role="tablist"'],
-    ['web/src/features/proxies/DashboardProxiesPage.svelte', ['proxy-grid', 'endpoint-list', 'proxy-foot'], 'proxy-grid'],
+    ['web/src/features/proxies/DashboardProxiesPageSolid.tsx', ['min-[760px]:grid-cols-2', 'Endpoint selection', 'DashboardProxiesPageSolid'], 'min-[760px]:grid-cols-2'],
     ['web/src/features/quota/DashboardQuotaPageSolid.tsx', ['quota-grid', 'QuotaProviderCardSolid'], 'quota-grid'],
     ['web/src/features/quota/QuotaProviderCardSolid.tsx', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
     ['web/src/features/settings/DashboardSettingsPage.svelte', ['role="tablist"', 'role="tabpanel"', 'grid gap-[18px]'], 'grid gap-[18px]'],
@@ -25,7 +25,6 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
 
 test('v2 page styles define the sketch component classes', () => {
   const styles: Array<[string, string[]]> = [
-    ['web/src/features/proxies/proxies-v2.css', ['.proxy-grid', '.endpoint-list', '.proxy-foot']],
     ['web/src/features/quota/quota-v2.css', ['.quota-grid', '.quota-card-head', '.account-row']],
     ['web/src/features/chat/chat-v2.css', ['.chat-layout', '.chat-side', '.chat-main']],
   ];

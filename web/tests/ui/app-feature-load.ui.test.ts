@@ -5,8 +5,10 @@ import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
 import HelpPage from '../../src/features/help/DashboardHelpPageSolid';
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
+import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPageSolid';
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
 import { setAdminAccessToken, apiKeyApi, overviewApi, providerApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
+import { proxyApi } from '../../src/lib/api/proxies';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 
 // The route bundles are code-split dynamic imports, so a missing or unrunnable
@@ -125,6 +127,19 @@ describe('dashboard feature loading', () => {
     expect(await screen.findByRole('heading', { name: 'Quota' })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('No providers configured.')).toBeTruthy());
     expect(loadFeature).toHaveBeenCalledWith('quota');
+  });
+
+  test('proxies renders through its Solid route chunk', async () => {
+    vi.spyOn(proxyApi, 'proxies').mockResolvedValue([]);
+    vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
+    loadFeature.mockResolvedValue({ default: DashboardProxiesPageSolid });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/proxies');
+    render(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Proxies', level: 1 })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('No proxies configured yet.')).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('proxies');
   });
 
   test('help renders through its Solid route chunk', async () => {
