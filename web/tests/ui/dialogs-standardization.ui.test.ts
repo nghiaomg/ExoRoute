@@ -8,7 +8,7 @@ const SOURCES = [
   'src/features/providers/DashboardProvidersPage.svelte',
   'src/features/overview/DashboardOverviewPage.tsx',
   'src/features/chat/DashboardChatPage.tsx',
-  'src/features/settings/DashboardSettingsPage.svelte',
+  'src/features/settings/DashboardSettingsPage.tsx',
   'src/features/quota/DashboardQuotaPage.tsx',
 ];
 

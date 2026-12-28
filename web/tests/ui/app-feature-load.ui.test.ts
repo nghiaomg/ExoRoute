@@ -7,7 +7,7 @@ import HelpPage from '../../src/features/help/DashboardHelpPage';
 import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPage';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
-import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
+import SettingsPage from '../../src/features/settings/DashboardSettingsPage';
 import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
 import { setAdminAccessToken, apiKeyApi, comboApi, overviewApi, providerApi, requestApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';

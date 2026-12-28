@@ -1,8 +1,6 @@
 import type { DashboardPage, DashboardPageRoute } from '../lib/navigation';
 
-import type { Component } from 'svelte';
-
-export type FeatureLoader = () => Promise<{ default: Component<Record<string, unknown>> }>;
+export type FeatureLoader = () => Promise<{ default: unknown }>;
 
 function asFeatureLoader(loader: () => Promise<unknown>): FeatureLoader {
   return loader as FeatureLoader;
@@ -25,7 +23,7 @@ const pageEntries: ReadonlyArray<PageEntry> = [
   { route: 'requests', title: 'Requests', loader: () => import('../features/requests/DashboardRequestsPage'), shell: true },
   { route: 'api-keys', title: 'Gateway API keys', loader: () => import('../features/api-keys/DashboardApiKeysPage'), shell: true },
   { route: 'api-key-detail', title: 'Key details', loader: () => import('../features/api-keys/DashboardApiKeysPage'), shell: true },
-  { route: 'settings', title: 'Settings', loader: () => import('../features/settings/DashboardSettingsPage.svelte'), shell: true },
+  { route: 'settings', title: 'Settings', loader: () => import('../features/settings/DashboardSettingsPage'), shell: true },
   { route: 'chat', title: 'Chat', loader: () => import('../features/chat/DashboardChatPage'), shell: true },
   { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPage'), shell: true },
 ];

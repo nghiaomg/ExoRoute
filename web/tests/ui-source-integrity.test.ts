@@ -98,7 +98,7 @@ test('dashboard shell exposes exactly one main landmark and settings uses its st
   assert.equal((shell.match(/<main\b/g) ?? []).length, 1, 'DashboardAppShell should render exactly one <main>');
   assert.ok(shell.includes('<main id="main-content"'), 'DashboardAppShell should expose the main content target');
   assert.ok(shell.includes('{props.children}'), 'DashboardAppShell should render route content inside its main landmark');
-  const settings = readFileSync(join(SRC, 'features/settings/DashboardSettingsPage.svelte'), 'utf8');
+  const settings = readFileSync(join(SRC, 'features/settings/DashboardSettingsPage.tsx'), 'utf8');
   assert.ok(settings.includes('role="tablist"'), 'settings page renders the tab list');
   assert.ok(!settings.includes('store.settings-view'), 'settings page keeps the corrupted root out');
 });

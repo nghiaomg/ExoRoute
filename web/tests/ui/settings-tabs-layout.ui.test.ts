@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/v2.css'), 'utf8');
-const source = readFileSync(resolve(process.cwd(), 'src/features/settings/DashboardSettingsPage.svelte'), 'utf8');
+const source = readFileSync(resolve(process.cwd(), 'src/features/settings/DashboardSettingsPage.tsx'), 'utf8');
 
 describe('settings tabs layout', () => {
   test('renders the five sketch settings tabs as compact tabs', () => {

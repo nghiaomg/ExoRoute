@@ -1,3 +1,4 @@
+import { createMutable } from 'solid-js/store';
 import { authApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
@@ -13,42 +14,38 @@ export interface StepUpOptions {
 
 export function createStepUpStore(getTr: () => Translate, options: StepUpOptions) {
   const tr: Translate = (key, vars) => getTr()(key, vars);
-  let password = $state('');
-  let busy = $state(false);
-  let errorMessage = $state('');
+  const state = createMutable({ password: '', busy: false, errorMessage: '' });
 
   async function verifyPassword(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const operation = options.getOperation();
     if (operation !== 'export' && operation !== 'import' && operation !== 'delete-logs') return;
-    if (busy || !password) return;
-    const authorizedOperation = operation;
-    errorMessage = '';
-    busy = true;
+    if (state.busy || !state.password) return;
+    state.errorMessage = '';
+    state.busy = true;
     try {
-      const result = await authApi.reauthenticateAdmin(password, authorizedOperation === 'export' ? 'database_export' : authorizedOperation === 'delete-logs' ? 'request_log_deletion' : 'database_import');
-      password = '';
+      const purpose = operation === 'export' ? 'database_export' : operation === 'delete-logs' ? 'request_log_deletion' : 'database_import';
+      const result = await authApi.reauthenticateAdmin(state.password, purpose);
+      state.password = '';
       options.onClose();
-      await options.onAuthorized(authorizedOperation, result.step_up_token);
+      await options.onAuthorized(operation, result.step_up_token);
     } catch (error) {
-      errorMessage = localizedError(error, 'Could not reach the ExoRoute API. Check that the gateway is running and try again.', tr);
-    } finally {
-      busy = false;
-    }
+      state.errorMessage = localizedError(error, 'Could not reach the ExoRoute API. Check that the gateway is running and try again.', tr);
+    } finally { state.busy = false; }
   }
 
   function close(): void {
-    if (busy) return;
-    password = '';
-    errorMessage = '';
+    if (state.busy) return;
+    state.password = '';
+    state.errorMessage = '';
     options.onClose();
   }
 
   return {
     verifyPassword, close,
-    get password() { return password; }, set password(v: typeof password) { password = v; },
-    get busy() { return busy; }, set busy(v: typeof busy) { busy = v; },
-    get errorMessage() { return errorMessage; }, set errorMessage(v: typeof errorMessage) { errorMessage = v; },
+    get password() { return state.password; }, set password(value: string) { state.password = value; },
+    get busy() { return state.busy; }, get errorMessage() { return state.errorMessage; },
   };
 }
+
 export type StepUpStore = ReturnType<typeof createStepUpStore>;

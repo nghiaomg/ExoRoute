@@ -6,7 +6,7 @@ const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf
 
 describe('settings rebuilt from sketch', () => {
   test('page has the five sketch tab panels', () => {
-    const page = source('src/features/settings/DashboardSettingsPage.svelte');
+    const page = source('src/features/settings/DashboardSettingsPage.tsx');
     for (const id of ['general', 'limits', 'styles', 'appearance', 'database']) {
       expect(page).toContain(`'${id}'`);
     }
@@ -15,7 +15,7 @@ describe('settings rebuilt from sketch', () => {
   });
 
   test('appearance exposes only system and classic themes', () => {
-    const panel = source('src/features/settings/AppearancePanel.svelte');
+    const panel = source('src/features/settings/AppearancePanel.tsx');
     expect(panel).toContain('value="system"');
     expect(panel).toContain('value="light"');
     expect(panel).not.toContain('value="dark"');

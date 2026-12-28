@@ -7,18 +7,18 @@ const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf
 describe('settings v2 fidelity', () => {
   test('the settings feature uses Tailwind utilities instead of a feature stylesheet', () => {
     expect(existsSync(resolve(process.cwd(), 'src/features/settings/settings-v2.css'))).toBe(false);
-    const page = source('src/features/settings/DashboardSettingsPage.svelte');
+    const page = source('src/features/settings/DashboardSettingsPage.tsx');
     expect(page).not.toContain('settings-v2.css');
     expect(page).toContain('grid gap-[18px]');
     for (const panel of ['OperationalSettingsPanel', 'AppearancePanel', 'DatabaseBackupPanel', 'OutputStylesPanel']) {
-      const text = source(`src/features/settings/${panel}.svelte`);
+      const text = source(`src/features/settings/${panel}.tsx`);
       expect(text).not.toMatch(/settings-(shell|panel|card)/);
       expect(text).toMatch(/class="[^"]*(grid|flex)/);
     }
   });
 
   test('page uses the five sketch tab panels', () => {
-    const page = source('src/features/settings/DashboardSettingsPage.svelte');
+    const page = source('src/features/settings/DashboardSettingsPage.tsx');
     expect(page).toContain("'general'");
     expect(page).toContain("'limits'");
     expect(page).toContain("'styles'");

@@ -1,160 +1,108 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import GatewayResourceLimitsPanel from '../../src/features/settings/GatewayResourceLimitsPanel.svelte';
-import OutputStylesPanel from '../../src/features/settings/OutputStylesPanel.svelte';
+import OperationalSettingsPanel from '../../src/features/settings/OperationalSettingsPanel';
+import OutputStylesPanel from '../../src/features/settings/OutputStylesPanel';
+import SettingsGeneralPanel from '../../src/features/settings/SettingsGeneralPanel';
+import { createDatabaseBackupStore } from '../../src/features/settings/database-backup.store';
+import { defaults } from '../../src/features/settings/operational-settings.config';
 import { settingsApi } from '../../src/lib/api';
-import type { Translate } from '../../src/lib/format';
-import type {
-  GatewayResourceLimitValues,
-  GatewayResourceLimits,
-  OutputStylesSnapshot,
-} from '../../src/lib/types';
+import * as browser from '../../src/lib/browser';
+import type { OperationalSettingsSnapshot, OutputStylesSnapshot, Translate } from '../../src/lib/types';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
+const snapshot: OperationalSettingsSnapshot = { settings: { ...defaults, upstream: { ...defaults.upstream } }, revision: 7, overridden: true, source: 'database' };
+const styles: OutputStylesSnapshot = { styles: [], revision: 7, overridden: false, source: 'default' };
 
-const savedLimits: GatewayResourceLimitValues = {
-  gateway_body_limit_mib: 16,
-  gateway_body_processing_concurrency: 4,
-  sse_frame_limit_kib: 1024,
-  sse_buffer_limit_kib: 2048,
-  provider_max_concurrency: 32,
-  stream_continuity_enabled: false,
-  stream_continuity_max_concurrency: 16,
-};
-
-function limits(values: GatewayResourceLimitValues): GatewayResourceLimits {
-  return { active: { ...values }, saved: { ...values }, restart_required: false };
-}
-
-/**
- * The shared SelectOptions control is a native `<select>`: picking an option
- * is a normal change event, matched by the option's visible label.
- */
 async function chooseOption(select: HTMLSelectElement, label: string): Promise<void> {
   const option = Array.from(select.options).find((candidate) => candidate.textContent?.trim() === label);
-  if (!option) throw new Error(`the shared select has no option labelled "${label}"`);
+  if (!option) throw new Error(`missing option: ${label}`);
   await fireEvent.change(select, { target: { value: option.value } });
 }
 
-function loadedLimits(): ReturnType<typeof vi.spyOn> {
-  return vi.spyOn(settingsApi, 'gatewayResourceLimits').mockResolvedValue(limits(savedLimits));
-}
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+describe('Solid settings panels', () => {
+  test('general log settings save the edited retention values', async () => {
+    vi.spyOn(settingsApi, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
+    vi.spyOn(settingsApi, 'operationalSettings').mockResolvedValue(snapshot);
+    const update = vi.spyOn(settingsApi, 'updateOperationalSettings').mockResolvedValue({ ...snapshot, revision: 8 });
+    render(SettingsGeneralPanel, { props: { tr } });
 
-describe('the gateway resource limits panel', () => {
-  test('the body-processing limit is the shared native select', async () => {
-    loadedLimits();
-
-    render(GatewayResourceLimitsPanel, { props: { tr } });
-
-    const select = await screen.findByRole('combobox', { name: 'Concurrent bodies being processed' }) as HTMLSelectElement;
-    expect(select.tagName).toBe('SELECT');
-    expect(select.value).toBe('4');
-    expect(select.options[select.selectedIndex]?.textContent).toContain('4 requests');
-  });
-
-  test('the chosen concurrency is what the panel saves', async () => {
-    loadedLimits();
-    const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, gateway_body_processing_concurrency: 8 }));
-
-    render(GatewayResourceLimitsPanel, { props: { tr } });
-
-    const select = await screen.findByRole('combobox', { name: 'Concurrent bodies being processed' }) as HTMLSelectElement;
-    await chooseOption(select, '8 requests');
-    await fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    const retention = await screen.findByLabelText(/Log retention \(days\)/);
+    await fireEvent.input(retention, { target: { value: '45' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(update.mock.calls[0][0]).toMatchObject({ gateway_body_processing_concurrency: 8 });
-    expect(update.mock.calls[0][1]).toMatchObject({ gateway_body_processing_concurrency: 4 });
+    expect(update.mock.calls[0][0]).toMatchObject({ request_log_retention_days: 45 });
+    expect(update.mock.calls[0][1]).toBe(7);
   });
 
-  test('a saved value of zero reads as unlimited', async () => {
-    vi.spyOn(settingsApi, 'gatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, gateway_body_processing_concurrency: 0 }));
+  test('operational timeout changes save through the versioned settings API', async () => {
+    vi.spyOn(settingsApi, 'operationalSettings').mockResolvedValue(snapshot);
+    const update = vi.spyOn(settingsApi, 'updateOperationalSettings').mockResolvedValue({ ...snapshot, settings: { ...snapshot.settings, connect_timeout_ms: 12000 }, revision: 8 });
+    render(OperationalSettingsPanel, { props: { tr } });
 
-    render(GatewayResourceLimitsPanel, { props: { tr } });
-
-    const select = await screen.findByRole('combobox', { name: 'Concurrent bodies being processed' }) as HTMLSelectElement;
-    expect(select.value).toBe('0');
-    expect(select.options[select.selectedIndex]?.textContent).toContain('Unlimited');
-  });
-
-  test('an SSE frame limit above 1 MiB is accepted without an upper cap', async () => {
-    loadedLimits();
-    const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(
-      limits({ ...savedLimits, sse_frame_limit_kib: 2048, sse_buffer_limit_kib: 4096 }),
-    );
-
-    render(GatewayResourceLimitsPanel, { props: { tr } });
-
-    const frameInput = await waitFor(() => {
-      const input = document.getElementById('sse-frame-limit');
-      expect(input).not.toBeNull();
-      return input as HTMLInputElement;
-    });
-    const bufferInput = document.getElementById('sse-buffer-limit') as HTMLInputElement;
-    expect(frameInput.hasAttribute('max')).toBe(false);
-
-    await fireEvent.input(frameInput, { target: { value: '2048' } });
-    await fireEvent.input(bufferInput, { target: { value: '4096' } });
-    await fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    const timeout = await screen.findByLabelText(/Upstream connect timeout/);
+    await fireEvent.input(timeout, { target: { value: '12000' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(update.mock.calls[0][0]).toMatchObject({
-      sse_frame_limit_kib: 2048,
-      sse_buffer_limit_kib: 4096,
-    });
+    expect(update.mock.calls[0][0].connect_timeout_ms).toBe(12000);
+    expect(update.mock.calls[0][1]).toBe(7);
+    expect(update.mock.calls[0][2]).toBe(false);
   });
 
-  test('stream continuity is the shared checkbox and saves what it reports', async () => {
-    loadedLimits();
-    const update = vi.spyOn(settingsApi, 'updateGatewayResourceLimits').mockResolvedValue(limits({ ...savedLimits, stream_continuity_enabled: true }));
-
-    render(GatewayResourceLimitsPanel, { props: { tr } });
-
-    const input = await screen.findByRole('checkbox', { name: 'Enable stream continuity' }) as HTMLInputElement;
-    expect(input.tagName).toBe('INPUT');
-    expect(input.checked).toBe(false);
-
-    await fireEvent.click(input);
-
-    expect(input.checked).toBe(true);
-    await fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
-
-    await waitFor(() => expect(update).toHaveBeenCalled());
-    expect(update.mock.calls[0][0]).toMatchObject({ stream_continuity_enabled: true });
-  });
-});
-
-describe('the output styles panel', () => {
-  const snapshot: OutputStylesSnapshot = { styles: [], revision: 7, overridden: false, source: 'default' };
-
-  test('a style level is chosen through the shared select, which waits for its style', async () => {
-    vi.spyOn(settingsApi, 'outputStyles').mockResolvedValue(snapshot);
-    const update = vi.spyOn(settingsApi, 'updateOutputStyles').mockResolvedValue({
-      ...snapshot,
-      styles: [{ id: 'terse-prose', level: 'ultra' }],
-      revision: 8,
-      overridden: true,
-      source: 'database',
-    });
-
+  test('output style level is chosen through a disabled-until-enabled native select', async () => {
+    vi.spyOn(settingsApi, 'outputStyles').mockResolvedValue(styles);
+    const update = vi.spyOn(settingsApi, 'updateOutputStyles').mockResolvedValue({ ...styles, styles: [{ id: 'terse-prose', level: 'ultra' }], revision: 8, overridden: true, source: 'database' });
     render(OutputStylesPanel, { props: { tr } });
 
     const select = await screen.findByRole('combobox', { name: 'Terse prose style level' }) as HTMLSelectElement;
-    expect(select.tagName).toBe('SELECT');
-    expect(select.hasAttribute('disabled')).toBe(true);
-
-    await fireEvent.click(await screen.findByRole('checkbox', { name: 'Terse prose' }));
-
-    expect(select.hasAttribute('disabled')).toBe(false);
+    expect(select.disabled).toBe(true);
+    await fireEvent.click(screen.getByRole('checkbox', { name: 'Terse prose' }));
+    expect(select.disabled).toBe(false);
     await chooseOption(select, 'Ultra');
     await fireEvent.click(screen.getByRole('button', { name: 'Save styles' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(update.mock.calls[0][0]).toEqual([{ id: 'terse-prose', level: 'ultra' }]);
     expect(update.mock.calls[0][1]).toBe(7);
+  });
+
+  test('database export waits for step-up authorization and downloads the returned backup', async () => {
+    const blob = new Blob(['backup']);
+    const exportDatabase = vi.spyOn(settingsApi, 'exportDatabase').mockResolvedValue({ blob, filename: 'backup.exoroute' });
+    const download = vi.spyOn(browser, 'downloadBlob').mockImplementation(() => {});
+    const store = createDatabaseBackupStore(() => tr, { onAuthenticationReset: vi.fn(), onImported: vi.fn() });
+
+    store.requestExport();
+    expect(store.stepUpOperation).toBe('export');
+    await store.runAuthorizedOperation('export', 'step-up-proof');
+
+    expect(exportDatabase).toHaveBeenCalledWith(true, 'step-up-proof');
+    expect(download).toHaveBeenCalledWith(blob, 'backup.exoroute');
+    expect(store.successMessage).toBe('Database backup downloaded.');
+    expect(store.busy).toBe('');
+  });
+
+  test('database import validates a selected file and refreshes after authorization', async () => {
+    const imported = vi.fn();
+    const file = new File(['backup'], 'backup.exoroute', { type: 'application/vnd.exoroute.lmdb-backup' });
+    const importDatabase = vi.spyOn(settingsApi, 'importDatabase').mockResolvedValue({ ok: true, authentication_reset: false });
+    const store = createDatabaseBackupStore(() => tr, { onAuthenticationReset: vi.fn(), onImported: imported });
+    store.databaseFile = file;
+
+    store.requestImport();
+    expect(store.importDialogOpen).toBe(true);
+    store.importDatabase();
+    expect(store.importDialogOpen).toBe(false);
+    expect(store.stepUpOperation).toBe('import');
+    await store.runAuthorizedOperation('import', 'step-up-proof');
+
+    expect(importDatabase).toHaveBeenCalledWith(file, 'step-up-proof', false);
+    expect(imported).toHaveBeenCalledOnce();
+    expect(store.databaseFile).toBeNull();
+    expect(store.successMessage).toBe('Database imported successfully.');
   });
 });

@@ -1,9 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, test, vi } from 'vitest';
-import AppearancePanel from '../../src/features/settings/AppearancePanel.svelte';
+import { fireEvent, screen, within } from '@testing-library/dom';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import AppearancePanel from '../../src/features/settings/AppearancePanel';
 import type { Translate } from '../../src/lib/format';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key) => key;
+afterEach(cleanupSolid);
 
 function renderAppearance(themePreference: 'system' | 'light' = 'system') {
   const onThemePreferenceChange = vi.fn();

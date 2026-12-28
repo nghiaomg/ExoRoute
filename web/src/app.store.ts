@@ -1,4 +1,3 @@
-import type { Component } from 'svelte';
 import { createEffect } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { authApi } from './lib/api/auth';
@@ -39,7 +38,7 @@ export function createAppStore() {
     refreshKey: 0,
     nextActionId: 0,
     actionRequest: null as FeatureActionRequest | null,
-    activeFeature: null as Component<Record<string, unknown>> | null,
+    activeFeature: null as unknown | null,
     activeFeaturePage: null as DashboardPageRoute | null,
     activeFeatureRefreshKey: -1,
     featureLoadError: null as DashboardPageRoute | null,
@@ -70,7 +69,7 @@ export function createAppStore() {
     try {
       const module = await featureComponentLoader(requestedPage)();
       if (state.currentPage !== requestedPage || state.refreshKey !== requestedRefreshKey) return;
-      state.activeFeature = module.default as unknown as import('svelte').Component<Record<string, unknown>>;
+      state.activeFeature = module.default;
       state.activeFeaturePage = requestedPage;
       state.activeFeatureRefreshKey = requestedRefreshKey;
     } catch {
