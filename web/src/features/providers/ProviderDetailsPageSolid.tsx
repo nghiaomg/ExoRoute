@@ -14,6 +14,7 @@ import ProviderConfigDialogSolid from './ProviderConfigDialogSolid';
 import ProviderKeysCardSolid from './ProviderKeysCardSolid';
 import ProviderModelCatalogSolid from './ProviderModelCatalogSolid';
 import ProviderModelRoutingSolid from './ProviderModelRoutingSolid';
+import DeviceCodeOAuthPanelSolid from './DeviceCodeOAuthPanelSolid';
 import '../../styles/dialog.css';
 
 export interface ProviderDetailsPageSolidProps {
@@ -48,6 +49,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   const isFreebuff = createMemo(() => provider().id === 'freebuff' || provider().adapter_id === 'freebuff');
   const stats = createMemo<ProviderBreakdown | null>(() => props.health.status === 'ready' ? props.health.stats : null);
   const authPanel = createMemo(() => resolveAuthPanel(provider().capabilities?.auth_panel));
+  const isDeviceCodeAuthPanel = createMemo(() => ['kilocode', 'muse', 'qoder', 'kiro'].includes(provider().capabilities?.auth_panel ?? ''));
   const credentialLabel = createMemo(() => isOAuthProvider() ? (supportsKeys() ? 'Credentials' : 'Accounts') : 'API keys');
   const tabs = createMemo(() => (Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
     (tab !== 'accounts' || isOAuthProvider()) && (tab !== 'keys' || supportsKeys())));
@@ -95,8 +97,12 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         </Show>
         <Show when={activeTab() === 'accounts' && isOAuthProvider()}>
           <section class={`${panelClass} grid gap-5`}>
-            <Show when={authPanel()?.oauth} fallback={<p class="text-sm text-muted" role="status">{props.tr('OAuth sign-in is unavailable for this adapter.')}</p>}>
-              {(component) => <LegacySvelteHost component={asLegacyComponent(component())} componentProps={{ providerId: provider().id, providerAdapterId: provider().adapter_id, providerName: provider().name, open: true, tr: props.tr, onConnected: props.onProviderChanged }} />}
+            <Show when={isDeviceCodeAuthPanel()} fallback={
+              <Show when={authPanel()?.oauth} fallback={<p class="text-sm text-muted" role="status">{props.tr('OAuth sign-in is unavailable for this adapter.')}</p>}>
+                {(component) => <LegacySvelteHost component={asLegacyComponent(component())} componentProps={{ providerId: provider().id, providerAdapterId: provider().adapter_id, providerName: provider().name, open: true, tr: props.tr, onConnected: props.onProviderChanged }} />}
+              </Show>
+            }>
+              <DeviceCodeOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={props.onProviderChanged} />
             </Show>
             <ProviderKeysCardSolid {...providerKeysProps('oauth')} />
           </section>
