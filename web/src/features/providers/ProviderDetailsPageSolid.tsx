@@ -11,7 +11,7 @@ import ProviderKeyManagerDialogSolid from './ProviderKeyManagerDialogSolid';
 import ProviderDeleteConfirmDialogSolid from './ProviderDeleteConfirmDialogSolid';
 import { resolveAuthPanel } from './auth-panel.registry';
 import ProviderConfigDialog from './ProviderConfigDialog.svelte';
-import ProviderKeysCard from './ProviderKeysCard.svelte';
+import ProviderKeysCardSolid from './ProviderKeysCardSolid';
 import ProviderModelCatalog from './ProviderModelCatalog.svelte';
 import ProviderModelRouting from './ProviderModelRouting.svelte';
 import '../../styles/dialog.css';
@@ -98,11 +98,11 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
             <Show when={authPanel()?.oauth} fallback={<p class="text-sm text-muted" role="status">{props.tr('OAuth sign-in is unavailable for this adapter.')}</p>}>
               {(component) => <LegacySvelteHost component={asLegacyComponent(component())} componentProps={{ providerId: provider().id, providerAdapterId: provider().adapter_id, providerName: provider().name, open: true, tr: props.tr, onConnected: props.onProviderChanged }} />}
             </Show>
-            <LegacySvelteHost component={asLegacyComponent(ProviderKeysCard)} componentProps={providerKeysProps('oauth')} />
+            <ProviderKeysCardSolid {...providerKeysProps('oauth')} />
           </section>
         </Show>
         <Show when={activeTab() === 'keys' && supportsKeys()}>
-          <section class={`${panelClass} grid gap-5`}><LegacySvelteHost component={asLegacyComponent(ProviderKeysCard)} componentProps={providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} /></section>
+          <section class={`${panelClass} grid gap-5`}><ProviderKeysCardSolid {...providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} /></section>
         </Show>
         <Show when={activeTab() === 'models'}><div class={panelClass}><LegacySvelteHost component={asLegacyComponent(ProviderModelCatalog)} componentProps={{ provider: provider(), open: true, tr: props.tr, onProviderChanged: props.onProviderChanged }} /></div></Show>
         <Show when={activeTab() === 'routing'}><div class={panelClass}><LegacySvelteHost component={asLegacyComponent(ProviderModelRouting)} componentProps={{ provider: provider(), tr: props.tr }} /></div></Show>

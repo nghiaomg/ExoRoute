@@ -24,7 +24,7 @@ export interface ProviderDetailHeaderSolidProps {
   onNavigateToCombo: (id: string) => void;
 }
 
-const actionClass = 'inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-[var(--rule)] bg-surface px-2 text-xs leading-tight text-ink transition-colors hover:border-[var(--rule-strong)] hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50';
+const actionClass = 'shared-button button-control button-secondary secondary-button button-size-compact min-h-[30px] gap-1 px-2 text-xs leading-tight transition-colors hover:border-[var(--rule-strong)] hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 function protocolTone(value?: string | null): string {
   const protocol = (value ?? '').toLowerCase();

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import ProviderDetailRoutePageSolid from '../../src/features/providers/ProviderDetailRoutePageSolid';
 import { comboApi, providerApi, statisticsApi } from '../../src/lib/api';
-import type { Provider, Translate } from '../../src/lib/types';
+import type { Provider, ProviderKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid } from './solid-test-utils';
 
@@ -14,9 +14,9 @@ const provider: Provider = {
   capabilities: { api_keys: true, oauth_accounts: false, model_discovery: true, usage_limits: false, api_key_usage: false, api_key_auth_assist: false, model_catalog_authoritative: false, event_stream_response: false, auth_panel: null },
 };
 
-function setup(current = provider) {
+function setup(current = provider, keyRows: ProviderKey[] = []) {
   vi.spyOn(providerApi, 'providers').mockResolvedValue([current]);
-  vi.spyOn(providerApi, 'providerKeys').mockResolvedValue({ keys: [], next_cursor: null });
+  vi.spyOn(providerApi, 'providerKeys').mockResolvedValue({ keys: keyRows, next_cursor: null });
   vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
     providers: { rows: [{ provider: 'openai', requests: 1200, successes: 1188, success_rate: 99, average_latency_ms: 320, input_tokens: 1000, output_tokens: 200 }], truncated: false },
   }));
@@ -57,5 +57,23 @@ describe('Solid provider details route', () => {
     expect(await screen.findByText('Provider not found')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to providers' }));
     expect(onNavigate).toHaveBeenCalledWith('providers');
+  });
+
+  test('renames and confirms removal of an API key from the Solid credential list', async () => {
+    const key: ProviderKey = { id: 'key-1', name: 'Primary key', credential_type: 'api_key', enabled: true, invalid: false, created_at: '2026-01-01T00:00:00Z' };
+    const update = vi.spyOn(providerApi, 'updateProviderKey').mockResolvedValue({ ok: true, id: key.id, name: 'Renamed key', enabled: true });
+    const remove = vi.spyOn(providerApi, 'deleteProviderKey').mockResolvedValue(undefined);
+    setup(provider, [key]);
+    await screen.findByRole('heading', { name: 'OpenAI' });
+    fireEvent.click(screen.getByRole('tab', { name: 'API keys' }));
+    expect(await screen.findByText('Primary key')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename key “Primary key”' }));
+    fireEvent.input(screen.getByRole('textbox', { name: 'Key name' }), { target: { value: 'Renamed key' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save key name' }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith('openai', 'key-1', { name: 'Renamed key' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove provider key “Primary key”' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Are you absolutely sure?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove key' }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('openai', 'key-1'));
   });
 });
