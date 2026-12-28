@@ -16,6 +16,7 @@ import type { DashboardOverviewPageSolidProps } from './features/overview/Dashbo
 import type { DashboardCombosPageSolidProps } from './features/combos/DashboardCombosPage';
 import type { DashboardProvidersPageSolidProps } from './features/providers/DashboardProvidersPage';
 import type { ProviderDetailRoutePageSolidProps } from './features/providers/ProviderDetailRoutePage';
+import type { DashboardRequestsPageProps } from './features/requests/DashboardRequestsPage';
 import { createAppStore } from './app.store';
 import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/app-router';
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
@@ -130,13 +131,16 @@ export default function AppSolid() {
             <Show when={store.currentPage === 'combos' && store.activeFeaturePage === 'combos' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardCombosPageSolidProps>} tr={store.tr} locale={store.locale} actionRequest={store.actionRequest} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} />}
             </Show>
+            <Show when={store.currentPage === 'requests' && store.activeFeaturePage === 'requests' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+              {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardRequestsPageProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} />}
+            </Show>
             <Show when={store.providerOAuthNotice}>
               <div class={`provider-oauth-callback-banner ${store.providerOAuthNoticeTone === 'success' ? 'success' : ''} ${store.providerOAuthNoticeTone === 'error' ? 'error' : ''}`} role={store.providerOAuthNoticeTone === 'error' ? 'alert' : 'status'}>
                 <span>{store.providerOAuthNotice}</span>
                 <button class="icon-button" type="button" aria-label={store.tr('Dismiss notification')} onclick={store.dismissOAuthNotice}>×</button>
               </div>
             </Show>
-            <Show when={store.currentPage !== 'quota' && store.currentPage !== 'help' && store.currentPage !== 'proxies' && store.currentPage !== 'overview' && store.currentPage !== 'providers' && !isProviderDetailRoute(store.currentPage) && store.currentPage !== 'combos' && store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
+            <Show when={store.currentPage !== 'quota' && store.currentPage !== 'help' && store.currentPage !== 'proxies' && store.currentPage !== 'overview' && store.currentPage !== 'providers' && !isProviderDetailRoute(store.currentPage) && store.currentPage !== 'combos' && store.currentPage !== 'requests' && store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
               <LegacySvelteHost component={store.activeFeature} componentProps={featureProps()} />
             </Show>
             <Show when={store.featureLoadError === store.currentPage}>

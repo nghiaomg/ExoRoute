@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
+import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { RequestLiveEvent, RequestLog, RequestLogPage } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -14,6 +15,7 @@ function page(requests: RequestLog[] = []): RequestLogPage {
 }
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
 });
 

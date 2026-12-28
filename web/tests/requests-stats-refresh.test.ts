@@ -145,11 +145,11 @@ test('dispose cancels the pending timer and the visibility subscription', () => 
 });
 
 test('the production requests page schedules on finished live events and disposes on unmount', () => {
-  const source = readFileSync(new URL('../src/features/requests/requests.store.svelte.ts', import.meta.url), 'utf8');
-  const pageSource = readFileSync(new URL('../src/features/requests/DashboardRequestsPage.svelte', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../src/features/requests/requests.store.ts', import.meta.url), 'utf8');
+  const pageSource = readFileSync(new URL('../src/features/requests/DashboardRequestsPage.tsx', import.meta.url), 'utf8');
 
-  // The production page subscribes with an inline SSE callback rather than the
-  // old controller's onFinished hook: pin the finished branch itself.
+  // The Solid store subscribes with an inline SSE callback rather than the old
+  // controller's onFinished hook: pin the finished branch itself.
   const liveHandler = source.match(/streamRequestLive\(\s*\(event\)\s*=>\s*\{[\s\S]*?liveAbort\.signal/);
   assert.ok(liveHandler, 'the page registers a live SSE handler');
   assert.match(
@@ -158,8 +158,7 @@ test('the production requests page schedules on finished live events and dispose
     'a finished request schedules the statistics refetch',
   );
 
-  const onDestroy = pageSource.match(/onDestroy\(\(\) => \{[^}]*\}\)/);
-  assert.ok(onDestroy, 'the page registers onDestroy');
   assert.match(source, /statisticsRefresher\.dispose\(\)/, 'store dispose disposes the refresher');
-  assert.match(onDestroy[0], /store\.dispose\(\)/, 'unmount disposes the store');
+  assert.match(source, /onCleanup\(dispose\)/, 'Solid store cleanup runs when its component unmounts');
+  assert.match(pageSource, /createRequestsStore\(/, 'the Solid page owns the requests store');
 });

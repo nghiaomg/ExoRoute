@@ -60,9 +60,10 @@ describe('shared drawer layout', () => {
   });
 
   test('requests uses a responsive filter grid without fixed flex widths', () => {
-    const page = source('src/features/requests/DashboardRequestsPage.svelte');
-    expect(page).toContain('filters req-filters');
-    expect(page).not.toMatch(/class="field field--inline" style="flex:/);
-    expect(source('src/styles/layout.css')).toMatch(/\.req-filters \{[^}]*display: grid/s);
+    const page = source('src/features/requests/DashboardRequestsPage.tsx');
+    expect(page).toContain('min-[481px]:grid-cols-2 min-[721px]:grid-cols-3 min-[1181px]:grid-cols-6');
+    expect(page).toContain('col-span-full');
+    expect(page).not.toContain('req-filters');
+    expect(page).not.toContain('field--inline');
   });
 });

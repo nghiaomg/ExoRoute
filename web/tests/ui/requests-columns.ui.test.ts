@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
+import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { RequestLiveRow, RequestLog, RequestLogPage } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -87,6 +88,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
 });
 

@@ -1,12 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import claudeLogo from '../../../assets/models/claude.svg?url';
 import openRouterLogo from '../../../assets/providers/openrouter.webp?url';
-import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
+import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { RequestLog } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -50,7 +51,7 @@ function setup() {
   return render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('v2 requests detail drawer', () => {
   test('opens with four tabs and a reconstructed request panel', async () => {
@@ -85,7 +86,10 @@ describe('v2 requests detail drawer', () => {
     expect(cards.length).toBe(8);
     expect(container.querySelector('.metrics')).toBeNull();
     for (const card of cards) {
-      expect(card.parentElement?.classList.contains('grid-4')).toBe(true);
+      expect(card.parentElement?.classList.contains('grid')).toBe(true);
+      expect(card.parentElement?.classList.contains('grid-cols-1')).toBe(true);
+      expect(card.parentElement?.classList.contains('min-[721px]:grid-cols-2')).toBe(true);
+      expect(card.parentElement?.classList.contains('min-[1081px]:grid-cols-4')).toBe(true);
       expect(card.parentElement?.classList.contains('metrics')).toBe(false);
     }
   });

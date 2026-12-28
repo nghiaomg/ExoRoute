@@ -22,11 +22,21 @@ export default function RequestDetailDrawerSolid(props: RequestDetailDrawerSolid
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
   let layer: ReturnType<typeof modalLayer> | undefined;
   createEffect(() => {
-    if (props.row) setTab('request');
+    if (!props.row) {
+      layer?.destroy();
+      layer = undefined;
+      return;
+    }
+    setTab('request');
     const element = dialog();
-    if (!element) return;
-    if (!layer) layer = modalLayer(element, { open: props.row !== null, handleDismiss: false });
-    else layer.update({ open: props.row !== null, handleDismiss: false });
+    if (!element?.isConnected) return;
+    layer?.destroy();
+    const activeLayer = modalLayer(element, { open: true, handleDismiss: false, appendToBody: false });
+    layer = activeLayer;
+    onCleanup(() => {
+      activeLayer.destroy();
+      if (layer === activeLayer) layer = undefined;
+    });
   });
   createEffect(() => {
     if (!props.row) return;
@@ -60,7 +70,7 @@ export default function RequestDetailDrawerSolid(props: RequestDetailDrawerSolid
   return <Show when={props.row}>{(selected) => {
     const row = selected();
     const requestId = () => row.request_id ?? row.id ?? props.tr('Request');
-    return <dialog ref={setDialog} class="modal modal--drawer request-detail-drawer" aria-labelledby="req-dialog-title" onCancel={(event) => { event.preventDefault(); close(); }} onClose={props.onClose}>
+    return <dialog ref={setDialog} class="modal modal--drawer request-detail-drawer" aria-labelledby="req-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onCancel={(event) => { event.preventDefault(); close(); }} onClose={props.onClose}>
       <div class="modal-head"><div class="min-w-0"><h2 id="req-dialog-title">{props.tr('Request detail')}</h2><p>{requestId()} · {row.model}</p></div><button type="button" class="shared-button button-control button-custom button-size-default modal-close" aria-label={props.tr('Close dialog')} onClick={close}>×</button></div>
       <div class="modal-body">
         <div class="drawer-tabs" role="tablist" aria-label={props.tr('Request detail')}><For each={REQUEST_DRAWER_TABS}>{(item) => <button type="button" role="tab" aria-selected={tab() === item.id} onClick={() => setTab(item.id)}>{props.tr(item.labelKey)}</button>}</For></div>

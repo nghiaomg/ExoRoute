@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
+import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { statisticsApi, overviewApi, providerApi, requestApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type {
@@ -12,6 +12,7 @@ import type {
   RequestStatistics,
 } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -135,6 +136,7 @@ function skeletons(container: HTMLElement): number {
 }
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
   localStorage.removeItem('exoroute:requests:active_filters');
 });
