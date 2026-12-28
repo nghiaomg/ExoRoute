@@ -1,10 +1,7 @@
 import { Match, Show, Switch, createEffect, onMount } from 'solid-js';
 import type { Component as SolidComponent } from 'solid-js';
-import type { Component as SvelteComponent } from 'svelte';
 import { Dynamic } from 'solid-js/web';
-import type { Component } from 'svelte';
 import DashboardAppShellSolid from './components/layout/DashboardAppShell';
-import LegacySvelteHost from './components/legacy/LegacySvelteHost';
 import NotFoundPageSolid from './components/layout/NotFoundPage';
 import LoginPageSolid from './features/auth/LoginPage';
 import ProviderOAuthCallbackFlowSolid from './features/providers/ProviderOAuthCallbackFlow';
@@ -26,8 +23,6 @@ import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
 import { themeScheme } from './lib/theme';
 
-const asLegacyComponent = (component: unknown) => component as SvelteComponent<Record<string, unknown>>;
-
 export default function AppSolid() {
   const store = createAppStore();
 
@@ -46,21 +41,6 @@ export default function AppSolid() {
   createEffect(() => { document.title = `${store.pageTitle} · ExoRoute`; });
 
   const docsPage = () => isDocsPage(store.currentPage as Page);
-  const featureProps = () => {
-    const common = { tr: store.tr, locale: store.locale };
-    if (store.currentPage === 'overview') return { ...common, onNavigate: store.navigateTo, onConnectionChange: store.handleConnectionChange, onProviderCountChange: store.handleProviderCountChange, onGatewayAddressChange: store.updateGatewayAddress };
-    if (store.currentPage === 'providers') return { ...common, onConnectionChange: store.handleConnectionChange, onProviderCountChange: store.handleProviderCountChange, onNavigate: store.navigateTo };
-    if (isProviderDetailRoute(store.currentPage)) return { ...common, page: store.currentPage, onNavigate: store.navigateTo };
-    if (store.currentPage === 'combos') return { ...common, actionRequest: store.actionRequest, onNavigate: store.navigateTo, onConnectionChange: store.handleConnectionChange };
-    if (store.currentPage === 'proxies') return common;
-    if (store.currentPage === 'quota' || store.currentPage === 'requests') return { ...common, onConnectionChange: store.handleConnectionChange };
-    if (store.currentPage === 'settings') return { ...common, theme: store.theme, themePreference: store.themePreference, density: store.preferences.density, onThemeChange: store.changeTheme, onThemePreferenceChange: store.changeThemePreference, onLocaleChange: store.changeLocale, onDensityChange: store.changeDensity, onNavigate: store.navigateTo, onAuthenticationReset: store.handleAuthenticationReset };
-    if (store.currentPage === 'api-keys' || isApiKeyDetailRoute(store.currentPage)) return { ...common, page: store.currentPage, onNavigate: store.navigateTo };
-    if (store.currentPage === 'help') return { ...common, onNavigate: store.navigateTo };
-    if (store.currentPage === 'chat') return { tr: store.tr, onConnectionChange: store.handleConnectionChange };
-    return common;
-  };
-
   const docsProps = () => ({
     page: store.currentPage as Extract<Page, `docs${string}`>,
     locale: store.locale,
@@ -152,9 +132,6 @@ export default function AppSolid() {
                 <span>{store.providerOAuthNotice}</span>
                 <button class="icon-button" type="button" aria-label={store.tr('Dismiss notification')} onclick={store.dismissOAuthNotice}>×</button>
               </div>
-            </Show>
-            <Show when={store.currentPage !== 'quota' && store.currentPage !== 'help' && store.currentPage !== 'proxies' && store.currentPage !== 'overview' && store.currentPage !== 'providers' && !isProviderDetailRoute(store.currentPage) && store.currentPage !== 'combos' && store.currentPage !== 'requests' && store.currentPage !== 'chat' && store.currentPage !== 'api-keys' && !isApiKeyDetailRoute(store.currentPage) && store.currentPage !== 'settings' && store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
-              <LegacySvelteHost component={asLegacyComponent(store.activeFeature)} componentProps={featureProps()} />
             </Show>
             <Show when={store.featureLoadError === store.currentPage}>
               <section class="panel surface" role="alert">

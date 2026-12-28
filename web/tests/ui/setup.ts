@@ -1,7 +1,7 @@
 import { cleanup } from '@testing-library/svelte';
 import { afterEach, vi } from 'vitest';
 
-// App.svelte probes the existing key-portal session during anonymous
+// The Solid app probes the existing key-portal session during anonymous
 // bootstrap. jsdom has no fetch implementation, and an unanswered probe
 // would leave that screen pending forever. Answer only the portal-session
 // probe here; other requests go through the mocked api client in tests.

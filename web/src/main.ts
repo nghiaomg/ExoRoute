@@ -1,7 +1,11 @@
-import { mount } from 'svelte';
-import App from './App.svelte';
+import { createComponent } from 'solid-js';
+import { render } from 'solid-js/web';
+import App from './App';
 import './styles.css';
 
-const app = mount(App, { target: document.getElementById('app')! });
+const root = document.getElementById('app');
+if (!root) throw new Error('App root element was not found.');
 
-export default app;
+const dispose = render(() => createComponent(App, {}), root);
+
+export default dispose;

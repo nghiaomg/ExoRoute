@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import LoginPage from '../../src/features/auth/LoginPage.svelte';
+import LoginPage from '../../src/features/auth/LoginPage';
 import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPage';
 import { KeyPortalError, keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
 import type { Translate } from '../../src/lib/format';
-import { cleanupSolid, renderSolid } from './ui-test-utils';
+import { cleanupSolid, renderSolid, renderSolidWithProps } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -56,7 +56,7 @@ const stats: KeyPortalStats = {
 };
 
 function renderLogin(onKeyPortalLogin = vi.fn()) {
-  const result = render(LoginPage, {
+  renderSolidWithProps(LoginPage, {
     props: {
       tr,
       preferences,
@@ -64,7 +64,7 @@ function renderLogin(onKeyPortalLogin = vi.fn()) {
       actions: { onLogin: vi.fn(), onPasswordChanged: vi.fn(), onKeyPortalLogin },
     },
   });
-  return { ...result, onKeyPortalLogin };
+  return onKeyPortalLogin;
 }
 
 afterEach(() => {

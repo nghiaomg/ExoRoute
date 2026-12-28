@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import App from '../../src/App.svelte';
+import App from '../../src/App';
 import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import HelpPage from '../../src/features/help/DashboardHelpPage';
@@ -13,6 +13,7 @@ import { setAdminAccessToken, apiKeyApi, comboApi, overviewApi, providerApi, req
 import { proxyApi } from '../../src/lib/api/proxies';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 // The route bundles are code-split dynamic imports, so a missing or unrunnable
 // chunk is a normal production failure. Mock the registry to drive it.
@@ -39,6 +40,7 @@ const modelsResult: WorkspaceChatModelsResult = {
 let chunkAvailable = true;
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
   setAdminAccessToken('');
   window.history.pushState(null, '', '/');
@@ -55,7 +57,7 @@ describe('dashboard feature loading', () => {
     vi.spyOn(settingsApi, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/settings');
-    render(App, {});
+    renderSolid(App, {});
 
     await waitFor(() => expect(document.title).toBe('Settings · ExoRoute'));
 
@@ -86,7 +88,7 @@ describe('dashboard feature loading', () => {
 
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', path);
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: heading })).toBeTruthy();
   });
@@ -102,7 +104,7 @@ describe('dashboard feature loading', () => {
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/chat');
 
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
     // A page the browser memoized as a failed chunk needs a document reload.
@@ -125,7 +127,7 @@ describe('dashboard feature loading', () => {
     }));
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/quota');
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Quota' })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('No providers configured.')).toBeTruthy());
@@ -138,7 +140,7 @@ describe('dashboard feature loading', () => {
     loadFeature.mockResolvedValue({ default: DashboardProxiesPageSolid });
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/proxies');
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Proxies', level: 1 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('No proxies configured yet.')).toBeTruthy());
@@ -157,7 +159,7 @@ describe('dashboard feature loading', () => {
     loadFeature.mockResolvedValue({ default: DashboardOverviewPageSolid });
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/');
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Overview', level: 1 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Recent requests')).toBeTruthy());
@@ -170,7 +172,7 @@ describe('dashboard feature loading', () => {
     loadFeature.mockResolvedValue({ default: DashboardCombosPageSolid });
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/combos');
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Combos', level: 1 })).toBeTruthy();
     expect(await screen.findByText('No combos yet')).toBeTruthy();
@@ -183,7 +185,7 @@ describe('dashboard feature loading', () => {
     loadFeature.mockResolvedValue({ default: HelpPage });
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/help');
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Help Center' })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('region', { name: 'Gateway endpoint' })).toBeTruthy());
