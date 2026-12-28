@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
-import CheckboxSolid, { type CheckboxProps } from './CheckboxSolid';
+import CheckboxSolid, { type CheckboxProps } from './Checkbox';
 
 export function mountCheckbox(element: HTMLElement, initial: CheckboxProps) {
   const [props, setProps] = createSignal(initial);

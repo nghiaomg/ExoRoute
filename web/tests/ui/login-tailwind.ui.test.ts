@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const authDir = resolve(process.cwd(), 'src/features/auth');
-const login = readFileSync(resolve(authDir, 'LoginPageSolid.tsx'), 'utf8');
+const login = readFileSync(resolve(authDir, 'LoginPage.tsx'), 'utf8');
 const styles = resolve(process.cwd(), 'src/styles');
 const stylesheets = readdirSync(styles)
   .filter((name) => name.endsWith('.css'))

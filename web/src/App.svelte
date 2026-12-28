@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { createComponent } from 'solid-js';
   import { render } from 'solid-js/web';
-  import AppSolid from './AppSolid';
+  import AppSolid from './App';
 
   let host: HTMLDivElement;
 

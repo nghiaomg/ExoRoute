@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPageSolid';
+import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
 import { proxyApi } from '../../src/lib/api/proxies';
 import { en } from '../../src/lib/locales/en';
 import type { GatewayProxy, Translate } from '../../src/lib/types';
 import type { ProxyCheckResponse } from '../../src/lib/types/proxies';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 // Resolves through the real English dictionary so the assertions cover the
 // strings the dashboard actually renders.

@@ -6,10 +6,10 @@ import type { Translate } from '../../src/lib/format';
 
 const SOURCES = [
   'src/features/providers/DashboardProvidersPage.svelte',
-  'src/features/overview/DashboardOverviewPageSolid.tsx',
+  'src/features/overview/DashboardOverviewPage.tsx',
   'src/features/chat/DashboardChatPage.svelte',
   'src/features/settings/DashboardSettingsPage.svelte',
-  'src/features/quota/DashboardQuotaPageSolid.tsx',
+  'src/features/quota/DashboardQuotaPage.tsx',
 ];
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -26,7 +26,7 @@ describe('dialog standardization', () => {
   });
 
   test('shared primitives expose the language select on docs layout', () => {
-    expect(readFileSync(resolve(process.cwd(), 'src/features/docs/DocsLayoutSolid.tsx'), 'utf8')).toContain('LanguageSelectSolid');
+    expect(readFileSync(resolve(process.cwd(), 'src/features/docs/DocsLayout.tsx'), 'utf8')).toContain('LanguageSelectSolid');
     expect(readFileSync(resolve(process.cwd(), 'src/components/layout/LanguageSelect.svelte'), 'utf8')).toContain('select');
     expect(LanguageSelect).toBeTypeOf('function');
     expect(tr('Hello {name}', { name: 'Ada' })).toBe('Hello Ada');

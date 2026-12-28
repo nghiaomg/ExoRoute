@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { mountPasswordInput } from './mountPasswordInput';
-  import type { PasswordInputAttrs, PasswordInputSolidProps } from './PasswordInputSolid';
+  import type { PasswordInputAttrs, PasswordInputSolidProps } from './PasswordInput';
 
-  export type { PasswordInputAttrs } from './PasswordInputSolid';
+  export type { PasswordInputAttrs } from './PasswordInput';
 
   interface Props {
     label?: string;

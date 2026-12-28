@@ -1,10 +1,10 @@
 import { screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
+import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPage';
 import { providerApi, quotaApi } from '../../src/lib/api';
 import type { Provider, ProviderAdapterCapabilities } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { mountDashboardAppShell } from './mountDashboardAppShell';
-  import type { DashboardAppShellSolidProps } from './DashboardAppShellSolid';
+  import type { DashboardAppShellSolidProps } from './DashboardAppShell';
 
-  export type { ShellState, ShellActions } from './DashboardAppShellSolid';
+  export type { ShellState, ShellActions } from './DashboardAppShell';
   type Props = Omit<DashboardAppShellSolidProps, 'children'> & { children?: import('svelte').Snippet };
   let { shell, actions, children }: Props = $props();
   let host: HTMLDivElement;

@@ -1,11 +1,11 @@
 import { screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPageSolid';
+import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';
 import { statisticsApi, comboApi, overviewApi, providerApi, requestApi, settingsApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import { statisticsFixture } from './support/statistics';
 import type { Overview, Translate } from '../../src/lib/types';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, n) => String(vars?.[n] ?? '{'+n+'}'));
 const overviewFixture: Overview = { provider_count: 2, combo_count: 3, route_count: 3, request_count: 987, dropped_request_logs: 0, uptime_seconds: 1234 };

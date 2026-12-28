@@ -3,9 +3,9 @@
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import { mountButton } from './mountButton';
-  import type { ButtonSize, ButtonSolidProps, ButtonVariant } from './ButtonSolid';
+  import type { ButtonSize, ButtonSolidProps, ButtonVariant } from './Button';
 
-  export type { ButtonSize, ButtonVariant } from './ButtonSolid';
+  export type { ButtonSize, ButtonVariant } from './Button';
 
   interface Props extends Omit<HTMLButtonAttributes, 'class'> {
     variant?: ButtonVariant;

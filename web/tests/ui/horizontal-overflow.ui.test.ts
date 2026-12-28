@@ -74,7 +74,7 @@ describe('horizontal overflow containment', () => {
   });
 
   test('the shell does not apply overflow clipping utilities', () => {
-    const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShellSolid.tsx'), 'utf8');
+    const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShell.tsx'), 'utf8');
     expect(shell).not.toMatch(/class="[^"]*\boverflow-x-hidden\b/);
   });
 
@@ -104,7 +104,7 @@ describe('horizontal overflow containment', () => {
   });
 
   test('page and docs article columns shrink to the viewport', () => {
-    const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShellSolid.tsx'), 'utf8');
+    const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShell.tsx'), 'utf8');
     expect(shell).toContain('grid-cols-[minmax(0,1fr)]');
     const rigid: string[] = [];
     for (const selector of ['.docs-page', '.docs-article-section', '.docs-reference-section', '.docs-safety-section']) {

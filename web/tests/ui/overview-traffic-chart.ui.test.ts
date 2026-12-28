@@ -1,9 +1,9 @@
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { afterEach, expect, test, vi } from 'vitest';
-import OverviewTrafficChartSolid from '../../src/features/overview/OverviewTrafficChartSolid';
+import OverviewTrafficChartSolid from '../../src/features/overview/OverviewTrafficChart';
 import { statisticsApi } from '../../src/lib/api';
 import type { Provider, TrafficSeries } from '../../src/lib/types';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const starts = [1760000000, 1760003600];
 const segments = [

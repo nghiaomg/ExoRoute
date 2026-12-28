@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
-import InputSolid, { type InputSolidProps } from './InputSolid';
+import InputSolid, { type InputSolidProps } from './Input';
 
 export function mountInput(element: HTMLElement, initial: InputSolidProps) {
   const [props, setProps] = createSignal(initial);

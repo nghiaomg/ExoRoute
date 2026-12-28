@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
-import PasswordInputSolid, { type PasswordInputSolidProps } from './PasswordInputSolid';
+import PasswordInputSolid, { type PasswordInputSolidProps } from './PasswordInput';
 
 export function mountPasswordInput(element: HTMLElement, initial: PasswordInputSolidProps) {
   const [props, setProps] = createSignal(initial);

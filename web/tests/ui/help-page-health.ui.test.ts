@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardHelpPageSolid from '../../src/features/help/DashboardHelpPageSolid';
+import DashboardHelpPageSolid from '../../src/features/help/DashboardHelpPage';
 import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayApiKey, Provider } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

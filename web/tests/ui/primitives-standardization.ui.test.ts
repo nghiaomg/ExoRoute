@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/svelte';
 import type { Translate } from '../../src/lib/format';
-import OverviewRequestsSolid from '../../src/features/overview/OverviewRequestsSolid';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import OverviewRequestsSolid from '../../src/features/overview/OverviewRequests';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const sourcePath = (relative: string) => resolve(process.cwd(), relative.replace(/^web\//, ''));
@@ -20,7 +20,7 @@ describe('shared UI primitive standardization', () => {
   });
 
   test('owned files contain no legacy important overrides', () => {
-    const owned = ['web/src/features/docs/DocsLayoutSolid.tsx', 'web/src/features/overview/OverviewRequestsSolid.tsx', 'web/src/features/providers/ProviderDetailHeader.svelte', 'web/src/features/providers/ProviderConfigDialog.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/api-keys/ApiKeyBreakdown.svelte', 'web/src/features/api-keys/ApiKeyDetailPage.svelte', 'web/src/features/proxies/DashboardProxiesPageSolid.tsx'];
+    const owned = ['web/src/features/docs/DocsLayout.tsx', 'web/src/features/overview/OverviewRequests.tsx', 'web/src/features/providers/ProviderDetailHeader.svelte', 'web/src/features/providers/ProviderConfigDialog.svelte', 'web/src/features/providers/ProviderKeysCard.svelte', 'web/src/features/api-keys/ApiKeyBreakdown.svelte', 'web/src/features/api-keys/ApiKeyDetailPage.svelte', 'web/src/features/proxies/DashboardProxiesPage.tsx'];
     for (const relative of owned) {
       const text = readFileSync(sourcePath(relative), 'utf8');
       expect(text).not.toContain('!important');

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { mountFormField } from './mountFormField';
-  import type { FormFieldInputAttrs, FormFieldSolidProps } from './FormFieldSolid';
+  import type { FormFieldInputAttrs, FormFieldSolidProps } from './FormField';
 
-  export type { FormFieldInputAttrs } from './FormFieldSolid';
+  export type { FormFieldInputAttrs } from './FormField';
 
   interface Props {
     label?: string;

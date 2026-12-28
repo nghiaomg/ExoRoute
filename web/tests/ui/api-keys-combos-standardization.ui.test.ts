@@ -11,7 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('api-keys and combos design-system standardization', () => {
   test('the three components contain no hardcoded colors or raw styles', () => {
-    for (const p of ['src/features/api-keys/DashboardApiKeysPage.svelte', 'src/features/combos/DashboardCombosPageSolid.tsx', 'src/features/api-keys/ApiKeyScopeFields.svelte']) {
+    for (const p of ['src/features/api-keys/DashboardApiKeysPage.svelte', 'src/features/combos/DashboardCombosPage.tsx', 'src/features/api-keys/ApiKeyScopeFields.svelte']) {
       const text = source(p);
       expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
       expect(text).toContain('class="');

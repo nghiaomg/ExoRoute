@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
-import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPageSolid';
+import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import { keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 

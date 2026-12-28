@@ -5,8 +5,8 @@ import test from 'node:test';
 globalThis.source = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 globalThis.helpMarkup = [
-  'web/src/features/help/DashboardHelpPageSolid.tsx',
-  'web/src/features/help/DiagnosticPreviewSolid.tsx',
+  'web/src/features/help/DashboardHelpPage.tsx',
+  'web/src/features/help/DiagnosticPreview.tsx',
 ];
 
 test('help markup is styled with Tailwind utilities', () => {

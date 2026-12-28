@@ -94,7 +94,7 @@ test('every static SVG sprite reference resolves to a symbol in DashboardIconSpr
 });
 
 test('dashboard shell exposes exactly one main landmark and settings uses its style root', () => {
-  const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShellSolid.tsx'), 'utf8');
+  const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShell.tsx'), 'utf8');
   assert.equal((shell.match(/<main\b/g) ?? []).length, 1, 'DashboardAppShell should render exactly one <main>');
   assert.ok(shell.includes('<main id="main-content"'), 'DashboardAppShell should expose the main content target');
   assert.ok(shell.includes('{props.children}'), 'DashboardAppShell should render route content inside its main landmark');
@@ -109,7 +109,7 @@ test('unfinished placeholder copy is not shipped in provider dialogs or docs', (
   assert.ok(!config.includes('x-test'));
   const create = readFileSync(join(SRC, 'features/providers/ProviderCreateDialog.svelte'), 'utf8');
   assert.ok(!create.includes('[REDACTED CREDENTIAL]'));
-  const docsLayout = readFileSync(join(SRC, 'features/docs/DocsLayoutSolid.tsx'), 'utf8');
+  const docsLayout = readFileSync(join(SRC, 'features/docs/DocsLayout.tsx'), 'utf8');
   assert.ok(!docsLayout.includes('0.1.3'), 'docs layout renders DASHBOARD_VERSION instead of a stale literal');
 });
 
@@ -137,10 +137,10 @@ test('layout CSS files never use the store.* identifiers copied into selectors',
 });
 
 test('docs layout classes are isolated from the legacy docs.css sheet and docs kickers are localized', () => {
-  const layout = readFileSync(join(SRC, 'features/docs/DocsLayoutSolid.tsx'), 'utf8');
+  const layout = readFileSync(join(SRC, 'features/docs/DocsLayout.tsx'), 'utf8');
   assert.ok(layout.includes('class="docs-topbar"'));
   assert.ok(!layout.includes('docs-layout-topbar'));
-  for (const file of ['DocsQuickstartPageSolid.tsx', 'DocsReferencePageSolid.tsx', 'DocsIntegrationsPageSolid.tsx']) {
+  for (const file of ['DocsQuickstartPage.tsx', 'DocsReferencePage.tsx', 'DocsIntegrationsPage.tsx']) {
     const text = readFileSync(join(SRC, 'features/docs', file), 'utf8');
     assert.ok(!/VERIFY THE PATH|CHECK BEFORE YOU SCALE|HTTP SURFACE|CONNECTION CONTRACT|LAST CHECK|JUMP TO/.test(text), `${file} must not hardcode English kickers`);
   }

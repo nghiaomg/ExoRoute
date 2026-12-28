@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
-import ButtonSolid, { type ButtonSolidProps } from './ButtonSolid';
+import ButtonSolid, { type ButtonSolidProps } from './Button';
 
 export function mountButton(element: HTMLElement, initial: ButtonSolidProps) {
   const [props, setProps] = createSignal(initial);

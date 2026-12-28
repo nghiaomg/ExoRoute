@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { mountLogin } from './mountLogin';
-  import type { LoginPageSolidProps } from './LoginPageSolid';
+  import type { LoginPageSolidProps } from './LoginPage';
 
-  export type { LoginActions, LoginSessionState, LoginPreferences } from './LoginPageSolid';
+  export type { LoginActions, LoginSessionState, LoginPreferences } from './LoginPage';
 
   let { tr, preferences, session = {}, actions }: LoginPageSolidProps = $props();
   let host: HTMLSpanElement;

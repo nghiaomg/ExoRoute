@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProxyEndpointEditorSolid from '../../src/features/proxies/ProxyEndpointEditorSolid';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import ProxyEndpointEditorSolid from '../../src/features/proxies/ProxyEndpointEditor';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 import type { Translate } from '../../src/lib/format';
 import type { ProxyEndpoint } from '../../src/lib/types';
 const tr: Translate = (k) => k;

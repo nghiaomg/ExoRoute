@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-const component = readFileSync(resolve(process.cwd(), 'src/features/overview/OverviewRequestsSolid.tsx'), 'utf8');
+const component = readFileSync(resolve(process.cwd(), 'src/features/overview/OverviewRequests.tsx'), 'utf8');
 
 describe('overview recent requests layout', () => {
   test('uses a table layout for row alignment', () => {

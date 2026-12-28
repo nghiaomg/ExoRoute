@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DocsLayoutSolid from '../../src/features/docs/DocsLayoutSolid';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import DocsLayoutSolid from '../../src/features/docs/DocsLayout';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 import type { DocsPage } from '../../src/lib/navigation';
 import type { Locale } from '../../src/lib/i18n';
 const preferences = { locale: 'en' as Locale, theme: 'light' as const, themePreference: 'light' as const, scheme: 'light' as const, setLocale: vi.fn(), setTheme: vi.fn(), setThemePreference: vi.fn() };

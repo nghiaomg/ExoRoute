@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import { mountInput } from './mountInput';
-  import type { InputSolidProps, InputVariant } from './InputSolid';
+  import type { InputSolidProps, InputVariant } from './Input';
 
-  export type { InputVariant } from './InputSolid';
+  export type { InputVariant } from './Input';
 
   type InputEventHandler = NonNullable<HTMLInputAttributes['oninput']>;
   type ChangeEventHandler = NonNullable<HTMLInputAttributes['onchange']>;

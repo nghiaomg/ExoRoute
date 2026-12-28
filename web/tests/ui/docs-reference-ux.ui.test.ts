@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DocsCodeBlockSolid from '../../src/features/docs/DocsCodeBlockSolid';
-import DocsReferencePageSolid from '../../src/features/docs/DocsReferencePageSolid';
-import { cleanupSolid, renderSolid } from './solid-test-utils';
+import DocsCodeBlockSolid from '../../src/features/docs/DocsCodeBlock';
+import DocsReferencePageSolid from '../../src/features/docs/DocsReferencePage';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 

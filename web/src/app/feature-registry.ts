@@ -16,18 +16,18 @@ interface PageEntry {
 }
 
 const pageEntries: ReadonlyArray<PageEntry> = [
-  { route: 'overview', title: 'Overview', loader: () => import('../features/overview/DashboardOverviewPageSolid'), shell: true },
-  { route: 'providers', title: 'Providers', loader: () => import('../features/providers/DashboardProvidersPageSolid'), shell: true },
-  { route: 'provider-detail', title: 'Provider details', loader: () => import('../features/providers/ProviderDetailRoutePageSolid'), shell: true },
-  { route: 'combos', title: 'Combos', loader: () => import('../features/combos/DashboardCombosPageSolid'), shell: true },
-  { route: 'proxies', title: 'Proxies', loader: () => import('../features/proxies/DashboardProxiesPageSolid'), shell: true },
-  { route: 'quota', title: 'Quota', loader: () => import('../features/quota/DashboardQuotaPageSolid'), shell: true },
+  { route: 'overview', title: 'Overview', loader: () => import('../features/overview/DashboardOverviewPage'), shell: true },
+  { route: 'providers', title: 'Providers', loader: () => import('../features/providers/DashboardProvidersPage'), shell: true },
+  { route: 'provider-detail', title: 'Provider details', loader: () => import('../features/providers/ProviderDetailRoutePage'), shell: true },
+  { route: 'combos', title: 'Combos', loader: () => import('../features/combos/DashboardCombosPage'), shell: true },
+  { route: 'proxies', title: 'Proxies', loader: () => import('../features/proxies/DashboardProxiesPage'), shell: true },
+  { route: 'quota', title: 'Quota', loader: () => import('../features/quota/DashboardQuotaPage'), shell: true },
   { route: 'requests', title: 'Requests', loader: () => import('../features/requests/DashboardRequestsPage.svelte'), shell: true },
   { route: 'api-keys', title: 'Gateway API keys', loader: () => import('../features/api-keys/DashboardApiKeysPage.svelte'), shell: true },
   { route: 'api-key-detail', title: 'Key details', loader: () => import('../features/api-keys/DashboardApiKeysPage.svelte'), shell: true },
   { route: 'settings', title: 'Settings', loader: () => import('../features/settings/DashboardSettingsPage.svelte'), shell: true },
   { route: 'chat', title: 'Chat', loader: () => import('../features/chat/DashboardChatPage.svelte'), shell: true },
-  { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPageSolid'), shell: true },
+  { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPage'), shell: true },
 ];
 
 const DETAIL_PREFIXES = ['api-key-detail', 'provider-detail'] as const;
