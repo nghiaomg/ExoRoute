@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import Input from '../../src/components/ui/Input.svelte';
 import FormField from '../../src/components/ui/FormField.svelte';
 import PasswordInput from '../../src/components/ui/PasswordInput.svelte';
+import PasswordInputHarness from './support/PasswordInputHarness.svelte';
 
 describe('shared Input', () => {
   test('preserves the standard aria-label attribute', () => {
@@ -80,5 +81,14 @@ describe('shared PasswordInput', () => {
     await fireEvent.click(toggle);
     expect(input.type).toBe('text');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('syncs native typing through a bound Svelte caller', async () => {
+    render(PasswordInputHarness);
+    const input = screen.getByLabelText('Admin password') as HTMLInputElement;
+    expect(input.required).toBe(true);
+    await fireEvent.input(input, { target: { value: 'updated secret' } });
+    expect(screen.getByTestId('password-value').textContent).toBe('updated secret');
+    expect(input.value).toBe('updated secret');
   });
 });

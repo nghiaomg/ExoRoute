@@ -17,20 +17,23 @@ Base branch: `develop` at `8f02099`.
 
 1. **In progress — Solid toolchain and shared component pilot.** SolidJS and `vite-plugin-solid` are installed. Vite and Vitest compile both Solid TSX and Svelte while features migrate. `CheckboxSolid.tsx` is mounted by a temporary Svelte adapter so existing callers remain functional. Its controlled, disabled, indeterminate, label, description and callback behavior is covered by a test alongside existing request-column tests.
 2. **Done — baseline login screenshots and responsive overflow fix.** The original mobile screenshot exposed an overflowing login card and password input. Added Tailwind `box-border!` to both. Playwright confirmed the login document width equals viewport widths at 1440px and 390px. Captured and visually reviewed before and after screenshots in `migration-screenshots/`.
-3. **In progress — shared buttons.** `ButtonSolid.tsx` now owns button semantics, variants, state classes and native attributes. A temporary Svelte adapter preserves the existing snippet content and dynamic updates while callers migrate. The existing button test now checks changing slot text as well as type, variant, disabled state and click behavior. Pixel comparison for login screenshots before and after the Solid button reports 0 changed pixels at both desktop and mobile sizes.
-4. **Pending — remaining shared components.**
-5. **Pending — application shell, routing, authentication and shared state.**
-6. **Pending — all feature pages and interactions.**
-7. **Pending — remove legacy CSS and replace with Tailwind utilities and theme tokens.**
-8. **Pending — migrate UI tests and remove Svelte dependencies/tooling.**
-9. **Pending — screenshot and compare all desktop/mobile routes and interactive states.**
-10. **Pending — full frontend checks and running-app validation.**
+3. **Done — shared buttons.** `ButtonSolid.tsx` owns button semantics, variants, state classes and native attributes. A temporary Svelte adapter preserves the existing snippet content and dynamic updates while callers migrate. Existing tests check slot text updates, type, variant, disabled state and click behavior. Pixel comparison before and after the Solid button reported 0 changed pixels at both desktop and mobile sizes.
+4. **In progress — password input.** `PasswordInputSolid.tsx` now owns visibility state, controlled text, validation attributes, accessible helper/error relationships and show/hide controls. A temporary Svelte adapter retains `$bindable` callers. `lucide-solid` supplies matching icons. The existing input tests now verify text changes propagate through a bound Svelte caller.
+5. **Pending — remaining shared components.**
+6. **Pending — application shell, routing, authentication and shared state.**
+7. **Pending — all feature pages and interactions.**
+8. **Pending — remove legacy CSS and replace with Tailwind utilities and theme tokens.**
+9. **Pending — migrate UI tests and remove Svelte dependencies/tooling.**
+10. **Pending — screenshot and compare all desktop/mobile routes and interactive states.**
+11. **Pending — full frontend checks and running-app validation.**
 
 ## Verification notes
 
 Milestone 1 `npm run check` (Svelte diagnostics plus `tsc --noEmit`) passed. Targeted Vitest suites passed, 12 tests across 2 files in the latest run. `npm run build` passed with warnings in existing `.svelte.ts` stores and a large-chunk warning. `node scripts/check_source_boundaries.mjs` and `git diff --check` passed. `npm audit --omit=dev` reports a high-severity issue in the still-installed Svelte dependency tree (`devalue`); recheck after Svelte removal. The project has no lint script.
 
 Button pilot checks: `npm run check` passed after fixing Svelte nullable-attribute types at the adapter boundary. Three targeted UI test files passed (4 tests), and `npm run build` passed. The output still shows existing Svelte store warnings and a bundle warning.
+
+Password pilot checks: `npm run check` and `npm run build` passed. Three targeted UI suites passed (20 tests), and the input component suite passed again after adding a bound-value regression test (9 tests). Playwright loaded the login at desktop and mobile without page errors, confirmed no horizontal overflow, and produced screenshots at `milestone-3-password/`. Pixel comparison against the previous screenshots reported 0 changed pixels.
 
 Chromium screenshots are saved under `migration-screenshots/`. Baseline login shots are at `baseline/login-desktop.png` and `baseline/login-mobile.png`. Comparing them with `milestone-1-fixed/` revealed horizontal overflow at 390px caused by content-box sizing on the login card and password field. Both now use Tailwind `box-border!`. Playwright confirmed `document.documentElement.scrollWidth` equals the 1440px and 390px viewports after the fix, and the updated screenshots were visually reviewed.
 

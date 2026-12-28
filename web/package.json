@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.45.0",
+    "lucide-solid": "^1.96.0",
     "solid-js": "^1.9.21",
     "svelte": "^5.16.0"
   },
