@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
+import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -36,15 +37,15 @@ beforeEach(() => {
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('v2 api keys list', () => {
   test('renders sketch-style metrics and the nine-column table', async () => {
     setup();
     await screen.findByRole('button', { name: 'alpha' });
-    expect(document.querySelectorAll('dl.metrics > .metric').length).toBe(4);
-    expect(document.querySelectorAll('table.key-table thead th').length).toBe(9);
-    expect(document.querySelector('.budget-cell .progress')).not.toBeNull();
+    expect(document.querySelectorAll('dl > div').length).toBe(4);
+    expect(document.querySelectorAll('table thead th').length).toBe(9);
+    expect(document.querySelector('table tbody i')).not.toBeNull();
     expect(screen.getAllByText('60').length).toBeGreaterThan(0);
   });
 

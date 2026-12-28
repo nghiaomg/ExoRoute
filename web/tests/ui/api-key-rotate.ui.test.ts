@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
+import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -21,7 +22,7 @@ function setup() {
   return render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate: () => {} } });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('API key rotation and card view alignment', () => {
   test('rotate asks for confirmation and shows the new one-time secret', async () => {

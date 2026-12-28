@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
+import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -29,7 +30,7 @@ function setup() {
 }
 
 beforeEach(() => { vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test'); });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('api-keys sketch fidelity', () => {
   test('uses the sketch metric labels and nine-column table without a card toggle', async () => {
@@ -39,7 +40,7 @@ describe('api-keys sketch fidelity', () => {
     expect(screen.getByText('Requests recorded')).toBeTruthy();
     expect(screen.getByText('Spend this month')).toBeTruthy();
     expect(screen.getByText('Unlimited budget')).toBeTruthy();
-    expect(document.querySelectorAll('table.key-table thead th').length).toBe(9);
+    expect(document.querySelectorAll('table thead th').length).toBe(9);
     expect(screen.getAllByText('RPM').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Card view' })).toBeNull();
   });
@@ -53,7 +54,8 @@ describe('api-keys sketch fidelity', () => {
     expect(fields.getByLabelText('Monthly budget')).toBeTruthy();
     expect(fields.getByLabelText('Expires at')).toBeTruthy();
     expect(fields.getByLabelText('Activate key now')).toBeTruthy();
-    expect(document.querySelectorAll('.scope-box').length).toBe(2);
+    expect(fields.getByText('Allowed providers')).toBeTruthy();
+    expect(fields.getByLabelText('Allowed models')).toBeTruthy();
   });
 
   test('shows the one-time secret in its own dialog after create', async () => {
@@ -66,7 +68,7 @@ describe('api-keys sketch fidelity', () => {
 
     await waitFor(() => expect(document.querySelectorAll('dialog[open]').length).toBe(1));
     expect(screen.getByText('exo_live_test')).toBeTruthy();
-    expect(document.querySelector('.secret-box')).not.toBeNull();
+    expect(document.querySelector('dialog code')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'I saved the key' })).toBeTruthy();
   });
 

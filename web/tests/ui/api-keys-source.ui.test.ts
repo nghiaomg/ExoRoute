@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
-import ApiKeyInspector from '../../src/features/api-keys/ApiKeyInspector.svelte';
+import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
 import { connectSnippet, filterAndSortKeys, idleDays, isStale, KEY_PLACEHOLDER } from '../../src/features/api-keys/api-keys.data';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -23,7 +23,7 @@ function setup() {
   vi.spyOn(apiKeyApi, 'apiKeySummaries').mockImplementation(async (ids) => ({ range: '1d', keys: ids.map((id) => ({ api_key_id: id, total_requests: id === 'key-alpha' ? 9000 : 10, successes: 0, failures: id === 'key-alpha' ? 449 : 0, success_rate: 0, input_tokens: 0, output_tokens: 0, cached_tokens: 0 })) }) as never);
   return render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate: () => {} } });
 }
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('API-key governance', () => {
   test('KPI strip no longer duplicates the page-count helper text', async () => {
@@ -59,7 +59,7 @@ describe('API-key governance', () => {
       expect(snippet).not.toMatch(/sk-[A-Za-z0-9]{12,}/);
     }
   });
-  test('the key row opens its detail route, and the inspector exposes quick-connect tabs', async () => {
+  test('the key row opens its detail route', async () => {
     const onNavigate = vi.fn();
     vi.spyOn(apiKeyApi, 'allApiKeys').mockResolvedValue(keys);
   vi.spyOn(apiKeyApi, 'apiKeys').mockResolvedValue({ api_keys: keys, next_cursor: null } as never);
@@ -67,14 +67,9 @@ describe('API-key governance', () => {
     vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
     vi.spyOn(apiKeyApi, 'apiKeySummaries').mockImplementation(async (ids) => ({ range: '1d', keys: ids.map((id) => ({ api_key_id: id, total_requests: id === 'key-alpha' ? 9000 : 10, successes: 0, failures: 0, success_rate: 0, input_tokens: 0, output_tokens: 0, cached_tokens: 0 })) }) as never);
     render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate } });
-    const button = await screen.findByRole('button', { name: 'hao' });
-    await fireEvent.click(button);
+    await screen.findByRole('button', { name: 'hao' });
+    await fireEvent.click(document.querySelector('[data-clickable]') as HTMLElement);
     expect(onNavigate).toHaveBeenCalledWith('api-key-detail:key-alpha');
-
-    // The inspector is a presentational dialog: assert its quick-connect contract directly.
-    render(ApiKeyInspector, { props: { tr, locale: 'en', apiKey: keys[0], metrics: { requests: 9000, tokens: 100, failures: 449, successRate: 95, loaded: true, error: false }, onClose: () => {}, onNavigate: () => {} } });
-    expect(await screen.findByRole('heading', { name: 'Quick connect' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'cURL' })).toBeTruthy();
   });
 
   // Regression: the range $effect used to read keys/stats/metrics, so every

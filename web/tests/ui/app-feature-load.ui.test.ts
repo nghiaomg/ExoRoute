@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import App from '../../src/App.svelte';
-import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
+import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import HelpPage from '../../src/features/help/DashboardHelpPage';
 import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';

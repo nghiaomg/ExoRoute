@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { featureComponentLoader } from '../../src/app/feature-registry';
-import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
+import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 
 describe('feature registry route modules', () => {
   test('the parameterized key-detail route loads the api-keys shell that supplies detail actions', async () => {

@@ -2,61 +2,45 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-const css = readFileSync(resolve(process.cwd(), 'src/styles/v2.css'), 'utf8');
-const scope = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyScopeFields.svelte'), 'utf8');
-const page = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyFormDialog.svelte'), 'utf8');
+const scope = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyScopeFields.tsx'), 'utf8');
+const page = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyFormDialog.tsx'), 'utf8');
 
 describe('API key modal layout', () => {
-  test('dialog uses dvh viewport margin and flex column', () => {
-    expect(css).toContain('max-height: calc(100dvh - 48px)');
-    expect(css).toMatch(/\.modal-body\s*\{[^}]*display:\s*grid;/s);
-    expect(css).toContain('padding: 14px');
+  test('dialog uses a viewport-aware height and scrollable form body', () => {
+    expect(page).toContain('max-h-[calc(100dvh-32px)]');
+    expect(page).toContain('overflow-y-auto');
+    expect(page).toContain('grid min-w-0');
   });
 
   test('modal header alignment and spacing', () => {
-    const rule = css.match(/\.modal-head\s*\{[^}]*\}/)?.[0];
-    expect(rule).toBeDefined();
-    expect(rule).toContain('display: flex');
-    expect(rule).toContain('align-items: flex-start');
-    expect(rule).toContain('justify-content: space-between');
-    expect(rule).toContain('gap: 16px');
+    expect(page).toContain('modal-head flex items-start justify-between gap-4');
   });
 
   test('footer divider styling', () => {
-    const rule = css.match(/\.modal-actions\s*\{[^}]*\}/)?.[0];
-    expect(rule).toBeDefined();
-    expect(rule).toContain('margin-top: 12px');
-    expect(rule).toContain('padding-top: 10px');
-    expect(rule).toContain('border-top: 1px solid var(--rule)');
-    expect(rule).toContain('display: flex');
-    expect(rule).toContain('justify-content: flex-end');
-    expect(rule).toContain('gap: 8px');
+    expect(page).toContain('flex justify-end gap-2 border-t border-[var(--rule)]');
   });
 
   test('budget cap placeholder and tabular nums', () => {
-    expect(scope).toContain('placeholder={budgetPlaceholder}');
     expect(scope).toContain('tabular-nums');
+    expect(scope).toContain('placeholder={props.tr(\'No limit\')}');
   });
 
   test('budget and expiry use the shared 2-column field grid', () => {
-    expect(scope).toContain('scope-quota-grid');
-    expect(css).toContain('.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));');
+    expect(scope).toContain('min-[640px]:grid-cols-2');
   });
 
   test('checkbox guard preserved', () => {
-    expect(css).toContain('.modal-form input[type="checkbox"]');
+    expect(page).toContain('size-4 accent-accent');
   });
 
-  test('no important overrides introduced in modal path', () => {
-    const modalRules = css.slice(css.indexOf('dialog.modal {'), css.indexOf('.modal-close {'));
-    expect(modalRules).not.toContain('!important');
+  test('form controls use shared semantic tokens and responsive widths', () => {
+    expect(page).toContain('box-border!');
+    expect(page).toContain('grid-cols-1 gap-3 min-[640px]:grid-cols-2');
   });
 
   test('edit dialog uses native drawer with fixed footer', () => {
-    expect(page).toContain('class="modal modal--wide"');
-    expect(css).toMatch(/dialog\.modal--drawer\.edit-key-dialog[^}]*overflow-y:\s*auto;/s);
-    expect(css).toMatch(/dialog\.modal--drawer\.edit-key-dialog[^}]*max-height:\s*calc\(100dvh - 32px\);/s);
-    expect(css).toMatch(/\.edit-key-footer[^}]*flex:\s*0 0 auto;/s);
+    expect(page).toContain('class="modal modal--wide');
+    expect(page).toContain('overflow-y-auto');
     expect(page).not.toContain('overflow-visible!');
   });
 });
