@@ -14,6 +14,7 @@ import type { DashboardHelpPageSolidProps } from './features/help/DashboardHelpP
 import type { DashboardProxiesPageSolidProps } from './features/proxies/DashboardProxiesPageSolid';
 import type { DashboardOverviewPageSolidProps } from './features/overview/DashboardOverviewPageSolid';
 import type { DashboardCombosPageSolidProps } from './features/combos/DashboardCombosPageSolid';
+import type { DashboardProvidersPageSolidProps } from './features/providers/DashboardProvidersPageSolid';
 import { createAppStore } from './app.store';
 import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/app-router';
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
@@ -119,6 +120,9 @@ export default function AppSolid() {
             <Show when={store.currentPage === 'overview' && store.activeFeaturePage === 'overview' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardOverviewPageSolidProps>} tr={store.tr} locale={store.locale} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onGatewayAddressChange={store.updateGatewayAddress} />}
             </Show>
+            <Show when={store.currentPage === 'providers' && store.activeFeaturePage === 'providers' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+              {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardProvidersPageSolidProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onNavigate={(target) => store.navigateTo(target)} />}
+            </Show>
             <Show when={store.currentPage === 'combos' && store.activeFeaturePage === 'combos' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardCombosPageSolidProps>} tr={store.tr} locale={store.locale} actionRequest={store.actionRequest} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} />}
             </Show>
@@ -128,7 +132,7 @@ export default function AppSolid() {
                 <button class="icon-button" type="button" aria-label={store.tr('Dismiss notification')} onclick={store.dismissOAuthNotice}>×</button>
               </div>
             </Show>
-            <Show when={store.currentPage !== 'quota' && store.currentPage !== 'help' && store.currentPage !== 'proxies' && store.currentPage !== 'overview' && store.currentPage !== 'combos' && store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
+            <Show when={store.currentPage !== 'quota' && store.currentPage !== 'help' && store.currentPage !== 'proxies' && store.currentPage !== 'overview' && store.currentPage !== 'providers' && store.currentPage !== 'combos' && store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
               <LegacySvelteHost component={store.activeFeature} componentProps={featureProps()} />
             </Show>
             <Show when={store.featureLoadError === store.currentPage}>
