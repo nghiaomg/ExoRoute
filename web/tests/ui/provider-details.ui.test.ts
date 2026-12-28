@@ -13,6 +13,13 @@ const provider: Provider = {
   model_prefix: 'openai', api_key_count: 2, invalid_api_key_count: 0, model_count: 4,
   capabilities: { api_keys: true, oauth_accounts: false, model_discovery: true, usage_limits: false, api_key_usage: false, api_key_auth_assist: false, model_catalog_authoritative: false, event_stream_response: false, auth_panel: null },
 };
+const commandCodeProvider: Provider = {
+  ...provider,
+  id: 'command-code-provider',
+  adapter_id: 'command_code',
+  name: 'Command Code',
+  capabilities: { ...provider.capabilities!, api_key_auth_assist: true, auth_panel: 'command_code' },
+};
 
 function setup(current = provider, keyRows: ProviderKey[] = []) {
   vi.spyOn(providerApi, 'providers').mockResolvedValue([current]);
@@ -46,6 +53,15 @@ describe('Solid provider details route', () => {
     expect(await screen.findByRole('dialog', { name: 'API keys' })).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     expect(screen.getByRole('button', { name: 'Provider settings' })).toBeTruthy();
+  });
+
+  test('shows Command Code Studio sign-in above the provider key list', async () => {
+    setup(commandCodeProvider);
+    await screen.findByRole('heading', { name: 'Command Code' });
+    fireEvent.click(screen.getByRole('tab', { name: 'API keys' }));
+    expect(await screen.findByRole('heading', { name: 'Command Code Studio' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Connect with Command Code Studio' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add API key' })).toBeTruthy();
   });
 
   test('shows a recoverable missing provider state', async () => {

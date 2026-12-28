@@ -8,6 +8,7 @@ import ProviderHealthCardSolid, { type ProviderHealthStateSolid } from './Provid
 import ProviderKeyManagerDialogSolid from './ProviderKeyManagerDialog';
 import ProviderDeleteConfirmDialogSolid from './ProviderDeleteConfirmDialog';
 import CodexOAuthPanelSolid from './CodexOAuthPanel';
+import CommandCodeAuthAssistPanelSolid from './CommandCodeAuthAssistPanel';
 import ProviderConfigDialogSolid from './ProviderConfigDialog';
 import ProviderKeysCardSolid from './ProviderKeysCard';
 import ProviderModelCatalogSolid from './ProviderModelCatalog';
@@ -47,6 +48,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   const stats = createMemo<ProviderBreakdown | null>(() => props.health.status === 'ready' ? props.health.stats : null);
   const isDeviceCodeAuthPanel = createMemo(() => ['kilocode', 'muse', 'qoder', 'kiro'].includes(provider().capabilities?.auth_panel ?? ''));
   const isCodexAuthPanel = createMemo(() => ['openai_codex', 'cline'].includes(provider().capabilities?.auth_panel ?? ''));
+  const isCommandCodeAuthAssist = createMemo(() => provider().capabilities?.auth_panel === 'command_code');
   const credentialLabel = createMemo(() => isOAuthProvider() ? (supportsKeys() ? 'Credentials' : 'Accounts') : 'API keys');
   const tabs = createMemo(() => (Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
     (tab !== 'accounts' || isOAuthProvider()) && (tab !== 'keys' || supportsKeys())));
@@ -103,7 +105,10 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
           </section>
         </Show>
         <Show when={activeTab() === 'keys' && supportsKeys()}>
-          <section class={`${panelClass} grid gap-5`}><ProviderKeysCardSolid {...providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} /></section>
+          <section class={`${panelClass} grid gap-5`}>
+            <Show when={isCommandCodeAuthAssist()}><CommandCodeAuthAssistPanelSolid getProviderId={() => provider().id} tr={props.tr} onConnected={props.onProviderChanged} /></Show>
+            <ProviderKeysCardSolid {...providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} />
+          </section>
         </Show>
         <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={props.onProviderChanged} /></div></Show>
         <Show when={activeTab() === 'routing'}><div class={panelClass}><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /></div></Show>
