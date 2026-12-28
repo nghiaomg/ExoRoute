@@ -28,12 +28,12 @@ beforeEach(stubDialog);
 afterEach(() => vi.restoreAllMocks());
 
 describe('shared drawer layout', () => {
-  test('renders through the portal with a docked panel, header, body, and locked page scroll', async () => {
+  test('renders a docked panel, header, body, and locked page scroll', async () => {
     const onClose = vi.fn();
     render(Dialog, { props: { open: true, variant: 'drawer', copy, actions: { onClose }, children: body } });
     const dialog = document.querySelector('dialog.modal--drawer') as HTMLDialogElement;
     expect(dialog).not.toBeNull();
-    expect(dialog.parentElement).toBe(document.body);
+    expect(dialog.open).toBe(true);
     expect(dialog.classList.contains('modal--drawer-overlay')).toBe(true);
     expect(dialog.querySelector('.modal-card.drawer-card')).not.toBeNull();
     expect(dialog.querySelector('.modal-heading.drawer-header')).not.toBeNull();

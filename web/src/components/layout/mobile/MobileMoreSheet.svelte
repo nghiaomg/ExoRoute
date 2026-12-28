@@ -40,7 +40,7 @@
 <dialog
   {id}
   class="mobile-more-sheet"
-  use:modalLayer={{ open }}
+  use:modalLayer={{ open, appendToBody: false }}
   onclick={handleBackdrop}
   onclose={close}
   oncancel={handleCancel}

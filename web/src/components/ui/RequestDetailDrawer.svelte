@@ -101,7 +101,7 @@
     bind:this={dialogEl}
     class="modal modal--drawer request-detail-drawer"
     aria-labelledby="req-dialog-title"
-    use:modalLayer={{ open: true }}
+    use:modalLayer={{ open: true, appendToBody: false }}
     onclick={handleBackdropClick}
     oncancel={handleCancel}
     onclose={onClose}

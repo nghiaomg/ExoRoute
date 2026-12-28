@@ -10,7 +10,7 @@ import ProviderHealthCardSolid, { type ProviderHealthStateSolid } from './Provid
 import ProviderKeyManagerDialogSolid from './ProviderKeyManagerDialogSolid';
 import ProviderDeleteConfirmDialogSolid from './ProviderDeleteConfirmDialogSolid';
 import { resolveAuthPanel } from './auth-panel.registry';
-import ProviderConfigDialog from './ProviderConfigDialog.svelte';
+import ProviderConfigDialogSolid from './ProviderConfigDialogSolid';
 import ProviderKeysCardSolid from './ProviderKeysCardSolid';
 import ProviderModelCatalogSolid from './ProviderModelCatalogSolid';
 import ProviderModelRoutingSolid from './ProviderModelRoutingSolid';
@@ -117,7 +117,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
       </div>
 
       <ProviderDetailHeaderSolid provider={provider()} tr={props.tr} locale={props.locale} combos={props.combos} stats={stats()} onBack={props.onBack} onToggle={async (enabled) => { await providerApi.updateProvider(provider().id, { enabled }); props.onProviderUpdated({ ...provider(), enabled }); props.onProviderChanged(); }} onEdit={() => setConfigDialogOpen(true)} onManageKeys={() => setKeysDialogOpen(true)} onManageAccounts={() => setActiveTab('accounts')} onDelete={() => setDeleteDialogOpen(true)} onNavigateToCombo={props.onNavigateToCombo} />
-      <LegacySvelteHost component={asLegacyComponent(ProviderConfigDialog)} componentProps={{ open: configDialogOpen(), provider: provider(), tr: props.tr, onClose: () => setConfigDialogOpen(false), onProviderUpdated: props.onProviderUpdated }} />
+      <ProviderConfigDialogSolid getOpen={() => configDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setConfigDialogOpen(false)} onProviderUpdated={props.onProviderUpdated} />
       <ProviderKeyManagerDialogSolid getOpen={() => keysDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setKeysDialogOpen(false)} onProviderChanged={() => { setKeysRefresh((current) => current + 1); props.onProviderChanged(); }} />
       <ProviderDeleteConfirmDialogSolid getOpen={() => deleteDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setDeleteDialogOpen(false)} onDeleted={props.onBack} />
     </div>

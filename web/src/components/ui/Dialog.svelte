@@ -51,9 +51,14 @@
   const drawer = $derived(variant === 'drawer');
 
   let dialogEl = $state<HTMLDialogElement | null>(null);
+  let dialogVisible = $state(open);
 
   $effect(() => {
-    if (!open) return;
+    dialogVisible = open;
+  });
+
+  $effect(() => {
+    if (!dialogVisible) return;
     noteDialogOpened();
     return () => noteDialogClosed();
   });
@@ -78,10 +83,13 @@
     const verdict = onClose() as unknown;
     if (verdict === false) return false;
     if (dialogEl?.open) closeDialogElement();
+    dialogVisible = false;
+    open = false;
     return true;
   }
 
   function handleClose(): void {
+    dialogVisible = false;
     open = false;
   }
 
@@ -114,7 +122,7 @@
   </div>
 {/snippet}
 
-{#if open}
+{#if dialogVisible}
   <dialog
     class="modal {wide ? 'modal-wide' : ''} {drawer ? 'modal--drawer' : ''} {drawer ? 'modal--drawer-overlay' : ''} max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-[100dvh]! max-[720px]:max-h-[100dvh]! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!"
     data-drawer={drawer || undefined}
@@ -122,7 +130,7 @@
     aria-labelledby={ariaLabelledBy}
     bind:this={dialogEl}
     data-prevent-close={preventClose || undefined}
-    use:modalLayer={{ open, handleDismiss: false }}
+    use:modalLayer={{ open: dialogVisible, handleDismiss: false, appendToBody: false }}
     onclick={handleDialogClick}
     oncancel={handleCancel}
     onclose={handleClose}
