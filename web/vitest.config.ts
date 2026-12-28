@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { svelteTesting } from '@testing-library/svelte/vite';
+import solid from 'vite-plugin-solid';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     svelteTesting(),
+    solid(),
   ],
   cacheDir: resolve(webRoot, 'node_modules/.vitest'),
   optimizeDeps: {

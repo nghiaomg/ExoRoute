@@ -6,12 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts && npm run test:ui",
     "test:ui": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "@lucide/svelte": "^1.45.0",
+    "solid-js": "^1.9.21",
     "svelte": "^5.16.0"
   },
   "devDependencies": {
@@ -24,6 +25,7 @@
     "tsx": "^4.23.13",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
+    "vite-plugin-solid": "^2.11.17",
     "vitest": "^5.0.1"
   }
 }

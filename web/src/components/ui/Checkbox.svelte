@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { mountCheckbox } from './mountCheckbox';
+
   interface Props {
     checked?: boolean | 'indeterminate';
     disabled?: boolean;
@@ -19,42 +22,18 @@
     onCheckedChange = () => {},
   }: Props = $props();
 
-  let inputEl = $state<HTMLInputElement | null>(null);
-  const uid = Math.random().toString(36).slice(2, 10);
-  const descriptionId = 'checkbox-' + uid + '-desc';
+  let host: HTMLSpanElement;
+  let mounted: ReturnType<typeof mountCheckbox> | undefined = $state.raw();
+  const currentProps = () => ({ checked, disabled, label, description, className, ariaLabel, onCheckedChange });
 
-  
-  $effect(() => {
-    if (!inputEl) return;
-    inputEl.checked = checked === true;
-    inputEl.indeterminate = checked === 'indeterminate';
+  onMount(() => {
+    mounted = mountCheckbox(host, currentProps());
+    return () => mounted?.dispose();
   });
 
-  function handleChange(event: Event & { currentTarget: EventTarget & HTMLInputElement }): void {
-    onCheckedChange(event.currentTarget.checked);
-  }
+  $effect(() => {
+    mounted?.update(currentProps());
+  });
 </script>
 
-<label
-  class="inline-flex! items-center! gap-2! select-none {disabled ? 'cursor-not-allowed! opacity-55' : 'cursor-pointer!'} {className}"
->
-  <input
-    bind:this={inputEl}
-    type="checkbox"
-    class="h-[17px]! w-[17px]! shrink-0 accent-accent!"
-    {disabled}
-    aria-label={ariaLabel || label || undefined}
-    aria-describedby={description ? descriptionId : undefined}
-    onchange={handleChange}
-  />
-  {#if label || description}
-    <span class="grid! gap-[3px]!">
-      {#if label}
-        <span class="text-sm! font-semibold! text-ink!">{label}</span>
-      {/if}
-      {#if description}
-        <small id={descriptionId} class="text-xs! leading-normal! text-muted!">{description}</small>
-      {/if}
-    </span>
-  {/if}
-</label>
+<span bind:this={host} class="contents"></span>

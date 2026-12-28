@@ -8,10 +8,12 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
     "moduleResolution": "bundler",
     "module": "esnext",
     "target": "esnext",
     "lib": ["esnext", "dom"]
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.svelte"]
 }
