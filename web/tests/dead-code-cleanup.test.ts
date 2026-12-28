@@ -13,6 +13,16 @@ const obsoleteFiles = [
   'web/src/features/combos/ComboProviderPicker.svelte',
   'web/src/features/combos/ComboModelPicker.svelte',
   'web/src/features/combos/ComboReferencePicker.svelte',
+  'web/src/features/combos/ComboChain.svelte',
+  'web/src/features/combos/ComboDetailsDialog.svelte',
+  'web/src/features/combos/ComboEditorDialog.svelte',
+  'web/src/features/combos/ComboPreviewDialog.svelte',
+  'web/src/features/combos/ComboTargetModelSelect.svelte',
+  'web/src/features/combos/ComboTargetSelect.svelte',
+  'web/src/features/combos/DashboardCombosPage.svelte',
+  'web/src/features/combos/combos.store.svelte.ts',
+  'web/src/features/combos/combo-model-picker.store.svelte.ts',
+  'web/src/features/combos/combos-v2.css',
   'assets/cli-demo.webp',
   'assets/hero-banner.jpg',
   'assets/ladybug-icon-on-a-layered-glass-background.webp',
@@ -24,7 +34,6 @@ const obsoleteFiles = [
 ];
 
 const obsoleteText = [
-  ['web/src/features/combos/DashboardCombosPage.svelte', 'Import is available in the legacy combo editor'],
   ['web/src/lib/locales/en.ts', 'Current process · v0.1.3'],
   ['web/src/features/combos/combo.types.ts', 'ComboTargetView'],
   ['src/admin/router.rs', '/api/v1/admin/routes'],

@@ -8,6 +8,7 @@ import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOve
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPageSolid';
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
+import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPageSolid';
 import { setAdminAccessToken, apiKeyApi, comboApi, overviewApi, providerApi, requestApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
@@ -161,6 +162,19 @@ describe('dashboard feature loading', () => {
     expect(await screen.findByRole('heading', { name: 'Overview', level: 1 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Recent requests')).toBeTruthy());
     expect(loadFeature).toHaveBeenCalledWith('overview');
+  });
+
+  test('combos renders through its Solid route chunk', async () => {
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
+    loadFeature.mockResolvedValue({ default: DashboardCombosPageSolid });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/combos');
+    render(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Combos', level: 1 })).toBeTruthy();
+    expect(await screen.findByText('No combos yet')).toBeTruthy();
+    expect(loadFeature).toHaveBeenCalledWith('combos');
   });
 
   test('help renders through its Solid route chunk', async () => {

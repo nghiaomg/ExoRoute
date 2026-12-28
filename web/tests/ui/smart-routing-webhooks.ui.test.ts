@@ -1,22 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
 import WebhookAlertPanel from '../../src/features/settings/WebhookAlertPanel.svelte';
-import { type WebhookSettings, comboApi, settingsApi, statisticsApi, webhookApi } from '../../src/lib/api';
+import { type WebhookSettings, settingsApi, webhookApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
-import type { GatewayCombo } from '../../src/lib/types';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
-
-const combo: GatewayCombo = {
-  id: 'combo-smart',
-  name: 'smart-default',
-  strategy: 'priority',
-  accepted_protocols: ['chat_completions'],
-  enabled: true,
-  targets: [{ provider_id: 'provider-a', model: 'fast/model', priority: 1, enabled: true }],
-};
 
 const savedWebhook: WebhookSettings = {
   enabled: false,
@@ -35,68 +24,11 @@ async function chooseOption(select: HTMLSelectElement, value: string): Promise<v
   await fireEvent.change(select, { target: { value } });
 }
 
-function renderCombos() {
-  return render(DashboardCombosPage, {
-    props: {
-      tr,
-      locale: 'en',
-      onNavigate: () => {},
-      onConnectionChange: () => {},
-      onProviderCountChange: () => {},
-    },
-  });
-}
-
 function renderSettings() {
   return render(WebhookAlertPanel, { props: { tr } });
 }
 
 describe('M69 smart routing and webhook alerting', () => {
-  test('a combo switched to Weighted shows per-target weights and saves them', async () => {
-    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo]);
-    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [{ id: 'provider-a', name: 'Provider A', enabled: true }], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
-    const update = vi.spyOn(comboApi, 'updateCombo').mockResolvedValue({ ok: true });
-
-    renderCombos();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Edit combo smart-default' }));
-
-    const strategy = await screen.findByRole('combobox', { name: 'Routing strategy' }) as HTMLSelectElement;
-    expect(strategy.value).toBe('priority');
-    await chooseOption(strategy, 'weighted');
-    expect((await screen.findAllByText('Weighted routing picks targets in proportion to their weight.')).length).toBeGreaterThanOrEqual(1);
-
-    const weight = await screen.findByRole('spinbutton', { name: 'Weight for target 1' }) as HTMLInputElement;
-    expect(weight.getAttribute('min')).toBe('1');
-    expect(weight.getAttribute('max')).toBe('1000');
-    expect(weight.value).toBe('100');
-    await fireEvent.input(weight, { target: { value: '250' } });
-
-    const form = strategy.closest('form') as HTMLFormElement;
-    await fireEvent.submit(form);
-
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
-    expect(update.mock.calls[0][1]).toMatchObject({ strategy: 'weighted' });
-    expect(update.mock.calls[0][1].targets[0]).toMatchObject({ provider_id: 'provider-a', model: 'fast/model', weight: 250 });
-  });
-
-  test('other strategies keep the weight input hidden and omit it on save', async () => {
-    vi.spyOn(comboApi, 'combos').mockResolvedValue([combo]);
-    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
-    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('unavailable'));
-    const update = vi.spyOn(comboApi, 'updateCombo').mockResolvedValue({ ok: true });
-
-    renderCombos();
-    await fireEvent.click(await screen.findByRole('button', { name: 'Edit combo smart-default' }));
-    const strategy = await screen.findByRole('combobox', { name: 'Routing strategy' }) as HTMLSelectElement;
-    await chooseOption(strategy, 'lowest_cost');
-    expect(screen.queryByRole('spinbutton', { name: 'Weight for target 1' })).toBeNull();
-
-    await fireEvent.submit(strategy.closest('form') as HTMLFormElement);
-    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
-    expect(update.mock.calls[0][1].targets[0]).not.toHaveProperty('weight');
-  });
-
   test('webhook settings save the chosen provider, events and chat id, then test the alert', async () => {
     vi.spyOn(settingsApi, 'settings').mockResolvedValue({});
     vi.spyOn(webhookApi, 'webhooks').mockResolvedValue(savedWebhook);

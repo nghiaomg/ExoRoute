@@ -2,6 +2,7 @@ export interface ModalLayerOptions {
   open: boolean;
   handleDismiss?: boolean;
   syncModal?: boolean;
+  appendToBody?: boolean;
 }
 
 let scrollLockCount = 0;
@@ -28,8 +29,11 @@ function unlockBodyScroll(): void {
 export function modalLayer(node: HTMLDialogElement, options: ModalLayerOptions) {
   let current = options;
   let locked = false;
+  const originalParent = node.parentElement;
+  const originalNextSibling = node.nextSibling;
+  const movedToBody = typeof document !== 'undefined' && options.appendToBody !== false && node.parentElement !== document.body;
 
-  if (typeof document !== 'undefined' && node.parentElement !== document.body) {
+  if (movedToBody) {
     document.body.appendChild(node);
   }
 
@@ -93,7 +97,12 @@ export function modalLayer(node: HTMLDialogElement, options: ModalLayerOptions) 
         unlockBodyScroll();
         locked = false;
       }
-      node.remove();
+      if (movedToBody && originalParent) {
+        const nextSibling = originalNextSibling?.parentNode === originalParent ? originalNextSibling : null;
+        originalParent.insertBefore(node, nextSibling);
+      } else if (!originalParent) {
+        node.remove();
+      }
     },
   };
 }

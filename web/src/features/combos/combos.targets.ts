@@ -1,7 +1,7 @@
 
 
 import { normalizeWeight, WEIGHT_DEFAULT } from '../../lib/api';
-import type { TargetDraft } from './combos.store.svelte';
+import type { TargetDraft } from './combos.store';
 
 export function reorderTargets<T extends { key: number }>(targets: readonly T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= targets.length || to >= targets.length) return [...targets];

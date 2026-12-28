@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
-import DashboardCombosPage from '../../src/features/combos/DashboardCombosPage.svelte';
 import { apiKeyApi, comboApi, providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
@@ -12,7 +11,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('api-keys and combos design-system standardization', () => {
   test('the three components contain no hardcoded colors or raw styles', () => {
-    for (const p of ['src/features/api-keys/DashboardApiKeysPage.svelte', 'src/features/combos/DashboardCombosPage.svelte', 'src/features/api-keys/ApiKeyScopeFields.svelte']) {
+    for (const p of ['src/features/api-keys/DashboardApiKeysPage.svelte', 'src/features/combos/DashboardCombosPageSolid.tsx', 'src/features/api-keys/ApiKeyScopeFields.svelte']) {
       const text = source(p);
       expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
       expect(text).toContain('class="');
@@ -37,17 +36,6 @@ describe('api-keys and combos design-system standardization', () => {
     vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
     const { unmount } = (await import('@testing-library/svelte')).render(DashboardApiKeysPage, { props: { tr, locale: 'en', onNavigate: () => {} } });
     expect(document.querySelector('.modal')).not.toBeNull();
-    unmount();
-  });
-  test('combo dialog opens with a working retry-until-success control', async () => {
-    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
-    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [] });
-    const { fireEvent, render, screen } = await import('@testing-library/svelte');
-    const { unmount } = render(DashboardCombosPage, { props: { tr, locale: 'en', actionRequest: { id: 1, page: 'combos' } } });
-    const control = await screen.findByRole('checkbox', { name: 'Retry until success' }) as HTMLInputElement;
-    expect(control.checked).toBe(false);
-    await fireEvent.click(control);
-    expect(control.checked).toBe(true);
     unmount();
   });
 });
