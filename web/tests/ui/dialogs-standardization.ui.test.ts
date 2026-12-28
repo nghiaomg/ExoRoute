@@ -9,7 +9,7 @@ const SOURCES = [
   'src/features/overview/DashboardOverviewPage.svelte',
   'src/features/chat/DashboardChatPage.svelte',
   'src/features/settings/DashboardSettingsPage.svelte',
-  'src/features/quota/DashboardQuotaPage.svelte',
+  'src/features/quota/DashboardQuotaPageSolid.tsx',
 ];
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

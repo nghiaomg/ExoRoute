@@ -4,8 +4,9 @@ import App from '../../src/App.svelte';
 import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
 import HelpPage from '../../src/features/help/DashboardHelpPage.svelte';
+import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
-import { setAdminAccessToken, apiKeyApi, overviewApi, providerApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
+import { setAdminAccessToken, apiKeyApi, overviewApi, providerApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 
 // The route bundles are code-split dynamic imports, so a missing or unrunnable
@@ -109,5 +110,20 @@ describe('dashboard feature loading', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     await waitFor(() => expect(screen.getByText('Test models through the gateway before wiring them into production.')).toBeTruthy());
+  });
+
+  test('quota renders through its Solid route chunk', async () => {
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({ accounts: [], next_cursor: null });
+    loadFeature.mockImplementation(async (page: string) => ({
+      default: page === 'quota' ? DashboardQuotaPageSolid : SettingsPage,
+    }));
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/quota');
+    render(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Quota' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('No providers configured.')).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('quota');
   });
 });

@@ -4,7 +4,7 @@ import { formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { providerLogo } from '../../lib/provider-logo';
 import type { Provider, ProviderUsageAccount, ProviderUsageQuota } from '../../lib/types';
-import type { AccountQuotaView, ProviderQuotaView } from './quota.store.svelte';
+import type { AccountQuotaView, ProviderQuotaView } from './quota.store';
 
 export function createQuotaPresenter(translate: Translate, locale: Locale) {
   function hasFreshQuotaData(view: ProviderQuotaView): boolean {

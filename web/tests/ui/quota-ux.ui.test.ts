@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardQuotaPage from '../../src/features/quota/DashboardQuotaPage.svelte';
+import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
 import { providerApi, quotaApi } from '../../src/lib/api';
 import type { Provider, ProviderAdapterCapabilities } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -21,7 +22,7 @@ function  provider(id: string): Provider {
 }
 
 function  renderPage() {
-  return render(DashboardQuotaPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
+  return renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
 }
 
 function  mockQuota(name: string, status: 'fresh' | 'stale', usedPercent: number) {
@@ -32,7 +33,7 @@ function  mockQuota(name: string, status: 'fresh' | 'stale', usedPercent: number
   }], next_cursor: null });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('quota UX', () => {
   test('renders an accessible progress ring instead of a plain percentage', async () => {
@@ -88,7 +89,7 @@ let  name = '42-glances-decades+split2424407867f4@icloud.com';
       })),
       next_cursor: null,
     }));
-    const { container } = renderPage();
+    const container = renderPage();
     await waitFor(() => expect(container.querySelectorAll('.quota-grid > article')).toHaveLength(4));
 
     await fireEvent.click(screen.getByRole('button', { name: 'Expand', exact: true }));

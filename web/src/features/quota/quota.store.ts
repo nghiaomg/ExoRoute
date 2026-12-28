@@ -1,3 +1,5 @@
+import { createMemo } from 'solid-js';
+import { createMutable } from 'solid-js/store';
 import { providerApi, quotaApi } from '../../lib/api';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCount, formatDate, type Translate } from '../../lib/format';
@@ -27,6 +29,7 @@ export interface ProviderQuotaView {
   expanded: boolean;
   keysLoaded: boolean;
   loadMoreBusy: boolean;
+  nextCursor?: string | null;
 }
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
@@ -37,61 +40,63 @@ export function createQuotaStore(getTr: () => Translate, getLocale: () => Locale
 const presenter = createQuotaPresenter(translate, locale);
 const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountQuotas, accountNeedsAttention, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, toAccountViews } = presenter;
 
-  let views = $state<ProviderQuotaView[]>([]);
-  let loading = $state(true);
-  let refreshing = $state(false);
-  let errorMessage = $state('');
+  const state = createMutable({
+    views: [] as ProviderQuotaView[],
+    loading: true,
+    refreshing: false,
+    errorMessage: '',
+    searchQuery: '',
+    detailOpen: false,
+    detailView: null as ProviderQuotaView | null,
+    detailAccount: null as AccountQuotaView | null,
+  });
   let generation = 0;
-  let searchQuery = $state('');
 
-  let detailOpen = $state(false);
-  let detailView = $state<ProviderQuotaView | null>(null);
-  let detailAccount = $state<AccountQuotaView | null>(null);
-
-  const reporting = $derived(views.filter((v) => v.hasData));
-  const quotaCapableProviders = $derived(views.filter((view) =>
+  const reporting = createMemo(() => state.views.filter((v) => v.hasData));
+  const quotaCapableProviders = createMemo(() => state.views.filter((view) =>
     exposesUsage(view.provider) && (view.provider.api_key_count ?? 0) > 0,
   ));
-  const allQuotaProvidersFresh = $derived(
-    quotaCapableProviders.length > 0 && quotaCapableProviders.every(hasFreshQuotaData),
+  const allQuotaProvidersFresh = createMemo(
+    () => quotaCapableProviders().length > 0 && quotaCapableProviders().every(hasFreshQuotaData),
   );
-  const incompleteQuotaProviders = $derived(quotaCapableProviders.filter((view) => view.usageIncomplete));
-  const boardViews = $derived(views.filter((view) =>
+  const incompleteQuotaProviders = createMemo(() => quotaCapableProviders().filter((view) => view.usageIncomplete));
+  const boardViews = createMemo(() => state.views.filter((view) =>
     exposesUsage(view.provider) && (view.provider.api_key_count ?? 0) > 0 && view.hasData,
   ));
-  const avgUtil = $derived.by(() => {
-    const values = reporting.flatMap((v) => v.quotas.map((q) => q.used_percent)).filter((n) => Number.isFinite(n));
+  const avgUtil = createMemo(() => {
+    const values = reporting().flatMap((v) => v.quotas.map((q) => q.used_percent)).filter((n) => Number.isFinite(n));
     if (!values.length) return null;
     return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
   });
-  const nearLimit = $derived(reporting.filter((v) => v.maxUsed !== null && v.maxUsed >= 80));
-  const attentionAccounts = $derived(
-    views.flatMap((v) => v.accountViews.filter((a) => a.needsAttention)),
+  const nearLimit = createMemo(() => reporting().filter((v) => v.maxUsed !== null && v.maxUsed >= 80));
+  const attentionAccounts = createMemo(
+    () => state.views.flatMap((v) => v.accountViews.filter((a) => a.needsAttention)),
   );
-  const totalAccounts = $derived(views.reduce((sum, v) => sum + v.accounts.length, 0));
-  const missingQuotaProviders = $derived(views.filter((view) =>
+  const totalAccounts = createMemo(() => state.views.reduce((sum, v) => sum + v.accounts.length, 0));
+  const missingQuotaProviders = createMemo(() => state.views.filter((view) =>
     exposesUsage(view.provider) && (view.provider.api_key_count ?? 0) > 0 && !view.hasData,
   ));
-  const missingKeys = $derived(views.filter((v) => v.provider.enabled && !(v.provider.api_key_count ?? 0)));
-  const localProviders = $derived(views.filter((v) => isLocal(v.provider)));
-  const normalizedQuery = $derived(searchQuery.trim().toLowerCase());
+  const missingKeys = createMemo(() => state.views.filter((v) => v.provider.enabled && !(v.provider.api_key_count ?? 0)));
+  const localProviders = createMemo(() => state.views.filter((v) => isLocal(v.provider)));
+  const normalizedQuery = createMemo(() => state.searchQuery.trim().toLowerCase());
 
   function accountsForSearch(view: ProviderQuotaView): AccountQuotaView[] {
-    if (!normalizedQuery || view.provider.name.toLowerCase().includes(normalizedQuery)) return view.accountViews;
-    return view.accountViews.filter(({ account }) => account.name.toLowerCase().includes(normalizedQuery));
+    const query = normalizedQuery();
+    if (!query || view.provider.name.toLowerCase().includes(query)) return view.accountViews;
+    return view.accountViews.filter(({ account }) => account.name.toLowerCase().includes(query));
   }
 
-  const visibleViews = $derived(boardViews.filter((view) => accountsForSearch(view).length > 0));
+  const visibleViews = createMemo(() => boardViews().filter((view) => accountsForSearch(view).length > 0));
 
-  let fetchAllAccounts = async function fetchAllAccounts(provider: Provider, cursor?: string): Promise<{ accounts: ProviderUsageAccount[]; nextCursor: string | null }> {
+  async function fetchAllAccounts(provider: Provider, cursor?: string): Promise<{ accounts: ProviderUsageAccount[]; nextCursor: string | null }> {
     const usage = await quotaApi.providerUsage(provider.id, cursor);
     return { accounts: usage.accounts ?? [], nextCursor: usage.next_cursor ?? null };
   }
 
-  let load = async function load(): Promise<void> {
+  async function load(): Promise<void> {
     const gen = ++generation;
-    loading = true;
-    errorMessage = '';
+    state.loading = true;
+    state.errorMessage = '';
     onConnectionChange('loading');
     try {
       const providerRows = await providerApi.providers();
@@ -137,33 +142,33 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
         }
       }));
       if (gen !== generation) return;
-      views = results;
+      state.views = results;
       onConnectionChange('loaded');
     } catch (error) {
       if (gen !== generation) return;
-      errorMessage = error instanceof Error ? error.message : translate('Could not load quota data.');
+      state.errorMessage = error instanceof Error ? error.message : translate('Could not load quota data.');
       onConnectionChange('error');
     } finally {
-      if (gen === generation) loading = false;
+      if (gen === generation) state.loading = false;
     }
   }
 
-  let refresh = async function refresh(): Promise<void> {
-    if (refreshing) return;
-    refreshing = true;
+  async function refresh(): Promise<void> {
+    if (state.refreshing) return;
+    state.refreshing = true;
     showDashboardToast(translate('Refreshing quota…'));
     try {
-      await Promise.all(views.filter((v) => exposesUsage(v.provider) && (v.hasData || v.provider.api_key_count)).map((v) =>
+      await Promise.all(state.views.filter((v) => exposesUsage(v.provider) && (v.hasData || v.provider.api_key_count)).map((v) =>
         quotaApi.refreshProviderUsage(v.provider.id).catch(() => null),
       ));
       await load();
       showDashboardToast(translate('Quota refreshed'));
     } finally {
-      refreshing = false;
+      state.refreshing = false;
     }
   }
 
-  let refreshAccount = async function refreshAccount(view: ProviderQuotaView, account: AccountQuotaView): Promise<void> {
+  async function refreshAccount(view: ProviderQuotaView, account: AccountQuotaView): Promise<void> {
     const keyId = account.account.key_id;
     if (!keyId) return;
     try {
@@ -177,15 +182,15 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
       view.maxUsed = view.quotas.length ? Math.max(...view.quotas.map((q) => q.used_percent)) : null;
       view.hasData = view.quotas.length > 0;
       view.attentionCount = merged.filter((a) => a.needsAttention).length;
-      views = [...views];
+      state.views = [...state.views];
       showDashboardToast(translate('Quota refreshed'));
     } catch {
       showDashboardToast(translate('unavailable'));
     }
   }
 
-  let loadMoreAccounts = async function loadMoreAccounts(view: ProviderQuotaView): Promise<void> {
-    const cursor = (view as ProviderQuotaView & { nextCursor?: string | null }).nextCursor;
+  async function loadMoreAccounts(view: ProviderQuotaView): Promise<void> {
+    const cursor = view.nextCursor;
     if (!cursor || view.loadMoreBusy) return;
     view.loadMoreBusy = true;
     try {
@@ -196,9 +201,9 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
       view.maxUsed = view.quotas.length ? Math.max(...view.quotas.map((q) => q.used_percent)) : null;
       view.hasData = view.quotas.length > 0;
       view.attentionCount = view.accountViews.filter((a) => a.needsAttention).length;
-      (view as ProviderQuotaView & { nextCursor?: string | null }).nextCursor = nextCursor;
+      view.nextCursor = nextCursor;
       view.usageIncomplete = !!nextCursor || view.accounts.some((a) => a.status !== 'fresh');
-      views = [...views];
+      state.views = [...state.views];
     } catch {
       showDashboardToast(translate('unavailable'));
     } finally {
@@ -206,31 +211,49 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     }
   }
 
-  let openDetail = function openDetail(view: ProviderQuotaView, account: AccountQuotaView | null = null): void {
-    detailView = view;
-    detailAccount = account;
-    detailOpen = true;
+  function openDetail(view: ProviderQuotaView, account: AccountQuotaView | null = null): void {
+    state.detailView = view;
+    state.detailAccount = account;
+    state.detailOpen = true;
   }
 
-  
-  let worstQuota = function worstQuota(view: ProviderQuotaView): ProviderUsageQuota | null {
+  function worstQuota(view: ProviderQuotaView): ProviderUsageQuota | null {
     if (!view.quotas.length) return null;
     return view.quotas.reduce((best, q) => (q.used_percent > best.used_percent ? q : best), view.quotas[0]);
   }
 
-  let scrollToCard = function scrollToCard(providerId: string) {
+  function scrollToCard(providerId: string): void {
     document.getElementById(`quota-card-${providerId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function mount() { void load(); return () => { generation += 1; }; }
-  function toggleExpanded(view: ProviderQuotaView): void { view.expanded = !view.expanded; views = [...views]; }
+  function toggleExpanded(view: ProviderQuotaView): void { view.expanded = !view.expanded; state.views = [...state.views]; }
   function setAllExpanded(expanded: boolean): void {
-    for (const view of visibleViews) {
+    for (const view of visibleViews()) {
       if (view.accounts.length > 1) view.expanded = expanded;
     }
   }
   function dispose() { generation += 1; }
-  return { mount, dispose, load, refresh, refreshAccount, loadMoreAccounts, openDetail, toggleExpanded, setAllExpanded, accountsForSearch, hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, worstQuota, scrollToCard, get views() { return views; }, set views(value: typeof views) { views = value; }, get loading() { return loading; }, set loading(value: typeof loading) { loading = value; }, get refreshing() { return refreshing; }, set refreshing(value: typeof refreshing) { refreshing = value; }, get errorMessage() { return errorMessage; }, set errorMessage(value: typeof errorMessage) { errorMessage = value; }, get searchQuery() { return searchQuery; }, set searchQuery(value: typeof searchQuery) { searchQuery = value; }, get detailOpen() { return detailOpen; }, set detailOpen(value: typeof detailOpen) { detailOpen = value; }, get detailView() { return detailView; }, set detailView(value: typeof detailView) { detailView = value; }, get detailAccount() { return detailAccount; }, set detailAccount(value: typeof detailAccount) { detailAccount = value; }, get reporting() { return reporting; }, get quotaCapableProviders() { return quotaCapableProviders; }, get allQuotaProvidersFresh() { return allQuotaProvidersFresh; }, get incompleteQuotaProviders() { return incompleteQuotaProviders; }, get boardViews() { return boardViews; }, get avgUtil() { return avgUtil; }, get nearLimit() { return nearLimit; }, get attentionAccounts() { return attentionAccounts; }, get totalAccounts() { return totalAccounts; }, get missingQuotaProviders() { return missingQuotaProviders; }, get missingKeys() { return missingKeys; }, get localProviders() { return localProviders; }, get visibleViews() { return visibleViews; } };
+  return {
+    mount, dispose, load, refresh, refreshAccount, loadMoreAccounts, openDetail, toggleExpanded, setAllExpanded,
+    accountsForSearch, hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName,
+    remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel,
+    statusClass, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, worstQuota, scrollToCard,
+    get views() { return state.views; }, set views(value: ProviderQuotaView[]) { state.views = value; },
+    get loading() { return state.loading; }, set loading(value: boolean) { state.loading = value; },
+    get refreshing() { return state.refreshing; }, set refreshing(value: boolean) { state.refreshing = value; },
+    get errorMessage() { return state.errorMessage; }, set errorMessage(value: string) { state.errorMessage = value; },
+    get searchQuery() { return state.searchQuery; }, set searchQuery(value: string) { state.searchQuery = value; },
+    get detailOpen() { return state.detailOpen; }, set detailOpen(value: boolean) { state.detailOpen = value; },
+    get detailView() { return state.detailView; }, set detailView(value: ProviderQuotaView | null) { state.detailView = value; },
+    get detailAccount() { return state.detailAccount; }, set detailAccount(value: AccountQuotaView | null) { state.detailAccount = value; },
+    get reporting() { return reporting(); }, get quotaCapableProviders() { return quotaCapableProviders(); },
+    get allQuotaProvidersFresh() { return allQuotaProvidersFresh(); }, get incompleteQuotaProviders() { return incompleteQuotaProviders(); },
+    get boardViews() { return boardViews(); }, get avgUtil() { return avgUtil(); }, get nearLimit() { return nearLimit(); },
+    get attentionAccounts() { return attentionAccounts(); }, get totalAccounts() { return totalAccounts(); },
+    get missingQuotaProviders() { return missingQuotaProviders(); }, get missingKeys() { return missingKeys(); },
+    get localProviders() { return localProviders(); }, get visibleViews() { return visibleViews(); },
+  };
 }
 
 export type QuotaStore = ReturnType<typeof createQuotaStore>;

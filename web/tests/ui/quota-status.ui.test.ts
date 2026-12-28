@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardQuotaPage from '../../src/features/quota/DashboardQuotaPage.svelte';
+import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
 import { providerApi, quotaApi } from '../../src/lib/api';
 import type { Provider, ProviderAdapterCapabilities } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -36,18 +37,10 @@ function provider(id: string, apiKeyCount = 1): Provider {
 }
 
 function renderPage() {
-  return render(DashboardQuotaPage, {
-    props: {
-      tr,
-      locale: 'en',
-      onNavigate: () => {},
-      onConnectionChange: () => {},
-      onProviderCountChange: () => {},
-    },
-  });
+  return renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('quota status truthfulness', () => {
   test('uses credits when quota amount has no unit', async () => {

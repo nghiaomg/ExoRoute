@@ -1,4 +1,6 @@
 import { Match, Show, Switch, createEffect, onMount } from 'solid-js';
+import type { Component as SolidComponent } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import type { Component } from 'svelte';
 import DashboardAppShellSolid from './components/layout/DashboardAppShellSolid';
 import LegacySvelteHost from './components/legacy/LegacySvelteHost';
@@ -7,6 +9,7 @@ import LoginPageSolid from './features/auth/LoginPageSolid';
 import ProviderOAuthCallbackFlowSolid from './features/providers/ProviderOAuthCallbackFlowSolid';
 import DocsRouteSolid from './features/docs/DocsRouteSolid';
 import KeyPortalPageSolid from './features/key-portal/KeyPortalPageSolid';
+import type { DashboardQuotaPageSolidProps } from './features/quota/DashboardQuotaPageSolid';
 import { createAppStore } from './app.store';
 import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/app-router';
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
@@ -100,13 +103,16 @@ export default function AppSolid() {
             shell={{ page: detailSection(store.currentPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, theme: themeScheme(store.theme), tr: store.tr, locale: store.locale }}
             actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onThemeToggle: store.toggleTheme }}
           >
+            <Show when={store.currentPage === 'quota' && store.activeFeaturePage === 'quota' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+              {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardQuotaPageSolidProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} />}
+            </Show>
             <Show when={store.providerOAuthNotice}>
               <div class={`provider-oauth-callback-banner ${store.providerOAuthNoticeTone === 'success' ? 'success' : ''} ${store.providerOAuthNoticeTone === 'error' ? 'error' : ''}`} role={store.providerOAuthNoticeTone === 'error' ? 'alert' : 'status'}>
                 <span>{store.providerOAuthNotice}</span>
                 <button class="icon-button" type="button" aria-label={store.tr('Dismiss notification')} onclick={store.dismissOAuthNotice}>×</button>
               </div>
             </Show>
-            <Show when={store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
+            <Show when={store.currentPage !== 'quota' && store.activeFeature && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey}>
               <LegacySvelteHost component={store.activeFeature} componentProps={featureProps()} />
             </Show>
             <Show when={store.featureLoadError === store.currentPage}>
