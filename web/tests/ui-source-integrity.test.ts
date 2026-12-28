@@ -94,9 +94,9 @@ test('every static SVG sprite reference resolves to a symbol in DashboardIconSpr
 });
 
 test('dashboard shell exposes exactly one main landmark and settings uses its style root', () => {
-  const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShell.svelte'), 'utf8');
+  const shell = readFileSync(join(SRC, 'components/layout/DashboardAppShellSolid.tsx'), 'utf8');
   assert.equal((shell.match(/<main\b/g) ?? []).length, 1, 'DashboardAppShell should render exactly one <main>');
-  assert.equal((shell.match(/<\/main>/g) ?? []).length, 1, 'DashboardAppShell should close exactly one </main>');
+  assert.equal((shell.match(/<main\b[^>]*\/>/g) ?? []).length, 1, 'DashboardAppShell should render one empty content mount');
   const settings = readFileSync(join(SRC, 'features/settings/DashboardSettingsPage.svelte'), 'utf8');
   assert.ok(settings.includes('role="tablist"'), 'settings page renders the tab list');
   assert.ok(!settings.includes('store.settings-view'), 'settings page keeps the corrupted root out');

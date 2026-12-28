@@ -21,12 +21,12 @@ Base branch: `develop` at `8f02099`.
 4. **Done — password input.** `PasswordInputSolid.tsx` owns visibility state, controlled text, validation attributes, accessible helper/error relationships and show/hide controls. A temporary Svelte adapter retains `$bindable` callers. `lucide-solid` supplies matching icons. The existing input tests verify text changes propagate through a bound Svelte caller.
 5. **Done — shared input.** `InputSolid.tsx` supports text, numeric, checkbox, radio, file, range and hidden inputs, native attributes, callbacks, value/group bindings and element references. Existing Svelte consumers use a temporary adapter. Regression tests cover radio selection and element references.
 6. **Done — FormField.** `FormFieldSolid.tsx` now owns native field rendering, controlled values, helper/error announcements and required/disabled states. A temporary Svelte adapter retains existing bindings and callbacks.
-7. **In progress — remaining shared components and authentication.** The login panel, language picker, login store, password change form and password-change store now run in Solid. The Svelte `LoginPage.svelte` bridge remains until the application shell is converted. Obsolete Svelte auth form/store files have been removed.
-8. **Pending — application shell, routing and shared state.**
+7. **In progress — remaining shared components and authentication.** The login panel, language picker, login store, password change form and password-change store now run in Solid. The Svelte `LoginPage.svelte` bridge remains until the application root is converted. Obsolete Svelte auth form/store files have been removed. The dashboard shell and mobile navigation now run in Solid behind a temporary Svelte slot bridge.
+8. **In progress — application root, routing and shared state.** A Solid port of the app store is underway; the root mount and route rendering still use Svelte.
 9. **Pending — all feature pages and interactions.**
 10. **Pending — remove legacy CSS and replace with Tailwind utilities and theme tokens.**
 11. **Pending — migrate UI tests and remove Svelte dependencies/tooling.**
-12. **In progress — screenshot and compare all desktop/mobile routes and interactive states.** Login screenshots include desktop/mobile admin login plus API-key mode at `migration-screenshots/milestone-4-login/`.
+12. **In progress — screenshot and compare all desktop/mobile routes and interactive states.** Login screenshots include desktop/mobile admin login plus API-key mode at `migration-screenshots/milestone-4-login/`. Dashboard shell screenshots include baseline Svelte and Solid desktop/mobile views plus the open mobile menu under `migration-screenshots/milestone-5-shell/`.
 13. **Pending — full frontend checks and running-app validation.**
 
 ## Verification notes
@@ -42,6 +42,8 @@ Input pilot checks: `npm run check` passed with 0 Svelte diagnostics. The input 
 FormField pilot checks: `npm run check` passed with 0 Svelte diagnostics. `tests/ui/input-component.ui.test.ts` passed (11 tests, including FormField label, callback, helper and error behavior). `npm run build` passed with existing Svelte store and large-chunk warnings.
 
 Authentication pilot checks: `npm run check` passed with 0 diagnostics. Login, redirect and key portal suites passed (16 tests). `npm run build` passed with the existing help-store warnings and large-chunk warning. Playwright confirmed the admin login and API-key login at desktop/mobile, API-key form visibility, and no horizontal overflow. Desktop/mobile login screenshots match the preceding Solid input milestone except for 195/358 pixels respectively from tiny browser rendering differences.
+
+Dashboard shell checks: `npm run check` passed with 0 diagnostics. Mobile navigation, release notice and header search suites passed (10 tests); the broader shell, horizontal-overflow and source-integrity suites passed (19 tests). `npm run build` passed with the existing Svelte store and large-chunk warnings. Playwright compared against the preceding Svelte shell with a mocked authenticated session: desktop screenshots were pixel-identical (0 changed pixels), mobile differed by 31 pixels, and the open mobile menu locked body scrolling. Desktop/mobile viewport widths remained 1440/390px with no page errors.
 
 Chromium screenshots are saved under `migration-screenshots/`. Baseline login shots are at `baseline/login-desktop.png` and `baseline/login-mobile.png`. Comparing them with `milestone-1-fixed/` revealed horizontal overflow at 390px caused by content-box sizing on the login card and password field. Both now use Tailwind `box-border!`. Playwright confirmed `document.documentElement.scrollWidth` equals the 1440px and 390px viewports after the fix, and the updated screenshots were visually reviewed.
 
