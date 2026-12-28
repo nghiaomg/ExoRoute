@@ -6,7 +6,7 @@ interface ProviderAvatarSolidProps {
   logoUrl?: string | null;
   adapterId?: string | null;
   providerId?: string | null;
-  size?: 'card' | 'table';
+  size?: 'card' | 'table' | 'header';
 }
 
 function getInitial(value?: string | null): string {
@@ -20,7 +20,7 @@ export default function ProviderAvatarSolid(props: ProviderAvatarSolidProps) {
   const [imageFailed, setImageFailed] = createSignal(false);
   const logo = createMemo(() => providerLogo(props.logoUrl, props.adapterId, props.providerId, props.name));
   const initial = createMemo(() => getInitial(props.name));
-  const sizeClass = () => props.size === 'table' ? 'size-[30px] rounded-[8px] text-[11px]' : 'size-[38px] rounded-[10px] text-[14px]';
+  const sizeClass = () => props.size === 'table' ? 'size-[30px] rounded-[8px] text-[11px]' : props.size === 'header' ? 'size-[42px] rounded-[10px] text-sm' : 'size-[38px] rounded-[10px] text-[14px]';
   createEffect(() => { logo(); setImageFailed(false); });
 
   return (
