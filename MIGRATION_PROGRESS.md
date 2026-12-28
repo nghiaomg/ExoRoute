@@ -13,10 +13,24 @@ Base branch: `develop` at `8f02099`.
 - [ ] Capture and compare every screen on desktop and mobile, including interactive states.
 - [ ] Run typecheck, applicable lint, tests and production build, then verify the running application.
 
-## Current milestone
+## Milestones
 
-Milestone 1 (Solid toolchain and shared checkbox pilot): SolidJS and `vite-plugin-solid` are installed, Vite and Vitest compile Solid TSX alongside the existing Svelte app, and the existing Svelte checkbox temporarily mounts the Solid checkbox implementation. The pilot covers controlled, disabled and indeterminate states, accessible labels/descriptions and callback behavior.
+1. **In progress — Solid toolchain and shared component pilot.** SolidJS and `vite-plugin-solid` are installed. Vite and Vitest compile both Solid TSX and Svelte while features migrate. `CheckboxSolid.tsx` is mounted by a temporary Svelte adapter so existing callers remain functional. Its controlled, disabled, indeterminate, label, description and callback behavior is covered by a test alongside existing request-column tests.
+2. **Done — baseline login screenshots and responsive overflow fix.** The original mobile screenshot exposed an overflowing login card and password input. Added Tailwind `box-border!` to both. Playwright confirmed the login document width equals viewport widths at 1440px and 390px. Captured and visually reviewed before and after screenshots in `migration-screenshots/`.
+3. **Pending — remaining shared components.**
+4. **Pending — application shell, routing, authentication and shared state.**
+5. **Pending — all feature pages and interactions.**
+6. **Pending — remove legacy CSS and replace with Tailwind utilities and theme tokens.**
+7. **Pending — migrate UI tests and remove Svelte dependencies/tooling.**
+8. **Pending — screenshot and compare all desktop/mobile routes and interactive states.**
+9. **Pending — full frontend checks and running-app validation.**
 
-Validation so far: `npm run check` and standalone `npx tsc --noEmit` passed. `npm run build` passed with existing Svelte migration warnings and a large-chunk warning. The checkbox pilot plus existing request-column checkbox tests passed (2 files, 11 tests). `node scripts/check_source_boundaries.mjs` and `git diff --check` passed. `npm audit --omit=dev` reports a high-severity issue in the still-installed Svelte dependency tree (`devalue`); it needs re-evaluation after Svelte is removed. No repository lint script exists. Browser tool initialization failed, so screen capture is pending a local Chromium attempt.
+## Verification notes
 
-Next: migrate shared UI components and replace Svelte test wrappers with direct Solid testing. Remove the temporary Svelte checkbox wrapper when all callers are Solid.
+Milestone 1 `npm run check` (Svelte diagnostics plus `tsc --noEmit`) passed. Targeted Vitest suites passed, 12 tests across 2 files in the latest run. `npm run build` passed with warnings in existing `.svelte.ts` stores and a large-chunk warning. `node scripts/check_source_boundaries.mjs` and `git diff --check` passed. `npm audit --omit=dev` reports a high-severity issue in the still-installed Svelte dependency tree (`devalue`); recheck after Svelte removal. The project has no lint script.
+
+Chromium screenshots are saved under `migration-screenshots/`. Baseline login shots are at `baseline/login-desktop.png` and `baseline/login-mobile.png`. Comparing them with `milestone-1-fixed/` revealed horizontal overflow at 390px caused by content-box sizing on the login card and password field. Both now use Tailwind `box-border!`. Playwright confirmed `document.documentElement.scrollWidth` equals the 1440px and 390px viewports after the fix, and the updated screenshots were visually reviewed.
+
+## Next step
+
+Migrate remaining shared UI components and use Solid test utilities directly. Remove the temporary Svelte checkbox wrapper when callers have migrated.

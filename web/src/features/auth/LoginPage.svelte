@@ -32,7 +32,7 @@
 </script>
 
 <main class="grid min-h-screen content-center place-items-center bg-paper px-4 py-7">
-  <section class="w-[min(440px,100%)] rounded-2xl border border-[var(--rule)] bg-surface p-[26px] shadow-[0_1px_0_rgba(0,0,0,0.02)]" aria-labelledby="login-title">
+  <section class="box-border! w-[min(440px,100%)] rounded-2xl border border-[var(--rule)] bg-surface p-[26px] shadow-[0_1px_0_rgba(0,0,0,0.02)]" aria-labelledby="login-title">
     <div class="mb-[26px] flex items-center justify-between gap-3">
       <a class="inline-flex items-center gap-[8px] text-[15px] font-semibold tracking-[-0.02em] text-ink no-underline" href="/docs"><FlyingFishLogo size={22} variant="mark" />ExoRoute <small class="text-[11px] font-medium text-muted">v{DASHBOARD_VERSION}</small></a>
       <div class="flex items-center gap-1.5">
