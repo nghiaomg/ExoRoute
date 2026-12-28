@@ -26,7 +26,7 @@ describe('dialog standardization', () => {
   });
 
   test('shared primitives expose the language select on docs layout', () => {
-    expect(readFileSync(resolve(process.cwd(), 'src/features/docs/DocsLayout.svelte'), 'utf8')).toContain('LanguageSelect');
+    expect(readFileSync(resolve(process.cwd(), 'src/features/docs/DocsLayoutSolid.tsx'), 'utf8')).toContain('LanguageSelectSolid');
     expect(readFileSync(resolve(process.cwd(), 'src/components/layout/LanguageSelect.svelte'), 'utf8')).toContain('select');
     expect(LanguageSelect).toBeTypeOf('function');
     expect(tr('Hello {name}', { name: 'Ada' })).toBe('Hello Ada');

@@ -4,7 +4,7 @@ import DashboardAppShellSolid from './components/layout/DashboardAppShellSolid';
 import LegacySvelteHost from './components/legacy/LegacySvelteHost';
 import LoginPageSolid from './features/auth/LoginPageSolid';
 import ProviderOAuthCallbackFlow from './features/providers/ProviderOAuthCallbackFlow.svelte';
-import DocsRoute from './features/docs/DocsRoute.svelte';
+import DocsRouteSolid from './features/docs/DocsRouteSolid';
 import KeyPortalPage from './features/key-portal/KeyPortalPage.svelte';
 import NotFoundPage from './components/layout/NotFoundPage.svelte';
 import { createAppStore } from './app.store';
@@ -82,7 +82,7 @@ export default function AppSolid() {
           <main class="auth-bootstrap session-check-screen" role="status"><section class="session-check-card"><span class="auth-bootstrap-spinner"></span><p>{store.tr('Checking admin session…')}</p></section></main>
         </Match>
         <Match when={docsPage()}>
-          <LegacySvelteHost component={asLegacyComponent(DocsRoute)} componentProps={docsProps()} />
+          <DocsRouteSolid {...docsProps()} />
         </Match>
         <Match when={store.keyPortalActive && store.keyPortalSession}>
           <LegacySvelteHost component={asLegacyComponent(KeyPortalPage)} componentProps={{ tr: store.tr, locale: store.locale, session: store.keyPortalSession, onSignOut: store.signOutOfKeyPortal }} />

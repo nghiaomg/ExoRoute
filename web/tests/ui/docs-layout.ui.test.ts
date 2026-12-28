@@ -1,16 +1,17 @@
-import { render, screen, within } from '@testing-library/svelte';
-import { describe, expect, test, vi } from 'vitest';
-import DocsLayout from '../../src/features/docs/DocsLayout.svelte';
-import { createRawSnippet } from 'svelte';
+import { fireEvent, screen, within } from '@testing-library/svelte';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import DocsLayoutSolid from '../../src/features/docs/DocsLayoutSolid';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
+import type { DocsPage } from '../../src/lib/navigation';
 import type { Locale } from '../../src/lib/i18n';
-const tr = (key, vars) => key.replace(/\{(\w+)\}/g, (_, n) => String(vars?.[n] ?? `{${n}}`));
 const preferences = { locale: 'en' as Locale, theme: 'light' as const, themePreference: 'light' as const, scheme: 'light' as const, setLocale: vi.fn(), setTheme: vi.fn(), setThemePreference: vi.fn() };
-function renderLayout(page = 'docs-quickstart') {
-  const children = createRawSnippet(() => ({
-    render: () => '<div><h2>Install step</h2><p>Body</p></div>',
-  }));
-  return render(DocsLayout, { props: { page, locale: 'en', preferences, onNavigate: vi.fn(), onExitDocs: vi.fn(), children } });
+function renderLayout(page: DocsPage = 'docs-quickstart') {
+  const onNavigate = vi.fn();
+  renderSolid(DocsLayoutSolid, { page, locale: 'en', preferences, onNavigate, onExitDocs: vi.fn(), children: 'Install step' });
+  return onNavigate;
 }
+
+afterEach(cleanupSolid);
 
 describe('standalone documentation workspace', () => {
   test('renders one documentation sidebar and a single language selector', () => {
@@ -25,5 +26,16 @@ describe('standalone documentation workspace', () => {
     const sidebar = screen.getByRole('complementary', { name: /Documentation navigation/i });
     expect(within(sidebar).getByRole('button', { name: 'Quickstart' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('navigation', { name: /On this page/i })).toBeTruthy();
+  });
+
+  test('search filters navigation and selecting a route closes the mobile menu', () => {
+    const onNavigate = renderLayout();
+    const search = screen.getByRole('searchbox', { name: /Search documentation/ });
+    fireEvent.input(search, { target: { value: 'reference' } });
+    const sidebar = screen.getByRole('complementary', { name: /Documentation navigation/i });
+    expect(within(sidebar).getByRole('button', { name: 'API reference' })).toBeTruthy();
+    expect(within(sidebar).queryByRole('button', { name: 'Quickstart' })).toBeNull();
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'API reference' }));
+    expect(onNavigate).toHaveBeenCalledWith('docs-reference');
   });
 });

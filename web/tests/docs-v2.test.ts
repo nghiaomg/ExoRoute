@@ -5,16 +5,16 @@ import test from 'node:test';
 const source = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 test('v2 docs pages use the sketch docs shell and content classes', () => {
-  const shell = source('web/src/features/docs/DocsLayout.svelte');
+  const shell = source('web/src/features/docs/DocsLayoutSolid.tsx');
   for (const needle of ['docs-workspace', 'docs-sidebar', 'docs-main', 'docs-topbar', 'docs-body', 'docs-pager']) {
     assert.ok(shell.includes(needle), `DocsLayout should contain ${needle}`);
   }
 
   const pages: Array<[string, string[]]> = [
-    ['web/src/features/docs/DocsHomePage.svelte', ['docs-hero', 'docs-badge-row', 'docs-flow']],
-    ['web/src/features/docs/DocsQuickstartPage.svelte', ['docs-step-grid', 'docs-step-card', 'docs-checklist']],
-    ['web/src/features/docs/DocsIntegrationsPage.svelte', ['docs-table-wrap', 'docs-callout', 'docs-guide-grid', 'docs-troubleshooting']],
-    ['web/src/features/docs/DocsReferencePage.svelte', ['docs-table-wrap', 'docs-table', 'docs-kicker-line']],
+    ['web/src/features/docs/DocsHomePageSolid.tsx', ['docs-hero', 'docs-badge-row', 'docs-flow']],
+    ['web/src/features/docs/DocsQuickstartPageSolid.tsx', ['docs-step-grid', 'docs-step-card', 'docs-checklist']],
+    ['web/src/features/docs/DocsIntegrationsPageSolid.tsx', ['docs-table-wrap', 'docs-callout', 'docs-guide-grid', 'docs-troubleshooting']],
+    ['web/src/features/docs/DocsReferencePageSolid.tsx', ['docs-table-wrap', 'docs-table', 'docs-kicker-line']],
   ];
   for (const [path, needles] of pages) {
     const text = source(path);
