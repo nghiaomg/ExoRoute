@@ -1,15 +1,13 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import type { Component as SvelteComponent } from 'svelte';
 import { providerApi } from '../../lib/api';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { GatewayCombo, Provider, ProviderBreakdown } from '../../lib/types';
-import LegacySvelteHost from '../../components/legacy/LegacySvelteHost';
 import ProviderDetailHeaderSolid from './ProviderDetailHeader';
 import ProviderHealthCardSolid, { type ProviderHealthStateSolid } from './ProviderHealthCard';
 import ProviderKeyManagerDialogSolid from './ProviderKeyManagerDialog';
 import ProviderDeleteConfirmDialogSolid from './ProviderDeleteConfirmDialog';
-import { resolveAuthPanel } from './auth-panel.registry';
+import CodexOAuthPanelSolid from './CodexOAuthPanel';
 import ProviderConfigDialogSolid from './ProviderConfigDialog';
 import ProviderKeysCardSolid from './ProviderKeysCard';
 import ProviderModelCatalogSolid from './ProviderModelCatalog';
@@ -35,7 +33,6 @@ const tabLabels = {
 type DetailTab = keyof typeof tabLabels;
 const panelClass = 'min-w-0 rounded-[10px] border border-[var(--rule)] bg-surface p-5';
 const kvRow = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-[var(--rule)] py-2 last:border-b-0';
-const asLegacyComponent = (component: unknown) => component as SvelteComponent<Record<string, unknown>>;
 
 export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolidProps) {
   const [activeTab, setActiveTab] = createSignal<DetailTab>('overview');
@@ -48,8 +45,8 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   const supportsKeys = createMemo(() => provider().capabilities?.api_keys ?? !isOAuthProvider());
   const isFreebuff = createMemo(() => provider().id === 'freebuff' || provider().adapter_id === 'freebuff');
   const stats = createMemo<ProviderBreakdown | null>(() => props.health.status === 'ready' ? props.health.stats : null);
-  const authPanel = createMemo(() => resolveAuthPanel(provider().capabilities?.auth_panel));
   const isDeviceCodeAuthPanel = createMemo(() => ['kilocode', 'muse', 'qoder', 'kiro'].includes(provider().capabilities?.auth_panel ?? ''));
+  const isCodexAuthPanel = createMemo(() => ['openai_codex', 'cline'].includes(provider().capabilities?.auth_panel ?? ''));
   const credentialLabel = createMemo(() => isOAuthProvider() ? (supportsKeys() ? 'Credentials' : 'Accounts') : 'API keys');
   const tabs = createMemo(() => (Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
     (tab !== 'accounts' || isOAuthProvider()) && (tab !== 'keys' || supportsKeys())));
@@ -97,11 +94,9 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         </Show>
         <Show when={activeTab() === 'accounts' && isOAuthProvider()}>
           <section class={`${panelClass} grid gap-5`}>
-            <Show when={isDeviceCodeAuthPanel()} fallback={
-              <Show when={authPanel()?.oauth} fallback={<p class="text-sm text-muted" role="status">{props.tr('OAuth sign-in is unavailable for this adapter.')}</p>}>
-                {(component) => <LegacySvelteHost component={asLegacyComponent(component())} componentProps={{ providerId: provider().id, providerAdapterId: provider().adapter_id, providerName: provider().name, open: true, tr: props.tr, onConnected: props.onProviderChanged }} />}
-              </Show>
-            }>
+            <Show when={isDeviceCodeAuthPanel()} fallback={<Show when={isCodexAuthPanel()} fallback={<p class="text-sm text-muted" role="status">{props.tr('OAuth sign-in is unavailable for this adapter.')}</p>}>
+              <CodexOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={props.onProviderChanged} />
+            </Show>}>
               <DeviceCodeOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={props.onProviderChanged} />
             </Show>
             <ProviderKeysCardSolid {...providerKeysProps('oauth')} />
