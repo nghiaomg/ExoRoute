@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
+import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import { workspaceChatApi } from '../../src/lib/api';
 import { dashboardToast } from '../../src/lib/dashboard-ui';
 import { modelsResult, sendWithDefaultModel, tr } from './support/chat-page-harness';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const { streamChat } = vi.hoisted(() => ({ streamChat: vi.fn() }));
 vi.mock('../../src/lib/api/workspace-chat-stream', async (importOriginal) => {
@@ -25,6 +26,7 @@ function observeToasts(): string[] {
 }
 
 afterEach(() => {
+  cleanupSolid();
   toastUnsubscribers.splice(0).forEach((unsubscribe) => unsubscribe());
   dashboardToast.set(null);
   vi.clearAllMocks();

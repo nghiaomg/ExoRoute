@@ -13,7 +13,7 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
     ['web/src/features/quota/DashboardQuotaPage.tsx', ['quota-grid', 'QuotaProviderCardSolid'], 'quota-grid'],
     ['web/src/features/quota/QuotaProviderCard.tsx', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
     ['web/src/features/settings/DashboardSettingsPage.svelte', ['role="tablist"', 'role="tabpanel"', 'grid gap-[18px]'], 'grid gap-[18px]'],
-    ['web/src/features/chat/DashboardChatPage.svelte', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
+    ['web/src/features/chat/DashboardChatPage.tsx', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
     ['web/src/features/help/DashboardHelpPage.tsx', ['grid-cols-4', 'min-[1001px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]', 'Gateway endpoint'], 'grid-cols-4'],
   ];
   for (const [path, needles, marker] of pages) {
@@ -28,7 +28,7 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
 test('v2 page styles define the sketch component classes', () => {
   const styles: Array<[string, string[]]> = [
     ['web/src/features/quota/quota-v2.css', ['.quota-grid', '.quota-card-head', '.account-row']],
-    ['web/src/features/chat/chat-v2.css', ['.chat-layout', '.chat-side', '.chat-main']],
+    ['web/src/styles/tailwind.css', ['--color-chat-surface:', '--color-chat-panel:', '--color-chat-model-bar:']],
   ];
   for (const [path, needles] of styles) {
     const css = source(path);

@@ -7,7 +7,7 @@ import type { Translate } from '../../src/lib/format';
 const SOURCES = [
   'src/features/providers/DashboardProvidersPage.svelte',
   'src/features/overview/DashboardOverviewPage.tsx',
-  'src/features/chat/DashboardChatPage.svelte',
+  'src/features/chat/DashboardChatPage.tsx',
   'src/features/settings/DashboardSettingsPage.svelte',
   'src/features/quota/DashboardQuotaPage.tsx',
 ];

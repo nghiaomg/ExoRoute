@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
+import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import { workspaceChatApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import type { WorkspaceChatStreamHandlers } from '../../src/lib/api/workspace-chat-stream';
 import { modelsResult, sendWithDefaultModel, tr } from './support/chat-page-harness';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 // The production page imports the SSE transport directly; replace only that
 // function while keeping the module's shared api surface intact.
@@ -28,6 +29,7 @@ function observeToasts(): string[] {
 }
 
 afterEach(() => {
+  cleanupSolid();
   toastUnsubscribers.splice(0).forEach((unsubscribe) => unsubscribe());
   dismissDashboardToast();
   dashboardToast.set(null);

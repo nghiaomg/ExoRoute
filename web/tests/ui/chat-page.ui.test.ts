@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
+import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 import { ApiError, workspaceChatStreamApi, workspaceChatApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import type { Translate } from '../../src/lib/format';
@@ -41,6 +42,7 @@ function observeToasts(): string[] {
 }
 
 afterEach(() => {
+  cleanupSolid();
   toastUnsubscribers.splice(0).forEach((unsubscribe) => unsubscribe());
   // Drain the module-level toast queue/timer so one test's toast cannot
   // delay the next test's message behind a stale timer.

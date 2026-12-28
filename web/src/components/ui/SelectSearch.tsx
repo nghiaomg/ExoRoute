@@ -18,6 +18,7 @@ export interface SelectSearchDisplay {
   clearLabel?: string;
   openOnClick?: boolean;
   noOptionsText?: string;
+  inputClass?: string;
 }
 
 interface SelectSearchSolidProps {
@@ -135,8 +136,8 @@ export default function SelectSearchSolid(props: SelectSearchSolidProps) {
         aria-activedescendant={open() && filteredItems()[activeIndex()] ? `${id}-option-${activeIndex()}` : undefined}
         aria-autocomplete="list"
         class={display().pill
-          ? 'min-h-[var(--control-height-compact)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-2.5 pe-8 text-xs text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55'
-          : 'min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 pe-8 text-xs text-ink placeholder:text-muted hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken'}
+          ? `min-h-[var(--control-height-compact)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-2.5 pe-8 text-xs text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55 ${display().inputClass ?? ''}`
+          : `min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 pe-8 text-xs text-ink placeholder:text-muted hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken ${display().inputClass ?? ''}`}
         onClick={() => { if (display().openOnClick !== false) openPanel(); }}
         onInput={handleInput}
         onKeyDown={handleKeyDown}
