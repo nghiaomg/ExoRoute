@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage.svelte';
-import OverviewRequests from '../../src/features/overview/OverviewRequests.svelte';
+import OverviewRequestsSolid from '../../src/features/overview/OverviewRequestsSolid';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { RequestLog } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
@@ -39,6 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanupSolid();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -59,14 +61,14 @@ describe('request detail drawer parity', () => {
     await vi.waitFor(() => expect(document.querySelector('dialog.request-detail-drawer')).toBeNull());
     requests.unmount();
 
-    const overview = render(OverviewRequests, { props: { tr, locale: 'en', requests: [row], onNavigate: vi.fn() } });
+    const overview = renderSolid(OverviewRequestsSolid, { tr, locale: 'en', requests: [row], onNavigate: vi.fn() });
     expect(document.querySelector('dialog.request-detail-drawer')).toBeNull();
-    await fireEvent.click(overview.container.querySelector('tbody tr[data-clickable]') as HTMLElement);
+    await fireEvent.click(overview.querySelector('tbody tr[data-clickable]') as HTMLElement);
     const overviewDialog = await screen.findByRole('dialog', { name: 'Request detail' });
     const overviewDrawer = structure(overviewDialog);
     await fireEvent(overviewDialog, new Event('cancel', { cancelable: true }));
     await vi.waitFor(() => expect(document.querySelector('dialog.request-detail-drawer')).toBeNull());
-    overview.unmount();
+    cleanupSolid();
 
     expect(overviewDrawer).toEqual(requestsDrawer);
   });

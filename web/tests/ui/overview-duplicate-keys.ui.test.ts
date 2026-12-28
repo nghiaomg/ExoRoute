@@ -1,15 +1,16 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardOverviewPage from '../../src/features/overview/DashboardOverviewPage.svelte';
-import { statisticsApi, comboApi, overviewApi, providerApi, proxyApi, requestApi, settingsApi } from '../../src/lib/api';
+import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPageSolid';
+import { statisticsApi, comboApi, overviewApi, providerApi, requestApi, settingsApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import { statisticsFixture } from './support/statistics';
 import type { Overview, Translate } from '../../src/lib/types';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, n) => String(vars?.[n] ?? '{'+n+'}'));
 const overviewFixture: Overview = { provider_count: 2, combo_count: 3, route_count: 3, request_count: 987, dropped_request_logs: 0, uptime_seconds: 1234 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 function setup(series, requests) {
   vi.spyOn(overviewApi, 'overview').mockResolvedValue(overviewFixture);
@@ -27,7 +28,7 @@ describe('overview duplicate keys', () => {
   test('series points with repeated labels and values do not crash', async () => {
     const s = [point('2026-11-19 10:00:00', 0), point('2026-11-19 11:00:00', 0), point('2026-11-19 12:00:00', 0)];
     setup({ points: s, granularity: 'hour' }, []);
-    render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onCreateRequest: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
+    renderSolid(DashboardOverviewPageSolid, { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} });
     await waitFor(() => expect(document.body.textContent).toContain('Overview'));
   });
 
@@ -38,7 +39,7 @@ describe('overview duplicate keys', () => {
       logged_requests: 15,
       model_breakdown: [{"model":"shared/model","provider":"provider-0","input_tokens":10,"output_tokens":2,"cache_hit_rate":0,"requests":5,"successes":5,"success_rate":100},{"model":"shared/model","provider":"provider-1","input_tokens":10,"output_tokens":2,"cache_hit_rate":0,"requests":5,"successes":5,"success_rate":100},{"model":"shared/model","provider":"provider-2","input_tokens":10,"output_tokens":2,"cache_hit_rate":0,"requests":5,"successes":5,"success_rate":100}],
     }));
-    render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onCreateRequest: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
+    renderSolid(DashboardOverviewPageSolid, { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} });
     await waitFor(() => expect(document.body.textContent).toContain('Overview'));
     // Both the health rollup and the new right-hand panel use this label.
     expect((await screen.findAllByText('Top models')).length).toBeGreaterThan(0);
@@ -46,7 +47,7 @@ describe('overview duplicate keys', () => {
   test('request rows sharing created_at do not crash', async () => {
     const req = (i) => ({ id: undefined, request_id: undefined, model: 'm', created_at: '2026-11-19 10:00:00', status: 200, duration_ms: 1, input_tokens: 1, output_tokens: 1 });
     setup({ points: [], granularity: 'hour' }, [req(1), req(2), req(3)]);
-    render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onCreateRequest: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
+    renderSolid(DashboardOverviewPageSolid, { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} });
     await waitFor(() => expect(document.body.textContent).toContain('Overview'));
   });
 });

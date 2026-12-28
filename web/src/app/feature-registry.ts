@@ -16,7 +16,7 @@ interface PageEntry {
 }
 
 const pageEntries: ReadonlyArray<PageEntry> = [
-  { route: 'overview', title: 'Overview', loader: () => import('../features/overview/DashboardOverviewPage.svelte'), shell: true },
+  { route: 'overview', title: 'Overview', loader: () => import('../features/overview/DashboardOverviewPageSolid'), shell: true },
   { route: 'providers', title: 'Providers', loader: () => import('../features/providers/DashboardProvidersPage.svelte'), shell: true },
   { route: 'provider-detail', title: 'Provider details', loader: () => import('../features/providers/ProviderDetailRoutePage.svelte'), shell: true },
   { route: 'combos', title: 'Combos', loader: () => import('../features/combos/DashboardCombosPage.svelte'), shell: true },

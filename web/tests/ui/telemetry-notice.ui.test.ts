@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardOverviewPage from '../../src/features/overview/DashboardOverviewPage.svelte';
-import { apiKeyApi, comboApi, overviewApi, providerApi, requestApi, settingsApi, statisticsApi } from '../../src/lib/api';
+import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPageSolid';
+import { comboApi, overviewApi, providerApi, requestApi, settingsApi, statisticsApi } from '../../src/lib/api';
 import type { Overview, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const overviewFixture: Overview = { provider_count: 2, combo_count: 3, route_count: 3, request_count: 987, dropped_request_logs: 0, uptime_seconds: 1234 };
@@ -15,11 +16,10 @@ function renderPage(statisticsImpl: () => Promise<ReturnType<typeof statisticsFi
   vi.spyOn(settingsApi, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
   vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
   vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
-  vi.spyOn(apiKeyApi, 'allApiKeys').mockResolvedValue([]);
-  return render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
+  return renderSolid(DashboardOverviewPageSolid, { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('telemetry warning notice', () => {
   test('is an accessible alert with icon, actions and countdown', async () => {

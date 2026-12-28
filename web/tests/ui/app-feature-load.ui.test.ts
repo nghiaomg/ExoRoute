@@ -4,12 +4,14 @@ import App from '../../src/App.svelte';
 import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
 import HelpPage from '../../src/features/help/DashboardHelpPageSolid';
+import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPageSolid';
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPageSolid';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPageSolid';
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
-import { setAdminAccessToken, apiKeyApi, overviewApi, providerApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
+import { setAdminAccessToken, apiKeyApi, comboApi, overviewApi, providerApi, requestApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
+import { statisticsFixture } from './support/statistics';
 
 // The route bundles are code-split dynamic imports, so a missing or unrunnable
 // chunk is a normal production failure. Mock the registry to drive it.
@@ -140,6 +142,25 @@ describe('dashboard feature loading', () => {
     expect(await screen.findByRole('heading', { name: 'Proxies', level: 1 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText('No proxies configured yet.')).toBeTruthy());
     expect(loadFeature).toHaveBeenCalledWith('proxies');
+  });
+
+  test('overview renders through its Solid route chunk', async () => {
+    vi.spyOn(overviewApi, 'overview').mockResolvedValue({ provider_count: 1, api_key_count: 1, enabled_api_key_count: 1, combo_count: 0, route_count: 1, request_count: 1, dropped_request_logs: 0, uptime_seconds: 100 });
+    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
+    vi.spyOn(statisticsApi, 'traffic').mockResolvedValue({ starts: [], requests: [], tokens: [], truncated: false });
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
+    vi.spyOn(settingsApi, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+    vi.spyOn(proxyApi, 'proxies').mockResolvedValue([]);
+    loadFeature.mockResolvedValue({ default: DashboardOverviewPageSolid });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/');
+    render(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Overview', level: 1 })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Recent requests')).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('overview');
   });
 
   test('help renders through its Solid route chunk', async () => {

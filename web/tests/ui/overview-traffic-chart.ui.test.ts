@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, within } from '@testing-library/svelte';
 import { afterEach, expect, test, vi } from 'vitest';
-import OverviewTrafficChart from '../../src/features/overview/OverviewTrafficChart.svelte';
+import OverviewTrafficChartSolid from '../../src/features/overview/OverviewTrafficChartSolid';
 import { statisticsApi } from '../../src/lib/api';
 import type { Provider, TrafficSeries } from '../../src/lib/types';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 
 const starts = [1760000000, 1760003600];
 const segments = [
@@ -14,11 +15,11 @@ const providers = ['a', 'b'].map((id) => ({ id, name: `Provider ${id.toUpperCase
 
 function setup() {
   const traffic = vi.spyOn(statisticsApi, 'traffic').mockResolvedValue(series);
-  render(OverviewTrafficChart, { props: { tr: (key) => key, locale: 'en', providers, revision: null, selection: { range: '24H' } } });
+  renderSolid(OverviewTrafficChartSolid, { tr: (key) => key, locale: 'en', providers, revision: null, selection: { range: '24H' } });
   return traffic;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 test('stacks provider-qualified models and changes units without reloading', async () => {
   const traffic = setup();

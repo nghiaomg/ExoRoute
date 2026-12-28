@@ -1,13 +1,14 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardOverviewPage from '../../src/features/overview/DashboardOverviewPage.svelte';
+import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPageSolid';
 import { apiKeyApi, comboApi, overviewApi, providerApi, requestApi, settingsApi, statisticsApi } from '../../src/lib/api';
 import { statisticsFixture } from './support/statistics';
 import type { Overview, Translate } from '../../src/lib/types';
+import { cleanupSolid, renderSolid } from './solid-test-utils';
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const overviewFixture: Overview = { provider_count: 2, combo_count: 3, route_count: 3, request_count: 987, dropped_request_logs: 0, uptime_seconds: 1234 };
 function renderPage() {
-  return render(DashboardOverviewPage, { props: { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} } });
+  return renderSolid(DashboardOverviewPageSolid, { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} });
 }
 function setupApi(statistics = statisticsFixture({ total_requests: 23, logged_requests: 40 })) {
   vi.spyOn(overviewApi, 'overview').mockResolvedValue(overviewFixture);
@@ -22,7 +23,7 @@ function metricValue(label: string): string {
   const metric = Array.from(document.querySelectorAll('dl.metrics .metric')).find((node) => node.querySelector('dt')?.textContent?.trim() === label);
   return metric?.querySelector('dd')?.textContent?.trim() ?? '';
 }
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 describe('overview data sources', () => {
   test('shows logical request total, not retained log rows', async () => {
     const keys = setupApi(); renderPage();
@@ -36,7 +37,7 @@ describe('overview data sources', () => {
     renderPage();
     const header = await screen.findByRole('group', { name: 'Time range' });
     expect(screen.getAllByRole('group', { name: 'Time range' })).toHaveLength(1);
-    expect(header.closest('.period')?.textContent).toContain('Updated at');
+    expect(header.parentElement?.textContent).toContain('Updated at');
     expect(traffic).toHaveBeenLastCalledWith({ range: '24H' }, expect.any(AbortSignal));
     for (const [range, stats] of [['7D', '7d'], ['30D', '30d']]) {
       await fireEvent.click(within(header).getByRole('button', { name: range }));
@@ -52,11 +53,12 @@ describe('overview data sources', () => {
     expect(statisticsApi.statistics).toHaveBeenCalledTimes(3);
     const from = '2025-03-01T10:00';
     const to = '2025-03-01T12:00';
+    const callsBeforeInvalidRange = traffic.mock.calls.length;
     await fireEvent.input(screen.getByLabelText('Start date'), { target: { value: to } });
     await fireEvent.input(screen.getByLabelText('End date'), { target: { value: from } });
     await fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(screen.getByRole('alert').textContent).toContain('Select a past range');
-    expect(traffic).toHaveBeenCalledTimes(5);
+    expect(traffic.mock.calls.length).toBe(callsBeforeInvalidRange);
     await fireEvent.input(screen.getByLabelText('Start date'), { target: { value: from } });
     await fireEvent.input(screen.getByLabelText('End date'), { target: { value: to } });
     await fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
