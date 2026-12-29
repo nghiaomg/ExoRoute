@@ -2006,4 +2006,12 @@ export const de: Catalog = {
   'Retry loading proxy options': 'Proxyoptionen erneut laden',
   'Could not copy model ID.': 'Modell-ID konnte nicht kopiert werden.',
   'this provider': 'dieser Anbieter',
+  "Point your SDK base URL here.": "Setze die Base-URL deines SDK auf diese Adresse.",
+  "Too few requests to judge the success rate yet.": "Es gibt noch zu wenige Anfragen, um die Erfolgsquote zu beurteilen.",
+  "Send your first request": "Erste Anfrage senden",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "Richte einen Client auf den Endpunkt oben. Anfragen erscheinen hier, sobald er genutzt wird.",
+  "Open quickstart": "Schnellstart öffnen",
+  "No combos yet": "Noch keine Combos",
+  "Create a combo to send one model name to several providers.": "Erstelle einen Combo, um einen Modellnamen an mehrere Provider zu leiten.",
+  "No models used in this range.": "In diesem Zeitraum wurden keine Modelle genutzt.",
 };

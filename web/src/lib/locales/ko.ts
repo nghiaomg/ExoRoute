@@ -2006,4 +2006,12 @@ export const ko: Catalog = {
   'Retry loading proxy options': '프록시 옵션 다시 불러오기',
   'Could not copy model ID.': '모델 ID를 복사할 수 없습니다.',
   'this provider': '이 제공업체',
+  "Point your SDK base URL here.": "SDK의 base URL을 이 주소로 설정하세요.",
+  "Too few requests to judge the success rate yet.": "성공률을 판단하기에는 요청이 아직 부족합니다.",
+  "Send your first request": "첫 요청 보내기",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "위 엔드포인트를 클라이언트에 설정하면 사용 후 요청이 여기에 표시됩니다.",
+  "Open quickstart": "빠른 시작 열기",
+  "No combos yet": "아직 콤보가 없습니다",
+  "Create a combo to send one model name to several providers.": "하나의 모델 이름을 여러 제공자로 보내는 콤보를 만드세요.",
+  "No models used in this range.": "이 기간에 사용된 모델이 없습니다.",
 };

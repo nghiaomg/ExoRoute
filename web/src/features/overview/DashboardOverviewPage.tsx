@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { ArrowRight } from 'lucide-solid';
 import { copyText } from '../../lib/clipboard';
 import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
@@ -11,6 +12,8 @@ import { createOverviewStore } from './overview.store';
 import OverviewNoticeSolid from './OverviewNotice';
 import OverviewTrafficChartSolid from './OverviewTrafficChart';
 import OverviewRequestsSolid from './OverviewRequests';
+import OverviewMetricsSolid from './OverviewMetrics';
+import OverviewStartSolid from './OverviewStart';
 import '../../styles/dialog.css';
 
 const INPUT = 'h-[34px] w-full min-w-0 rounded-[8px] border border-rule bg-surface px-2.5 py-0 text-ink outline-0 transition-[border-color] duration-[120ms] ease-[ease] focus:border-ink placeholder:text-ink-3';
@@ -28,6 +31,7 @@ const SEC_HEAD = 'mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-betwe
 const TEXT_LINK = 'border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
 const TABLE_WRAP = 'w-full min-w-0 max-w-full overflow-x-auto';
 const MONO = 'font-[family-name:var(--mono)] text-[13px]';
+const TEXT_LINK_ICON = 'inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
 
 export interface DashboardOverviewPageSolidProps {
   tr: Translate;
@@ -47,6 +51,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
   const [from, setFrom] = createSignal('');
   const [to, setTo] = createSignal('');
   const [invalidRange, setInvalidRange] = createSignal(false);
+  const [now, setNow] = createSignal(Date.now());
   const [keyDialog, setKeyDialog] = createSignal<HTMLDialogElement>();
   let layer: ReturnType<typeof modalLayer> | undefined;
   const trafficRange = createMemo(() => store.range === 'CUSTOM' ? store.custom : { range: store.range });
@@ -64,9 +69,21 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
     { requests: 0, tokens: 0 },
   ));
 
+  const relativeUpdated = createMemo(() => {
+    const at = store.updatedAt;
+    if (!at) return '—';
+    const seconds = Math.round((at.getTime() - now()) / 1000);
+    const format = new Intl.RelativeTimeFormat(props.locale, { numeric: 'auto' });
+    const absolute = Math.abs(seconds);
+    if (absolute < 60) return format.format(seconds, 'second');
+    if (absolute < 3600) return format.format(Math.round(seconds / 60), 'minute');
+    return format.format(Math.round(seconds / 3600), 'hour');
+  });
+
   onMount(() => {
     const unmount = store.mount();
-    onCleanup(() => { unmount(); store.dispose(); });
+    const clock = setInterval(() => setNow(Date.now()), 30_000);
+    onCleanup(() => { clearInterval(clock); unmount(); store.dispose(); });
   });
   createEffect(() => {
     const element = keyDialog();
@@ -107,7 +124,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
           <p class="mt-1.5 max-w-[72ch] text-[15px] text-muted">{props.tr('A clear view of your gateway, at a glance.')}</p>
         </div>
         <div class="flex min-w-0 max-w-full flex-wrap gap-2">
-          <button class={buttonClass()} type="button" onClick={() => props.onNavigate('requests')}>{props.tr('View requests')}</button>
+          <button class={TEXT_LINK_ICON} type="button" onClick={() => props.onNavigate('requests')}>{props.tr('View requests')}<ArrowRight size={14} /></button>
           <button
             class={buttonClass('solid')}
             type="button"
@@ -120,15 +137,21 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
 
       <Show when={store.overview}>
         <div class="grid gap-3 lg:flex lg:items-center lg:justify-between lg:gap-5">
-          <div class="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span class="text-body text-muted">{props.tr('Endpoint')}</span>
-            <code class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-rule bg-surface px-2.5 py-1.5 font-mono text-body">
-              {store.endpoint}
-            </code>
-            <button class={buttonClass('default', 'sm')} type="button" onClick={() => void copyEndpoint()}>{props.tr('Copy')}</button>
+          <div class="grid min-w-0 gap-1.5">
+            <div class="flex min-w-0 flex-wrap items-center gap-2.5">
+              <span class="text-body text-muted">{props.tr('Endpoint')}</span>
+              <code class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-rule bg-surface px-2.5 py-1.5 font-mono text-body">
+                {store.endpoint}
+              </code>
+              <button class={buttonClass('default', 'sm')} type="button" onClick={() => void copyEndpoint()}>{props.tr('Copy')}</button>
+            </div>
+            <p class={SUB_TEXT}>{props.tr('Point your SDK base URL here.')}</p>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-body text-muted tabular-nums">{props.tr('Updated at')} {store.updatedAt?.toLocaleTimeString(props.locale) ?? '—'}</span>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <time class="text-body text-muted tabular-nums" dateTime={store.updatedAt?.toISOString()} title={store.updatedAt?.toLocaleString(props.locale)}>{relativeUpdated()}</time>
+              <button class={buttonClass('default', 'sm')} type="button" disabled={store.refreshing} onClick={() => void store.load(true)}>{props.tr('Refresh')}</button>
+            </div>
             <div class={SEG} role="group" aria-label={props.tr('Time range')}>
               <For each={store.RANGES}>{({ key }) => (
                 <button
@@ -195,38 +218,24 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
           </Show>
           <Show when={store.stats}>
             {(stats) => (
-              <dl class="metrics">
-                <div class="metric">
-                  <dt>{props.tr('Requests')}</dt>
-                  <dd>{formatCount(stats().total_requests, props.locale)}</dd>
-                  <p class="sub">{store.rangeSubtitle}</p>
-                </div>
-                <div class="metric">
-                  <dt>{props.tr('Success Rate')}</dt>
-                  <dd>{store.successRate === null ? '—' : `${store.successRate}%`}</dd>
-                  <p class="sub">
-                    {formatCount(stats().failures, props.locale)} {props.tr('Failed requests')} · {formatCount(statuses().client, props.locale)} 4xx · {formatCount(statuses().server, props.locale)} 5xx
-                  </p>
-                </div>
-                <div class="metric">
-                  <dt>{props.tr('Gateway latency')}</dt>
-                  <dd>{formatCount(Math.round(stats().average_latency_ms), props.locale)}<small>ms</small></dd>
-                  <p class="sub">{props.tr('{count} active providers', { count: store.overview?.provider_count ?? 0 })}</p>
-                </div>
-                <div class="metric">
-                  <dt>{props.tr('Tokens')}</dt>
-                  <dd>{formatCompactTokenTotal(stats().input_tokens + stats().output_tokens + stats().cached_tokens, props.locale)}</dd>
-                  <p class="sub">
-                    {props.tr('Input tokens')} {formatCompactTokenTotal(stats().input_tokens, props.locale)} · {props.tr('Output tokens')} {formatCompactTokenTotal(stats().output_tokens, props.locale)} · {props.tr('Cache')} {formatCompactTokenTotal(stats().cached_tokens, props.locale)}
-                  </p>
-                </div>
-              </dl>
+              <OverviewMetricsSolid
+                tr={props.tr}
+                locale={props.locale}
+                stats={stats()}
+                successRate={store.successRate}
+                statuses={statuses()}
+                providerCount={store.overview?.provider_count ?? 0}
+                rangeSubtitle={store.rangeSubtitle}
+              />
             )}
           </Show>
           <Show when={!store.stats}>
             <p class={SUB_TEXT}>{store.rangeSubtitle} · {props.tr('Unavailable')}</p>
           </Show>
 
+          <Show when={store.stats && store.stats.total_requests === 0}>
+            <OverviewStartSolid tr={props.tr} />
+          </Show>
           <div class="grid items-stretch gap-10 min-[960px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <OverviewTrafficChartSolid
               tr={props.tr}
@@ -245,7 +254,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                   <button class={TEXT_LINK} type="button" onClick={() => props.onNavigate('providers')}>{props.tr('View all')}</button>
                 </div>
                 <div
-                  class="flex h-2 overflow-hidden rounded-full bg-rule"
+                  class="flex h-2 gap-px overflow-hidden rounded-full bg-rule"
                   role="img"
                   aria-label={`${health().active} ${props.tr('Active')} · ${health().degraded} ${props.tr('Degraded')} · ${health().disabled} ${props.tr('Disabled')} · ${health().invalidKeys} ${props.tr('Invalid keys')}`}
                 >
@@ -273,6 +282,15 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                     </div>
                     <button class={TEXT_LINK} type="button" onClick={() => props.onNavigate('combos')}>{props.tr('View all')}</button>
                   </div>
+                  <Show
+                    when={store.combosRollup.length}
+                    fallback={
+                      <div class="grid gap-1">
+                        <p class="text-body font-medium">{props.tr('No combos yet')}</p>
+                        <p class={SUB_TEXT}>{props.tr('Create a combo to send one model name to several providers.')}</p>
+                      </div>
+                    }
+                  >
                   <ul class="m-0 list-none p-0 text-body">
                     <For each={store.combosRollup}>{(combo) => (
                       <li class="grid grid-cols-[minmax(0,1fr)_minmax(80px,1fr)_44px] items-center gap-3 border-b border-rule py-2 last:border-b-0">
@@ -284,6 +302,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                       </li>
                     )}</For>
                   </ul>
+                  </Show>
                 </section>
               </Show>
             </div>
@@ -311,6 +330,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                       </tr>
                     </thead>
                     <tbody>
+                      <Show when={models().length} fallback={<tr><td colSpan={6} class="text-muted">{props.tr('No models used in this range.')}</td></tr>}>
                       <For each={models()}>{(model) => (
                         <tr>
                           <td class={MONO}>{model.model}</td>
@@ -321,6 +341,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                           <td class="text-right tabular-nums">{model.latencyMs === null ? '—' : `${formatCount(model.latencyMs, props.locale)} ms`}</td>
                         </tr>
                       )}</For>
+                      </Show>
                     </tbody>
                     <tfoot>
                       <tr>

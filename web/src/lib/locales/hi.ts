@@ -2007,4 +2007,12 @@ export const hi: Catalog = {
   'Retry loading proxy options': 'प्रॉक्सी विकल्प फिर से लोड करें',
   'Could not copy model ID.': 'मॉडल ID कॉपी नहीं किया जा सका।',
   'this provider': 'यह प्रदाता',
+  "Point your SDK base URL here.": "अपने SDK का base URL इस पते पर सेट करें।",
+  "Too few requests to judge the success rate yet.": "सफलता दर का आकलन करने के लिए अभी पर्याप्त अनुरोध नहीं हैं।",
+  "Send your first request": "अपना पहला अनुरोध भेजें",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "ऊपर दिए एंडपॉइंट को किसी क्लाइंट में सेट करें। उपयोग होने पर अनुरोध यहाँ दिखेंगे।",
+  "Open quickstart": "क्विकस्टार्ट खोलें",
+  "No combos yet": "अभी कोई कॉम्बो नहीं है",
+  "Create a combo to send one model name to several providers.": "एक मॉडल नाम को कई प्रदाताओं तक भेजने के लिए कॉम्बो बनाएँ।",
+  "No models used in this range.": "इस अवधि में कोई मॉडल उपयोग नहीं हुआ।",
 };

@@ -2007,4 +2007,12 @@ export const ar: Catalog = {
   'Retry loading proxy options': 'إعادة تحميل خيارات الوكيل',
   'Could not copy model ID.': 'تعذر نسخ معرّف النموذج.',
   'this provider': 'هذا المزوّد',
+  "Point your SDK base URL here.": "اضبط عنوان URL الأساسي لحزمة SDK على هذا العنوان.",
+  "Too few requests to judge the success rate yet.": "عدد الطلبات ما زال قليلًا لتقييم نسبة النجاح.",
+  "Send your first request": "أرسل أول طلب",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "اضبط عميلًا على نقطة النهاية أعلاه. ستظهر الطلبات هنا بعد استخدامه.",
+  "Open quickstart": "فتح دليل البدء السريع",
+  "No combos yet": "لا توجد تركيبات بعد",
+  "Create a combo to send one model name to several providers.": "أنشئ تركيبة لإرسال اسم نموذج واحد إلى عدة مزوّدين.",
+  "No models used in this range.": "لم يُستخدم أي نموذج في هذه الفترة.",
 };

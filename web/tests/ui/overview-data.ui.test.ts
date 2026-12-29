@@ -37,7 +37,8 @@ describe('overview data sources', () => {
     renderPage();
     const header = await screen.findByRole('group', { name: 'Time range' });
     expect(screen.getAllByRole('group', { name: 'Time range' })).toHaveLength(1);
-    expect(header.parentElement?.textContent).toContain('Updated at');
+    expect(header.parentElement?.querySelector('time')).not.toBeNull();
+    expect(header.parentElement?.textContent).toContain('Refresh');
     expect(traffic).toHaveBeenLastCalledWith({ range: '24H' }, expect.any(AbortSignal));
     for (const [range, stats] of [['7D', '7d'], ['30D', '30d']]) {
       await fireEvent.click(within(header).getByRole('button', { name: range }));

@@ -1997,4 +1997,12 @@ export const en = {
   "Start date": "Start date",
   "End date": "End date",
   "Select a past range between one minute and 90 days.": "Select a past range between one minute and 90 days.",
+  "Point your SDK base URL here.": "Point your SDK base URL here.",
+  "Too few requests to judge the success rate yet.": "Too few requests to judge the success rate yet.",
+  "Send your first request": "Send your first request",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "Point a client at the endpoint above. Requests will appear here once it is used.",
+  "Open quickstart": "Open quickstart",
+  "No combos yet": "No combos yet",
+  "Create a combo to send one model name to several providers.": "Create a combo to send one model name to several providers.",
+  "No models used in this range.": "No models used in this range.",
 } as const;

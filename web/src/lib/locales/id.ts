@@ -2006,4 +2006,12 @@ export const id: Catalog = {
   'Retry loading proxy options': 'Coba muat opsi proxy lagi',
   'Could not copy model ID.': 'Tidak dapat menyalin ID model.',
   'this provider': 'penyedia ini',
+  "Point your SDK base URL here.": "Arahkan base URL SDK Anda ke alamat ini.",
+  "Too few requests to judge the success rate yet.": "Belum cukup request untuk menilai tingkat keberhasilan.",
+  "Send your first request": "Kirim request pertama Anda",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "Arahkan klien ke endpoint di atas. Request akan muncul di sini setelah digunakan.",
+  "Open quickstart": "Buka panduan cepat",
+  "No combos yet": "Belum ada combo",
+  "Create a combo to send one model name to several providers.": "Buat combo untuk mengirim satu nama model ke beberapa provider.",
+  "No models used in this range.": "Tidak ada model yang digunakan pada rentang ini.",
 };

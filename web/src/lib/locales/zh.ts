@@ -2005,4 +2005,12 @@ export const zh: Catalog = {
   'Retry loading proxy options': '重试加载代理选项',
   'Could not copy model ID.': '无法复制模型 ID。',
   'this provider': '此提供商',
+  "Point your SDK base URL here.": "将 SDK 的 base URL 指向此地址。",
+  "Too few requests to judge the success rate yet.": "请求数量不足，暂时无法评估成功率。",
+  "Send your first request": "发送第一个请求",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "将客户端指向上方的端点，使用后请求会显示在这里。",
+  "Open quickstart": "打开快速开始",
+  "No combos yet": "暂无组合",
+  "Create a combo to send one model name to several providers.": "创建组合，将一个模型名称分发到多个提供商。",
+  "No models used in this range.": "此时间范围内没有使用任何模型。",
 };

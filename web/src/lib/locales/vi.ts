@@ -2001,4 +2001,12 @@ export const vi: Record<TranslationKey, string> = {
   'Retry loading proxy options': 'Thử tải lại tùy chọn proxy',
   'Could not copy model ID.': 'Không thể sao chép ID model.',
   'this provider': 'nhà cung cấp này',
+  "Point your SDK base URL here.": "Trỏ base URL của SDK tới địa chỉ này.",
+  "Too few requests to judge the success rate yet.": "Chưa đủ request để đánh giá tỷ lệ thành công.",
+  "Send your first request": "Gửi request đầu tiên",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "Cấu hình một client trỏ tới endpoint phía trên. Request sẽ xuất hiện ở đây sau khi được dùng.",
+  "Open quickstart": "Mở hướng dẫn nhanh",
+  "No combos yet": "Chưa có combo",
+  "Create a combo to send one model name to several providers.": "Tạo combo để gửi một tên model tới nhiều provider.",
+  "No models used in this range.": "Không có model nào được dùng trong khoảng thời gian này.",
 };

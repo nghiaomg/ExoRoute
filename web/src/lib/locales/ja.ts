@@ -2006,4 +2006,12 @@ export const ja: Catalog = {
   'Retry loading proxy options': 'プロキシオプションを再読み込み',
   'Could not copy model ID.': 'モデル ID をコピーできません。',
   'this provider': 'このプロバイダー',
+  "Point your SDK base URL here.": "SDK の base URL にこのアドレスを設定します。",
+  "Too few requests to judge the success rate yet.": "成功率を判断するにはリクエストが少なすぎます。",
+  "Send your first request": "最初のリクエストを送信",
+  "Point a client at the endpoint above. Requests will appear here once it is used.": "上記のエンドポイントをクライアントに設定すると、ここにリクエストが表示されます。",
+  "Open quickstart": "クイックスタートを開く",
+  "No combos yet": "コンボはまだありません",
+  "Create a combo to send one model name to several providers.": "1 つのモデル名を複数のプロバイダーに振り分けるコンボを作成します。",
+  "No models used in this range.": "この期間に使用されたモデルはありません。",
 };
