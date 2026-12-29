@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, Show } from 'solid-js';
+import { createSignal, Match, onCleanup, Show, Switch } from 'solid-js';
 import { ArrowUpRight, LoaderCircle, ShieldCheck } from 'lucide-solid';
 import { openPopup } from '../../lib/browser';
 import { providerApi } from '../../lib/api';
@@ -175,30 +175,33 @@ export default function CommandCodeAuthAssistPanel(props: CommandCodeAuthAssistP
   return (
     <section class="grid gap-2">
       <div class="flex items-start gap-3">
-        <span class="pt-0.5 text-[11.5px] text-muted"><ShieldCheck size={16} /></span>
+        <span class="pt-0.5 text-caption text-muted"><ShieldCheck size={16} /></span>
         <div class="grid gap-1.5">
           <h3 class="m-0 text-sm font-semibold text-ink">{props.tr('Command Code Studio')}</h3>
-          <p class="m-0 text-[11.5px] leading-normal text-muted">{props.tr('Sign in to Command Code Studio to securely add a provider API key. The key is sent directly to this local ExoRoute instance.')}</p>
+          <p class="m-0 text-caption leading-normal text-muted">{props.tr('Sign in to Command Code Studio to securely add a provider API key. The key is sent directly to this local ExoRoute instance.')}</p>
         </div>
       </div>
-      <Show when={notice()}><div class="grid gap-2 text-[11.5px] text-muted" role="status">{notice()}</div></Show>
-      <Show when={errorMessage()}><div class="grid gap-2 text-[11.5px] text-fail" role="alert">{errorMessage()}</div></Show>
+      <Show when={notice()}><div class="grid gap-2 text-caption text-muted" role="status">{notice()}</div></Show>
+      <Show when={errorMessage()}><div class="grid gap-2 text-caption text-fail" role="alert">{errorMessage()}</div></Show>
       <div class="flex flex-wrap items-center gap-2">
-        <Show when={panelState() === 'received'} fallback={<Show when={panelState() === 'pending'} fallback={
+        <Switch fallback={
           <button class={`${buttonBase} secondary-button`} type="button" disabled={panelState() === 'starting'} onClick={() => void connect()}>
             <Show when={panelState() === 'starting'} fallback={<><ArrowUpRight size={14} />{props.tr('Connect with Command Code Studio')}</>}>
               <LoaderCircle size={14} class="spin" />{props.tr('Starting Studio sign-in…')}
             </Show>
           </button>
         }>
-          <button class={`${buttonBase} secondary-button`} type="button" disabled>
-            <LoaderCircle size={14} class="spin" />{props.tr('Waiting for Command Code Studio…')}
-          </button>
-          <button class="shared-button button-control button-icon row-icon" type="button" aria-label={props.tr('Start again')} title={props.tr('Start again')} onClick={startAgain}><ArrowUpRight size={14} /></button>
-        </Show>}>
-          <button class={`${buttonBase} primary-button`} type="button" disabled onClick={() => void saveReceivedKey()}><LoaderCircle size={14} class="spin" />{props.tr('Saving provider key…')}</button>
-          <Show when={errorMessage()}><button class={`${buttonBase} secondary-button`} type="button" onClick={() => void saveReceivedKey()}>{props.tr('Retry saving key')}</button></Show>
-        </Show>
+          <Match when={panelState() === 'received'}>
+            <button class={`${buttonBase} primary-button`} type="button" disabled onClick={() => void saveReceivedKey()}><LoaderCircle size={14} class="spin" />{props.tr('Saving provider key…')}</button>
+            <Show when={errorMessage()}><button class={`${buttonBase} secondary-button`} type="button" onClick={() => void saveReceivedKey()}>{props.tr('Retry saving key')}</button></Show>
+          </Match>
+          <Match when={panelState() === 'pending'}>
+            <button class={`${buttonBase} secondary-button`} type="button" disabled>
+              <LoaderCircle size={14} class="spin" />{props.tr('Waiting for Command Code Studio…')}
+            </button>
+            <button class="shared-button button-control button-icon row-icon" type="button" aria-label={props.tr('Start again')} title={props.tr('Start again')} onClick={startAgain}><ArrowUpRight size={14} /></button>
+          </Match>
+        </Switch>
       </div>
     </section>
   );
