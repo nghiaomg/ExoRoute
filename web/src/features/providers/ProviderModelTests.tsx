@@ -20,9 +20,8 @@ export interface ProviderModelTestsSolidProps {
 }
 
 const iconButton = 'inline-grid size-6.5 shrink-0 place-items-center rounded-md border border-rule bg-surface p-0 text-muted transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
-const primaryButton = 'shared-button button-control button-primary primary-button button-size-compact';
-const textButton = 'shared-button button-control button-text button-size-compact';
-const defaultButton = 'shared-button button-control button-secondary secondary-button button-size-compact';
+const compactButtonBase = 'inline-flex items-center justify-center min-h-(--control-height-compact) px-2 py-0 rounded-(--radius-sm) border border-transparent bg-transparent font-medium no-underline text-ink cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] [&:hover:not(:disabled)]:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:flex-none';
+const compactButton = `${compactButtonBase} gap-[7px] text-caption leading-none`;
 const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro';
 const cardBase = 'grid min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-lg border p-3 transition-colors';
 const emptyState = 'grid justify-items-center gap-2 rounded-xl border border-dashed border-rule-strong bg-surface-sunken px-4 py-8 text-center';
@@ -263,8 +262,8 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
           <Show when={selectedModelKeys().length > 0}>
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs text-muted">{props.tr('{count} selected', { count: selectedModelKeys().length })}</span>
-              <button class={primaryButton} type="button" disabled={selectedTestableCount() === 0} onClick={testSelected}><Zap size={13} /><span>{props.tr('Test selected ({count})', { count: selectedModelKeys().length })}</span></button>
-              <button class={textButton} type="button" onClick={() => setSelectedModelKeys([])}>{props.tr('Clear selection')}</button>
+              <button class={compactButton} type="button" disabled={selectedTestableCount() === 0} onClick={testSelected}><Zap size={13} /><span>{props.tr('Test selected ({count})', { count: selectedModelKeys().length })}</span></button>
+              <button class={compactButton} type="button" onClick={() => setSelectedModelKeys([])}>{props.tr('Clear selection')}</button>
             </div>
           </Show>
         </div>
@@ -317,7 +316,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-2">
-                    <button type="button" class={`${defaultButton} gap-1 text-xs`} disabled={testState()?.phase === 'pending'} onClick={() => void testModels([model])}>
+                    <button type="button" class={`${compactButtonBase} gap-1 text-xs`} disabled={testState()?.phase === 'pending'} onClick={() => void testModels([model])}>
                       {testState()?.phase === 'pending' ? <><LoaderCircle size={12} class="animate-spin" /><span>{props.tr('Testing…')}</span></> : <><Zap size={12} /><span>{props.tr('Test')}</span></>}
                     </button>
                     <Show when={testState()?.phase === 'passed'} fallback={<Show when={testState()?.phase === 'failed'} fallback={<span class="inline-flex items-center gap-1 text-micro text-muted"><i class="size-1.5 rounded-full bg-ok" />{props.tr('Available')}</span>}>
@@ -331,7 +330,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
             }}</For>
           </div>
           <Show when={displayLimit() < filteredModels().length}>
-            <div ref={sentinel} class="flex flex-wrap items-center justify-center gap-2 py-3 text-xs text-muted"><LoaderCircle size={14} class="animate-spin" /><span>{props.tr('Showing {count} of {total} models', { count: visibleModels().length, total: filteredModels().length })}</span><button type="button" class={defaultButton} onClick={() => setDisplayLimit(filteredModels().length)}>{props.tr('Show all')}</button></div>
+            <div ref={sentinel} class="flex flex-wrap items-center justify-center gap-2 py-3 text-xs text-muted"><LoaderCircle size={14} class="animate-spin" /><span>{props.tr('Showing {count} of {total} models', { count: visibleModels().length, total: filteredModels().length })}</span><button type="button" class={compactButton} onClick={() => setDisplayLimit(filteredModels().length)}>{props.tr('Show all')}</button></div>
           </Show>
         </div>
       </Show>
