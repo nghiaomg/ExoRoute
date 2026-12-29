@@ -32,6 +32,8 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-focus-ring: var(--focus-ring);
+  --color-danger-line: color-mix(in srgb, var(--fail) 34%, var(--rule));
+  --color-danger-hover: color-mix(in srgb, var(--fail) 14%, var(--surface));
   --color-solid: var(--solid);
   --color-accent-contrast: var(--accent-ink);
   --color-ok-bg: var(--ok-bg);

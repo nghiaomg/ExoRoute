@@ -7,7 +7,7 @@ const TONE: Record<ButtonTone, string> = {
   default: 'border-rule bg-surface hover:bg-hover',
   solid: 'border-accent bg-accent text-accent-contrast hover:bg-accent hover:opacity-[0.88]',
   ghost: 'border-transparent bg-transparent text-ink-2 hover:bg-hover hover:text-ink',
-  danger: 'border-[color-mix(in_srgb,var(--fail)_34%,var(--rule))] bg-fail-bg text-fail hover:bg-[color-mix(in_srgb,var(--fail)_14%,var(--surface))]',
+  danger: 'border-danger-line bg-fail-bg text-fail hover:bg-danger-hover',
 };
 
 const SIZE: Record<ButtonSize, string> = {
