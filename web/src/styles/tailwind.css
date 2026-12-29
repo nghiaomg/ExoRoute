@@ -23,6 +23,17 @@
   --color-warn: var(--warn);
   --color-fail: var(--fail);
   --color-paper: var(--paper);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-track: var(--track);
+  --color-hover: var(--hover);
+  --color-surface-2: var(--surface-2);
+  --color-accent-tint: var(--accent-tint);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --text-micro: 11px;
+  --text-caption: 11.5px;
+  --text-body: 13px;
   --color-chat-surface: #f7f9fa;
   --color-chat-panel: #ffffff;
   --color-chat-model-bar: #eef2f4;
@@ -45,4 +56,77 @@
   --radius-modal: var(--radius-lg);
 
   --breakpoint-nav: 681px;
+}
+
+@utility eyebrow {
+  font-size: var(--text-micro);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+@utility metric-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+@utility surface-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  padding: 0.75rem 0.875rem;
+}
+
+@utility badge {
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  padding: 0.125rem 0.375rem;
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+@utility filter-chip-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@utility action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.75rem;
+}
+
+@utility notice-fail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--fail) 30%, transparent);
+  background: color-mix(in srgb, var(--fail) 10%, transparent);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--fail);
 }
