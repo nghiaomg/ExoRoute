@@ -32,15 +32,15 @@ export default function PasswordInputSolid(props: PasswordInputSolidProps) {
   const describedBy = () => [props.helperText ? helperId : undefined, props.errorText ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
   return (
-    <label class={`field block ${props.className}`}>
+    <label class={`block min-w-0 ${props.className}`}>
       <Show when={props.label}>
         <span class="text-xs font-semibold text-ink">{props.label}</span>
-        <Show when={props.input.required}><span aria-hidden="true" class="text-fail"> *</span></Show>
+        <Show when={props.input.required}><span aria-hidden="true" class="text-[12px] text-fail"> *</span></Show>
       </Show>
-      <span class="relative block">
+      <span class="relative block text-[12px]">
         <input
           type={visible() ? 'text' : 'password'}
-          class="box-border h-(--control-height) w-full rounded-control border border-rule bg-surface ps-3.5 pe-10 text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2"
+          class="box-border h-(--control-height) w-full min-w-0 outline-0 rounded-control border border-rule bg-surface ps-3.5 pe-10 text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2"
           value={props.value}
           placeholder={props.input.placeholder ?? ''}
           name={props.input.name}

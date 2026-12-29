@@ -8,7 +8,14 @@ import { pagePaths } from '../../lib/navigation';
 import LanguageSelectSolid from './LanguageSelect';
 import DashboardIconSpriteSolid from './DashboardIconSprite';
 import { createShellStore } from './shell.store';
+import { buttonClass } from '../ui/button-classes';
 import './mobile/mobile-navigation.css';
+
+const navItemClass = 'block w-full rounded-[6px] border-0 bg-transparent px-2.5 py-1.5 text-left text-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_2px_0_0_var(--ink)]';
+const bannerBase = 'flex items-start gap-2.5 rounded-[9px] border px-[13px] py-[11px] text-[12.5px] leading-normal';
+const bannerInfo = 'border-[color-mix(in_srgb,var(--accent)_22%,var(--rule))] bg-accent-tint';
+const bannerFail = 'border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-fail';
+const textLink = 'border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
 
 export interface ShellState {
   page: string;
@@ -118,45 +125,45 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
   }
 
   const themeIcon = () => theme() === 'dark'
-    ? <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-    : <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>;
+    ? <svg class="hidden h-4 w-4 [[data-theme=dark]_&]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+    : <svg class="block h-4 w-4 [[data-theme=dark]_&]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>;
 
   return (
-    <div class={`app dashboard-app dashboard-page-${props.shell.page}`} style={{ '--mobile-tab-height': tabOffset() }}>
+    <div class={`app dashboard-app dashboard-page-${props.shell.page} grid min-h-screen min-w-0 max-w-full grid-cols-[220px_minmax(0,1fr)] max-[900px]:grid-cols-[minmax(0,1fr)]`} style={{ '--mobile-tab-height': tabOffset() }}>
       <DashboardIconSpriteSolid />
       <a href="#main-content" class="sr-only">{tr()('Skip to main content')}</a>
-      <aside class="sidebar max-[900px]:hidden" id="dashboard-sidebar" aria-label={tr()('Main navigation')}>
-        <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
-        <div class="side-group">
-          <span class="side-label">{tr()('Menu')}</span>
-          <nav class="nav"><ul>
-            <For each={store.menuItems}>{(item) => <li><button type="button" aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}>{item.label}</button></li>}</For>
+      <aside class="sidebar sticky top-0 z-40 flex h-screen max-w-full flex-col gap-7 self-start border-r border-rule bg-paper px-4 py-[22px] max-[900px]:hidden" id="dashboard-sidebar" aria-label={tr()('Main navigation')}>
+        <div class="text-[16px] font-semibold tracking-[-0.02em]">ExoRoute <small class="ml-1 text-[12px] font-medium text-muted">v{DASHBOARD_VERSION}</small></div>
+        <div class="grid gap-1.5">
+          <span class="px-2.5 text-[12px] text-muted">{tr()('Menu')}</span>
+          <nav class="grid gap-0.5"><ul class="grid gap-0.5">
+            <For each={store.menuItems}>{(item) => <li><button type="button" class={navItemClass} aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}>{item.label}</button></li>}</For>
           </ul></nav>
         </div>
-        <div class="side-group">
-          <span class="side-label">{tr()('General')}</span>
-          <nav class="nav"><ul>
-            <For each={store.generalItems}>{(item) => <li><button type="button" aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}>{item.label}</button></li>}</For>
+        <div class="grid gap-1.5">
+          <span class="px-2.5 text-[12px] text-muted">{tr()('General')}</span>
+          <nav class="grid gap-0.5"><ul class="grid gap-0.5">
+            <For each={store.generalItems}>{(item) => <li><button type="button" class={navItemClass} aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}>{item.label}</button></li>}</For>
           </ul></nav>
         </div>
-        <Show when={props.actions.onSignOut}><button type="button" class="side-foot" onclick={store.handleSignOut}>{tr()('Log Out')}</button></Show>
+        <Show when={props.actions.onSignOut}><button type="button" class="mt-auto h-[34px] rounded-[6px] border-0 bg-transparent px-2.5 py-0 text-left text-muted hover:bg-hover hover:text-ink" onclick={store.handleSignOut}>{tr()('Log Out')}</button></Show>
       </aside>
 
-      <div class="main-col min-w-0">
-        <header class="topbar">
-          <label class="search">
+      <div class="min-w-0 max-w-full">
+        <header class="topbar flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 border-b border-rule bg-paper px-8 py-3.5 max-[900px]:static max-[900px]:px-4 max-[900px]:py-3">
+          <label class="relative flex h-[34px] min-w-[180px] flex-[0_1_340px] items-center gap-2 rounded-[8px] border border-rule bg-surface px-3 text-muted focus-within:border-ink max-[900px]:order-3 max-[900px]:basis-full [&_svg]:size-[15px] [&_svg]:flex-none">
             <Search size={15} aria-hidden="true" />
-            <input type="search" placeholder={tr()('Search requests...')} aria-label={tr()('Search requests')} value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} onKeyDown={(event) => { if (event.key === 'Enter') store.handleTopSearch(); }} />
+            <input type="search" class="min-w-0 flex-1 border-0 bg-transparent outline-0 placeholder:text-muted" placeholder={tr()('Search requests...')} aria-label={tr()('Search requests')} value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} onKeyDown={(event) => { if (event.key === 'Enter') store.handleTopSearch(); }} />
           </label>
-          <div class="top-actions">
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <LanguageSelectSolid locale={locale()} tr={tr()} onLocaleChange={props.actions.onLocaleChange} />
-            <button type="button" class="icon-btn" data-theme-toggle aria-label={themeToggleLabel()} title={themeToggleLabel()} onclick={() => props.actions.onThemeToggle?.()}>{themeIcon()}</button>
-            <div class="profile"><span class="avatar" aria-hidden="true">A</span><strong>{tr()('ExoRoute Admin')}</strong></div>
+            <button type="button" class="grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover" data-theme-toggle aria-label={themeToggleLabel()} title={themeToggleLabel()} onclick={() => props.actions.onThemeToggle?.()}>{themeIcon()}</button>
+            <div class="flex min-w-0 items-center gap-2 text-body font-semibold"><span class="grid size-[30px] place-items-center rounded-full bg-solid text-[color:var(--solid-ink)]" aria-hidden="true">A</span><strong class="min-w-0 truncate font-black">{tr()('ExoRoute Admin')}</strong></div>
           </div>
         </header>
 
-        <Show when={store.updateNotice}>{(notice) => <div class="banner banner--info" role="status"><div class="banner-body"><strong>{tr()('Update available')}</strong><p>{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class="text-link" href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}>×</button></div>}</Show>
-        <Show when={store.failureAlert}>{(alert) => <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr()('High failure rate')}</strong><p>{failureAlertMessage(alert(), locale())}</p></div><a class="text-link" href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button></div>}</Show>
+        <Show when={store.updateNotice}>{(notice) => <div class={`${bannerBase} ${bannerInfo}`} role="status"><div class="min-w-0"><strong class="font-semibold">{tr()('Update available')}</strong><p class="opacity-90">{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class={textLink} href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class={buttonClass('default', 'sm')} aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}>×</button></div>}</Show>
+        <Show when={store.failureAlert}>{(alert) => <div class={`${bannerBase} ${bannerFail}`} role="alert"><div class="min-w-0"><strong class="font-semibold">{tr()('High failure rate')}</strong><p class="opacity-90">{failureAlertMessage(alert(), locale())}</p></div><a class={textLink} href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class={buttonClass('default', 'sm')} aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button></div>}</Show>
 
         <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-10 p-8 [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-6.5 max-[900px]:px-4 max-[900px]:py-5" tabindex="-1">{props.children}</main>
       </div>
@@ -177,7 +184,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
         </div>
       </dialog>
 
-      <Show when={store.toastState}>{(toast) => <div class="toast-stack dashboard-toast-stack" style={{ '--mobile-tab-height': tabOffset() }}><div data-dashboard-toast={toast().id} class={`toast ${toast().tone === 'error' ? 'toast--fail' : 'toast--ok'}`} role={toast().tone === 'error' ? 'alert' : 'status'} onMouseEnter={store.pauseDashboardToast} onMouseLeave={store.resumeDashboardToast} onFocusIn={store.pauseDashboardToast} onFocusOut={store.resumeDashboardToast}><div><strong>{toast().tone === 'error' ? tr()('Error') : tr()('Success')}</strong><span>{toast().message}</span></div><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss')} onclick={store.dismissDashboardToast}>×</button></div></div>}</Show>
+      <Show when={store.toastState}>{(toast) => <div class="toast-stack dashboard-toast-stack" style={{ '--mobile-tab-height': tabOffset() }}><div data-dashboard-toast={toast().id} class={`flex items-start gap-[9px] rounded-[9px] border-y border-r border-l-[3px] border-y-rule border-r-rule bg-surface px-[13px] py-[11px] text-body leading-[1.45] text-ink shadow-[var(--shadow)] animate-[toast-in_160ms_ease_both] ${toast().tone === 'error' ? 'border-l-fail' : 'border-l-ok'}`} role={toast().tone === 'error' ? 'alert' : 'status'} onMouseEnter={store.pauseDashboardToast} onMouseLeave={store.resumeDashboardToast} onFocusIn={store.pauseDashboardToast} onFocusOut={store.resumeDashboardToast}><div><strong class="block text-[12px] font-bold">{toast().tone === 'error' ? tr()('Error') : tr()('Success')}</strong><span class="text-[12px] text-muted">{toast().message}</span></div><button type="button" class={buttonClass('default', 'sm')} aria-label={tr()('Dismiss')} onclick={store.dismissDashboardToast}>×</button></div></div>}</Show>
     </div>
   );
 }

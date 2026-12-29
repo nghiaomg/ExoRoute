@@ -23,6 +23,10 @@ import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
 import { themeScheme } from './lib/theme';
 
+const pageActionBase = 'inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-control border px-3 py-0 text-[12px] font-medium [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease] disabled:cursor-not-allowed disabled:opacity-55';
+const pageActionDefault = 'border-rule bg-surface text-ink enabled:hover:border-rule-strong enabled:hover:bg-hover';
+const pageActionPrimary = 'border-accent bg-accent text-accent-contrast enabled:hover:border-rule-strong enabled:hover:bg-[color-mix(in_srgb,var(--accent)_88%,var(--ink))]';
+
 export default function AppSolid() {
   const store = createAppStore();
 
@@ -135,18 +139,18 @@ export default function AppSolid() {
               </div>
             </Show>
             <Show when={store.featureLoadError === store.currentPage}>
-              <section class="panel surface" role="alert">
-                <div class="card-head"><h2>{store.tr('Could not load this page.')}</h2></div>
-                <p class="card-sub">{store.tr('Check the server, then try again.')}</p>
+              <section class="min-w-0 max-w-full rounded-[10px] border border-rule bg-surface" role="alert">
+                <div class="flex min-w-0 items-start justify-between gap-2.5"><h2>{store.tr('Could not load this page.')}</h2></div>
+                <p class="text-[12px] leading-[1.5] text-muted">{store.tr('Check the server, then try again.')}</p>
                 <div class="modal-actions pt-2.5">
-                  <button class="page-action primary" type="button" onclick={store.refreshCurrentPage}>{store.tr('Retry')}</button>
-                  <button class="page-action" type="button" onclick={store.reloadDashboard}>{store.tr('Reload page')}</button>
+                  <button class={`${pageActionBase} ${pageActionPrimary}`} type="button" onclick={store.refreshCurrentPage}>{store.tr('Retry')}</button>
+                  <button class={`${pageActionBase} ${pageActionDefault}`} type="button" onclick={store.reloadDashboard}>{store.tr('Reload page')}</button>
                 </div>
               </section>
             </Show>
             <Show when={store.useDashboardShell && !store.activeFeature && store.featureLoadError !== store.currentPage}>
-              <section class="grid-4 min-w-0" role="status" aria-label={store.tr('Loading {page}…', { page: store.pageTitle })}>
-                {[0, 1, 2, 3].map((index) => <div class="card stats-card skeleton min-w-0" aria-hidden="true" data-skeleton={index} />)}
+              <section class="grid min-w-0 max-w-full grid-cols-4 gap-4 [&>*]:min-w-0 max-[1080px]:grid-cols-2 max-[720px]:grid-cols-1" role="status" aria-label={store.tr('Loading {page}…', { page: store.pageTitle })}>
+                {[0, 1, 2, 3].map((index) => <div class="flex min-w-0 min-h-[112px] flex-col gap-1 rounded-[8px] border border-rule p-4 bg-[linear-gradient(90deg,var(--track)_25%,var(--hover)_50%,var(--track)_75%)] bg-[length:200%_100%] animate-[shimmer_1.4s_ease_infinite]" aria-hidden="true" data-skeleton={index} />)}
               </section>
             </Show>
           </DashboardAppShellSolid>

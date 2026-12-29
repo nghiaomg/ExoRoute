@@ -15,7 +15,7 @@ export default function LanguageSelectSolid(props: LanguageSelectSolidProps) {
   }
 
   return (
-    <select class="lang" aria-label={props.tr('Language')} title={props.tr('Language')} value={props.locale} onChange={handleChange}>
+    <select class="h-[34px] border border-rule rounded-[8px] bg-surface px-2 py-0 hover:bg-hover" aria-label={props.tr('Language')} title={props.tr('Language')} value={props.locale} onChange={handleChange}>
       {localeOptions.map((option) => <option value={option.value}>{option.label}</option>)}
     </select>
   );

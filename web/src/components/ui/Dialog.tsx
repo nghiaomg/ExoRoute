@@ -49,11 +49,13 @@ export default function Dialog(props: DialogProps) {
     }}
     onCancel={(event) => { event.preventDefault(); requestClose(); }}
   >
-    <div class={`modal-card ${props.variant === 'wide' ? 'wide-modal' : ''} ${props.variant === 'drawer' ? 'drawer-card' : ''} ${props.class ?? ''} max-[720px]:h-full max-[720px]:max-h-none max-[720px]:max-w-none max-[720px]:rounded-none`}>
-      <div class={`modal-heading ${props.variant === 'drawer' ? 'drawer-header' : ''}`}>
+    <div class={`modal-card ${props.variant === 'wide' ? 'w-full' : ''} ${props.variant === 'drawer' ? 'drawer-card' : ''} ${props.class ?? ''} max-[720px]:h-full max-[720px]:max-h-none max-[720px]:max-w-none max-[720px]:rounded-none`}>
+      <div class={props.variant === 'drawer'
+        ? 'modal-heading drawer-header sticky top-0 z-[2] m-0 flex flex-none items-start justify-between gap-4 border-b border-rule bg-surface px-5 py-4'
+        : 'modal-heading flex items-start justify-between gap-4 px-5 pt-[18px]'}>
         <div>
-          {props.copy.kicker && <span class="modal-kicker">{props.copy.kicker}</span>}
-          <h2 class="modal-title" id={props.ariaLabelledBy ?? 'modal-title'}>{props.copy.title}</h2>
+          {props.copy.kicker && <span class="text-muted text-[10px] font-semibold tracking-[0.08em] uppercase">{props.copy.kicker}</span>}
+          <h2 class="m-0 text-[17px] font-semibold" id={props.ariaLabelledBy ?? 'modal-title'}>{props.copy.title}</h2>
         </div>
         {!props.preventClose && <button class="modal-close" type="button" data-close-modal aria-label={props.copy.closeLabel}>×</button>}
       </div>
