@@ -52,7 +52,7 @@ export default function DiagnosticPreviewSolid(props: DiagnosticPreviewSolidProp
       <Portal>
         <dialog
           ref={setDialog}
-          class="modal modal--drawer modal--drawer-overlay max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-[100dvh]! max-[720px]:max-h-[100dvh]! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!"
+          class="modal modal--drawer modal--drawer-overlay max-[720px]:fixed max-[720px]:inset-0 max-[720px]:m-0 max-[720px]:h-dvh max-[720px]:max-h-dvh max-[720px]:w-full max-[720px]:max-w-none max-[720px]:rounded-none max-[720px]:border-0"
           data-drawer="true"
           role="dialog"
           aria-labelledby="diagnostic-preview-title"
@@ -62,15 +62,15 @@ export default function DiagnosticPreviewSolid(props: DiagnosticPreviewSolidProp
           <div class="modal-card drawer-card">
             <div class="modal-heading drawer-header">
               <div><h2 class="modal-title" id="diagnostic-preview-title">{props.tr('Diagnostic bundle')}</h2></div>
-              <button class="modal-close shared-button button-control button-custom button-size-default" type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
+              <button class="modal-close shared-button button-size-default" type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
             </div>
             <div class="drawer-body">
               <div class="grid gap-2.5">
-                <p class="m-0 text-[12px] text-muted">🔒 {props.tr('No secrets are included in this report.')}</p>
-                <pre class="max-h-[340px] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[9px] border border-[var(--rule)] bg-[var(--surface-2)] p-3 font-mono text-[12px] leading-[1.6]"><code>{props.report}</code></pre>
+                <p class="m-0 text-xs text-muted">🔒 {props.tr('No secrets are included in this report.')}</p>
+                <pre class="max-h-85 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-lg border border-rule bg-surface-sunken p-3 font-mono text-xs leading-relaxed"><code>{props.report}</code></pre>
                 <div class="flex flex-wrap justify-end gap-2">
-                  <button class="shared-button button-control button-custom button-size-default" type="button" onClick={props.onClose}>{props.tr('Close')}</button>
-                  <button class="shared-button button-control button-custom button-size-default primary" type="button" onClick={() => void copy()}>{props.tr('Copy diagnostic bundle')}</button>
+                  <button class="shared-button button-size-default" type="button" onClick={props.onClose}>{props.tr('Close')}</button>
+                  <button class="shared-button button-size-default" type="button" onClick={() => void copy()}>{props.tr('Copy diagnostic bundle')}</button>
                 </div>
               </div>
             </div>

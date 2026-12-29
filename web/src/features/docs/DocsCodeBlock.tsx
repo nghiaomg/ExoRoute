@@ -48,7 +48,7 @@ export default function DocsCodeBlockSolid(props: Props) {
           <code>{props.sample.language}</code>
         </div>
         <button
-          class="shared-button button-control button-custom button-size-default docs-copy-button"
+          class="shared-button button-size-default docs-copy-button"
           classList={{ copied: copied(), failed: copyFailed() }}
           type="button"
           onClick={copyCode}
