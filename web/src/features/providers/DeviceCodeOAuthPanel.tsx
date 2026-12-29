@@ -3,7 +3,7 @@ import { Check, Copy, ExternalLink, Link, LoaderCircle } from 'lucide-solid';
 import { createDeviceCodeOAuthFlow, type DeviceCodeOAuthPanelSolidProps } from './DeviceCodeOAuthPanel.flow';
 import DeviceCodeOAuthPanelKiroImport from './DeviceCodeOAuthPanelKiroImport';
 
-const buttonBase = 'shared-button button-control button-size-compact inline-flex items-center gap-1.5';
+const buttonBase = 'inline-flex items-center justify-center gap-1.5 min-h-7 px-2 py-0 rounded-[7px] border border-transparent bg-transparent text-ink text-caption font-medium leading-none no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:flex-none';
 
 export default function DeviceCodeOAuthPanelSolid(props: DeviceCodeOAuthPanelSolidProps) {
   const flow = createDeviceCodeOAuthFlow(props);
@@ -14,17 +14,17 @@ export default function DeviceCodeOAuthPanelSolid(props: DeviceCodeOAuthPanelSol
         <div><h3 class="m-0 text-sm font-semibold text-ink">{props.tr('{provider} account', { provider: props.getProviderName() })}</h3></div>
         <div class="flex flex-wrap items-center gap-2">
           <Show when={flow.panelState() === 'idle' || flow.panelState() === 'connected'}>
-            <button class={`${buttonBase} button-primary primary-button`} type="button" disabled={!props.getProviderId()} onClick={() => void flow.connect()}>
+            <button class={buttonBase} type="button" disabled={!props.getProviderId()} onClick={() => void flow.connect()}>
               <Link size={14} />{props.tr('Connect account')}
             </button>
           </Show>
           <Show when={flow.isPending()}>
-            <button class={`${buttonBase} button-secondary secondary-button`} type="button" disabled>
+            <button class={buttonBase} type="button" disabled>
               <LoaderCircle size={13} class="animate-spin" />{props.tr('Waiting for authorization…')}
             </button>
           </Show>
           <Show when={flow.panelState() === 'failed' || flow.panelState() === 'expired'}>
-            <button class={`${buttonBase} button-primary primary-button`} type="button" disabled={!props.getProviderId()} onClick={() => void flow.connect()}>
+            <button class={buttonBase} type="button" disabled={!props.getProviderId()} onClick={() => void flow.connect()}>
               <Link size={14} />{props.tr('Start again')}
             </button>
           </Show>
@@ -36,7 +36,7 @@ export default function DeviceCodeOAuthPanelSolid(props: DeviceCodeOAuthPanelSol
           <p class="m-0 text-caption leading-normal text-muted">{props.tr('Enter this code on the {provider} page to finish sign-in.', { provider: props.getProviderName() })}</p>
           <div class="flex flex-wrap items-center gap-2 font-mono text-caption text-muted">
             <code class="min-w-0 text-ink">{flow.userCode()}</code>
-            <button class={`${buttonBase} button-secondary secondary-button`} type="button" onClick={() => void flow.copyCode()}>
+            <button class={buttonBase} type="button" onClick={() => void flow.copyCode()}>
               <Show when={flow.codeCopied()} fallback={<><Copy size={13} />{props.tr('Copy code')}</>}>
                 <Check size={13} />{props.tr('Code copied')}
               </Show>

@@ -9,7 +9,8 @@ interface CodexOAuthPanelCallbackDialogProps {
   tr: Translate;
 }
 
-const buttonBase = 'shared-button button-control button-size-compact';
+const buttonBase = 'inline-flex items-center justify-center gap-[7px] min-h-7 px-2 py-0 rounded-[7px] border border-transparent bg-transparent text-ink text-caption font-medium leading-none no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:flex-none';
+const iconButton = 'inline-grid place-items-center justify-center gap-[7px] min-h-(--control-height) px-2.5 py-0 rounded-[7px] border border-transparent bg-transparent text-ink text-[12px] font-medium leading-none no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:flex-none';
 const callbackTextareaClass = 'w-full resize-y';
 
 export default function CodexOAuthPanelCallbackDialog(props: CodexOAuthPanelCallbackDialogProps) {
@@ -39,7 +40,7 @@ export default function CodexOAuthPanelCallbackDialog(props: CodexOAuthPanelCall
     <dialog
       ref={setDialog}
       role="dialog"
-      class="modal modal--drawer modal--drawer-overlay max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-dvh! max-[720px]:max-h-dvh! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!"
+      class="modal modal--drawer open:inset-0 open:h-dvh open:max-h-dvh open:w-screen open:max-w-none open:rounded-none open:border-0 open:bg-transparent open:[box-shadow:none] open:flex open:items-stretch open:justify-end open:overflow-hidden max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-dvh! max-[720px]:max-h-dvh! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!"
       aria-labelledby="provider-oauth-dialog-title"
       data-drawer="true"
       data-prevent-close={props.flow.callbackSubmitting() ? 'true' : undefined}
@@ -48,24 +49,24 @@ export default function CodexOAuthPanelCallbackDialog(props: CodexOAuthPanelCall
       onCancel={handleDialogCancel}
     >
       <div class="modal-card drawer-card">
-        <div class="modal-heading drawer-header">
+        <div class="sticky top-0 z-2 m-0 flex flex-none items-start justify-between gap-4 border-b border-rule bg-surface px-5 py-4">
           <div class="grid gap-1">
             <span class="eyebrow">{props.tr('{provider} sign-in', { provider: props.flow.providerName() })}</span>
-            <h2 class="modal-title text-ink" id="provider-oauth-dialog-title">{props.tr('Connect account')}</h2>
+            <h2 class="m-0 text-[17px] font-semibold text-ink" id="provider-oauth-dialog-title">{props.tr('Connect account')}</h2>
           </div>
-          <button class="shared-button button-control button-icon app-toast-dismiss" type="button" aria-label={props.tr('Close dialog')} disabled={props.flow.callbackSubmitting()} onClick={() => props.flow.closeCallbackDialog()}><X size={14} /></button>
+          <button class={iconButton} type="button" aria-label={props.tr('Close dialog')} disabled={props.flow.callbackSubmitting()} onClick={() => props.flow.closeCallbackDialog()}><X size={14} /></button>
         </div>
         <div class="drawer-body">
           <form class="grid min-w-0 gap-3.5" onSubmit={(event) => void props.flow.submitCallback(event)}>
             <div class="grid gap-2" aria-label={props.tr('OAuth steps')}>
               <div class="grid gap-2 text-caption text-muted">
                 <strong class="text-ink">{props.tr('Step 1: Open this URL in your browser')}</strong>
-                <Show when={props.flow.authorizationUrl()} fallback={<div class="flex items-center gap-2"><LoaderCircle size={14} class="spin" /><span>{props.tr('Waiting for authorization…')}</span></div>}>
+                <Show when={props.flow.authorizationUrl()} fallback={<div class="flex items-center gap-2"><LoaderCircle size={14} class="inline-block animate-[spin_900ms_linear_infinite]" /><span>{props.tr('Waiting for authorization…')}</span></div>}>
                   <div class="flex flex-wrap items-center gap-2">
-                    <a class="primary-button compact inline-flex items-center gap-1.5 no-underline" href={props.flow.authorizationUrl()} target="_blank" rel="noopener noreferrer">
+                    <a class="inline-flex items-center gap-1.5 no-underline" href={props.flow.authorizationUrl()} target="_blank" rel="noopener noreferrer">
                       <ExternalLink size={13} /><span>{props.tr('Open authorization page')}</span>
                     </a>
-                    <button class={`${buttonBase} secondary-button compact`} type="button" onClick={() => void props.flow.copyAuthUrl()}>
+                    <button class={buttonBase} type="button" onClick={() => void props.flow.copyAuthUrl()}>
                       <Show when={props.flow.authUrlCopied()} fallback={<><Copy size={13} /><span>{props.tr('Copy URL')}</span></>}><Check size={13} /><span>{props.tr('Copied!')}</span></Show>
                     </button>
                   </div>
@@ -97,10 +98,10 @@ export default function CodexOAuthPanelCallbackDialog(props: CodexOAuthPanelCall
             </div>
             <Show when={props.flow.callbackError()}><div class="text-xs text-fail" role="alert">{props.flow.callbackError()}</div></Show>
             <div class="modal-actions">
-              <button class={`${buttonBase} secondary-button`} type="button" disabled={props.flow.callbackSubmitting()} onClick={() => props.flow.closeCallbackDialog()}>{props.tr('Cancel')}</button>
-              <button class={`${buttonBase} primary-button`} type="submit" disabled={props.flow.callbackSubmitting() || !props.flow.callbackInput().trim()}>
+              <button class={buttonBase} type="button" disabled={props.flow.callbackSubmitting()} onClick={() => props.flow.closeCallbackDialog()}>{props.tr('Cancel')}</button>
+              <button class={buttonBase} type="submit" disabled={props.flow.callbackSubmitting() || !props.flow.callbackInput().trim()}>
                 <Show when={props.flow.callbackSubmitting()} fallback={props.tr('Complete sign-in')}>
-                  <LoaderCircle size={14} class="spin" />{props.tr('Completing sign-in…')}
+                  <LoaderCircle size={14} class="inline-block animate-[spin_900ms_linear_infinite]" />{props.tr('Completing sign-in…')}
                 </Show>
               </button>
             </div>
