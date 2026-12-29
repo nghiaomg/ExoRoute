@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { buttonClass } from '../../components/ui/button-classes';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
@@ -15,6 +16,9 @@ export interface DashboardRequestsPageProps {
 
 type Row = RequestLog | RequestLiveRow;
 
+const CONTROL = 'h-[34px] min-w-0 rounded-[8px] border border-rule bg-surface px-2.5 text-ink outline-none transition-[border-color] duration-[120ms] ease-[ease] placeholder:text-ink-3 focus:border-ink';
+const PAGE_NUM = 'min-w-[30px] h-[30px] px-2 rounded-[7px] border border-rule bg-surface text-[12px] font-normal leading-[normal] text-muted [font-family:var(--mono)] cursor-pointer not-aria-[current=page]:hover:border-rule-strong not-aria-[current=page]:hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface disabled:cursor-not-allowed disabled:opacity-[.45]';
+
 interface RequestsStatsCardProps {
   eyebrow: string;
   value: () => string | number;
@@ -29,11 +33,11 @@ function RequestsStatsCard(props: RequestsStatsCardProps) {
     const points = props.sparkline?.();
     return points && points.length > 1 ? Math.round(100 * points[points.length - 1] / Math.max(1, ...points)) : 0;
   };
-  return <div class="card stats-card min-w-0" data-accent={props.accent}>
-    <div class="card-head"><span class="small muted">{props.eyebrow}</span></div>
-    <span class="stats-value">{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="small muted">{unit()}</span>}</Show></span>
-    <p class="stat-title card-sub">{props.title}</p>
-    <Show when={(props.sparkline?.()?.length ?? 0) > 1}><div class="track"><i style={{ width: `${width()}%` }} aria-label={props.title} /></div></Show>
+  return <div class="stats-card flex min-w-0 flex-col gap-1 rounded-[10px] border border-rule bg-surface p-4" data-accent={props.accent}>
+    <div class="flex min-w-0 items-start justify-between gap-[10px]"><span class="text-[12px] text-muted">{props.eyebrow}</span></div>
+    <span class="block text-[26px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums">{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="text-[12px] text-muted">{unit()}</span>}</Show></span>
+    <p class="stat-title text-[12px] leading-[1.5] text-muted">{props.title}</p>
+    <Show when={(props.sparkline?.()?.length ?? 0) > 1}><div class="h-1.5 overflow-hidden rounded-full bg-track [&>i]:block [&>i]:h-full [&>i]:rounded-[inherit] [&>i]:bg-[var(--bar)]"><i style={{ width: `${width()}%` }} aria-label={props.title} /></div></Show>
   </div>;
 }
 
@@ -57,11 +61,11 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
   }
 
   return <div class="contents">
-    <header class="page-head flex flex-wrap items-end justify-between gap-3">
-      <div><h1 class="m-0 text-2xl font-semibold text-ink">{props.tr('Requests')}</h1><p class="lede mb-0 mt-1 text-sm text-muted">{props.tr('Inspect gateway traffic and debug failures.')}</p></div>
-      <div class="actions flex flex-wrap items-center gap-2">
-        <button class={`btn inline-flex items-center gap-2 ${store.autoRefresh() ? 'live-on' : ''}`} type="button" aria-pressed={store.autoRefresh()} onClick={() => store.setAutoRefresh(!store.autoRefresh())}><span class="live-dot" aria-hidden="true" />{props.tr('Live')}</button>
-        <button class="btn" type="button" onClick={() => void store.exportCsv()}>{props.tr('Export CSV')}</button>
+    <header class="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-3">
+      <div><h1 class="m-0 text-2xl font-semibold tracking-[-0.02em] text-ink">{props.tr('Requests')}</h1><p class="mb-0 mt-1 max-w-[72ch] text-sm text-muted">{props.tr('Inspect gateway traffic and debug failures.')}</p></div>
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        <button class={buttonClass()} type="button" aria-pressed={store.autoRefresh()} onClick={() => store.setAutoRefresh(!store.autoRefresh())}><span class={`inline-block size-[7px] flex-none rounded-full ${store.autoRefresh() ? 'bg-ok [box-shadow:0_0_0_3px_color-mix(in_srgb,var(--ok)_18%,transparent)]' : 'bg-ink-3'}`} aria-hidden="true" />{props.tr('Live')}</button>
+        <button class={buttonClass()} type="button" onClick={() => void store.exportCsv()}>{props.tr('Export CSV')}</button>
       </div>
     </header>
 
@@ -76,51 +80,51 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
       <RequestsStatsCard eyebrow={props.tr('Efficiency')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.cached_tokens, props.locale) : '—'} title={props.tr('Cached tokens')} accent="violet" />
     </div>
 
-    <section class="panel requests-log-panel">
-      <div class="sec-head mb-4 flex flex-wrap items-center justify-between gap-3">
+    <section class="requests-log-panel min-w-0 max-w-full">
+      <div class="mb-4 flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">
         <div><h2 class="m-0 text-base font-semibold">{props.tr('Requests')}</h2><p class="mb-0 mt-1 text-xs text-muted">{props.tr('Showing {count} of {total} requests', { count: store.statusFilter() === 'live' ? store.visibleRows().length : store.pageRows(), total: store.loading() ? '—' : formatCount(store.total(), props.locale) })}</p></div>
         <div class="req-toolbar flex flex-wrap items-center gap-2">
           <RequestColumnVisibilityMenu tr={props.tr} layout={store.columnLayout()} onToggle={store.toggleVisibleColumn} onMove={store.moveColumn} onReset={store.resetColumns} />
-          <button class="btn btn--sm btn--ghost" type="button" hidden={!store.search() && store.statusFilter() === 'all' && !store.providerFilter() && !store.modelFilter() && !store.keyFilter() && store.endpointFilter() === 'all'} onClick={store.clearFilters}>{props.tr('Clear filters')}</button>
+          <button class={buttonClass('ghost', 'sm')} type="button" hidden={!store.search() && store.statusFilter() === 'all' && !store.providerFilter() && !store.modelFilter() && !store.keyFilter() && store.endpointFilter() === 'all'} onClick={store.clearFilters}>{props.tr('Clear filters')}</button>
         </div>
       </div>
       <div class="mb-3 grid min-w-0 grid-cols-1 gap-2.5 min-[481px]:grid-cols-2 min-[721px]:grid-cols-3 min-[1181px]:grid-cols-6">
-        <label class="field col-span-full min-w-0"><span class="sr-only">{props.tr('Search requests')}</span><input class="input w-full" type="search" maxLength={256} value={store.search()} aria-label={props.tr('Search requests')} placeholder={props.tr('Search model, key, provider…')} onInput={(event) => store.setSearch(event.currentTarget.value)} /></label>
-        <label class="field min-w-0"><span class="sr-only">{props.tr('Time range')}</span><select class="select w-full" aria-label={props.tr('Time range')} value={store.rangeFilter()} onChange={(event) => store.setRangeFilter(event.currentTarget.value as RangeFilter)}><For each={RANGE_OPTIONS}>{(option) => <option value={option}>{props.tr(RANGE_LABEL[option])}</option>}</For></select></label>
-        <label class="field min-w-0"><span class="sr-only">{props.tr('Provider')}</span><select class="select w-full" value={store.providerFilter()} aria-label={props.tr('Filter by provider')} onChange={(event) => store.setProviderFilter(event.currentTarget.value)}><option value="">{props.tr('All providers')}</option><For each={store.providers()}>{(provider) => <option value={provider.id}>{provider.name}</option>}</For></select></label>
-        <label class="field min-w-0"><span class="sr-only">{props.tr('Model')}</span><select class="select w-full" value={store.modelFilter()} aria-label={props.tr('Filter by model')} onChange={(event) => store.setModelFilter(event.currentTarget.value)}><option value="">{props.tr('All models')}</option><For each={store.modelOptions()}>{(model) => <option value={model}>{props.tr('Model')}: {model}</option>}</For></select></label>
-        <label class="field min-w-0"><span class="sr-only">{props.tr('Status')}</span><select class="select w-full" value={store.statusFilter()} aria-label={props.tr('Filter by status')} onChange={(event) => store.setStatusFilter(event.currentTarget.value as StatusFilter)}><option value="all">{props.tr('All statuses')}</option><option value="success">{props.tr('Success')}</option><option value="failure">{props.tr('Failure')}</option><option value="live">{props.tr('Live only')}</option></select></label>
-        <label class="field min-w-0"><span class="sr-only">{props.tr('API keys')}</span><select class="select w-full" value={store.keyFilter()} aria-label={props.tr('API keys')} onChange={(event) => store.setKeyFilter(event.currentTarget.value)}><option value="">{props.tr('API keys')}</option><For each={store.keyOptions()}>{(key) => <option value={key.id}>{props.tr('API keys')}: {key.name}</option>}</For></select></label>
-        <label class="field min-w-0"><span class="sr-only">{props.tr('Endpoint')}</span><select class="select w-full" value={store.endpointFilter()} aria-label={props.tr('Endpoint')} onChange={(event) => store.setEndpointFilter(event.currentTarget.value)}><option value="all">{props.tr('All')}</option><For each={protocols()}>{(protocol) => <option value={protocol}>/{String(protocol).replaceAll('_', '/')}</option>}</For></select></label>
+        <label class="col-span-full grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Search requests')}</span><input class={`${CONTROL} w-full`} type="search" maxLength={256} value={store.search()} aria-label={props.tr('Search requests')} placeholder={props.tr('Search model, key, provider…')} onInput={(event) => store.setSearch(event.currentTarget.value)} /></label>
+        <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Time range')}</span><select class={`${CONTROL} w-full`} aria-label={props.tr('Time range')} value={store.rangeFilter()} onChange={(event) => store.setRangeFilter(event.currentTarget.value as RangeFilter)}><For each={RANGE_OPTIONS}>{(option) => <option value={option}>{props.tr(RANGE_LABEL[option])}</option>}</For></select></label>
+        <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Provider')}</span><select class={`${CONTROL} w-full`} value={store.providerFilter()} aria-label={props.tr('Filter by provider')} onChange={(event) => store.setProviderFilter(event.currentTarget.value)}><option value="">{props.tr('All providers')}</option><For each={store.providers()}>{(provider) => <option value={provider.id}>{provider.name}</option>}</For></select></label>
+        <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Model')}</span><select class={`${CONTROL} w-full`} value={store.modelFilter()} aria-label={props.tr('Filter by model')} onChange={(event) => store.setModelFilter(event.currentTarget.value)}><option value="">{props.tr('All models')}</option><For each={store.modelOptions()}>{(model) => <option value={model}>{props.tr('Model')}: {model}</option>}</For></select></label>
+        <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Status')}</span><select class={`${CONTROL} w-full`} value={store.statusFilter()} aria-label={props.tr('Filter by status')} onChange={(event) => store.setStatusFilter(event.currentTarget.value as StatusFilter)}><option value="all">{props.tr('All statuses')}</option><option value="success">{props.tr('Success')}</option><option value="failure">{props.tr('Failure')}</option><option value="live">{props.tr('Live only')}</option></select></label>
+        <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('API keys')}</span><select class={`${CONTROL} w-full`} value={store.keyFilter()} aria-label={props.tr('API keys')} onChange={(event) => store.setKeyFilter(event.currentTarget.value)}><option value="">{props.tr('API keys')}</option><For each={store.keyOptions()}>{(key) => <option value={key.id}>{props.tr('API keys')}: {key.name}</option>}</For></select></label>
+        <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Endpoint')}</span><select class={`${CONTROL} w-full`} value={store.endpointFilter()} aria-label={props.tr('Endpoint')} onChange={(event) => store.setEndpointFilter(event.currentTarget.value)}><option value="all">{props.tr('All')}</option><For each={protocols()}>{(protocol) => <option value={protocol}>/{String(protocol).replaceAll('_', '/')}</option>}</For></select></label>
       </div>
-      <div class="active-filters mb-3 flex flex-wrap gap-1.5">
-        <Show when={store.search()}><span class="filter-chip filter-chip-base">{props.tr('Search requests')}: {store.search()}<button class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('search')}>×</button></span></Show>
-        <Show when={store.statusFilter() !== 'all'}><span class="filter-chip filter-chip-base">{props.tr('Status')}: {store.statusFilter()}<button class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('status')}>×</button></span></Show>
-        <Show when={store.providerFilter()}><span class="filter-chip filter-chip-base">{props.tr('Provider')}: {store.providerNameById().get(store.providerFilter()) ?? store.providerFilter()}<button class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('provider')}>×</button></span></Show>
-        <Show when={store.modelFilter()}><span class="filter-chip filter-chip-base">{props.tr('Model')}: {store.modelFilter()}<button class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('model')}>×</button></span></Show>
-        <Show when={store.keyFilter()}><span class="filter-chip filter-chip-base">{props.tr('API keys')}: {store.keyOptions().find((key) => key.id === store.keyFilter())?.name ?? store.keyFilter()}<button class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('key')}>×</button></span></Show>
-        <Show when={store.endpointFilter() !== 'all'}><span class="filter-chip filter-chip-base">{props.tr('Endpoint')}: {store.endpointFilter()}<button class="ml-1 cursor-pointer border-0 bg-transparent p-0 text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('endpoint')}>×</button></span></Show>
+      <div class="active-filters mb-3 flex flex-wrap items-center gap-1.5">
+        <Show when={store.search()}><span class="filter-chip-base">{props.tr('Search requests')}: {store.search()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('search')}>×</button></span></Show>
+        <Show when={store.statusFilter() !== 'all'}><span class="filter-chip-base">{props.tr('Status')}: {store.statusFilter()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('status')}>×</button></span></Show>
+        <Show when={store.providerFilter()}><span class="filter-chip-base">{props.tr('Provider')}: {store.providerNameById().get(store.providerFilter()) ?? store.providerFilter()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('provider')}>×</button></span></Show>
+        <Show when={store.modelFilter()}><span class="filter-chip-base">{props.tr('Model')}: {store.modelFilter()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('model')}>×</button></span></Show>
+        <Show when={store.keyFilter()}><span class="filter-chip-base">{props.tr('API keys')}: {store.keyOptions().find((key) => key.id === store.keyFilter())?.name ?? store.keyFilter()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('key')}>×</button></span></Show>
+        <Show when={store.endpointFilter() !== 'all'}><span class="filter-chip-base">{props.tr('Endpoint')}: {store.endpointFilter()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('endpoint')}>×</button></span></Show>
       </div>
       <RequestRecords tr={props.tr} locale={props.locale} rows={store.visibleRows()} providers={store.providers()} layout={store.columnLayout()} liveClock={store.liveClock()} onOpen={store.openDetail} />
-      <Show when={store.errorMessage()}><p class="form-error text-sm text-fail" role="alert">{store.errorMessage()}</p></Show>
-      <Show when={store.partial()}><p class="small muted text-xs text-muted" role="status">{props.tr('Partial data')}</p></Show>
+      <Show when={store.errorMessage()}><p class="rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[11px] py-[9px] text-sm text-fail" role="alert">{store.errorMessage()}</p></Show>
+      <Show when={store.partial()}><p class="text-xs text-muted" role="status">{props.tr('Partial data')}</p></Show>
       <Show when={store.statusFilter() !== 'live' && store.pageCount() > 1}>
-        <nav class="pagination mt-4 grid gap-3" aria-label={props.tr('Requests')}>
-          <div class="page-controls flex flex-wrap items-center gap-1.5">
-            <button class="page-num" type="button" onClick={() => store.goToPage(store.currentPage() - 1)} disabled={store.currentPage() <= 1 || store.loading() || store.loadingMore()}>← {props.tr('Prev')}</button>
+        <nav class="mt-4 grid items-center justify-between gap-3 pt-3.5" aria-label={props.tr('Requests')}>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button class={PAGE_NUM} type="button" onClick={() => store.goToPage(store.currentPage() - 1)} disabled={store.currentPage() <= 1 || store.loading() || store.loadingMore()}>← {props.tr('Prev')}</button>
             <For each={pageNumbers()}>{(page, index) => <>
               <Show when={index() > 0 && page - pageNumbers()[index() - 1] > 1}><span aria-hidden="true">…</span></Show>
-              <button class="page-num" type="button" aria-label={props.tr('Page {current}', { current: page })} aria-current={page === store.currentPage() ? 'page' : undefined} disabled={store.loading() || store.loadingMore()} onClick={() => store.goToPage(page)}>{formatCount(page, props.locale)}</button>
+              <button class={PAGE_NUM} type="button" aria-label={props.tr('Page {current}', { current: page })} aria-current={page === store.currentPage() ? 'page' : undefined} disabled={store.loading() || store.loadingMore()} onClick={() => store.goToPage(page)}>{formatCount(page, props.locale)}</button>
             </>}</For>
-            <button class="page-num" type="button" onClick={() => store.goToPage(store.currentPage() + 1)} disabled={store.currentPage() >= store.pageCount() || store.loading() || store.loadingMore()}>{props.tr('Next')} →</button>
+            <button class={PAGE_NUM} type="button" onClick={() => store.goToPage(store.currentPage() + 1)} disabled={store.currentPage() >= store.pageCount() || store.loading() || store.loadingMore()}>{props.tr('Next')} →</button>
           </div>
-          <form class="page-controls request-page-jump flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); store.goToPage(Number(pageInput())); setPageInput(''); }}>
-            <input class="input w-20 min-w-0" type="number" min="1" max={store.pageCount()} required placeholder={String(store.currentPage())} aria-label={props.tr('Page {current}', { current: store.currentPage() })} value={pageInput()} onInput={(event) => setPageInput(event.currentTarget.value)} />
-            <button class="btn btn--sm" type="submit" disabled={store.loading() || store.loadingMore()}>{props.tr('Apply')}</button>
+          <form class="request-page-jump flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); store.goToPage(Number(pageInput())); setPageInput(''); }}>
+            <input class={`${CONTROL} w-20`} type="number" min="1" max={store.pageCount()} required placeholder={String(store.currentPage())} aria-label={props.tr('Page {current}', { current: store.currentPage() })} value={pageInput()} onInput={(event) => setPageInput(event.currentTarget.value)} />
+            <button class={buttonClass('default', 'sm')} type="submit" disabled={store.loading() || store.loadingMore()}>{props.tr('Apply')}</button>
           </form>
         </nav>
       </Show>
-      <span class="stamp mt-3 block text-xs text-muted" aria-live="polite">{store.loading() || store.loadingMore() ? props.tr('Loading…') : props.tr('{count} rows', { count: store.visibleRows().length })}</span>
+      <span class="mt-3 block text-xs text-muted tabular-nums" aria-live="polite">{store.loading() || store.loadingMore() ? props.tr('Loading…') : props.tr('{count} rows', { count: store.visibleRows().length })}</span>
     </section>
 
     <RequestDetailDrawerSolid row={store.detailRow()} providerName={store.detailRow() ? providerLabel(store.detailRow()!) : undefined} tr={props.tr} locale={props.locale} onClose={store.closeDetail} />

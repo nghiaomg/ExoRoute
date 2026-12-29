@@ -11,6 +11,8 @@ import { REQUEST_COLUMNS, type RequestColumn, type RequestColumnLayout } from '.
 
 type Row = RequestLog | RequestLiveRow;
 
+const CHIP = 'inline-flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap text-ellipsis rounded-[6px] border border-rule bg-surface-sunken px-1.5 py-px text-micro text-ink-2';
+
 interface RequestRecordsProps {
   tr: Translate;
   locale: Locale;
@@ -98,9 +100,9 @@ export default function RequestRecords(props: RequestRecordsProps) {
         <Show when={row.request_id}><small class="req-id overflow-hidden font-mono text-micro text-ellipsis whitespace-nowrap text-muted" title={row.request_id}>{row.request_id}</small></Show>
         <Show when={(row.route_alias && row.route_alias !== row.model && !props.layout.hidden.combo) || proxy || row.reasoning_effort}>
           <span class="req-model-tags flex min-w-0 flex-wrap gap-1">
-            <Show when={row.route_alias && row.route_alias !== row.model && !props.layout.hidden.combo}><span class="chip max-w-full overflow-hidden px-1.5 py-px text-ellipsis whitespace-nowrap" title={row.route_alias ?? undefined}>{row.route_alias}</span></Show>
-            <Show when={row.reasoning_effort}><span class="chip max-w-full overflow-hidden px-1.5 py-px text-ellipsis whitespace-nowrap" title={row.reasoning_effort ?? undefined}>{row.reasoning_effort}</span></Show>
-            <Show when={proxy}><span class="chip max-w-full overflow-hidden px-1.5 py-px text-ellipsis whitespace-nowrap" title={proxy ?? undefined}>{proxy}</span></Show>
+            <Show when={row.route_alias && row.route_alias !== row.model && !props.layout.hidden.combo}><span class={CHIP} title={row.route_alias ?? undefined}>{row.route_alias}</span></Show>
+            <Show when={row.reasoning_effort}><span class={CHIP} title={row.reasoning_effort ?? undefined}>{row.reasoning_effort}</span></Show>
+            <Show when={proxy}><span class={CHIP} title={proxy ?? undefined}>{proxy}</span></Show>
           </span>
         </Show>
       </span>
@@ -114,7 +116,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
         ? <time class="req-time grid gap-0.5 whitespace-nowrap" datetime={date.toISOString()}><span class="mono">{isLiveRequest(row) ? props.tr('now') : timeFormatter().format(date)}</span><small class="text-micro text-muted">{dateFormatter().format(date)}</small></time>
         : '—';
     }
-    if (column === 'status') return <span class={`status-code badge ${statusClass(row)}`}>{isLiveRequest(row) ? props.tr('LIVE') : row.status || '—'}</span>;
+    if (column === 'status') return <span class={`badge font-semibold text-[11.5px] leading-[normal] [font-family:var(--mono)] ${statusClass(row)}`}>{isLiveRequest(row) ? props.tr('LIVE') : row.status || '—'}</span>;
     if (column === 'provider') {
       const provider = row.provider_id ? providersById().get(row.provider_id) : undefined;
       const label = provider?.name || row.provider_id || '—';
@@ -152,7 +154,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
 
   return <>
     <Show when={canScroll()}><p class="req-scroll-hint mt-0 mb-1.5 text-xs text-muted max-[720px]:hidden">{props.tr('Swipe horizontally to see more columns')}</p></Show>
-    <div class="table-wrap req-table-wrap isolate max-h-[min(66vh,680px)] overflow-auto [scrollbar-width:none] max-[720px]:hidden" role="region" ref={scrollRegion} aria-label={props.tr(canScroll() ? 'Requests table, scroll horizontally' : 'Requests')}>
+    <div class="req-table-wrap isolate w-full min-w-0 max-w-full max-h-[min(66vh,680px)] overflow-auto [scrollbar-width:none] max-[720px]:hidden" role="region" ref={scrollRegion} aria-label={props.tr(canScroll() ? 'Requests table, scroll horizontally' : 'Requests')}>
       <table class="req-table table-fixed border-separate border-spacing-0 text-body" ref={table} style={{ 'min-width': `${minimumWidth()}px` }}>
         <colgroup><col class="w-60" /><For each={columns()}>{(column) => <col style={{ width: `${REQUEST_COLUMNS[column].width}px` }} />}</For></colgroup>
         <thead><tr>
@@ -160,7 +162,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
           <For each={columns()}>{(column) => <th class={`sticky top-0 z-[2] border-b border-ink bg-paper px-2.5 py-2 font-semibold ${REQUEST_COLUMNS[column].numeric ? 'text-end tabular-nums whitespace-nowrap' : 'text-start'}`} scope="col">{props.tr(REQUEST_COLUMNS[column].label)}</th>}</For>
         </tr></thead>
         <tbody>
-          <For each={props.rows} fallback={<tr><td colSpan={columns().length + 1} class="empty empty-state p-6 text-center text-muted">{props.tr('No requests match the current filters.')}</td></tr>}>
+          <For each={props.rows} fallback={<tr><td colSpan={columns().length + 1} class="empty-state p-6 text-center text-muted">{props.tr('No requests match the current filters.')}</td></tr>}>
             {(row, index) => <tr data-clickable data-row-key={rowKey(row, index())} tabIndex={0} class="group cursor-pointer hover:bg-hover focus-within:bg-hover focus-visible:outline-2 focus-visible:outline-accent last:[&>th]:border-b-0 last:[&>td]:border-b-0" onClick={() => props.onOpen(row)} onKeyDown={(event) => rowKeyDown(event, row)}>
               <th class="req-pinned sticky start-0 z-[1] bg-paper px-2.5 py-2 font-normal text-start group-hover:bg-hover" scope="row">{model(row, true)}</th>
               <For each={columns()}>{(column) => <td class={`px-2.5 py-2 ${REQUEST_COLUMNS[column].numeric ? 'text-end tabular-nums whitespace-nowrap' : 'text-start'}`}>{cell(column, row)}</td>}</For>
