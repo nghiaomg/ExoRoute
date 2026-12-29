@@ -21,7 +21,12 @@ export interface ApiKeyScopeFieldsProps {
   disabled?: boolean;
 }
 
-const textField = 'box-border! h-[var(--control-height)] w-full min-w-0 rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
+const stack = 'grid min-w-0 gap-1';
+const fieldTitle = 'text-xs font-semibold text-ink';
+const hint = 'text-xs leading-[1.45] text-muted';
+const fieldBase = 'w-full min-w-0 rounded-control border border-rule bg-surface px-3.5 text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
+const controlSize = 'h-(--control-height) text-xs';
+const chipRemove = 'grid size-5 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:bg-accent/10 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function ApiKeyScopeFields(props: ApiKeyScopeFieldsProps) {
   const [query, setQuery] = createSignal('');
@@ -79,29 +84,29 @@ export default function ApiKeyScopeFields(props: ApiKeyScopeFieldsProps) {
     }
   };
 
-  return <div class="grid gap-[10px]">
-    <div class="grid min-w-0 gap-1">
-      <span class="text-xs font-semibold text-ink">{props.tr('Allowed providers')}</span>
-      <p class="m-0 text-xs leading-[1.45] text-muted">{props.selectedProviderIds.length ? props.tr('{count} allowed providers', { count: props.selectedProviderIds.length }) : props.tr('All providers')}</p>
-      <Show when={!props.loadingProviders} fallback={<p class="m-0 text-xs text-muted">{props.tr('Loading providers…')}</p>}>
-        <Show when={providers().length > 0} fallback={<p class="m-0 text-xs text-muted">{props.tr('No providers configured yet.')}</p>}>
+  return <div class="grid gap-2.5">
+    <div class={stack}>
+      <span class={fieldTitle}>{props.tr('Allowed providers')}</span>
+      <p class={hint}>{props.selectedProviderIds.length ? props.tr('{count} allowed providers', { count: props.selectedProviderIds.length }) : props.tr('All providers')}</p>
+      <Show when={!props.loadingProviders} fallback={<p class="text-xs text-muted">{props.tr('Loading providers…')}</p>}>
+        <Show when={providers().length > 0} fallback={<p class="text-xs text-muted">{props.tr('No providers configured yet.')}</p>}>
           <Show when={props.selectedProviderIds.length > 0}>
             <ul class="m-0 flex list-none flex-wrap gap-1 p-0">
               <For each={props.selectedProviderIds}>{(providerId) => {
                 const known = () => providersById().has(providerId);
-                return <li class={`inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--rule)] bg-paper py-1 pe-1 ps-2 ${known() ? '' : 'bg-accent/10'}`}>
+                return <li class={`inline-flex max-w-full items-center gap-1 rounded-full border border-rule py-1 pe-1 ps-2 ${known() ? 'bg-paper' : 'bg-accent/10'}`}>
                   <span class="overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-ink">{providerLabel(providerId)}</span>
                   <Show when={!known()}><code class="font-mono text-[10px] font-semibold text-accent">{props.tr('Deleted')}</code></Show>
-                  <button class="grid size-[19px] shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:bg-accent/10 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50" type="button" aria-label={props.tr('Remove {name}', { name: providerLabel(providerId) })} title={props.tr('Remove {name}', { name: providerLabel(providerId) })} disabled={props.disabled} onClick={() => toggleProvider(providerId, false)}><X size={12} aria-hidden="true" /></button>
+                  <button class={chipRemove} type="button" aria-label={props.tr('Remove {name}', { name: providerLabel(providerId) })} title={props.tr('Remove {name}', { name: providerLabel(providerId) })} disabled={props.disabled} onClick={() => toggleProvider(providerId, false)}><X size={12} aria-hidden="true" /></button>
                 </li>;
               }}</For>
             </ul>
           </Show>
-          <div class="relative grid min-w-0 gap-1" ref={containerRef}>
+          <div class={`${stack} relative`} ref={containerRef}>
             <div class="relative flex min-w-0 items-center">
               <input
                 ref={inputElement}
-                class={`${textField} h-9! pe-8 text-[12.5px]!`}
+                class={`${fieldBase} h-9 pe-8 text-[12.5px]`}
                 type="search"
                 placeholder={props.tr('Search providers by name or ID')}
                 aria-label={props.tr('Add a provider')}
@@ -118,35 +123,35 @@ export default function ApiKeyScopeFields(props: ApiKeyScopeFieldsProps) {
               <button class="absolute inset-y-0 end-2 grid place-items-center border-0 bg-transparent p-0.5 text-muted hover:text-accent disabled:cursor-not-allowed" type="button" aria-label={props.tr('Search providers by name or ID')} aria-expanded={open()} disabled={props.disabled} tabindex="-1" onClick={() => { setOpen((value) => !value); if (!open()) inputElement?.focus(); }}><ChevronsUpDown size={14} aria-hidden="true" /></button>
             </div>
             <Show when={open()}>
-              <div class="absolute inset-x-0 top-full z-[99999] mt-1 max-h-60 overflow-y-auto rounded-xl border border-[var(--rule)] bg-surface p-1 shadow-[var(--shadow)]" role="listbox" aria-label={props.tr('Add a provider')}>
+              <div class="absolute inset-x-0 top-full z-[99999] mt-1 max-h-60 overflow-y-auto rounded-xl border border-rule bg-surface p-1 shadow-[var(--shadow)]" role="listbox" aria-label={props.tr('Add a provider')}>
                 <For each={addable().options}>{(option, index) => <button type="button" role="option" aria-selected={index() === activeIndex()} class={`flex min-h-8 w-full items-center justify-between gap-1.5 rounded-md border-0 px-2 py-1 text-left text-xs text-ink ${index() === activeIndex() ? 'bg-surface-sunken' : 'bg-transparent hover:bg-surface-sunken'}`} onMouseDown={(event) => event.preventDefault()} onClick={() => addProvider(option.id)} onMouseEnter={() => setActiveIndex(index())}>
-                  <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{option.name}</span><span class="max-w-[45%] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-semibold text-muted">{option.id}</span>
+                  <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{option.name}</span><span class="max-w-[45%] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap text-micro font-semibold text-muted">{option.id}</span>
                 </button>}</For>
                 <Show when={addable().options.length === 0}><div class="p-2 text-center text-xs text-muted">{props.tr('No matching providers')}</div></Show>
-                <Show when={addable().truncated}><p class="mx-1.5 my-1 text-xs leading-[1.4] text-muted">{props.tr('Showing the first {count} provider matches. Type to narrow results.', { count: MAX_VISIBLE_SCOPE_PROVIDERS })}</p></Show>
+                <Show when={addable().truncated}><p class={`${hint} mx-1.5 my-1`}>{props.tr('Showing the first {count} provider matches. Type to narrow results.', { count: MAX_VISIBLE_SCOPE_PROVIDERS })}</p></Show>
               </div>
             </Show>
           </div>
         </Show>
       </Show>
-      <p class="m-0 text-xs leading-[1.45] text-muted">{props.tr('Leave empty to allow every provider.')}</p>
+      <p class={hint}>{props.tr('Leave empty to allow every provider.')}</p>
     </div>
 
-    <div class="grid min-w-0 gap-1">
-      <label class="text-xs font-semibold text-ink" for={props.modelRulesId ?? 'api-key-model-rules'}>{props.tr('Allowed models')}</label>
-      <p class="m-0 text-xs leading-[1.45] text-muted">{ruleCount() ? props.tr('{count} model rules', { count: ruleCount() }) : props.tr('All models')}</p>
-      <textarea id={props.modelRulesId ?? 'api-key-model-rules'} class="box-border! min-h-[84px] w-full min-w-0 resize-y rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-2 py-1.5 font-mono text-xs text-ink disabled:opacity-55" rows="4" placeholder={'gpt-4*\nclaude-3-5-sonnet'} disabled={props.disabled} value={props.modelRules} onInput={(event) => props.onModelRulesChange(event.currentTarget.value)} />
-      <p class="m-0 text-xs leading-[1.45] text-muted">{props.tr('One rule per line. A rule matches a model ID exactly; end it with * to match a prefix, for example gpt-4*.')}</p>
+    <div class={stack}>
+      <label class={fieldTitle} for={props.modelRulesId ?? 'api-key-model-rules'}>{props.tr('Allowed models')}</label>
+      <p class={hint}>{ruleCount() ? props.tr('{count} model rules', { count: ruleCount() }) : props.tr('All models')}</p>
+      <textarea id={props.modelRulesId ?? 'api-key-model-rules'} class="min-h-21 w-full min-w-0 resize-y rounded-control border border-rule bg-surface px-2 py-1.5 font-mono text-xs text-ink disabled:opacity-55" rows="4" placeholder={'gpt-4*\nclaude-3-5-sonnet'} disabled={props.disabled} value={props.modelRules} onInput={(event) => props.onModelRulesChange(event.currentTarget.value)} />
+      <p class={hint}>{props.tr('One rule per line. A rule matches a model ID exactly; end it with * to match a prefix, for example gpt-4*.')}</p>
     </div>
 
     <div class="grid min-w-0 grid-cols-1 gap-2 min-[640px]:grid-cols-2">
-      <label class="grid min-w-0 gap-1">
-        <span class="text-xs font-semibold text-ink">{props.tr('Monthly budget')}</span>
-        <input class={`${textField} tabular-nums`} type="text" inputmode="decimal" placeholder={props.tr('No limit')} disabled={props.disabled} value={props.budgetUsd} onInput={(event) => props.onBudgetUsdChange(event.currentTarget.value)} />
+      <label class={stack}>
+        <span class={fieldTitle}>{props.tr('Monthly budget')}</span>
+        <input class={`${fieldBase} ${controlSize} tabular-nums`} type="text" inputmode="decimal" placeholder={props.tr('No limit')} disabled={props.disabled} value={props.budgetUsd} onInput={(event) => props.onBudgetUsdChange(event.currentTarget.value)} />
       </label>
-      <label class="grid min-w-0 gap-1">
-        <span class="text-xs font-semibold text-ink">{props.tr('Expires at')}</span>
-        <input class={textField} type="datetime-local" disabled={props.disabled} value={props.expiresAt} onInput={(event) => props.onExpiresAtChange(event.currentTarget.value)} />
+      <label class={stack}>
+        <span class={fieldTitle}>{props.tr('Expires at')}</span>
+        <input class={`${fieldBase} ${controlSize}`} type="datetime-local" disabled={props.disabled} value={props.expiresAt} onInput={(event) => props.onExpiresAtChange(event.currentTarget.value)} />
       </label>
     </div>
   </div>;
