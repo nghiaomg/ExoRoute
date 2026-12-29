@@ -11,7 +11,7 @@ const pageClasses = [
   'chat-sessions', 'chat-session', 'chat-main', 'chat-model-bar',
   'chat-model-label', 'chat-model-select', 'chat-via', 'chat-messages',
   'chat-empty', 'chat-empty-icon', 'chat-suggestions', 'chat-suggestion',
-  'chat-composer', 'icon-action', 'chat-send', 'chat-stop', 'modal-fields',
+  'chat-composer', 'chat-send', 'chat-stop', 'modal-fields',
   'range-value', 'chat-check',
 ];
 

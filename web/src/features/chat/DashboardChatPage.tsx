@@ -66,18 +66,18 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
       </div>
       <div class="heading-actions flex shrink-0 items-center gap-2">
         <button class="action-button chat-parameters-button inline-flex min-h-[clamp(31px,2.95vw,41px)] items-center gap-2 rounded-full border-0 bg-chat-panel px-[clamp(9px,1.05vw,15px)] text-xs font-medium whitespace-nowrap text-chat-ink hover:bg-chat-hover" type="button" onClick={() => { store.paramsOpen = true; }}>
-          <span class="button-icon grid size-[clamp(21px,2vw,28px)] shrink-0 place-items-center rounded-full bg-chat-ink text-chat-soft"><SlidersHorizontal size={14} aria-hidden="true" /></span>
-          <span class="button-label">{props.tr('Parameters')}</span>
+          <span class="grid size-[clamp(21px,2vw,28px)] shrink-0 place-items-center rounded-full bg-chat-ink text-chat-soft"><SlidersHorizontal size={14} aria-hidden="true" /></span>
+          <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{props.tr('Parameters')}</span>
         </button>
         <button class="action-button primary inline-flex min-h-[clamp(31px,2.95vw,41px)] items-center gap-2 rounded-full border-0 bg-chat-ink px-[clamp(9px,1.05vw,15px)] text-xs font-medium whitespace-nowrap text-chat-soft hover:bg-chat-dark" type="button" onClick={store.newChat}>
-          <span class="button-icon grid size-[clamp(21px,2vw,28px)] shrink-0 place-items-center rounded-full bg-chat-soft text-chat-ink"><Plus size={16} aria-hidden="true" /></span>
-          <span class="button-label">{props.tr('Cuộc trò chuyện mới')}</span>
+          <span class="grid size-[clamp(21px,2vw,28px)] shrink-0 place-items-center rounded-full bg-chat-soft text-chat-ink"><Plus size={16} aria-hidden="true" /></span>
+          <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{props.tr('Cuộc trò chuyện mới')}</span>
         </button>
       </div>
     </div>
 
     <div class="page-surface chat-surface grid min-h-0 min-w-0 max-w-full grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-auto px-px pt-0.5 pb-1">
-      <div class="chat-layout surface grid h-[calc(100svh-320px)] min-h-120 min-w-0 grid-cols-[230px_minmax(0,1fr)] gap-3.5 border-0 bg-chat-panel p-3.5 shadow-none max-[680px]:h-auto max-[680px]:min-h-0 max-[680px]:grid-cols-1">
+      <div class="chat-layout grid rounded-[var(--radius)] h-[calc(100svh-320px)] min-h-120 min-w-0 grid-cols-[230px_minmax(0,1fr)] gap-3.5 border-0 bg-chat-panel p-3.5 shadow-none max-[680px]:h-auto max-[680px]:min-h-0 max-[680px]:grid-cols-1">
         <aside class="chat-side flex min-h-0 min-w-0 flex-col gap-2.5 max-[680px]:order-2" aria-label={props.tr('Conversations')}>
           <button class="chat-new-btn inline-flex min-h-9.5 items-center justify-center gap-2 rounded-xl border border-dashed border-chat-line bg-chat-soft text-xs font-medium text-chat-muted transition-colors hover:border-chat-accent hover:bg-chat-active hover:text-chat-accent" type="button" onClick={store.newChat}>
             <Plus size={15} aria-hidden="true" />
@@ -137,7 +137,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
           </div>
 
           <form class="chat-composer flex items-end gap-2 border-t border-chat-line bg-chat-soft px-3.5 py-3" onSubmit={(event) => { event.preventDefault(); void store.send(); }}>
-            <button class="icon-action grid size-7.5 shrink-0 place-items-center rounded-[9px] border border-chat-line bg-chat-panel text-chat-muted transition-colors hover:border-chat-accent hover:text-chat-accent" type="button" title={props.tr('Attach image')} onClick={() => store.fileInput?.click()}>
+            <button class="grid size-7.5 shrink-0 place-items-center rounded-[9px] border border-chat-line bg-chat-panel p-0 text-chat-muted transition-colors hover:border-chat-accent hover:text-chat-accent" type="button" title={props.tr('Attach image')} onClick={() => store.fileInput?.click()}>
               <Paperclip size={14} aria-hidden="true" />
             </button>
             <input ref={(element) => { store.fileInput = element; }} type="file" accept="image/*" hidden onChange={store.onAttach} />
@@ -170,9 +170,9 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
         onClose={closeParameters}
       >
         <div class="modal-card grid min-w-0 content-start">
-          <div class="modal-heading flex items-start justify-between gap-3 px-5 pt-4.5">
+          <div class="flex items-start justify-between gap-3 px-5 pt-4.5">
             <div>
-              <h2 class="modal-title m-0 tracking-[-0.035em] text-chat-ink [font-size:clamp(1rem,1.35vw,1.25rem)]" id="chat-parameters-title">{props.tr('Chat parameters')}</h2>
+              <h2 class="m-0 font-semibold tracking-[-0.035em] text-chat-ink [font-size:clamp(1rem,1.35vw,1.25rem)]" id="chat-parameters-title">{props.tr('Chat parameters')}</h2>
             </div>
             <button class="modal-close" type="button" aria-label={props.tr('Close dialog')} onClick={closeParameters}>×</button>
           </div>
@@ -198,9 +198,9 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
               </label>
             </div>
             <div class="modal-actions mt-3 flex flex-wrap justify-end gap-2 border-t border-rule pt-3">
-              <button class="page-action inline-flex min-h-9 items-center justify-center rounded-full border-0 bg-chat-soft px-3.5 font-medium text-chat-ink [font-size:clamp(0.75rem,0.82vw,0.875rem)]" type="button" onClick={store.resetChatParameters}>{props.tr('Reset to defaults')}</button>
-              <button class="page-action inline-flex min-h-9 items-center justify-center rounded-full border-0 bg-chat-soft px-3.5 font-medium text-chat-ink [font-size:clamp(0.75rem,0.82vw,0.875rem)]" type="button" onClick={closeParameters}>{props.tr('Cancel')}</button>
-              <button class="page-action primary inline-flex min-h-9 items-center justify-center rounded-full border-0 bg-chat-ink px-3.5 font-medium text-chat-soft [font-size:clamp(0.75rem,0.82vw,0.875rem)]" type="submit">{props.tr('Apply')}</button>
+              <button class="inline-flex min-h-9 items-center justify-center rounded-full border-0 bg-chat-soft px-3.5 py-0 font-medium text-chat-ink [font-size:clamp(0.75rem,0.82vw,0.875rem)]" type="button" onClick={store.resetChatParameters}>{props.tr('Reset to defaults')}</button>
+              <button class="inline-flex min-h-9 items-center justify-center rounded-full border-0 bg-chat-soft px-3.5 py-0 font-medium text-chat-ink [font-size:clamp(0.75rem,0.82vw,0.875rem)]" type="button" onClick={closeParameters}>{props.tr('Cancel')}</button>
+              <button class="inline-flex min-h-9 items-center justify-center rounded-full border-0 bg-chat-ink px-3.5 py-0 font-medium text-chat-soft [font-size:clamp(0.75rem,0.82vw,0.875rem)]" type="submit">{props.tr('Apply')}</button>
             </div>
           </form>
         </div>
