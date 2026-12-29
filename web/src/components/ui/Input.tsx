@@ -18,7 +18,7 @@ export interface InputSolidProps {
   onElementChange: (element: HTMLInputElement | null) => void;
 }
 
-const controlClass = 'box-border! h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!';
+const controlClass = 'box-border h-(--control-height) w-full rounded-control border border-rule bg-surface px-3.5 text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2';
 
 export default function InputSolid(props: InputSolidProps) {
   const selected = () => props.type === 'checkbox'

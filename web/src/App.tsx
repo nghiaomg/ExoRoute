@@ -138,7 +138,7 @@ export default function AppSolid() {
               <section class="panel surface" role="alert">
                 <div class="card-head"><h2>{store.tr('Could not load this page.')}</h2></div>
                 <p class="card-sub">{store.tr('Check the server, then try again.')}</p>
-                <div class="modal-actions" style={{ 'padding-top': '10px' }}>
+                <div class="modal-actions pt-2.5">
                   <button class="page-action primary" type="button" onclick={store.refreshCurrentPage}>{store.tr('Retry')}</button>
                   <button class="page-action" type="button" onclick={store.reloadDashboard}>{store.tr('Reload page')}</button>
                 </div>
@@ -146,7 +146,7 @@ export default function AppSolid() {
             </Show>
             <Show when={store.useDashboardShell && !store.activeFeature && store.featureLoadError !== store.currentPage}>
               <section class="grid-4 min-w-0" role="status" aria-label={store.tr('Loading {page}…', { page: store.pageTitle })}>
-                {[0, 1, 2, 3].map((index) => <div class="card stats-card skeleton min-w-0" style={{ 'min-height': '112px' }} aria-hidden="true" data-skeleton={index} />)}
+                {[0, 1, 2, 3].map((index) => <div class="card stats-card skeleton min-w-0" aria-hidden="true" data-skeleton={index} />)}
               </section>
             </Show>
           </DashboardAppShellSolid>

@@ -12,7 +12,7 @@ describe('toast', () => {
 
   test('uses a fixed top-right surface with error semantics and animation', async () => {
     const source = await readFile('src/components/ui/Toast.tsx', 'utf8');
-    expect(source).toContain('fixed right-5 top-5 z-[9999]');
+    expect(source).toContain('fixed right-5 top-5 z-9999');
     expect(source).toContain('w-[min(400px,calc(100vw-32px))]');
     expect(source).toContain('border-s-fail');
     expect(source).toContain('shadow-lg');

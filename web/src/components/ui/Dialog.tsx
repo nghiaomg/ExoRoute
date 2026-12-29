@@ -38,7 +38,7 @@ export default function Dialog(props: DialogProps) {
 
   return <dialog
     ref={setDialog}
-    class={`modal ${props.variant === 'wide' ? 'modal-wide' : ''} ${props.variant === 'drawer' ? 'modal--drawer modal--drawer-overlay' : ''} max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-[100dvh]! max-[720px]:max-h-[100dvh]! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!`}
+    class={`modal ${props.variant === 'wide' ? 'modal-wide' : ''} ${props.variant === 'drawer' ? 'modal--drawer modal--drawer-overlay' : ''} max-[720px]:fixed max-[720px]:inset-0 max-[720px]:m-0 max-[720px]:h-dvh max-[720px]:max-h-dvh max-[720px]:w-full max-[720px]:max-w-none max-[720px]:rounded-none max-[720px]:border-0`}
     data-drawer={props.variant === 'drawer' ? true : undefined}
     data-prevent-close={props.preventClose || undefined}
     role={props.role ?? 'dialog'}

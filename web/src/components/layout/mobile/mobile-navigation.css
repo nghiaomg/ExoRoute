@@ -63,7 +63,7 @@
 }
 .mobile-tab-icon .icon,
 .mobile-more-content .icon { width: 20px; height: 20px; }
-.mobile-tab-label { max-width: 100%; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+.mobile-tab-label { max-width: 100%; font-size: var(--text-micro); line-height: 1.2; overflow-wrap: anywhere; }
 .mobile-tab[data-active] { color: var(--ink); font-weight: 650; }
 .mobile-tab[data-active] .mobile-tab-icon { background: var(--solid); color: var(--solid-ink); }
 .mobile-tab[aria-expanded="true"]:not([data-active]) .mobile-tab-icon { background: var(--accent-tint); color: var(--ink); }
@@ -123,7 +123,7 @@
   border-radius: 9px;
   background: var(--surface-2);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-body);
   text-align: start;
   overflow-wrap: anywhere;
 }

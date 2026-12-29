@@ -136,22 +136,22 @@ export default function SelectSearchSolid(props: SelectSearchSolidProps) {
         aria-activedescendant={open() && filteredItems()[activeIndex()] ? `${id}-option-${activeIndex()}` : undefined}
         aria-autocomplete="list"
         class={display().pill
-          ? `min-h-[var(--control-height-compact)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-2.5 pe-8 text-xs text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55 ${display().inputClass ?? ''}`
-          : `min-h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 pe-8 text-xs text-ink placeholder:text-muted hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken ${display().inputClass ?? ''}`}
+          ? `min-h-(--control-height-compact) w-full rounded-control border border-rule bg-surface px-2.5 pe-8 text-xs text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-55 ${display().inputClass ?? ''}`
+          : `min-h-(--control-height) w-full rounded-control border border-rule bg-surface px-3.5 pe-8 text-sm text-ink placeholder:text-muted hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-(--focus-ring) disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken ${display().inputClass ?? ''}`}
         onClick={() => { if (display().openOnClick !== false) openPanel(); }}
         onInput={handleInput}
         onKeyDown={handleKeyDown}
       />
       <div class="pointer-events-none absolute end-2 flex items-center gap-1 text-muted">
           <Show when={value() && (display().clearable ?? true)}>
-          <button type="button" class="pointer-events-auto grid place-items-center border-0 bg-transparent p-0 text-text-dim hover:text-ink" aria-label={display().clearLabel} disabled={display().disabled} onClick={clearSelection}><X size={14} /></button>
+          <button type="button" class="pointer-events-auto grid place-items-center border-0 bg-transparent p-0 text-muted hover:text-ink" aria-label={display().clearLabel} disabled={display().disabled} onClick={clearSelection}><X size={14} /></button>
         </Show>
         <ChevronDown size={14} aria-hidden="true" />
       </div>
     </div>
     <Show when={open()}>
-      <div class="absolute inset-x-0 top-full z-50 mt-1 max-h-[240px] overflow-y-auto rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface py-1 shadow-lg" role="listbox" id={`${id}-list`}>
-        <Show when={filteredItems().length} fallback={<p class="m-0 px-3 py-2 text-xs text-ink-2" role="status">{display().noOptionsText ?? ''}</p>}>
+      <div class="absolute inset-x-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-control border border-rule bg-surface py-1 shadow-lg" role="listbox" id={`${id}-list`}>
+        <Show when={filteredItems().length} fallback={<p class="m-0 px-3 py-2 text-xs text-muted" role="status">{display().noOptionsText ?? ''}</p>}>
           <For each={filteredItems()}>{(item, index) => <button
             type="button"
             role="option"

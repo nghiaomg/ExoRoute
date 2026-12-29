@@ -18,24 +18,25 @@ interface StatsCardProps {
   skeleton?: StatsCardSkeleton | boolean;
 }
 
-const accentClass: Record<StatsAccent, string> = {
-  blue: 'border-s-accent', green: 'border-s-ok', violet: 'border-s-violet-500',
-  purple: 'border-s-purple-500', amber: 'border-s-warn', red: 'border-s-fail',
+const accentDotClass: Record<StatsAccent, string> = {
+  blue: 'bg-accent', green: 'bg-ok', violet: 'bg-violet-500',
+  purple: 'bg-purple-500', amber: 'bg-warn', red: 'bg-fail',
 };
 
 export default function StatsCard(props: StatsCardProps) {
   const badge = () => props.badge ?? {};
+  const accent = () => props.accent ?? 'blue';
   const skeletonHeight = () => typeof props.skeleton === 'object' ? props.skeleton.height ?? 112 : 112;
-  return <Show when={!props.skeleton} fallback={<div class="min-h-28 rounded-xl border border-[var(--rule)] bg-surface-sunken" style={{ 'min-height': `${skeletonHeight()}px` }} aria-hidden="true" />}>
-    <section class={`grid min-w-0 content-start gap-1 rounded-xl border border-[var(--rule)] border-s-2 bg-surface p-4 shadow-sm ${accentClass[props.accent ?? 'blue']}`} data-accent={props.accent ?? 'blue'}>
+  return <Show when={!props.skeleton} fallback={<div class="rounded-xl border border-rule bg-surface-sunken" style={{ 'min-height': `${skeletonHeight()}px` }} aria-hidden="true" />}>
+    <section class="grid min-w-0 content-start gap-1 rounded-xl border border-rule bg-surface p-4 shadow-sm" data-accent={accent()}>
       <div class="flex min-w-0 items-start justify-between gap-2">
-        <span class="text-xs text-muted">{props.eyebrow ?? ''}</span>
-        <Show when={props.tooltip}>{(text) => <span class="grid size-5 place-items-center rounded-full border border-[var(--rule)] text-[10px] text-muted" role="img" aria-label={text()} title={text()}>i</span>}</Show>
+        <span class="eyebrow flex min-w-0 items-center gap-1.5"><span class={`size-1.5 flex-none rounded-full ${accentDotClass[accent()]}`} aria-hidden="true" />{props.eyebrow ?? ''}</span>
+        <Show when={props.tooltip}>{(text) => <span class="grid size-5 place-items-center rounded-full border border-rule text-micro text-muted" role="img" aria-label={text()} title={text()}>i</span>}</Show>
         <Show when={badge().text}>{(text) => badge().tone === 'dot'
           ? <span class="size-2 rounded-full bg-ok" role="img" aria-label={text()} title={text()} />
-          : <span class={`rounded-full px-2 py-0.5 text-[11px] ${badge().tone === 'success' ? 'bg-ok/10 text-ok' : badge().tone === 'pill' ? 'bg-accent-tint text-accent' : 'border border-[var(--rule)] text-muted'}`}>{text()}</span>}</Show>
+          : <span class={`rounded-full px-2 py-0.5 text-micro ${badge().tone === 'success' ? 'bg-ok/10 text-ok' : badge().tone === 'pill' ? 'bg-accent-tint text-accent' : 'border border-rule text-muted'}`}>{text()}</span>}</Show>
       </div>
-      <div class="flex min-w-0 items-baseline gap-1 text-[26px] font-semibold leading-tight tracking-tight text-ink [overflow-wrap:anywhere]">
+      <div class="metric-value flex min-w-0 items-baseline gap-1 [overflow-wrap:anywhere]">
         {props.value ?? ''}<Show when={props.unit}><span class="text-sm font-medium text-muted">{props.unit}</span></Show>
       </div>
       <p class="m-0 mt-1 text-xs text-muted">{props.title ?? ''}</p>

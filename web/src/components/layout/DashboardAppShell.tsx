@@ -125,7 +125,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
     <div class={`app dashboard-app dashboard-page-${props.shell.page}`} style={{ '--mobile-tab-height': tabOffset() }}>
       <DashboardIconSpriteSolid />
       <a href="#main-content" class="sr-only">{tr()('Skip to main content')}</a>
-      <aside class="sidebar max-[900px]:hidden!" id="dashboard-sidebar" aria-label={tr()('Main navigation')}>
+      <aside class="sidebar max-[900px]:hidden" id="dashboard-sidebar" aria-label={tr()('Main navigation')}>
         <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
         <div class="side-group">
           <span class="side-label">{tr()('Menu')}</span>
@@ -158,7 +158,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
         <Show when={store.updateNotice}>{(notice) => <div class="banner banner--info" role="status"><div class="banner-body"><strong>{tr()('Update available')}</strong><p>{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class="text-link" href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}>×</button></div>}</Show>
         <Show when={store.failureAlert}>{(alert) => <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr()('High failure rate')}</strong><p>{failureAlertMessage(alert(), locale())}</p></div><a class="text-link" href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button></div>}</Show>
 
-        <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-[40px] p-[32px] [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-[26px] max-[900px]:p-[20px_16px]" tabindex="-1">{props.children}</main>
+        <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-10 p-8 [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-6.5 max-[900px]:px-4 max-[900px]:py-5" tabindex="-1">{props.children}</main>
       </div>
 
       <nav ref={setTabBar} class="mobile-tab-bar" aria-label={tr()('Main navigation')}>

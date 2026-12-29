@@ -33,10 +33,10 @@ export default function FormFieldSolid(props: FormFieldSolidProps) {
     <label class={`field block ${props.className}`}>
       <Show when={props.label}>
         <span class="text-xs font-semibold text-ink">{props.label}</span>
-        <Show when={props.input.required}><span aria-hidden="true" class="text-[var(--fail)]"> *</span></Show>
+        <Show when={props.input.required}><span aria-hidden="true" class="text-fail"> *</span></Show>
       </Show>
       <input
-        class="box-border! h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2!"
+        class="box-border h-(--control-height) w-full rounded-control border border-rule bg-surface px-3.5 text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2"
         value={props.value}
         type={props.input.type ?? 'text'}
         placeholder={props.input.placeholder ?? ''}
@@ -53,7 +53,7 @@ export default function FormFieldSolid(props: FormFieldSolidProps) {
         onInput={(event) => props.onValueChange(event.currentTarget.value)}
       />
       <Show when={props.helperText}><small id={helperId} class="text-xs leading-normal text-muted">{props.helperText}</small></Show>
-      <Show when={props.errorText}><small id={errorId} role="alert" class="text-xs leading-normal text-[var(--fail)]">{props.errorText}</small></Show>
+      <Show when={props.errorText}><small id={errorId} role="alert" class="text-xs leading-normal text-fail">{props.errorText}</small></Show>
     </label>
   );
 }

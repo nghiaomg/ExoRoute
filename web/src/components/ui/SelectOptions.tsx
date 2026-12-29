@@ -43,7 +43,7 @@ export default function SelectOptions(props: SelectOptionsProps) {
     <Show when={label()}>{(text) => <span class="text-xs font-semibold text-ink">{text()}</span>}</Show>
     <div class="relative flex w-full items-center">
       <select
-        class={`min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-[var(--rule)] bg-[var(--surface-2)] py-1.5 ps-3 pe-9 text-dash-body text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${props.class ?? ''}`}
+        class={`min-h-(--control-height) w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${props.class ?? ''}`}
         disabled={display().disabled ?? false}
         aria-label={ariaLabel()}
         aria-describedby={display().ariaDescribedBy}
@@ -58,7 +58,7 @@ export default function SelectOptions(props: SelectOptionsProps) {
       </select>
       <Show when={!(display().clearable && value())}><ChevronDown size={14} class="pointer-events-none absolute end-2.5 text-muted" aria-hidden="true" /></Show>
       <Show when={display().clearable && value()}>
-        <button type="button" class="grid shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-1 text-text-dim hover:text-ink disabled:cursor-not-allowed disabled:opacity-55" aria-label={display().clearLabel} disabled={display().disabled} onClick={() => change('')}><X size={14} aria-hidden="true" /></button>
+        <button type="button" class="grid shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-1 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55" aria-label={display().clearLabel} disabled={display().disabled} onClick={() => change('')}><X size={14} aria-hidden="true" /></button>
       </Show>
     </div>
   </div>;
