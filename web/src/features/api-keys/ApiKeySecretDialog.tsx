@@ -42,7 +42,7 @@ export default function ApiKeySecretDialog(props: ApiKeySecretDialogProps) {
   return <Show when={props.open}>
     <dialog ref={setDialog} open class="modal modal--wide max-w-140" aria-labelledby="api-key-secret-title" onCancel={(event) => { event.preventDefault(); props.onClose(); }} onClose={props.onClose}>
       <div class="modal-card grid min-w-0 content-start">
-        <div class="modal-heading flex items-start justify-between gap-4 px-5 pt-4.5">
+        <div class="flex items-start justify-between gap-4 px-5 pt-4.5">
           <div><h2 class="m-0 text-[17px] font-semibold text-ink" id="api-key-secret-title">{props.tr('Key created')}</h2><p class="mt-1 text-xs text-muted">{props.tr('Copy it now — it will not be shown again.')}</p></div>
           <button class="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-surface-sunken" type="button" aria-label={props.tr('Close')} onClick={props.onClose}>×</button>
         </div>
