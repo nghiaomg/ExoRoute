@@ -6,7 +6,7 @@ import { providerApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderKeyStrategy, ProviderThinkingMode } from '../../lib/types';
-import { providerButtonPrimary, providerButtonSecondary, providerConfigSection, providerDrawerFullscreen } from './provider-dialog.classes';
+import { providerButtonPrimary, providerButtonSecondary, providerConfigSection, providerDrawerFullscreen, providerDrawerHeading, providerModalKicker, providerModalTitle } from './provider-dialog.classes';
 import ProviderCustomHeadersField, { type HeaderDraft } from './ProviderCustomHeadersField';
 import ProviderKeyStrategyField from './ProviderKeyStrategyField';
 import ProviderProxyField from './ProviderProxyField';
@@ -208,8 +208,8 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
       onClose={() => { if (props.getOpen()) props.onClose(); }}
     >
       <div class="modal-card drawer-card">
-        <div class="modal-heading drawer-header">
-          <div><span class="modal-kicker">{currentProvider().name || props.tr('Provider details')}</span><h2 class="modal-title" id="provider-config-title">{props.tr('Provider settings')}</h2></div>
+        <div class={providerDrawerHeading}>
+          <div><span class={providerModalKicker}>{currentProvider().name || props.tr('Provider details')}</span><h2 class={providerModalTitle} id="provider-config-title">{props.tr('Provider settings')}</h2></div>
           <button class="modal-close" type="button" aria-label={props.tr('Close dialog')} disabled={saving()} onClick={requestClose}>×</button>
         </div>
         <div class="drawer-body">
@@ -270,7 +270,7 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
 
             <div class="action-row">
               <button class={providerButtonSecondary} type="button" disabled={saving()} onClick={requestClose}>{props.tr('Cancel')}</button>
-              <button class={`${providerButtonPrimary} inline-flex items-center gap-1.5`} type="submit" disabled={saving()}>{saving() ? <LoaderCircle size={14} class="animate-spin" /> : <Check size={14} />}{props.tr('Save changes')}</button>
+              <button class={providerButtonPrimary} type="submit" disabled={saving()}>{saving() ? <LoaderCircle size={14} class="animate-spin" /> : <Check size={14} />}{props.tr('Save changes')}</button>
             </div>
           </form>
         </div>

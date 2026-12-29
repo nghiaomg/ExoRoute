@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Check, GripVertical, KeyRound, Pencil, Power, Power
 import { formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ProviderKey } from '../../lib/types';
-import { providerIconButton } from './provider-dialog.classes';
+import { providerIconButton, providerPlainInput } from './provider-dialog.classes';
 
 export interface ProviderKeyListPagingSolid {
   busyId?: string;
@@ -148,7 +148,7 @@ export default function ProviderKeyListSolid(props: ProviderKeyListSolidProps) {
                 <Show when={(key.invalid || key.last_test_passed === false) && key.last_error}><small class="text-micro text-fail [overflow-wrap:anywhere]">{keyErrorMessage(key.last_error ?? '', props.tr)}</small></Show>
               </div>}>
                 <form class="flex min-w-0 flex-1 items-center gap-1.5" onSubmit={(event) => { event.preventDefault(); commitRename(key); }}>
-                  <input class="input min-w-0 flex-1" value={renameDraft()} maxlength={256} aria-label={props.tr(account() ? 'Account name' : 'Key name')} onInput={(event) => setRenameDraft(event.currentTarget.value)} />
+                  <input class={`${providerPlainInput} flex-1`} value={renameDraft()} maxlength={256} aria-label={props.tr(account() ? 'Account name' : 'Key name')} onInput={(event) => setRenameDraft(event.currentTarget.value)} />
                   <button type="submit" class={providerIconButton} aria-label={props.tr(account() ? 'Save account name' : 'Save key name')} title={props.tr(account() ? 'Save account name' : 'Save key name')}><Check size={14} /></button>
                   <button type="button" class={providerIconButton} aria-label={props.tr('Cancel')} title={props.tr('Cancel')} onClick={() => setRenamingId('')}><X size={14} /></button>
                 </form>

@@ -5,6 +5,8 @@ import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderKey } from '../../lib/types';
 import { modalLayer } from '../../lib/modal-layer';
+import { buttonClass } from '../../components/ui/button-classes';
+import { providerPlainInput, providerRemoveKeyButton } from './provider-dialog.classes';
 
 interface ProviderKeyManagerDialogSolidProps {
   getOpen: () => boolean;
@@ -101,19 +103,19 @@ export default function ProviderKeyManagerDialogSolid(props: ProviderKeyManagerD
       <div class="modal-body">
         <Show when={loading()} fallback={<Show when={keys().length} fallback={<p class="m-0 text-xs leading-normal text-muted">{props.tr('No keys configured.')}</p>}>
           <For each={keys()}>{(key) => <div class="rounded-[10px] border border-rule bg-surface p-3">
-            <div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-semibold">{key.name || props.tr('Unnamed key')}</div><button class="btn btn--sm border-fail/35 bg-fail/10 px-2 text-fail hover:bg-fail/15" type="button" title={props.tr('Remove key')} disabled={busy()} onClick={() => void removeKey(key)}>×</button></div>
+            <div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-semibold">{key.name || props.tr('Unnamed key')}</div><button class={providerRemoveKeyButton} type="button" title={props.tr('Remove key')} disabled={busy()} onClick={() => void removeKey(key)}>×</button></div>
             <p class="mt-1 text-xs text-muted">{key.enabled ? (key.invalid ? props.tr('marked invalid') : props.tr('healthy')) : props.tr('disabled')} · {lastUsed(key, props.tr)}</p>
           </div>}</For>
         </Show>}>
           <p class="m-0 text-xs leading-normal text-muted">{props.tr('Loading keys…')}</p>
         </Show>
         <form class="grid gap-2" onSubmit={(event) => void addKey(event)}>
-          <label class="grid gap-1.5"><span class="text-xs text-muted">{props.tr('Paste a new API key…')}</span><input class="input" type="password" value={newKey()} autocomplete="off" onInput={(event) => setNewKey(event.currentTarget.value)} /></label>
-          <button class="btn btn--solid" type="submit" disabled={busy() || !newKey().trim()}>{busy() ? <LoaderCircle size={14} class="animate-spin" /> : null}{busy() ? props.tr('Testing…') : props.tr('Add key')}</button>
+          <label class="grid gap-1.5"><span class="text-xs text-muted">{props.tr('Paste a new API key…')}</span><input class={providerPlainInput} type="password" value={newKey()} autocomplete="off" onInput={(event) => setNewKey(event.currentTarget.value)} /></label>
+          <button class={buttonClass('solid')} type="submit" disabled={busy() || !newKey().trim()}>{busy() ? <LoaderCircle size={14} class="animate-spin" /> : null}{busy() ? props.tr('Testing…') : props.tr('Add key')}</button>
         </form>
         <Show when={error()}><p class="m-0 text-xs text-fail" role="alert">{error()}</p></Show>
       </div>
-      <div class="modal-actions"><button class="btn" type="button" disabled={busy()} onClick={close}>{props.tr('Close')}</button></div>
+      <div class="modal-actions"><button class={buttonClass()} type="button" disabled={busy()} onClick={close}>{props.tr('Close')}</button></div>
     </dialog>
   );
 }

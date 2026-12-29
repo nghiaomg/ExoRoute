@@ -2,11 +2,22 @@ import { createEffect, createSignal, For, onCleanup } from 'solid-js';
 import { modalLayer } from '../../lib/modal-layer';
 import type { Translate } from '../../lib/format';
 import type { ProvidersStore } from './providers.store';
-import { providerDrawerFullscreen } from './provider-dialog.classes';
+import { buttonClass } from '../../components/ui/button-classes';
+import { providerDrawerFullscreen, providerModalHeading, providerModalTitle } from './provider-dialog.classes';
 
 interface ProviderDialogsSolidProps {
   store: ProvidersStore;
   tr: Translate;
+}
+
+const cardClass = 'flex min-w-0 flex-col gap-3 rounded-[10px] border border-rule bg-surface p-4';
+const cardHeadClass = 'flex min-w-0 items-start justify-between gap-2.5';
+const cardTitleClass = 'flex min-w-0 items-center gap-2 text-[14px] font-semibold';
+const statusBaseClass = "inline-flex items-center gap-[5px] whitespace-nowrap text-[12px] text-ink-2 before:size-[7px] before:shrink-0 before:rounded-[50%] before:content-['']";
+
+function statusClass(state: string): string {
+  const dot = state === 'ok' ? 'before:bg-ok' : state === 'fail' ? 'before:bg-fail' : 'before:bg-[var(--off)]';
+  return `${statusBaseClass} ${dot}`;
 }
 
 function ProviderTestDialog(props: ProviderDialogsSolidProps) {
@@ -25,9 +36,9 @@ function ProviderTestDialog(props: ProviderDialogsSolidProps) {
     <dialog ref={setDialog} class={`modal modal--drawer ${providerDrawerFullscreen}`} aria-labelledby="provider-test-title" onClose={() => props.store.closeTest()} onCancel={(event) => { event.preventDefault(); props.store.closeTest(); }}>
       <div class="modal-head"><div><h2 id="provider-test-title">{props.tr('Connection test')}</h2><p>{props.tr('Test all')}</p></div></div>
       <div class="modal-body">
-        <For each={props.store.testRows}>{(row) => <div class="card"><div class="card-head"><div class="card-title">{row.name}</div><span class={`status ${row.state === 'ok' ? 'status--ok' : row.state === 'fail' ? 'status--fail' : ''}`}>{row.detail}</span></div></div>}</For>
+        <For each={props.store.testRows}>{(row) => <div class={cardClass}><div class={cardHeadClass}><div class={cardTitleClass}>{row.name}</div><span class={statusClass(row.state)}>{row.detail}</span></div></div>}</For>
       </div>
-      <div class="modal-actions"><button class="btn" type="button" onClick={() => void props.store.closeTest()}>{props.tr('Close')}</button><button class="btn btn--solid" type="button" onClick={() => void props.store.runAllTests()} disabled={props.store.testRunning}>{props.store.testRunning ? props.tr('Running…') : props.tr('Run again')}</button></div>
+      <div class="modal-actions"><button class={buttonClass()} type="button" onClick={() => void props.store.closeTest()}>{props.tr('Close')}</button><button class={buttonClass('solid')} type="button" onClick={() => void props.store.runAllTests()} disabled={props.store.testRunning}>{props.store.testRunning ? props.tr('Running…') : props.tr('Run again')}</button></div>
     </dialog>
   );
 }
@@ -52,8 +63,8 @@ function ProviderDeleteDialog(props: ProviderDialogsSolidProps) {
   return (
     <dialog ref={setDialog} class={`modal ${providerDrawerFullscreen}`} role="alertdialog" aria-labelledby="provider-delete-title" onClick={(event) => { if (event.target === dialog()) close(); }} onCancel={(event) => { event.preventDefault(); close(); }}>
       <div class="modal-card">
-        <div class="modal-heading"><div><h2 class="modal-title" id="provider-delete-title">{props.tr('Delete provider?')}</h2><p class="mt-1 text-xs leading-normal text-muted">{props.tr('This removes {name} and its credentials. Combos referencing it will lose that target.', { name: props.store.deleteTarget?.name ?? props.tr('this provider') })}</p></div><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} onClick={close}>×</button></div>
-        <div class="modal-actions"><button class="btn" type="button" disabled={props.store.deleteBusy} onClick={close}>{props.tr('Cancel')}</button><button class="btn btn--danger" type="button" disabled={props.store.deleteBusy} onClick={() => void props.store.confirmDelete()}>{props.store.deleteBusy ? props.tr('Deleting…') : props.tr('Delete provider')}</button></div>
+        <div class={providerModalHeading}><div><h2 class={providerModalTitle} id="provider-delete-title">{props.tr('Delete provider?')}</h2><p class="mt-1 text-xs leading-normal text-muted">{props.tr('This removes {name} and its credentials. Combos referencing it will lose that target.', { name: props.store.deleteTarget?.name ?? props.tr('this provider') })}</p></div><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} onClick={close}>×</button></div>
+        <div class="modal-actions"><button class={buttonClass()} type="button" disabled={props.store.deleteBusy} onClick={close}>{props.tr('Cancel')}</button><button class={buttonClass('danger')} type="button" disabled={props.store.deleteBusy} onClick={() => void props.store.confirmDelete()}>{props.store.deleteBusy ? props.tr('Deleting…') : props.tr('Delete provider')}</button></div>
       </div>
     </dialog>
   );

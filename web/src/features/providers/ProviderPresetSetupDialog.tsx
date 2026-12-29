@@ -4,7 +4,8 @@ import { providerApi } from '../../lib/api';
 import type { Translate } from '../../lib/format';
 import type { ProviderPreset, UpstreamProtocol } from '../../lib/types';
 import { modalLayer } from '../../lib/modal-layer';
-import { providerTextControl } from './provider-dialog.classes';
+import { buttonClass } from '../../components/ui/button-classes';
+import { providerDrawerHeading, providerFormError, providerModalKicker, providerModalTitle, providerSolidIconButton, providerTextControl } from './provider-dialog.classes';
 
 interface ProviderPresetSetupDialogSolidProps {
   getOpen: () => boolean;
@@ -73,7 +74,7 @@ export default function ProviderPresetSetupDialogSolid(props: ProviderPresetSetu
     <Show when={props.getPreset()}>
       {(preset) => <dialog ref={setDialog} class="modal modal--drawer modal--drawer-overlay" aria-labelledby="provider-setup-title" onCancel={(event) => { event.preventDefault(); if (!busy()) props.onClose(); }}>
         <div class="modal-card drawer-card">
-          <div class="modal-heading drawer-header"><div><span class="modal-kicker">{props.tr('Connect an upstream AI provider.')}</span><h2 class="modal-title" id="provider-setup-title">{preset().name}</h2></div><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} disabled={busy()} onClick={props.onClose}>×</button></div>
+          <div class={providerDrawerHeading}><div><span class={providerModalKicker}>{props.tr('Connect an upstream AI provider.')}</span><h2 class={providerModalTitle} id="provider-setup-title">{preset().name}</h2></div><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} disabled={busy()} onClick={props.onClose}>×</button></div>
           <div class="drawer-body">
             <form class="modal-form" onSubmit={(event) => void save(event)}>
               <div class="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -82,8 +83,8 @@ export default function ProviderPresetSetupDialogSolid(props: ProviderPresetSetu
                 <Show when={preset().capabilities.api_keys}><label class={fieldLabelClass}>{props.tr(preset().default_auth_type === 'vertex_service_account' ? 'Service account key' : 'API key')}<input class={providerTextControl} type="password" autocomplete="off" value={apiKey()} required={requiresApiKey()} disabled={busy()} onInput={(event) => setApiKey(event.currentTarget.value)} /></label></Show>
                 <div class="grid content-start gap-1.5 text-xs sm:col-span-2"><span class="font-semibold">{props.tr('Model prefix (optional)')}</span><p class="m-0 text-sm text-muted"><code>{preset().default_model_prefix ?? preset().id}</code></p></div>
               </div>
-              <Show when={error()}><p class="form-error" role="alert">{error()}</p></Show>
-              <div class="modal-actions"><button class="btn" type="button" data-close-modal disabled={busy()} onClick={props.onClose}>{props.tr('Cancel')}</button><button class="btn btn--solid inline-flex items-center gap-1.5" type="submit" disabled={!canSubmit()}><Show when={busy()} fallback={<Save size={14} />}><LoaderCircle size={14} class="animate-spin" /></Show>{busy() ? props.tr('Creating…') : props.tr('Save provider')}</button></div>
+              <Show when={error()}><p class={providerFormError} role="alert">{error()}</p></Show>
+              <div class="modal-actions"><button class={buttonClass()} type="button" data-close-modal disabled={busy()} onClick={props.onClose}>{props.tr('Cancel')}</button><button class={providerSolidIconButton} type="submit" disabled={!canSubmit()}><Show when={busy()} fallback={<Save size={14} />}><LoaderCircle size={14} class="animate-spin" /></Show>{busy() ? props.tr('Creating…') : props.tr('Save provider')}</button></div>
             </form>
           </div>
         </div>
