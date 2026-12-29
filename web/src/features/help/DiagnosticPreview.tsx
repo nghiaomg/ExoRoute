@@ -6,6 +6,8 @@ import { modalLayer } from '../../lib/modal-layer';
 import type { Translate } from '../../lib/format';
 import '../../styles/dialog.css';
 
+const textButton = 'inline-flex items-center justify-center gap-[7px] min-h-(--control-height) rounded-[var(--radius-sm)] border border-transparent [background:transparent] px-2.5 py-0 text-[12px] font-medium leading-none text-ink no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:flex-none';
+
 interface DiagnosticPreviewSolidProps {
   tr: Translate;
   report: string;
@@ -60,17 +62,17 @@ export default function DiagnosticPreviewSolid(props: DiagnosticPreviewSolidProp
           onCancel={(event) => { event.preventDefault(); props.onClose(); }}
         >
           <div class="modal-card drawer-card">
-            <div class="modal-heading drawer-header">
-              <div><h2 class="modal-title" id="diagnostic-preview-title">{props.tr('Diagnostic bundle')}</h2></div>
-              <button class="modal-close shared-button button-size-default" type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
+            <div class="sticky top-0 z-[2] m-0 flex flex-none items-start justify-between gap-4 border-b border-b-rule bg-surface px-5 py-4">
+              <div><h2 class="m-0 text-[17px] font-semibold" id="diagnostic-preview-title">{props.tr('Diagnostic bundle')}</h2></div>
+              <button class={`modal-close ${textButton}`} type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
             </div>
             <div class="drawer-body">
               <div class="grid gap-2.5">
                 <p class="m-0 text-xs text-muted">🔒 {props.tr('No secrets are included in this report.')}</p>
                 <pre class="max-h-85 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-lg border border-rule bg-surface-sunken p-3 font-mono text-xs leading-relaxed"><code>{props.report}</code></pre>
                 <div class="flex flex-wrap justify-end gap-2">
-                  <button class="shared-button button-size-default" type="button" onClick={props.onClose}>{props.tr('Close')}</button>
-                  <button class="shared-button button-size-default" type="button" onClick={() => void copy()}>{props.tr('Copy diagnostic bundle')}</button>
+                  <button class={textButton} type="button" onClick={props.onClose}>{props.tr('Close')}</button>
+                  <button class={textButton} type="button" onClick={() => void copy()}>{props.tr('Copy diagnostic bundle')}</button>
                 </div>
               </div>
             </div>

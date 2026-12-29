@@ -1,6 +1,7 @@
 import { createEffect, createSignal, type JSX } from 'solid-js';
 import { Copy as CopyIcon, Menu, Moon, Sun, Terminal } from 'lucide-solid';
 import LanguageSelectSolid from '../../components/layout/LanguageSelect';
+import { buttonClass } from '../../components/ui/button-classes';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import { t, type Locale } from '../../lib/i18n';
@@ -9,7 +10,6 @@ import type { ThemeId, ThemePreference } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
 import { copyText } from '../../lib/clipboard';
 import { docsCopy } from './docsCopy';
-import './docs.css';
 
 interface Preferences {
   locale: Locale;
@@ -34,6 +34,10 @@ export interface DocsLayoutSolidProps {
 
 const navigation: ReadonlyArray<DocsPage> = ['docs', 'docs-quickstart', 'docs-integrations', 'docs-reference'];
 const ordered: ReadonlyArray<DocsPage> = ['docs-quickstart', 'docs-integrations', 'docs-reference'];
+
+const sidebarMobileClosed = '[@media(max-width:1023px)]:[transform:translateX(-100%)]';
+const sidebarMobileOpen = '[@media(max-width:1023px)]:[transform:translateX(0)]';
+const scrimOpen = '[@media(max-width:1023px)]:block [@media(max-width:1023px)]:fixed [@media(max-width:1023px)]:inset-0 [@media(max-width:1023px)]:z-[25] [@media(max-width:1023px)]:border-0 [@media(max-width:1023px)]:bg-[rgba(10,12,16,.4)]';
 
 export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
   const [menuOpen, setMenuOpen] = createSignal(false);
@@ -86,42 +90,45 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
   });
 
   return (
-    <div class="docs-workspace">
-      <aside class="docs-sidebar" classList={{ open: menuOpen() }} aria-label={copy().shell.menu}>
-        <div class="brand">ExoRoute <small>v{DASHBOARD_VERSION}</small></div>
-        <div class="side-group"><span class="side-label">{copy().shell.documentation}</span><nav class="nav">
+    <div class="flex min-h-[100dvh] min-w-0 max-w-full bg-paper text-ink">
+      <aside
+        class={`sticky top-0 z-30 flex h-dvh w-[260px] flex-[0_0_260px] flex-col gap-3.5 border-r border-r-rule bg-surface px-3.5 py-[18px] [@media(max-width:1023px)]:fixed [@media(max-width:1023px)]:[inset:0_auto_0_0] [@media(max-width:1023px)]:[transition:transform_.2s_ease] [@media(max-width:1023px)]:[box-shadow:var(--shadow)] ${menuOpen() ? sidebarMobileOpen : sidebarMobileClosed}`}
+        aria-label={copy().shell.menu}
+      >
+        <div class="text-[14px] font-semibold tracking-[-0.02em] text-ink">ExoRoute <small class="ml-1 text-micro font-medium text-ink-2">v{DASHBOARD_VERSION}</small></div>
+        <div class="grid gap-1.5 [@media(max-width:900px)]:flex [@media(max-width:900px)]:flex-wrap [@media(max-width:900px)]:items-center [@media(max-width:900px)]:gap-2.5"><span class="px-2.5 text-[12px] text-ink-2 [@media(max-width:900px)]:hidden">{copy().shell.documentation}</span><nav class="grid gap-0.5 [@media(max-width:900px)]:flex [@media(max-width:900px)]:min-w-0 [@media(max-width:900px)]:flex-wrap [@media(max-width:900px)]:gap-1">
           {visible().length
-            ? visible().map((item) => <button type="button" aria-current={props.page === item ? 'page' : undefined} onClick={(event) => navigate(event, item)}>{copy().nav[item].label}</button>)
-            : <span class="side-note">{tr('No matching documentation sections')}</span>}
+            ? visible().map((item) => <button type="button" class="block w-full py-1.5 px-2.5 [border:0] rounded-[6px] [background:transparent_0_0] text-left text-ink-2 [font:inherit] no-underline hover:bg-hover hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:[box-shadow:inset_2px_0_0_var(--ink)] [@media(max-width:900px)]:w-auto" aria-current={props.page === item ? 'page' : undefined} onClick={(event) => navigate(event, item)}>{copy().nav[item].label}</button>)
+            : <span class="px-2.5 text-[12px] text-ink-2">{tr('No matching documentation sections')}</span>}
         </nav></div>
-        <div class="side-group">
-          <label class="search"><input type="search" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} placeholder={tr('Search documentation…')} aria-label={tr('Search documentation…')} /></label>
-          <select class="select" aria-label={tr('All themes')} value={props.preferences.themePreference} onChange={(event) => props.preferences.setThemePreference(event.currentTarget.value as ThemePreference)}>
+        <div class="grid gap-1.5 [@media(max-width:900px)]:flex [@media(max-width:900px)]:flex-wrap [@media(max-width:900px)]:items-center [@media(max-width:900px)]:gap-2.5">
+          <label class="relative flex h-[34px] flex-[0_1_340px] min-w-[180px] items-center gap-2 rounded-[8px] border border-rule bg-surface px-3 text-ink-2 focus-within:border-ink [@media(max-width:900px)]:order-3 [@media(max-width:900px)]:basis-full"><input type="search" class="min-w-0 flex-1 [border:0] [background:transparent_0_0] [outline:0] placeholder:text-ink-2" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} placeholder={tr('Search documentation…')} aria-label={tr('Search documentation…')} /></label>
+          <select class="h-[34px] w-full min-w-0 rounded-[8px] border border-rule bg-surface px-2.5 py-0 text-ink [outline:0] [transition:border-color_120ms_ease] focus:border-ink" aria-label={tr('All themes')} value={props.preferences.themePreference} onChange={(event) => props.preferences.setThemePreference(event.currentTarget.value as ThemePreference)}>
             <option value="system">{tr('System theme')}</option><option value="light">{tr('Classic')}</option>
           </select>
-          <button class="btn btn--sm" type="button" onClick={() => { setMenuOpen(false); props.onExitDocs(); }}>← {copy().shell.backToDashboard}</button>
+          <button class={`${buttonClass('default', 'sm')}`} type="button" onClick={() => { setMenuOpen(false); props.onExitDocs(); }}>← {copy().shell.backToDashboard}</button>
         </div>
-        <span class="side-note">{tr('Gateway local-first')} · {props.gatewayAddress ?? '127.0.0.1:8686'}</span>
+        <span>{tr('Gateway local-first')} · {props.gatewayAddress ?? '127.0.0.1:8686'}</span>
       </aside>
-      <button class="docs-scrim" classList={{ open: menuOpen() }} type="button" aria-label={tr('Close documentation navigation')} hidden={!menuOpen()} onClick={() => setMenuOpen(false)}></button>
-      <div class="docs-main">
+      <button class={`hidden ${menuOpen() ? scrimOpen : ''}`} type="button" aria-label={tr('Close documentation navigation')} hidden={!menuOpen()} onClick={() => setMenuOpen(false)}></button>
+      <div class="min-w-0 max-w-full flex-1">
         <header class="docs-topbar">
-          <button class="icon-btn menu-toggle" type="button" aria-label={tr('Open documentation navigation')} onClick={() => setMenuOpen(true)}><Menu size={17} /></button>
-          <div class="crumbs"><span>{copy().shell.documentation}</span><span>/</span><strong>{activeNav().label}</strong></div>
-          <div class="top-actions">
+          <button class="hidden h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover [&_svg]:block [&_svg]:size-4 [@media(max-width:900px)]:grid" type="button" aria-label={tr('Open documentation navigation')} onClick={() => setMenuOpen(true)}><Menu size={17} /></button>
+          <div class="flex items-center gap-[7px] mb-2 text-[12px] text-ink-2"><span>{copy().shell.documentation}</span><span>/</span><strong class="font-medium text-ink">{activeNav().label}</strong></div>
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <LanguageSelectSolid locale={props.preferences.locale} tr={tr} onLocaleChange={props.preferences.setLocale} />
-            <button class="icon-btn" type="button" aria-label={props.preferences.scheme === 'light' ? copy().shell.themeDark : copy().shell.themeLight} onClick={() => props.preferences.setTheme(props.preferences.theme === 'light' ? 'dark' : 'light')}>
+            <button class="grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover [&_svg]:block [&_svg]:size-4" type="button" aria-label={props.preferences.scheme === 'light' ? copy().shell.themeDark : copy().shell.themeLight} onClick={() => props.preferences.setTheme(props.preferences.theme === 'light' ? 'dark' : 'light')}>
               {props.preferences.scheme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             </button>
-            <button class="btn btn--sm" type="button" onClick={copyBaseUrl}><CopyIcon size={14} />{tr('Copy base URL')}</button>
-            <button class="btn btn--sm btn--solid" type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
+            <button class={buttonClass('default', 'sm')} type="button" onClick={copyBaseUrl}><CopyIcon size={14} />{tr('Copy base URL')}</button>
+            <button class={buttonClass('solid', 'sm')} type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
           </div>
         </header>
-        <main class="docs-body">
+        <main class="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)_200px] gap-7 pt-[30px] pb-9 px-8 [@media(max-width:1279px)]:grid-cols-[minmax(0,1fr)] [@media(max-width:1023px)]:px-4 [@media(max-width:1023px)]:pt-5">
           {props.children}
-          {(previous() || next()) && <nav class="docs-pager" aria-label={tr('On this page')}>
-            {previous() && <a class="text-link" href={pagePaths[previous()!]} onClick={(event) => navigate(event, previous()!)}>← {copy().nav[previous()!].label}</a>}
-            {next() && <a class="text-link" href={pagePaths[next()!]} onClick={(event) => navigate(event, next()!)}>{copy().nav[next()!].label} →</a>}
+          {(previous() || next()) && <nav class="mt-8 flex flex-wrap justify-between gap-3 border-t border-t-rule pt-[18px]" aria-label={tr('On this page')}>
+            {previous() && <a class="grid min-w-0 flex-[1_1_140px] gap-[3px] rounded-[10px] border border-rule bg-surface px-3.5 py-[11px] text-[13px] text-ink no-underline [text-underline-offset:3px] hover:underline" href={pagePaths[previous()!]} onClick={(event) => navigate(event, previous()!)}>← {copy().nav[previous()!].label}</a>}
+            {next() && <a class="grid min-w-0 flex-[1_1_140px] gap-[3px] rounded-[10px] border border-rule bg-surface px-3.5 py-[11px] text-[13px] text-ink no-underline [text-underline-offset:3px] hover:underline" href={pagePaths[next()!]} onClick={(event) => navigate(event, next()!)}>{copy().nav[next()!].label} →</a>}
           </nav>}
         </main>
       </div>
