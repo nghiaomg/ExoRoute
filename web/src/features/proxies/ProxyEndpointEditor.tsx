@@ -38,22 +38,22 @@ export default function ProxyEndpointEditorSolid(props: ProxyEndpointEditorSolid
   }
 
   return (
-    <section class="grid content-start gap-3 rounded-[13px] border border-[var(--rule)] bg-surface-sunken p-3.5">
+    <section class="grid content-start gap-3 rounded-xl border border-rule bg-surface-sunken p-3.5">
       <header class="flex min-w-0 items-center gap-2.5">
-        <span class="grid size-[25px] shrink-0 place-items-center rounded-lg bg-[var(--accent-tint)] text-xs font-bold text-accent-deep">{props.index + 1}</span>
+        <span class="grid size-6 shrink-0 place-items-center rounded-lg bg-accent-tint text-xs font-bold text-accent-deep">{props.index + 1}</span>
         <div class="grid min-w-0 flex-1 gap-0.5">
           <strong class="truncate text-xs text-ink">{props.tr('Endpoint {number}', { number: props.index + 1 })}</strong>
           <small class="text-muted">{props.tr(embedded() ? 'Embedded proxy group' : 'HTTP proxy server')}</small>
         </div>
-        <div class="flex gap-[3px]">
+        <div class="flex gap-1">
           <button class="row-icon" type="button" aria-label={props.tr('Move endpoint up')} title={props.tr('Move up')} disabled={props.index === 0} onClick={() => props.onMove(-1)}><ArrowUp size={14} /></button>
           <button class="row-icon" type="button" aria-label={props.tr('Move endpoint down')} title={props.tr('Move down')} onClick={() => props.onMove(1)}><ArrowDown size={14} /></button>
           <button class="row-icon danger-hover" type="button" aria-label={props.tr('Remove endpoint')} title={props.tr('Remove endpoint')} onClick={props.onRemove}><Trash2 size={14} /></button>
         </div>
       </header>
-      <div class="flex rounded-lg border border-[var(--rule)] bg-surface p-0.5" role="group" aria-label={props.tr('Endpoint selection')}>
-        <button type="button" class={`inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md border-0! px-2 text-xs transition-colors ${embedded() ? 'bg-transparent! text-ink-2 hover:bg-hover!' : 'bg-accent-tint! font-semibold text-accent-deep'}`} data-active={embedded() ? 'false' : 'true'} aria-pressed={!embedded()} onClick={() => update({ ref_proxy_id: null })}>{props.tr('Proxy URL')}</button>
-        <button type="button" class={`inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md border-0! px-2 text-xs transition-colors ${embedded() ? 'bg-accent-tint! font-semibold text-accent-deep' : 'bg-transparent! text-ink-2 hover:bg-hover!'}`} data-active={embedded() ? 'true' : 'false'} aria-pressed={embedded()} onClick={() => update({ url: null, username: null, secret: null, ref_proxy_id: props.optionsState.options[0]?.id ?? null })}><GitBranch size={13} />{props.tr('Embed proxy group')}</button>
+      <div class="flex rounded-lg border border-rule bg-surface p-0.5" role="group" aria-label={props.tr('Endpoint selection')}>
+        <button type="button" class={`inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md border-0 px-2 text-xs transition-colors ${embedded() ? 'bg-transparent text-muted hover:bg-hover' : 'bg-accent-tint font-semibold text-accent-deep'}`} data-active={embedded() ? 'false' : 'true'} aria-pressed={!embedded()} onClick={() => update({ ref_proxy_id: null })}>{props.tr('Proxy URL')}</button>
+        <button type="button" class={`inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-md border-0 px-2 text-xs transition-colors ${embedded() ? 'bg-accent-tint font-semibold text-accent-deep' : 'bg-transparent text-muted hover:bg-hover'}`} data-active={embedded() ? 'true' : 'false'} aria-pressed={embedded()} onClick={() => update({ url: null, username: null, secret: null, ref_proxy_id: props.optionsState.options[0]?.id ?? null })}><GitBranch size={13} />{props.tr('Embed proxy group')}</button>
       </div>
       <Show when={embedded()} fallback={
         <div class="grid grid-cols-2 gap-2.5 max-[640px]:grid-cols-1">
@@ -75,7 +75,7 @@ export default function ProxyEndpointEditorSolid(props: ProxyEndpointEditorSolid
           <Show when={props.optionsState.hasMore}>
             <button class="secondary-button compact" type="button" disabled={props.optionsState.loading} onClick={props.optionsState.onMore}>{props.tr(props.optionsState.loading ? 'Loading…' : 'Load more')}</button>
           </Show>
-          <p class="m-0 text-[11px] text-muted">{props.tr('The referenced proxy is expanded here in priority order. Cycles and excessive nesting are rejected.')}</p>
+          <p class="text-micro text-muted">{props.tr('The referenced proxy is expanded here in priority order. Cycles and excessive nesting are rejected.')}</p>
         </div>
       </Show>
       <CheckboxSolid checked={props.endpoint.enabled} disabled={false} label={props.tr('Enable this endpoint')} description="" className="" ariaLabel="" onCheckedChange={(checked) => update({ enabled: checked === true })} />

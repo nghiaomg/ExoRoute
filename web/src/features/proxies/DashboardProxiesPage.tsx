@@ -53,31 +53,31 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
 
   function proxyCard(proxy: GatewayProxy) {
     return (
-      <article class="grid min-w-0 gap-2 rounded-[10px] border border-[var(--rule)] bg-surface p-3 shadow-none transition-[border-color,box-shadow,background-color] duration-200 hover:border-accent/50 hover:bg-surface-hover hover:shadow-[0_0_18px_color-mix(in_srgb,var(--accent)_12%,transparent)]">
+      <article class="grid min-w-0 gap-2 rounded-(--radius) border border-rule bg-surface p-3 transition-[border-color,box-shadow,background-color] duration-200 hover:border-accent/50 hover:shadow-[0_0_18px_color-mix(in_srgb,var(--accent)_12%,transparent)]">
         <div class="flex min-w-0 items-center gap-2">
           <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-hover text-ink"><GitBranch size={16} /></span>
           <strong class="min-w-0 flex-1 truncate text-sm font-medium">{proxy.name}</strong>
-          <span class={`status inline-flex items-center gap-1.5 ${proxy.enabled ? 'text-[var(--ok)]' : 'text-muted'}`}>{props.tr(proxy.enabled ? 'Enabled' : 'Disabled')}</span>
+          <span class={`status ${proxy.enabled ? 'text-ok' : 'text-muted'}`}>{props.tr(proxy.enabled ? 'Enabled' : 'Disabled')}</span>
         </div>
-        <p class="m-0 truncate font-mono text-xs text-muted">{proxy.id}</p>
+        <p class="truncate font-mono text-xs text-muted">{proxy.id}</p>
         <div class="flex flex-wrap gap-1.5">
-          <span class="rounded border border-[var(--rule)] px-1.5 py-px text-[11px]">{props.tr('{count} endpoints', { count: proxy.endpoints.length })}</span>
-          <span class="rounded border border-[var(--rule)] px-1.5 py-px text-[11px]">{props.tr('{count} providers', { count: proxy.provider_count })}</span>
-          <span class="rounded border border-[var(--rule)] px-1.5 py-px text-[11px]">{props.tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>
+          <span class="chip">{props.tr('{count} endpoints', { count: proxy.endpoints.length })}</span>
+          <span class="chip">{props.tr('{count} providers', { count: proxy.provider_count })}</span>
+          <span class="chip">{props.tr(proxy.strategy === 'round_robin' ? 'Round robin' : 'Priority')}</span>
           <Show when={proxy.last_check}>
-            {(check) => <><span class="rounded border border-[var(--rule)] px-1.5 py-px text-[11px]">{props.tr('Live · {count}', { count: check().live_count })}</span><span class="rounded border border-[var(--rule)] px-1.5 py-px text-[11px]">{props.tr('Proxy unavailable: {count}', { count: check().die_count })}</span></>}
+            {(check) => <><span class="chip">{props.tr('Live · {count}', { count: check().live_count })}</span><span class="chip">{props.tr('Proxy unavailable: {count}', { count: check().die_count })}</span></>}
           </Show>
         </div>
         <div class="grid gap-1.5">
           <For each={proxy.endpoints.slice(0, 4)}>{(endpoint, index) =>
-            <div class={`flex min-w-0 items-center gap-2 rounded-lg border border-[var(--rule)] bg-surface-2 px-2 py-2 ${endpoint.enabled ? '' : 'opacity-55'}`}>
-              <span class="grid size-[22px] shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface font-mono text-[10px] font-semibold text-ink-2">{index() + 1}</span>
-              <span class="grid min-w-0 flex-1 gap-0.5"><span class="truncate font-mono text-xs">{endpoint.ref_proxy_id ?? endpoint.url}</span><span class="flex flex-wrap gap-x-2 text-[11px] text-ink-2">{props.tr(endpoint.has_secret ? 'Auth' : 'No auth')} · {props.tr('Priority')} {endpoint.priority}</span></span>
+            <div class={`flex min-w-0 items-center gap-2 rounded-lg border border-rule bg-surface-sunken px-2 py-2 ${endpoint.enabled ? '' : 'opacity-55'}`}>
+              <span class="grid size-5.5 shrink-0 place-items-center rounded-md border border-rule bg-surface font-mono text-[10px] font-semibold text-muted">{index() + 1}</span>
+              <span class="grid min-w-0 flex-1 gap-0.5"><span class="truncate font-mono text-xs">{endpoint.ref_proxy_id ?? endpoint.url}</span><span class="flex flex-wrap gap-x-2 text-micro text-muted">{props.tr(endpoint.has_secret ? 'Auth' : 'No auth')} · {props.tr('Priority')} {endpoint.priority}</span></span>
             </div>
           }</For>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5">
-          <span class="text-[11px] text-ink-2">{proxy.endpoints.length} {props.tr('Endpoints')}</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2.5">
+          <span class="text-micro text-muted">{proxy.endpoints.length} {props.tr('Endpoints')}</span>
           <div class="flex flex-wrap gap-1.5">
             <button class="btn btn--sm" type="button" onClick={() => void store.runCheck(proxy)} disabled={store.checkingId !== null}>{props.tr(store.checkingId === proxy.id ? 'Checking…' : 'Check live')}</button>
             <button class="btn btn--sm" type="button" onClick={() => store.openEdit(proxy)}>{props.tr('Edit')}</button>
@@ -108,8 +108,8 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
         <section class="panel">
           <div class="sec-head"><div><h2>{props.tr('Proxies')}</h2><p>{props.tr('{proxies} proxies · {endpoints} endpoints · {providers} providers', { proxies: store.proxies.length, endpoints: store.endpointCount, providers: store.providerCount })}</p></div><button class="btn btn--sm" type="button" onClick={() => void store.load()}>{props.tr('Refresh current page')}</button></div>
           <div class="flex flex-wrap items-center gap-2.5">
-            <label class="field min-w-[240px] flex-[1_1_240px]"><span class="sr-only">{props.tr('Search proxies')}</span><input class="input" type="search" value={store.query} placeholder={props.tr('Search proxies…')} onInput={(event) => { store.query = event.currentTarget.value; }} /></label>
-            <label class="field min-w-[150px] flex-[0_1_180px]"><span class="sr-only">{props.tr('Filter by status')}</span><select class="select" value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="enabled">{props.tr('Enabled')}</option><option value="disabled">{props.tr('Disabled')}</option></select></label>
+            <label class="field min-w-60 flex-[1_1_240px]"><span class="sr-only">{props.tr('Search proxies')}</span><input class="input" type="search" value={store.query} placeholder={props.tr('Search proxies…')} onInput={(event) => { store.query = event.currentTarget.value; }} /></label>
+            <label class="field min-w-37.5 flex-[0_1_180px]"><span class="sr-only">{props.tr('Filter by status')}</span><select class="select" value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="enabled">{props.tr('Enabled')}</option><option value="disabled">{props.tr('Disabled')}</option></select></label>
           </div>
           <div class="mt-4 grid grid-cols-1 gap-4 min-[760px]:grid-cols-2">
             <For each={store.filtered}>{proxyCard}</For>

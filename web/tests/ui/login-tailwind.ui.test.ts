@@ -27,7 +27,7 @@ describe('login page Tailwind conversion', () => {
   test('the login screen uses Tailwind utilities for its layout', () => {
     expect(login).toContain('min-h-screen');
     expect(login).toContain('w-[min(440px,100%)]');
-    expect(login).toContain('border border-[var(--rule)] bg-surface');
+    expect(login).toContain('border border-rule bg-surface');
     expect(login).toContain('role="group"');
     expect(login).toContain('hidden={mustChangePassword()}');
   });
