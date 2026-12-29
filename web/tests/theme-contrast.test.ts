@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../src/styles/v2.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
 
 type Cascade = Record<string, string>;
 

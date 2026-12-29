@@ -107,7 +107,7 @@ test('provider dialogs and docs do not ship placeholder copy or stale versions',
 });
 
 test('dark theme keeps readable surfaces and borders', () => {
-  const css = readFileSync(join(SRC, 'styles/v2.css'), 'utf8');
+  const css = readFileSync(join(SRC, 'styles/components.css'), 'utf8');
   const index = css.indexOf('[data-theme="dark"]');
   assert.notEqual(index, -1);
   const dark = css.slice(index, css.indexOf('}', index));
@@ -117,7 +117,7 @@ test('dark theme keeps readable surfaces and borders', () => {
 });
 
 test('v2 buttons keep danger states out of primary actions', () => {
-  const css = readFileSync(join(SRC, 'styles/v2.css'), 'utf8');
+  const css = readFileSync(join(SRC, 'styles/components.css'), 'utf8');
   assert.ok(css.includes('.btn--solid'), 'primary button class exists');
   assert.ok(css.includes('.btn--danger'), 'danger button class exists');
   assert.ok(!/\.btn--solid\.btn--danger/.test(css), 'danger never uses primary paint');

@@ -144,7 +144,7 @@ test('first-paint bootstrap resolves System and classic without extra palettes',
 });
 
 test('v2 design system defines monochrome classic light and dark tokens', () => {
-  const css = readFileSync(new URL('../src/styles/v2.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
   assert.ok(css.includes('--paper: #f6f6f4'));
   assert.ok(css.includes('--surface: #ffffff'));
   assert.ok(css.includes('[data-theme="dark"]'));

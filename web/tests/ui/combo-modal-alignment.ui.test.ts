@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-const css = readFileSync(resolve(process.cwd(), 'src/styles/v2.css'), 'utf8')
+const css = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8')
   + readFileSync(resolve(process.cwd(), 'src/styles/buttons.css'), 'utf8');
 const source = readFileSync(resolve(process.cwd(), 'src/features/combos/ComboEditorDialog.tsx'), 'utf8');
 const button = readFileSync(resolve(process.cwd(), 'src/components/ui/Button.tsx'), 'utf8');

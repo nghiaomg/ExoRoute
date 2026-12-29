@@ -56,8 +56,8 @@ function declarations(rules: Rule[], selector: string, mediaFilter: (media: stri
 }
 
 const sheets = stylesheets(SRC).map((path) => ({ path, label: relative(process.cwd(), path), rules: parseRules(readFileSync(path, 'utf8')) }));
-const v2 = sheets.find((sheet) => sheet.label === 'src/styles/v2.css');
-if (!v2) throw new Error('src/styles/v2.css is missing');
+const v2 = sheets.find((sheet) => sheet.label === 'src/styles/components.css');
+if (!v2) throw new Error('src/styles/components.css is missing');
 const v2Rules = v2.rules;
 const mobile = (media: string[]) => media.some((condition) => /max-width:\s*900px/.test(condition));
 

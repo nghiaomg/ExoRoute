@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const page = readFileSync(resolve(process.cwd(), 'src/features/' + 'api' + '-keys/DashboardApiKeysPage.tsx'), 'utf8');
-const css = readFileSync(resolve(process.cwd(), 'src/styles/v2.css'), 'utf8');
+const css = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
 
 describe('api keys v2 parity', () => {
   test('list route has only the reference components', () => {

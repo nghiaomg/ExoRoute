@@ -24,7 +24,7 @@ const row: RequestLog = {
 };
 
 beforeAll(() => {
-  const styles = ['src/styles/v2.css', 'src/styles/dialog.css', 'src/components/ui/request-detail-drawer.css']
+  const styles = ['src/styles/components.css', 'src/styles/dialog.css', 'src/components/ui/request-detail-drawer.css']
     .map((file) => readFileSync(resolve(process.cwd(), file), 'utf8'))
     .map((css) => css.replace(/^@layer components \{\s*/, '').replace(/\s*\}\s*$/, ''))
     .join('\n');
