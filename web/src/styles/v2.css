@@ -1,3 +1,4 @@
+@layer components {
 :root,
 [data-theme="light"] {
   color-scheme: light;
@@ -64,7 +65,6 @@
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
 }
 
-[data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"][data-theme="dark"]
 * { box-sizing: border-box; }
 html { background: var(--paper); }
 :where(:root, .dashboard-app *) {
@@ -619,7 +619,7 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .empty-state { display: grid; justify-items: center; gap: 6px; padding: 34px 16px; text-align: center; color: var(--ink-2); }
 .empty-state strong { color: var(--ink); font-size: 14px; }
 .empty-state p { font-size: 12.5px; max-width: 46ch; }
-.spin { animation: spin 900ms linear infinite; }
+.spin { display: inline-block; animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -698,7 +698,6 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 .code-inline { font-family: var(--mono); font-size: 12px; }
 .chart-tip { color: var(--ink-2); font-size: 12px; }
 .ring-note { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; }
-.spin { display: inline-block; }
 .is-copied { color: var(--ok) !important; border-color: color-mix(in srgb, var(--ok) 35%, var(--rule)) !important; }
 .docs-nav-results { display: grid; gap: 3px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .docs-nav-group { padding: 2px 10px 3px; color: var(--ink-3); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -757,3 +756,4 @@ dialog.modal--drawer .modal-body { max-height: calc(100vh - 150px); }
 @media (max-width: 900px) { .docs-card-grid--two { grid-template-columns: 1fr; } }
 .docs-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .appearance-theme-card { transition: none; } .appearance-theme-card:hover { transform: none; } }
+}

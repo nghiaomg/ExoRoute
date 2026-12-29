@@ -1,3 +1,4 @@
+@layer components {
 .quota-board {
   display: grid;
   gap: 24px;
@@ -106,3 +107,4 @@
   .quota-skeleton > span { animation: quota-skeleton-pulse 1.2s ease-in-out infinite; }
 }
 @keyframes quota-skeleton-pulse { 50% { opacity: 0.5; } }
+}

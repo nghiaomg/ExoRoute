@@ -1,3 +1,4 @@
+@layer components {
 html, body, #app { max-width: 100%; }
 .app { min-width: 0; max-width: 100%; }
 .main-col { min-width: 0; max-width: 100%; }
@@ -20,3 +21,4 @@ pre { max-width: 100%; overflow-x: auto; }
 @media (max-width: 480px) { .req-filters { grid-template-columns: 1fr; } }
 
 .min-w-0 { min-width: 0; }
+}

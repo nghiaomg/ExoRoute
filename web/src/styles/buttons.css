@@ -1,3 +1,4 @@
+@layer components {
 .shared-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: var(--control-height); padding: 0 10px; border: 1px solid transparent;
@@ -32,3 +33,4 @@
 .icon-action:disabled { opacity: 0.55; cursor: not-allowed; }
 .icon-action.danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--fail) 40%, var(--rule)); background: var(--fail-bg); color: var(--fail); }
 .icon-action .icon { width: 14px; height: 14px; }
+}

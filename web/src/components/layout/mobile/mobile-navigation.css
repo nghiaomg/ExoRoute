@@ -1,3 +1,4 @@
+@layer components {
 .mobile-tab-bar { display: none; }
 
 @media (max-width: 900px) {
@@ -132,3 +133,4 @@
 .mobile-more-item[aria-current="page"] .icon { color: var(--ink); }
 .mobile-more-signout { margin-top: 12px; color: var(--fail); }
 .mobile-more-signout .icon { color: inherit; }
+}
