@@ -57,7 +57,7 @@ export default function PasswordInputSolid(props: PasswordInputSolidProps) {
         />
         <button
           type="button"
-          class={`absolute end-2 top-1/2 -translate-y-1/2 grid place-items-center size-7 rounded-control text-muted hover:text-ink ${props.input.disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+          class={`absolute end-2 top-1/2 -translate-y-1/2 grid place-items-center size-7 rounded-control border-0 bg-transparent p-0 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2 disabled:opacity-50 ${props.input.disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           aria-label={props.visibilityToggleLabel}
           aria-pressed={visible()}
           disabled={props.input.disabled ?? false}

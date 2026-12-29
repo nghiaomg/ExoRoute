@@ -45,11 +45,11 @@ describe('api-keys sketch fidelity', () => {
     expect(screen.queryByRole('button', { name: 'Card view' })).toBeNull();
   });
 
-  test('opens a wide create dialog with sketch fields', async () => {
+  test('opens a drawer create dialog with sketch fields', async () => {
     setup();
     await fireEvent.click(await screen.findByRole('button', { name: 'New API key' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.classList.contains('modal--wide')).toBe(true);
+    expect(dialog.classList.contains('modal--drawer')).toBe(true);
     const fields = within(document.querySelector('dialog[open]') as HTMLElement);
     expect(fields.getByLabelText('Monthly budget')).toBeTruthy();
     expect(fields.getByLabelText('Expires at')).toBeTruthy();

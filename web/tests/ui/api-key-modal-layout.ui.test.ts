@@ -6,18 +6,18 @@ const scope = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyS
 const page = readFileSync(resolve(process.cwd(), 'src/features/api-keys/ApiKeyFormDialog.tsx'), 'utf8');
 
 describe('API key modal layout', () => {
-  test('dialog uses a viewport-aware height and scrollable form body', () => {
-    expect(page).toContain('max-h-[calc(100dvh-32px)]');
-    expect(page).toContain('overflow-y-auto');
-    expect(page).toContain('grid min-w-0');
+  test('dialog uses the shared drawer shell with a scrollable form body', () => {
+    expect(page).toContain('modal modal--drawer modal--drawer-overlay');
+    expect(page).toContain('modal-card drawer-card');
+    expect(page).toContain('drawer-body');
   });
 
-  test('modal header alignment and spacing', () => {
-    expect(page).toContain('modal-head flex items-start justify-between gap-4');
+  test('drawer header alignment and spacing', () => {
+    expect(page).toContain('modal-heading drawer-header flex items-start justify-between gap-4');
   });
 
-  test('footer divider styling', () => {
-    expect(page).toContain('action-row mt-3 px-5 pb-3');
+  test('footer uses the shared modal actions row', () => {
+    expect(page).toContain('modal-actions px-5 pb-4');
   });
 
   test('budget cap placeholder and tabular nums', () => {
@@ -38,9 +38,8 @@ describe('API key modal layout', () => {
     expect(page).toContain('grid-cols-1 gap-3 min-[640px]:grid-cols-2');
   });
 
-  test('edit dialog uses native drawer with fixed footer', () => {
-    expect(page).toContain('class="modal modal--wide');
-    expect(page).toContain('overflow-y-auto');
+  test('edit dialog uses the native drawer shell and does not overflow the card', () => {
+    expect(page).toContain('class="modal modal--drawer');
     expect(page).not.toContain('overflow-visible!');
   });
 });
