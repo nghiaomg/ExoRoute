@@ -3,6 +3,14 @@ import type { Translate } from '../../lib/format';
 import type { GatewayCombo } from '../../lib/types';
 import type { CombosStore } from './combos.store';
 
+export const chipBase = 'inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border px-[7px] py-[2px] text-[11px]';
+export const chipNeutral = 'border-rule bg-surface-2 text-ink-2';
+export const chipAccent = 'border-[color-mix(in_srgb,var(--accent)_25%,var(--rule))] bg-accent-tint text-accent';
+export const badgeBase = 'inline-flex items-center gap-[5px] whitespace-nowrap rounded-[999px] border px-2 py-[2px] text-[11px] font-medium leading-[1.55]';
+export const badgeNeutral = 'border-rule bg-surface-2 text-ink-2';
+export const badgeOk = 'border-[color-mix(in_srgb,var(--ok)_28%,var(--rule))] bg-ok-bg text-ok';
+const badgeWarn = 'border-[color-mix(in_srgb,var(--warn)_30%,var(--rule))] bg-warn-bg text-warn';
+
 interface ComboChainSolidProps {
   combo: GatewayCombo;
   store: CombosStore;
@@ -27,8 +35,8 @@ export default function ComboChainSolid(props: ComboChainSolidProps) {
                 <span class="text-micro text-muted">{target.combo_id ? props.tr('Combo target') : provider()?.name ?? target.provider_id}</span>
                 <span class="font-mono">{nested()?.name ?? (target.combo_id || target.model)}</span>
               </div>
-              {props.combo.strategy === 'weighted' && !target.combo_id && <span class="chip chip--accent text-[10.5px]">{target.weight ?? 100}</span>}
-              {disabled() && <span class="badge badge--warn">{props.tr('Disabled')}</span>}
+              {props.combo.strategy === 'weighted' && !target.combo_id && <span class={`inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border px-[7px] py-[2px] text-[10.5px] ${chipAccent}`}>{target.weight ?? 100}</span>}
+              {disabled() && <span class={`${badgeBase} ${badgeWarn}`}>{props.tr('Disabled')}</span>}
             </div>
             <span class="shrink-0 whitespace-nowrap text-micro text-muted">P{target.priority}</span>
           </div>

@@ -3,8 +3,11 @@ import { LoaderCircle, Play, Trash2 } from 'lucide-solid';
 import { WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
 import { modalLayer } from '../../lib/modal-layer';
 import type { Translate } from '../../lib/format';
+import { buttonClass } from '../../components/ui/button-classes';
 import type { CombosStore, TargetDraft } from './combos.store';
 import { MAX_COMBO_NAME_LENGTH, MAX_COMBO_TARGETS } from './combo.types';
+import { dialogHeadingClass, drawerHeadingClass, drawerOverlayClass, formErrorClass } from './ComboDialogs';
+import { comboSelectClass } from './ComboSelect';
 import ComboTargetModelSelectSolid from './ComboTargetModelSelect';
 import ComboTargetSelectSolid from './ComboTargetSelect';
 
@@ -60,13 +63,13 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
 
   return (
     <>
-      <dialog ref={setDialog} role="dialog" class="modal modal--drawer modal--drawer-overlay" aria-labelledby="combo-editor-title" data-drawer="true"
+      <dialog ref={setDialog} role="dialog" class={`modal modal--drawer ${drawerOverlayClass}`} aria-labelledby="combo-editor-title" data-drawer="true"
         onClick={handleDialogClick}
         onCancel={(event) => { event.preventDefault(); requestClose(); }}
         onClose={() => { if (store.comboDialogOpen && !store.cfBusy) requestClose(); }}>
         <div class="modal-card drawer-card combo-dialog max-w-[880px]!">
-          <div class="modal-heading drawer-header">
-            <div><h2 class="modal-title" id="combo-editor-title">{store.editingCombo ? props.tr('Edit combo') : props.tr('New combo')}</h2></div>
+          <div class={drawerHeadingClass}>
+            <div><h2 class="m-0 text-[17px] font-semibold" id="combo-editor-title">{store.editingCombo ? props.tr('Edit combo') : props.tr('New combo')}</h2></div>
             <button class="modal-close" type="button" aria-label={props.tr('Close dialog')} onClick={requestClose}>×</button>
           </div>
           <div class="drawer-body grid min-h-0 grid-cols-[minmax(0,1fr)] overflow-hidden">
@@ -81,7 +84,7 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   </label>
                   <div class="grid min-w-0 content-start gap-1.5 text-xs font-medium text-ink">
                     <label for="combo-strategy">{props.tr('Routing strategy')}</label>
-                    <select id="combo-strategy" class="select" aria-label={props.tr('Routing strategy')} value={store.cfStrategy} onChange={(event) => { store.cfStrategy = event.currentTarget.value; }}>
+                    <select id="combo-strategy" class={comboSelectClass} aria-label={props.tr('Routing strategy')} value={store.cfStrategy} onChange={(event) => { store.cfStrategy = event.currentTarget.value; }}>
                       <For each={store.strategyItems}>{(strategy) => <option value={strategy.value}>{strategy.label}</option>}</For>
                     </select>
                     <label class="flex items-center gap-2 text-xs font-normal text-ink">
@@ -102,8 +105,8 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
 
                 <section class="grid grid-cols-[minmax(0,1fr)] gap-2.5" aria-labelledby="combo-targets-title">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <strong id="combo-targets-title" class="field-label">{props.tr('Targets')}</strong>
-                    <button class="btn btn--sm" type="button" disabled={store.cfTargets.length >= MAX_COMBO_TARGETS} onClick={store.addTarget}>+ {props.tr('Add target')}</button>
+                    <strong id="combo-targets-title" class="text-[12px] text-muted">{props.tr('Targets')}</strong>
+                    <button class={buttonClass('default', 'sm')} type="button" disabled={store.cfTargets.length >= MAX_COMBO_TARGETS} onClick={store.addTarget}>+ {props.tr('Add target')}</button>
                   </div>
                   <Show when={store.cfTargets.length > 0} fallback={<p class="m-0 py-2.5 text-center text-xs text-muted">{props.tr('No targets configured')}</p>}>
                     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2" role="list">
@@ -167,10 +170,10 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   </Show>
                   <small class="text-micro text-muted">{props.tr('Lower priority numbers are tried first.')}</small>
                 </section>
-                <Show when={store.cfError}><p class="form-error" role="alert">{store.cfError}</p></Show>
+                <Show when={store.cfError}><p class={formErrorClass} role="alert">{store.cfError}</p></Show>
               </div>
               <div class="modal-actions m-0 px-4 py-3.5 sm:px-5">
-                <button class="btn combo-editor-cancel" type="button" disabled={store.cfBusy} onClick={requestClose}>{props.tr('Cancel')}</button>
+                <button class={`${buttonClass()} combo-editor-cancel`} type="button" disabled={store.cfBusy} onClick={requestClose}>{props.tr('Cancel')}</button>
                 <button class="btn btn--solid inline-flex items-center gap-1.5" type="submit" disabled={store.cfBusy}>
                   <Show when={store.cfBusy}><LoaderCircle size={14} class="animate-spin" /></Show>
                   {store.cfBusy ? props.tr('Saving…') : props.tr('Save combo')}
@@ -183,9 +186,9 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
 
       <dialog ref={setDiscardDialog} class="modal" aria-labelledby="discard-combo-title" onClick={(event) => { if (event.target === discardDialog()) keepEditing(); }} onCancel={(event) => { event.preventDefault(); keepEditing(); }} onClose={() => setDiscardOpen(false)}>
         <div class="modal-card">
-          <div class="modal-heading"><h2 class="modal-title" id="discard-combo-title">{props.tr('Discard unsaved changes?')}</h2><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} onClick={keepEditing}>×</button></div>
+          <div class={dialogHeadingClass}><h2 class="m-0 text-[17px] font-semibold" id="discard-combo-title">{props.tr('Discard unsaved changes?')}</h2><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} onClick={keepEditing}>×</button></div>
           <div class="modal-body"><p>{props.tr('You have unsaved changes. Discard them and close?')}</p></div>
-          <div class="modal-actions"><button class="btn" type="button" onClick={keepEditing}>{props.tr('Keep editing')}</button><button class="btn btn--danger" type="button" onClick={discardChanges}>{props.tr('Discard changes')}</button></div>
+          <div class="modal-actions"><button class={buttonClass()} type="button" onClick={keepEditing}>{props.tr('Keep editing')}</button><button class={buttonClass('danger')} type="button" onClick={discardChanges}>{props.tr('Discard changes')}</button></div>
         </div>
       </dialog>
     </>
