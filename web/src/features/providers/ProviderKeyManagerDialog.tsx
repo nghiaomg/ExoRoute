@@ -100,7 +100,7 @@ export default function ProviderKeyManagerDialogSolid(props: ProviderKeyManagerD
       <div class="modal-head"><div><h2 id="provider-key-dialog-title">{props.tr('API keys')}</h2><p>{props.tr('Credentials for')} {props.getProvider().name}</p></div></div>
       <div class="modal-body">
         <Show when={loading()} fallback={<Show when={keys().length} fallback={<p class="m-0 text-xs leading-normal text-muted">{props.tr('No keys configured.')}</p>}>
-          <For each={keys()}>{(key) => <div class="rounded-[10px] border border-[var(--rule)] bg-surface p-3">
+          <For each={keys()}>{(key) => <div class="rounded-[10px] border border-rule bg-surface p-3">
             <div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-semibold">{key.name || props.tr('Unnamed key')}</div><button class="btn btn--sm border-fail/35 bg-fail/10 px-2 text-fail hover:bg-fail/15" type="button" title={props.tr('Remove key')} disabled={busy()} onClick={() => void removeKey(key)}>×</button></div>
             <p class="mt-1 text-xs text-muted">{key.enabled ? (key.invalid ? props.tr('marked invalid') : props.tr('healthy')) : props.tr('disabled')} · {lastUsed(key, props.tr)}</p>
           </div>}</For>

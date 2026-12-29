@@ -4,6 +4,7 @@ import { providerApi } from '../../lib/api';
 import type { Translate } from '../../lib/format';
 import type { ProviderPreset, UpstreamProtocol } from '../../lib/types';
 import { modalLayer } from '../../lib/modal-layer';
+import { providerTextControl } from './provider-dialog.classes';
 
 interface ProviderPresetSetupDialogSolidProps {
   getOpen: () => boolean;
@@ -13,7 +14,7 @@ interface ProviderPresetSetupDialogSolidProps {
   onCreated: (providerId: string) => void;
 }
 
-const controlClass = 'box-border! h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
+const fieldLabelClass = 'grid content-start gap-1.5 text-xs font-semibold sm:col-span-2';
 
 export default function ProviderPresetSetupDialogSolid(props: ProviderPresetSetupDialogSolidProps) {
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
@@ -77,8 +78,8 @@ export default function ProviderPresetSetupDialogSolid(props: ProviderPresetSetu
             <form class="modal-form" onSubmit={(event) => void save(event)}>
               <div class="grid min-w-0 gap-3 sm:grid-cols-2">
                 <div class="grid content-start gap-1.5 text-xs sm:col-span-2"><span class="font-semibold">{props.tr('Provider name')}</span><p class="m-0 text-sm text-muted">{preset().name}</p></div>
-                <label class="grid content-start gap-1.5 text-xs font-semibold sm:col-span-2">{props.tr('Base URL')}<input class={controlClass} type="url" value={baseUrl()} required disabled={busy()} placeholder="https://api.example.com/v1" onInput={(event) => setBaseUrl(event.currentTarget.value)} /></label>
-                <Show when={preset().capabilities.api_keys}><label class="grid content-start gap-1.5 text-xs font-semibold sm:col-span-2">{props.tr(preset().default_auth_type === 'vertex_service_account' ? 'Service account key' : 'API key')}<input class={controlClass} type="password" autocomplete="off" value={apiKey()} required={requiresApiKey()} disabled={busy()} onInput={(event) => setApiKey(event.currentTarget.value)} /></label></Show>
+                <label class={fieldLabelClass}>{props.tr('Base URL')}<input class={providerTextControl} type="url" value={baseUrl()} required disabled={busy()} placeholder="https://api.example.com/v1" onInput={(event) => setBaseUrl(event.currentTarget.value)} /></label>
+                <Show when={preset().capabilities.api_keys}><label class={fieldLabelClass}>{props.tr(preset().default_auth_type === 'vertex_service_account' ? 'Service account key' : 'API key')}<input class={providerTextControl} type="password" autocomplete="off" value={apiKey()} required={requiresApiKey()} disabled={busy()} onInput={(event) => setApiKey(event.currentTarget.value)} /></label></Show>
                 <div class="grid content-start gap-1.5 text-xs sm:col-span-2"><span class="font-semibold">{props.tr('Model prefix (optional)')}</span><p class="m-0 text-sm text-muted"><code>{preset().default_model_prefix ?? preset().id}</code></p></div>
               </div>
               <Show when={error()}><p class="form-error" role="alert">{error()}</p></Show>

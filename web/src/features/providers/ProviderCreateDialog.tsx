@@ -7,6 +7,7 @@ import type { Translate } from '../../lib/format';
 import type { Protocol, ProviderPreset } from '../../lib/types';
 import { modalLayer } from '../../lib/modal-layer';
 import PasswordInputSolid from '../../components/ui/PasswordInput';
+import { providerDrawerFullscreen, providerTextControl } from './provider-dialog.classes';
 
 interface ProviderCreateDialogSolidProps {
   getOpen: () => boolean;
@@ -17,8 +18,7 @@ interface ProviderCreateDialogSolidProps {
 }
 
 const defaultProtocols: Protocol[] = ['chat_completions', 'responses', 'messages'];
-const controlClass = 'box-border! h-[var(--control-height)] w-full min-w-0 rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
-const mobileFullscreen = 'max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-[100dvh]! max-[720px]:max-h-[100dvh]! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!';
+const fieldLabelClass = 'grid min-w-0 content-start gap-1.5 text-xs font-medium';
 
 export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSolidProps) {
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
@@ -111,19 +111,19 @@ export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSol
   }
 
   return (
-    <dialog ref={setDialog} class={`modal modal--drawer modal--drawer-overlay ${mobileFullscreen}`} aria-labelledby="provider-create-title" onClick={(event) => { if (event.target === dialog() && !saving()) props.onClose(); }} onCancel={(event) => { event.preventDefault(); if (!saving()) props.onClose(); }}>
+    <dialog ref={setDialog} class={`modal modal--drawer modal--drawer-overlay ${providerDrawerFullscreen}`} aria-labelledby="provider-create-title" onClick={(event) => { if (event.target === dialog() && !saving()) props.onClose(); }} onCancel={(event) => { event.preventDefault(); if (!saving()) props.onClose(); }}>
       <div class="modal-card drawer-card">
         <div class="modal-heading drawer-header"><div><span class="modal-kicker">{props.tr('EXOROUTE CONTROL PLANE')}</span><h2 class="modal-title" id="provider-create-title">{result() ? props.tr('Provider key tests') : props.tr('Add a custom provider')}</h2></div><button class="modal-close" type="button" aria-label={props.tr('Close dialog')} disabled={saving()} onClick={props.onClose}>×</button></div>
         <div class="drawer-body p-0!">
           <Show when={result()} fallback={<form class="modal-form grid min-h-full content-start gap-4 p-4 sm:p-5" novalidate onSubmit={(event) => void submit(event)}>
             <div class="grid gap-3 sm:grid-cols-2">
-              <label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Provider name')} *<input class={controlClass} value={name()} placeholder={props.tr('e.g. OpenAI compatible')} required onInput={(event) => setName(event.currentTarget.value)} />{fieldErrors().name && <small class="text-[var(--fail)]" role="alert">{fieldErrors().name}</small>}</label>
-              <label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Model prefix')}<input class={controlClass} value={modelPrefix()} placeholder={props.tr('Defaults to the provider ID')} maxlength="64" onInput={(event) => setModelPrefix(event.currentTarget.value)} /></label>
-              <label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Base URL')} *<input class={controlClass} value={baseUrl()} type="url" placeholder="https://api.example.com/v1" required onInput={(event) => setBaseUrl(event.currentTarget.value)} />{fieldErrors().baseUrl && <small class="text-[var(--fail)]" role="alert">{fieldErrors().baseUrl}</small>}</label>
-              <label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Logo image URL')}<input class={controlClass} value={logoUrl()} type="url" placeholder="https://example.com/logo.png" onInput={(event) => setLogoUrl(event.currentTarget.value)} /></label>
-              <label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Preferred protocol')}<select class="select" value={protocol()} onChange={(event) => setProtocol(event.currentTarget.value as Protocol)}><For each={protocols()}>{(item) => <option value={item}>{labelProtocol(item, props.tr)}</option>}</For></select></label>
-              <Show when={keyDrafts().some((key) => key.trim())}><label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Authentication')}<select class="select" value={authType()} onChange={(event) => setAuthType(event.currentTarget.value)}><For each={authTypes()}>{(item) => <option value={item}>{labelAuthType(item, props.tr)}</option>}</For></select></label></Show>
-              <Show when={keyDrafts().some((key) => key.trim()) && authType() === 'header'}><label class="grid min-w-0 content-start gap-1.5 text-xs font-medium">{props.tr('Header name')}<input class={controlClass} value={authHeader()} placeholder="x-api-key" onInput={(event) => setAuthHeader(event.currentTarget.value)} /></label></Show>
+              <label class={fieldLabelClass}>{props.tr('Provider name')} *<input class={providerTextControl} value={name()} placeholder={props.tr('e.g. OpenAI compatible')} required onInput={(event) => setName(event.currentTarget.value)} />{fieldErrors().name && <small class="text-fail" role="alert">{fieldErrors().name}</small>}</label>
+              <label class={fieldLabelClass}>{props.tr('Model prefix')}<input class={providerTextControl} value={modelPrefix()} placeholder={props.tr('Defaults to the provider ID')} maxlength="64" onInput={(event) => setModelPrefix(event.currentTarget.value)} /></label>
+              <label class={fieldLabelClass}>{props.tr('Base URL')} *<input class={providerTextControl} value={baseUrl()} type="url" placeholder="https://api.example.com/v1" required onInput={(event) => setBaseUrl(event.currentTarget.value)} />{fieldErrors().baseUrl && <small class="text-fail" role="alert">{fieldErrors().baseUrl}</small>}</label>
+              <label class={fieldLabelClass}>{props.tr('Logo image URL')}<input class={providerTextControl} value={logoUrl()} type="url" placeholder="https://example.com/logo.png" onInput={(event) => setLogoUrl(event.currentTarget.value)} /></label>
+              <label class={fieldLabelClass}>{props.tr('Preferred protocol')}<select class="select" value={protocol()} onChange={(event) => setProtocol(event.currentTarget.value as Protocol)}><For each={protocols()}>{(item) => <option value={item}>{labelProtocol(item, props.tr)}</option>}</For></select></label>
+              <Show when={keyDrafts().some((key) => key.trim())}><label class={fieldLabelClass}>{props.tr('Authentication')}<select class="select" value={authType()} onChange={(event) => setAuthType(event.currentTarget.value)}><For each={authTypes()}>{(item) => <option value={item}>{labelAuthType(item, props.tr)}</option>}</For></select></label></Show>
+              <Show when={keyDrafts().some((key) => key.trim()) && authType() === 'header'}><label class={fieldLabelClass}>{props.tr('Header name')}<input class={providerTextControl} value={authHeader()} placeholder="x-api-key" onInput={(event) => setAuthHeader(event.currentTarget.value)} /></label></Show>
             </div>
 
             <section class="grid gap-2">
@@ -134,7 +134,7 @@ export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSol
 
             <section class="grid gap-2">
               <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-xs">{props.tr('Custom headers')}</strong><button class="btn btn--sm" type="button" onClick={() => setHeaderDrafts((items) => [...items, { name: '', value: '' }])}><Plus size={13} />{props.tr('Add header')}</button></div>
-              <For each={headerDrafts()}>{(header, index) => <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2"><input class={controlClass} value={header.name} aria-label={props.tr('Header name')} placeholder={props.tr('Header name')} maxlength="128" onInput={(event) => setHeaderDrafts((items) => items.map((item, itemIndex) => itemIndex === index() ? { ...item, name: event.currentTarget.value } : item))} /><input class={controlClass} value={header.value} aria-label={props.tr('Header value')} placeholder={props.tr('Header value')} maxlength="4096" onInput={(event) => setHeaderDrafts((items) => items.map((item, itemIndex) => itemIndex === index() ? { ...item, value: event.currentTarget.value } : item))} /><button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={props.tr('Remove header')} title={props.tr('Remove header')} onClick={() => setHeaderDrafts((items) => items.filter((_, itemIndex) => itemIndex !== index()))}><X size={15} /></button></div>}</For>
+              <For each={headerDrafts()}>{(header, index) => <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2"><input class={providerTextControl} value={header.name} aria-label={props.tr('Header name')} placeholder={props.tr('Header name')} maxlength="128" onInput={(event) => setHeaderDrafts((items) => items.map((item, itemIndex) => itemIndex === index() ? { ...item, name: event.currentTarget.value } : item))} /><input class={providerTextControl} value={header.value} aria-label={props.tr('Header value')} placeholder={props.tr('Header value')} maxlength="4096" onInput={(event) => setHeaderDrafts((items) => items.map((item, itemIndex) => itemIndex === index() ? { ...item, value: event.currentTarget.value } : item))} /><button class="btn btn--sm btn--icon btn--ghost" type="button" aria-label={props.tr('Remove header')} title={props.tr('Remove header')} onClick={() => setHeaderDrafts((items) => items.filter((_, itemIndex) => itemIndex !== index()))}><X size={15} /></button></div>}</For>
             </section>
             <Show when={error()}><p class="form-error" role="alert">{error()}</p></Show>
             <div class="modal-actions"><button class="btn" type="button" disabled={saving()} onClick={props.onClose}>{props.tr('Cancel')}</button><button class="btn btn--solid inline-flex items-center gap-1.5" type="submit" disabled={saving()}><Show when={saving()} fallback={<Plus size={15} />}><LoaderCircle size={15} class="animate-spin" /></Show>{props.tr('Add provider')}</button></div>
