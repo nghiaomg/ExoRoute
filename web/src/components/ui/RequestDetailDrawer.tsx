@@ -10,7 +10,7 @@ import '../../styles/dialog.css';
 import './request-detail-drawer.css';
 import { buttonClass } from './button-classes';
 
-const CLOSE_BUTTON = 'inline-flex min-h-[34px] items-center justify-center gap-[7px] rounded-[7px] border border-transparent bg-transparent px-2.5 text-[12px] font-medium leading-none text-ink hover:bg-hover [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease]';
+const CLOSE_BUTTON = 'inline-flex min-h-[34px] items-center justify-center gap-[7px] rounded-control border border-transparent bg-transparent px-2.5 text-[12px] font-medium leading-none text-ink hover:bg-hover [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease]';
 const DRAWER_TAB = 'cursor-pointer border-x-0 border-t-0 border-b-2 border-b-transparent bg-transparent px-[11px] py-2 -mb-px text-[12.5px] font-semibold text-ink-2 hover:text-ink aria-selected:border-b-ink aria-selected:text-ink';
 const CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border border-rule bg-surface-sunken px-[7px] py-0.5 text-micro text-ink-2';
 

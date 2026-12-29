@@ -5,10 +5,11 @@ import { localizedError } from '../../lib/errors';
 import { labelProtocol } from '../../lib/labels';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderModelRoutingEntry, UpstreamProtocol } from '../../lib/types';
+import { compactTextButton } from '../../components/ui/button-classes';
 
 const ROUTING_PAGE_SIZE = 50;
 const KNOWN_UPSTREAM_PROTOCOLS: UpstreamProtocol[] = ['chat_completions', 'responses', 'messages', 'google_generate_content'];
-const compactButton = 'inline-flex items-center justify-center gap-[7px] min-h-(--control-height-compact) px-2 py-0 rounded-(--radius-sm) border border-transparent bg-transparent font-medium text-caption leading-none no-underline text-ink cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] [&:hover:not(:disabled)]:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:flex-none';
+const compactButton = `${compactTextButton} gap-[7px] text-caption`;
 const tableHead = 'eyebrow border-b border-rule px-3 py-2 text-left';
 const tableCell = 'border-b border-rule px-3 py-2 align-middle text-xs';
 const selectClass = 'box-border min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55';

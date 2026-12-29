@@ -17,7 +17,7 @@ export interface DashboardRequestsPageProps {
 type Row = RequestLog | RequestLiveRow;
 
 const CONTROL = 'h-[34px] min-w-0 rounded-[8px] border border-rule bg-surface px-2.5 text-ink outline-none transition-[border-color] duration-[120ms] ease-[ease] placeholder:text-ink-3 focus:border-ink';
-const PAGE_NUM = 'min-w-[30px] h-[30px] px-2 rounded-[7px] border border-rule bg-surface text-[12px] font-normal leading-[normal] text-muted [font-family:var(--mono)] cursor-pointer not-aria-[current=page]:hover:border-rule-strong not-aria-[current=page]:hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface disabled:cursor-not-allowed disabled:opacity-[.45]';
+const PAGE_NUM = 'min-w-[30px] h-[30px] px-2 rounded-control border border-rule bg-surface text-[12px] font-normal leading-[normal] text-muted [font-family:var(--mono)] cursor-pointer not-aria-[current=page]:hover:border-rule-strong not-aria-[current=page]:hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface disabled:cursor-not-allowed disabled:opacity-[.45]';
 
 interface RequestsStatsCardProps {
   eyebrow: string;
@@ -64,7 +64,7 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
     <header class="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-3">
       <div><h1 class="m-0 text-2xl font-semibold tracking-[-0.02em] text-ink">{props.tr('Requests')}</h1><p class="mb-0 mt-1 max-w-[72ch] text-sm text-muted">{props.tr('Inspect gateway traffic and debug failures.')}</p></div>
       <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-        <button class={buttonClass()} type="button" aria-pressed={store.autoRefresh()} onClick={() => store.setAutoRefresh(!store.autoRefresh())}><span class={`inline-block size-[7px] flex-none rounded-full ${store.autoRefresh() ? 'bg-ok [box-shadow:0_0_0_3px_color-mix(in_srgb,var(--ok)_18%,transparent)]' : 'bg-ink-3'}`} aria-hidden="true" />{props.tr('Live')}</button>
+        <button class={buttonClass('default', 'default', 'gap-2')} type="button" aria-pressed={store.autoRefresh()} onClick={() => store.setAutoRefresh(!store.autoRefresh())}><span class={`inline-block size-[7px] flex-none rounded-full ${store.autoRefresh() ? 'bg-ok [box-shadow:0_0_0_3px_color-mix(in_srgb,var(--ok)_18%,transparent)]' : 'bg-ink-3'}`} aria-hidden="true" />{props.tr('Live')}</button>
         <button class={buttonClass()} type="button" onClick={() => void store.exportCsv()}>{props.tr('Export CSV')}</button>
       </div>
     </header>

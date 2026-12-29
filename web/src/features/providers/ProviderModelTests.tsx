@@ -8,6 +8,7 @@ import type { Translate } from '../../lib/format';
 import { modelLogoSrc } from '../../lib/model-logo';
 import type { ModelTestResult, ModelTestTarget, Provider } from '../../lib/types';
 import ProviderModelTestToast, { type ModelTestToast } from './ProviderModelTestToast';
+import { dangerIconClass, compactTextButton } from '../../components/ui/button-classes';
 
 type ModelTestView = ModelTestResult & { phase: 'pending' | 'passed' | 'failed' };
 
@@ -20,8 +21,7 @@ export interface ProviderModelTestsSolidProps {
 }
 
 const iconButton = 'inline-grid size-6.5 shrink-0 place-items-center rounded-md border border-rule bg-surface p-0 text-muted transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
-const compactButtonBase = 'inline-flex items-center justify-center min-h-(--control-height-compact) px-2 py-0 rounded-(--radius-sm) border border-transparent bg-transparent font-medium no-underline text-ink cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] [&:hover:not(:disabled)]:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:flex-none';
-const compactButton = `${compactButtonBase} gap-[7px] text-caption leading-none`;
+const compactButton = `${compactTextButton} gap-[7px] text-caption`;
 const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro';
 const cardBase = 'grid min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-lg border p-3 transition-colors';
 const emptyState = 'grid justify-items-center gap-2 rounded-xl border border-dashed border-rule-strong bg-surface-sunken px-4 py-8 text-center';
@@ -296,7 +296,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
                       </button>
                       <button
                         type="button"
-                        class={`${iconButton} hover:border-fail/35 hover:bg-fail/10 hover:text-fail`}
+                        class={dangerIconClass(iconButton)}
                         classList={{ 'danger-confirm': isConfirming() }}
                         disabled={deletingModelKey() !== '' || testState()?.phase === 'pending'}
                         title={deleteLabel()}
@@ -316,7 +316,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-2">
-                    <button type="button" class={`${compactButtonBase} gap-1 text-xs`} disabled={testState()?.phase === 'pending'} onClick={() => void testModels([model])}>
+                    <button type="button" class={`${compactTextButton} gap-1 text-xs`} disabled={testState()?.phase === 'pending'} onClick={() => void testModels([model])}>
                       {testState()?.phase === 'pending' ? <><LoaderCircle size={12} class="animate-spin" /><span>{props.tr('Testing…')}</span></> : <><Zap size={12} /><span>{props.tr('Test')}</span></>}
                     </button>
                     <Show when={testState()?.phase === 'passed'} fallback={<Show when={testState()?.phase === 'failed'} fallback={<span class="inline-flex items-center gap-1 text-micro text-muted"><i class="size-1.5 rounded-full bg-ok" />{props.tr('Available')}</span>}>

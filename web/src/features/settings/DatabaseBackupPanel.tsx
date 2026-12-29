@@ -42,7 +42,7 @@ export default function DatabaseBackupPanel(props: DatabaseBackupPanelProps) {
         <h3 class="m-0 text-base font-semibold text-ink">{props.tr('Import backup')}</h3>
         <p class="m-0 text-sm text-muted">{props.tr('Validate structure and version before replacing application data.')}</p>
         <div class="grid gap-1.5 rounded-[9px] border border-dashed border-rule-strong bg-surface-sunken p-3"><label class="grid gap-1.5 text-xs text-muted"><span>{props.tr('Backup file')} *</span><input class="h-[var(--control-height)] max-w-full rounded-lg border border-rule bg-surface px-2.5 text-xs text-ink file:me-2 file:rounded-md file:border file:border-rule file:bg-surface file:px-2 file:py-1" type="file" accept="application/json,.json" aria-label={props.tr('Backup file')} onChange={store.handleFileSelection} /></label></div>
-        {store.databaseFile && <div class="flex justify-between gap-3 rounded-[7px] border border-rule bg-surface-sunken px-2.5 py-2 text-[12.5px] text-ink"><span class="min-w-0 break-all">{store.databaseFile.name}</span><span class="shrink-0">{formatFileSize(store.databaseFile.size)}</span></div>}
+        {store.databaseFile && <div class="flex justify-between gap-3 rounded-control border border-rule bg-surface-sunken px-2.5 py-2 text-[12.5px] text-ink"><span class="min-w-0 break-all">{store.databaseFile.name}</span><span class="shrink-0">{formatFileSize(store.databaseFile.size)}</span></div>}
         <button class={solidButton} type="button" disabled={!store.databaseFile || store.busy !== ''} onClick={store.requestImport}><Upload size={14} aria-hidden="true" />{props.tr('Import backup')}</button>
       </section>
     </div>

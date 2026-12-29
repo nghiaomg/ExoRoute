@@ -54,7 +54,7 @@ export default function NotFoundPageSolid(props: Props) {
     <main class="grid min-h-screen place-items-center bg-[radial-gradient(900px_420px_at_50%_-10%,var(--accent-tint),transparent_65%),var(--paper)] px-4 py-7">
       <section class="box-border grid w-full max-w-180 gap-4.5 rounded-2xl border border-rule bg-surface px-7 pb-6 pt-6.5 shadow-[var(--shadow)] max-[560px]:px-4 max-[560px]:py-5" aria-labelledby="nf-title">
         <div class="flex items-center justify-between gap-2.5">
-          <span class="inline-flex items-center gap-2 text-sm font-semibold text-ink"><span class="grid size-6.5 place-items-center rounded-[7px] bg-[var(--solid)] font-mono text-micro font-bold text-[var(--solid-ink)]">EX</span>ExoRoute <small class="font-normal text-muted">v{DASHBOARD_VERSION}</small></span>
+          <span class="inline-flex items-center gap-2 text-sm font-semibold text-ink"><span class="grid size-6.5 place-items-center rounded-control bg-[var(--solid)] font-mono text-micro font-bold text-[var(--solid-ink)]">EX</span>ExoRoute <small class="font-normal text-muted">v{DASHBOARD_VERSION}</small></span>
           <button class={buttonClass('ghost', 'sm')} type="button" onClick={onDocs}>{props.tr('Documentation')}</button>
         </div>
 

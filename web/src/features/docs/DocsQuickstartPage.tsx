@@ -13,7 +13,7 @@ const articleSection = 'mt-2.5 grid grid-cols-[minmax(0,1fr)] gap-4';
 const sectionHeading = 'grid gap-2';
 const sectionTitle = 'text-[19px] font-[650] leading-[1.25] tracking-[-0.01em] [@media(max-width:640px)]:text-[17px]';
 const sectionBody = 'm-0 text-[13px] leading-[1.6] text-ink-2 [overflow-wrap:anywhere]';
-const inlineNote = 'flex gap-[7px] rounded-[7px] border border-rule bg-surface-2 px-[9px] py-2 text-[11px] leading-[1.45] text-ink-2';
+const inlineNote = 'flex gap-[7px] rounded-control border border-rule bg-surface-2 px-[9px] py-2 text-[11px] leading-[1.45] text-ink-2';
 const primaryButton = 'inline-flex h-[38px] items-center gap-2 rounded-[8px] bg-accent px-4 text-[13px] font-medium text-accent-contrast no-underline';
 
 export default function DocsQuickstartPageSolid(props: Props) {

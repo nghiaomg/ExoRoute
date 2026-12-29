@@ -9,7 +9,7 @@ interface DeviceCodeOAuthPanelKiroImportProps {
   tr: Translate;
 }
 
-const buttonBase = 'inline-flex items-center justify-center gap-1.5 min-h-7 px-2 py-0 rounded-[7px] border border-transparent bg-transparent text-ink text-caption font-medium leading-none no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:flex-none';
+const buttonBase = 'inline-flex items-center justify-center gap-1.5 min-h-7 px-2 py-0 rounded-control border border-transparent bg-transparent text-ink text-caption font-medium leading-none no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:flex-none';
 const textareaClass = 'w-full resize-y';
 
 export default function DeviceCodeOAuthPanelKiroImport(props: DeviceCodeOAuthPanelKiroImportProps) {

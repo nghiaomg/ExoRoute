@@ -17,7 +17,7 @@ const table = 'docs-table w-full min-w-[560px] border-collapse text-[12.5px]';
 const tableRow = 'even:bg-[color-mix(in_srgb,var(--surface-2)_55%,transparent)] hover:bg-hover last:[&_td]:[border-bottom:0]';
 const tableCell = 'border-b border-b-rule px-3 py-2.5 align-top text-ink-2 leading-[1.55] [overflow-wrap:anywhere] first:text-ink';
 const tableCode = 'text-ink text-caption [font-family:var(--mono)]';
-const inlineNote = 'flex gap-[7px] rounded-[7px] border border-rule bg-surface-2 px-[9px] py-2 text-[11px] leading-[1.45] text-ink-2';
+const inlineNote = 'flex gap-[7px] rounded-control border border-rule bg-surface-2 px-[9px] py-2 text-[11px] leading-[1.45] text-ink-2';
 const primaryButton = 'inline-flex h-[38px] items-center gap-2 rounded-[8px] bg-accent px-4 text-[13px] font-medium text-accent-contrast no-underline';
 
 export default function DocsIntegrationsPageSolid(props: Props) {

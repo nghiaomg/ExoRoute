@@ -8,6 +8,7 @@ import type { Locale } from '../../lib/i18n';
 import { labelAuthType, labelProtocol } from '../../lib/labels';
 import type { GatewayCombo, Provider, ProviderBreakdown } from '../../lib/types';
 import ProviderAvatarSolid from './ProviderAvatar';
+import { dangerIconClass } from '../../components/ui/button-classes';
 
 export interface ProviderDetailHeaderSolidProps {
   provider: Provider;
@@ -24,7 +25,7 @@ export interface ProviderDetailHeaderSolidProps {
   onNavigateToCombo: (id: string) => void;
 }
 
-const actionClass = 'secondary-button inline-flex cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-transparent bg-transparent min-h-7.5 px-2 py-0 text-xs leading-tight font-medium text-ink no-underline transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
+const actionClass = 'secondary-button inline-flex cursor-pointer items-center justify-center gap-1 rounded-control border border-transparent bg-transparent min-h-7.5 px-2 py-0 text-xs leading-tight font-medium text-ink no-underline transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
 const metaPill = 'inline-flex items-center gap-1 rounded-md border border-rule bg-surface-sunken px-2 py-0.75 text-xs text-muted';
 const telemetryCell = 'grid min-w-0 gap-0.75';
 const telemetryLabel = 'text-micro text-muted';
@@ -132,7 +133,7 @@ export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSol
           </Show>
           <Show when={props.provider.adapter_id === 'generic'}>
             <span class="mx-0.5 hidden w-px self-stretch bg-line min-[561px]:block" aria-hidden="true"></span>
-            <button class={`${actionClass} hover:border-fail/35 hover:bg-fail/10 hover:text-fail`} type="button" aria-label={props.tr('Delete {name}', { name: props.provider.name })} title={props.tr('Delete {name}', { name: props.provider.name })} onClick={props.onDelete}><Trash2 size={14} aria-hidden="true" /></button>
+            <button class={dangerIconClass(actionClass)} type="button" aria-label={props.tr('Delete {name}', { name: props.provider.name })} title={props.tr('Delete {name}', { name: props.provider.name })} onClick={props.onDelete}><Trash2 size={14} aria-hidden="true" /></button>
           </Show>
         </div>
         <Show when={testResult()}>{(result) => <p class={`m-0 text-xs ${result() === 'ok' ? 'text-ok' : 'text-accent'}`} role="status">{result() === 'ok' ? '✓' : '✕'} {testDetail()}</p>}</Show>

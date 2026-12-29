@@ -6,6 +6,7 @@ import type { Translate } from '../../lib/format';
 import type { ModelTestTarget, Provider, ProviderModelImportResult } from '../../lib/types';
 import { mergeImportedModels } from '../../lib/provider-model-import';
 import ProviderModelTestsSolid from './ProviderModelTests';
+import { compactTextButton } from '../../components/ui/button-classes';
 
 type CatalogState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
 type ImportState = 'loading' | 'success' | 'empty' | 'unsupported' | 'truncated' | 'error';
@@ -19,7 +20,7 @@ export interface ProviderModelCatalogSolidProps {
   onProviderChanged: () => void;
 }
 
-const compactPrimary = 'inline-flex items-center justify-center gap-[7px] min-h-(--control-height-compact) px-2 py-0 rounded-(--radius-sm) border border-transparent bg-transparent font-medium text-caption leading-none no-underline text-ink cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] [&:hover:not(:disabled)]:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:flex-none';
+const compactPrimary = `${compactTextButton} gap-[7px] text-caption`;
 
 function feedbackTone(tone: 'success' | 'warning' | 'error'): string {
   return tone === 'success' ? 'border-ok/30 bg-ok/10 text-ok' : tone === 'warning' ? 'border-warn/35 bg-warn/10 text-warn' : 'border-fail/30 bg-fail/10 text-fail';

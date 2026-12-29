@@ -57,7 +57,7 @@
   --color-chat-dark: #293341;
   --color-chat-accent: #ed674d;
   --color-chat-danger: #b84935;
-  --radius-control: var(--radius-sm);
+  --radius-control: 8px;
   --control-height: 34px;
   --control-height-compact: 28px;
   --control-height-touch: 40px;

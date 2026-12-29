@@ -6,7 +6,7 @@ import { modalLayer } from '../../lib/modal-layer';
 import type { Translate } from '../../lib/format';
 import '../../styles/dialog.css';
 
-const textButton = 'inline-flex items-center justify-center gap-[7px] min-h-(--control-height) rounded-[var(--radius-sm)] border border-transparent [background:transparent] px-2.5 py-0 text-[12px] font-medium leading-none text-ink no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:flex-none';
+const textButton = 'inline-flex items-center justify-center gap-[7px] min-h-(--control-height) rounded-control border border-transparent [background:transparent] px-2.5 py-0 text-[12px] font-medium leading-none text-ink no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:flex-none';
 
 interface DiagnosticPreviewSolidProps {
   tr: Translate;

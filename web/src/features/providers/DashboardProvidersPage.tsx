@@ -5,7 +5,7 @@ import type { Locale } from '../../lib/i18n';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import { labelProtocol } from '../../lib/labels';
 import type { Provider } from '../../lib/types';
-import { buttonClass } from '../../components/ui/button-classes';
+import { buttonClass, dangerIconClass } from '../../components/ui/button-classes';
 import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderSort } from './providers.catalog';
 import { createProvidersStore, type ConnectionState } from './providers.store';
 import ProviderAvatarSolid from './ProviderAvatar';
@@ -56,7 +56,7 @@ function ProviderActions(props: { entry: ProviderCatalogEntry; store: ReturnType
       <button class={iconButton} type="button" aria-label={props.tr('Details')} title={props.tr('Details')} disabled={pending()} onClick={() => void props.store.runEntryAction(props.entry, 'details')}><Eye size={16} aria-hidden="true" /></button>
       <button class={iconButton} type="button" aria-label={props.tr('Test')} title={props.tr('Test')} disabled={pending() || needsEndpoint()} onClick={() => void props.store.runEntryAction(props.entry, 'test')}><FlaskConical size={16} aria-hidden="true" /></button>
       <button class={iconButton} type="button" aria-label={toggleLabel()} title={toggleLabel()} disabled={pending() || needsEndpoint()} onClick={() => void props.store.runEntryAction(props.entry, 'toggle')}><Power size={16} aria-hidden="true" /></button>
-      <Show when={provider()?.adapter_id === 'generic'}><button class={`${iconButton} text-fail hover:bg-fail/10 hover:text-fail`} type="button" aria-label={props.tr('Delete')} title={props.tr('Delete')} onClick={() => props.store.openDelete(provider()!)}><Trash2 size={16} aria-hidden="true" /></button></Show>
+      <Show when={provider()?.adapter_id === 'generic'}><button class={dangerIconClass(iconButton, { staticDanger: true })} type="button" aria-label={props.tr('Delete')} title={props.tr('Delete')} onClick={() => props.store.openDelete(provider()!)}><Trash2 size={16} aria-hidden="true" /></button></Show>
     </div>
   );
 }

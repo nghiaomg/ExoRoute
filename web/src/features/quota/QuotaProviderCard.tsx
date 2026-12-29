@@ -23,7 +23,7 @@ const TOGGLE = 'flex min-h-[38px] cursor-pointer items-center justify-between ga
 const ACCOUNT_HEAD = 'grid min-w-0 gap-[5px]';
 const ACCOUNT_NAME_ROW = 'flex min-w-0 items-center justify-between gap-1.5';
 const ACCOUNT_NAME = 'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] font-[650]';
-const ROW_ICON = 'inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-[7px] border border-rule bg-surface p-0 text-muted hover:bg-hover hover:text-ink';
+const ROW_ICON = 'inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-control border border-rule bg-surface p-0 text-muted hover:bg-hover hover:text-ink';
 const ACCOUNT_SUMMARY = 'm-0 text-micro text-muted [overflow-wrap:anywhere]';
 const DETAIL_BUTTON = `${buttonClass('default', 'sm')} justify-self-start whitespace-normal`;
 

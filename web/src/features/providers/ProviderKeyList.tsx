@@ -4,6 +4,7 @@ import { formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ProviderKey } from '../../lib/types';
 import { providerIconButton, providerPlainInput } from './provider-dialog.classes';
+import { dangerIconClass } from '../../components/ui/button-classes';
 
 export interface ProviderKeyListPagingSolid {
   busyId?: string;
@@ -164,7 +165,7 @@ export default function ProviderKeyListSolid(props: ProviderKeyListSolidProps) {
               </Show>
               <Show when={props.actions.onToggle}><button class={providerIconButton} aria-label={props.tr(account() ? (key.enabled ? 'Disable account “{name}”' : 'Enable account “{name}”') : (key.enabled ? 'Disable key “{name}”' : 'Enable key “{name}”'), { name: key.name })} title={props.tr(key.enabled ? 'Disable' : 'Enable')} disabled={busyId() === key.id} onClick={() => props.actions.onToggle?.(key, !key.enabled)}>{key.enabled ? <PowerOff size={14} /> : <Power size={14} />}</button></Show>
               <Show when={props.actions.onRename}><button class={providerIconButton} aria-label={props.tr(account() ? 'Rename account “{name}”' : 'Rename key “{name}”', { name: key.name })} title={props.tr('Rename')} disabled={busyId() === key.id} onClick={() => startRename(key)}><Pencil size={14} /></button></Show>
-              <button class={`${providerIconButton} hover:border-fail/35 hover:bg-fail/10 hover:text-fail`} aria-label={props.tr(account() ? 'Disconnect account “{name}”' : 'Remove provider key “{name}”', { name: key.name })} title={props.tr(account() ? 'Disconnect account “{name}”' : 'Remove provider key “{name}”', { name: key.name })} disabled={deletingId() === key.id || busyId() === key.id} onClick={() => props.actions.onRemove(key)}><Trash2 size={14} /></button>
+              <button class={dangerIconClass(providerIconButton)} aria-label={props.tr(account() ? 'Disconnect account “{name}”' : 'Remove provider key “{name}”', { name: key.name })} title={props.tr(account() ? 'Disconnect account “{name}”' : 'Remove provider key “{name}”', { name: key.name })} disabled={deletingId() === key.id || busyId() === key.id} onClick={() => props.actions.onRemove(key)}><Trash2 size={14} /></button>
             </div>
           </article>
         );
