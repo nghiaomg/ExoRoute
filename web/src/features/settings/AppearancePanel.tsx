@@ -32,15 +32,15 @@ export default function AppearancePanel(props: AppearancePanelProps) {
       <div class="grid grid-cols-3 gap-2.5 max-[900px]:grid-cols-1" role="radiogroup" aria-label={props.tr('Theme')}>
         <label class={themeOption}>
           <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="system" checked={props.themePreference === 'system'} onChange={() => props.onThemePreferenceChange('system')} />
-          <span><strong class="block text-body font-semibold text-ink">{props.tr('System theme')}</strong><br /><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('Follow your operating system appearance setting.')}</small></span>
+          <span><strong class="block text-body font-semibold text-ink">{props.tr('System theme')}</strong><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('Follow your operating system appearance setting.')}</small></span>
         </label>
         <label class={themeOption}>
           <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="light" checked={props.themePreference === 'light'} onChange={() => props.onThemePreferenceChange('light')} />
-          <span><strong class="block text-body font-semibold text-ink">{props.tr('Classic')}</strong><br /><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('The classic light dashboard.')}</small></span>
+          <span><strong class="block text-body font-semibold text-ink">{props.tr('Classic')}</strong><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('The classic light dashboard.')}</small></span>
         </label>
         <label class={themeOption}>
           <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="dark" checked={props.themePreference === 'dark'} onChange={() => props.onThemePreferenceChange('dark')} />
-          <span><strong class="block text-body font-semibold text-ink">{props.tr('Dark')}</strong><br /><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('The dark dashboard.')}</small></span>
+          <span><strong class="block text-body font-semibold text-ink">{props.tr('Dark')}</strong><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('The dark dashboard.')}</small></span>
         </label>
       </div>
     </section>
