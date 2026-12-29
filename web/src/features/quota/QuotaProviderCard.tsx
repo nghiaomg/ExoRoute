@@ -53,16 +53,25 @@ export default function QuotaProviderCardSolid(props: Props) {
           </div>
         </div>
         <Show when={remaining() !== null}>
-          <span class="quota-ring" role="progressbar"
+          <span
+            class="quota-ring"
+            role="progressbar"
             aria-label={props.tr('{percent}% remaining', { percent: remainingValue() })}
-            aria-valuenow={remainingValue()} aria-valuemin="0" aria-valuemax="100"
-            style={props.store.remainingRingStyle(remainingValue())}><span>{remainingValue()}%</span></span>
+            aria-valuenow={remainingValue()}
+            aria-valuemin="0"
+            aria-valuemax="100"
+            style={props.store.remainingRingStyle(remainingValue())}
+          >
+            <span>{remainingValue()}%</span>
+          </span>
         </Show>
       </div>
 
       <div class="quota-card-summary">
         <Show when={worst()}>{(quota) => <strong>{quota().label}</strong>}</Show>
-        <Show when={props.view.plan}><span>{props.tr('{plan} plan', { plan: props.view.plan })}</span></Show>
+        <Show when={props.view.plan}>
+          <span>{props.tr('{plan} plan', { plan: props.view.plan })}</span>
+        </Show>
         <Show when={props.view.attentionCount > 0}>
           <div class="quota-attention-banner" role="status">
             <AlertTriangle size={14} aria-hidden="true" />
@@ -72,8 +81,13 @@ export default function QuotaProviderCardSolid(props: Props) {
       </div>
 
       <Show when={props.view.accounts.length > 1 && !searchMatchedAccount()}>
-        <button class="quota-accounts-toggle" type="button" aria-expanded={expanded()} aria-controls={accountsId()}
-          onClick={() => props.store.toggleExpanded(props.view)}>
+        <button
+          class="quota-accounts-toggle"
+          type="button"
+          aria-expanded={expanded()}
+          aria-controls={accountsId()}
+          onClick={() => props.store.toggleExpanded(props.view)}
+        >
           <span>{props.tr('{count} accounts', { count: props.view.accounts.length })}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </button>
@@ -88,27 +102,52 @@ export default function QuotaProviderCardSolid(props: Props) {
               <div class="account-row" data-account-key-id={account().key_id}>
                 <div class="account-head">
                   <div class="account-name-row">
-                    <strong class="account-name" title={account().name}>{props.store.displayAccountName(account().name || props.tr('key'))}</strong>
+                    <strong class="account-name" title={account().name}>
+                      {props.store.displayAccountName(account().name || props.tr('key'))}
+                    </strong>
                     <Show when={account().name}>
-                      <button class="row-icon" type="button" aria-label={`${props.tr('Copy')}: ${account().name}`}
-                        title={`${props.tr('Copy')}: ${account().name}`} onClick={() => void copyAccountName(account().name, account().key_id)}>
-                        <Show when={copiedId() === account().key_id} fallback={<Copy size={14} aria-hidden="true" />}><Check size={14} aria-hidden="true" /></Show>
+                      <button
+                        class="row-icon"
+                        type="button"
+                        aria-label={`${props.tr('Copy')}: ${account().name}`}
+                        title={`${props.tr('Copy')}: ${account().name}`}
+                        onClick={() => void copyAccountName(account().name, account().key_id)}
+                      >
+                        <Show when={copiedId() === account().key_id} fallback={<Copy size={14} aria-hidden="true" />}>
+                          <Check size={14} aria-hidden="true" />
+                        </Show>
                       </button>
                     </Show>
                   </div>
                   <div class="account-badges">
-                    <span class={`badge ${tone()}`} title={props.store.checkedLabel(account()) ?? props.store.accountStatusLabel(account().status)}>{props.store.accountStatusLabel(account().status)}</span>
+                    <span
+                      class={`badge ${tone()}`}
+                      title={props.store.checkedLabel(account()) ?? props.store.accountStatusLabel(account().status)}
+                    >
+                      {props.store.accountStatusLabel(account().status)}
+                    </span>
                     <Show when={accountView.needsAttention}>
-                      <span class="quota-attention-banner"><AlertTriangle size={13} aria-hidden="true" />{props.tr('Needs attention')}</span>
+                      <span class="quota-attention-banner">
+                        <AlertTriangle size={13} aria-hidden="true" />
+                        {props.tr('Needs attention')}
+                      </span>
                     </Show>
                   </div>
                 </div>
-                <For each={accountView.quotas.slice(0, 3)}>{(quota) => <QuotaMeterSolid quota={quota} store={props.store} tr={props.tr} />}</For>
-                <Show when={!accountView.quotas.length}><p class="quota-account-summary">{props.store.accountSummary(accountView)}</p></Show>
-                <For each={Object.entries(account().local_meter?.windows ?? {})}>{([windowName, data]) =>
-                  <p class="quota-account-summary">{windowName} · {props.tr('{count} requests', { count: data.requests })} · {props.tr('{count} tokens', { count: formatCount(data.input_tokens + data.output_tokens, props.locale) })}</p>
-                }</For>
-                <button class="btn btn--sm quota-detail-button" type="button" onClick={() => props.store.openDetail(props.view, accountView)}>{props.tr('View details')}</button>
+                <For each={accountView.quotas.slice(0, 3)}>{(quota) => (
+                  <QuotaMeterSolid quota={quota} store={props.store} tr={props.tr} />
+                )}</For>
+                <Show when={!accountView.quotas.length}>
+                  <p class="quota-account-summary">{props.store.accountSummary(accountView)}</p>
+                </Show>
+                <For each={Object.entries(account().local_meter?.windows ?? {})}>{([windowName, data]) => (
+                  <p class="quota-account-summary">
+                    {windowName} · {props.tr('{count} requests', { count: data.requests })} · {props.tr('{count} tokens', { count: formatCount(data.input_tokens + data.output_tokens, props.locale) })}
+                  </p>
+                )}</For>
+                <button class="btn btn--sm quota-detail-button" type="button" onClick={() => props.store.openDetail(props.view, accountView)}>
+                  {props.tr('View details')}
+                </button>
               </div>
             );
           }}</For>

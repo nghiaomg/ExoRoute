@@ -78,10 +78,17 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   return (
     <>
       <div class="page-head">
-        <div><h1>{props.tr('Quota')}</h1><p class="lede">{props.tr('Monitor provider quota and local usage from one place.')}</p></div>
+        <div>
+          <h1>{props.tr('Quota')}</h1>
+          <p class="lede">{props.tr('Monitor provider quota and local usage from one place.')}</p>
+        </div>
         <div class="actions">
-          <button class="btn btn--solid quota-refresh" type="button" onClick={() => void store.refresh()}
-            disabled={store.loading || store.refreshing}>
+          <button
+            class="btn btn--solid"
+            type="button"
+            onClick={() => void store.refresh()}
+            disabled={store.loading || store.refreshing}
+          >
             <RefreshCw size={15} aria-hidden="true" />
             {store.refreshing ? props.tr('Refreshing…') : props.tr('Refresh')}
           </button>
@@ -90,20 +97,35 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
 
       <Show when={store.errorMessage}>
         <div class="banner banner--fail" role="alert">
-          <div class="banner-body"><strong>{props.tr('Could not load quota')}</strong><p>{store.errorMessage}</p></div>
+          <div class="banner-body">
+            <strong>{props.tr('Could not load quota')}</strong>
+            <p>{store.errorMessage}</p>
+          </div>
           <button class="btn btn--sm" type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
       </Show>
       <Show when={!store.errorMessage}>
         <div class="quota-board" aria-busy={store.loading}>
-          <Show when={store.loading}><span class="sr-only" role="status">{props.tr('Loading quota providers…')}</span></Show>
-          <dl class="metrics quota-metrics">
-            <div class="metric"><dt>{props.tr('Providers Monitored')}</dt><dd>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd></div>
-            <div class="metric"><dt>{props.tr('Avg Utilization')}</dt><dd>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd></div>
-            <div class={`metric ${!store.loading && store.attentionAccounts.length > 0 ? 'quota-metric-alert' : ''}`}>
-              <dt>{props.tr('Needs Attention')}</dt><dd>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
+          <Show when={store.loading}>
+            <span class="sr-only" role="status">{props.tr('Loading quota providers…')}</span>
+          </Show>
+          <dl class="metrics">
+            <div class="metric">
+              <dt>{props.tr('Providers Monitored')}</dt>
+              <dd>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd>
             </div>
-            <div class="metric"><dt>{props.tr('Accounts')}</dt><dd>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd></div>
+            <div class="metric">
+              <dt>{props.tr('Avg Utilization')}</dt>
+              <dd>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
+            </div>
+            <div class={`metric ${!store.loading && store.attentionAccounts.length > 0 ? 'quota-metric-alert' : ''}`}>
+              <dt>{props.tr('Needs Attention')}</dt>
+              <dd>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
+            </div>
+            <div class="metric">
+              <dt>{props.tr('Accounts')}</dt>
+              <dd>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd>
+            </div>
           </dl>
 
           <section class="panel quota-section" aria-labelledby="quota-board-title">
@@ -117,7 +139,14 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                   <label class="quota-search">
                     <span class="sr-only">{props.tr('Search accounts or keys')}</span>
                     <Search size={16} aria-hidden="true" />
-                    <input ref={setSearchInput} class="input" type="search" value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} placeholder={props.tr('Search providers...')} />
+                    <input
+                      ref={setSearchInput}
+                      class="input"
+                      type="search"
+                      value={store.searchQuery}
+                      onInput={(event) => { store.searchQuery = event.currentTarget.value; }}
+                      placeholder={props.tr('Search providers...')}
+                    />
                   </label>
                   <Show when={hasExpandable() && !searching()}>
                     <button class="btn" type="button" onClick={() => store.setAllExpanded(!allExpanded())}>
@@ -130,16 +159,29 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
 
             <div class="quota-grid">
               <Show when={store.loading}>
-                <For each={[0, 1, 2, 3]}>{() => <div class="card quota-card quota-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>}</For>
+                <For each={[0, 1, 2, 3]}>{() => (
+                  <div class="card quota-card quota-skeleton" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                )}</For>
               </Show>
               <Show when={!store.loading}>
-                <For each={store.visibleViews}>{(view) => <QuotaProviderCardSolid view={view} store={store} tr={props.tr} locale={props.locale} />}</For>
+                <For each={store.visibleViews}>{(view) => (
+                  <QuotaProviderCardSolid view={view} store={store} tr={props.tr} locale={props.locale} />
+                )}</For>
                 <Show when={!store.visibleViews.length}>
                   <div class="quota-empty" role="status">
-                    <Show when={searching()} fallback={<>
-                      <strong>{store.views.length ? props.tr('No quota data reported') : props.tr('No providers configured.')}</strong>
-                      <p>{props.tr('No configured provider reports usage data.')}</p>
-                    </>}>
+                    <Show
+                      when={searching()}
+                      fallback={
+                        <>
+                          <strong>{store.views.length ? props.tr('No quota data reported') : props.tr('No providers configured.')}</strong>
+                          <p>{props.tr('No configured provider reports usage data.')}</p>
+                        </>
+                      }
+                    >
                       <strong>{props.tr('No matching providers')}</strong>
                       <button class="btn btn--sm" type="button" onClick={clearSearch}>{props.tr('Clear search')}</button>
                     </Show>
@@ -151,12 +193,20 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
         </div>
       </Show>
 
-      <dialog ref={setDetailDialog} class="modal modal--drawer modal--drawer-overlay" aria-labelledby="quota-detail-title"
-        onClick={handleDialogClick} onCancel={(event) => { event.preventDefault(); requestClose(); }} onClose={() => { store.detailOpen = false; }}>
+      <dialog
+        ref={setDetailDialog}
+        class="modal modal--drawer modal--drawer-overlay"
+        aria-labelledby="quota-detail-title"
+        onClick={handleDialogClick}
+        onCancel={(event) => { event.preventDefault(); requestClose(); }}
+        onClose={() => { store.detailOpen = false; }}
+      >
         <div class="modal-card drawer-card">
           <div class="modal-heading drawer-header">
             <div>
-              <Show when={detailKicker()}><span class="modal-kicker">{detailKicker()}</span></Show>
+              <Show when={detailKicker()}>
+                <span class="modal-kicker">{detailKicker()}</span>
+              </Show>
               <h2 class="modal-title" id="quota-detail-title">{detailTitle()}</h2>
             </div>
             <button class="modal-close" type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
@@ -164,21 +214,29 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
           <div class="drawer-body">
             <div class="quota-detail-content">
               <Show when={store.detailAccount}>
-                {(detailAccount) => <>
-                  <div class="quota-detail-account">
-                    <strong>{detailAccount().account.name || props.tr('key')}</strong>
-                    <span class="badge">{store.accountStatusLabel(detailAccount().account.status)}</span>
-                  </div>
-                  <Show when={store.checkedLabel(detailAccount().account)}>{(label) => <p class="quota-account-summary">{label()}</p>}</Show>
-                </>}
+                {(detailAccount) => (
+                  <>
+                    <div class="quota-detail-account">
+                      <strong>{detailAccount().account.name || props.tr('key')}</strong>
+                      <span class="badge">{store.accountStatusLabel(detailAccount().account.status)}</span>
+                    </div>
+                    <Show when={store.checkedLabel(detailAccount().account)}>
+                      {(label) => <p class="quota-account-summary">{label()}</p>}
+                    </Show>
+                  </>
+                )}
               </Show>
               <For each={detailQuotas()}>{(quota) => <QuotaMeterSolid quota={quota} store={store} tr={props.tr} />}</For>
               <Show when={!detailQuotas().length}>
-                <p class="quota-account-summary">{store.detailAccount ? store.accountSummary(store.detailAccount) : props.tr('No quota data reported for this provider.')}</p>
+                <p class="quota-account-summary">
+                  {store.detailAccount ? store.accountSummary(store.detailAccount) : props.tr('No quota data reported for this provider.')}
+                </p>
               </Show>
               <p class="form-note">{props.tr('Quota values are informational and never change provider routing.')}</p>
             </div>
-            <div class="modal-actions"><button class="btn" type="button" onClick={requestClose}>{props.tr('Close')}</button></div>
+            <div class="modal-actions">
+              <button class="btn" type="button" onClick={requestClose}>{props.tr('Close')}</button>
+            </div>
           </div>
         </div>
       </dialog>
