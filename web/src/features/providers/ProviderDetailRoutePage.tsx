@@ -6,6 +6,7 @@ import type { Locale } from '../../lib/i18n';
 import { detailRouteId } from '../../lib/app-router';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import type { GatewayCombo, Provider } from '../../lib/types';
+import { buttonClass } from '../../components/ui/button-classes';
 import ProviderDetailsPageSolid from './ProviderDetailsPage';
 import type { ProviderHealthStateSolid } from './ProviderHealthCard';
 
@@ -85,7 +86,7 @@ export default function ProviderDetailRoutePageSolid(props: ProviderDetailRouteP
         <div class="grid justify-items-center gap-1.5 px-4 py-8.5 text-center text-muted" role={loadError() ? 'alert' : 'status'}>
           <strong class="text-sm text-ink">{props.tr(loadError() ? 'Could not load providers.' : 'Provider not found')}</strong>
           <p class="max-w-[46ch] text-xs leading-normal">{props.tr(loadError() ? 'Check the server, then try again.' : 'The provider in this path does not exist or was deleted.')}</p>
-          <div class="mt-2 flex flex-wrap justify-center gap-2"><button class="btn" type="button" onClick={() => void load()}>{props.tr('Retry')}</button><button class="btn btn--solid" type="button" onClick={() => props.onNavigate('providers')}>{props.tr('Back to providers')}</button></div>
+          <div class="mt-2 flex flex-wrap justify-center gap-2"><button class={buttonClass()} type="button" onClick={() => void load()}>{props.tr('Retry')}</button><button class={buttonClass('solid')} type="button" onClick={() => props.onNavigate('providers')}>{props.tr('Back to providers')}</button></div>
         </div>
       }>
         <div class="grid gap-px overflow-hidden rounded-[var(--radius)] border border-rule bg-line sm:grid-cols-2 xl:grid-cols-4" aria-label={props.tr('Loading')} role="status">

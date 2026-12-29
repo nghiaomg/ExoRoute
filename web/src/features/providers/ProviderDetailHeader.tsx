@@ -24,7 +24,7 @@ export interface ProviderDetailHeaderSolidProps {
   onNavigateToCombo: (id: string) => void;
 }
 
-const actionClass = 'shared-button button-control button-secondary secondary-button button-size-compact min-h-7.5 gap-1 px-2 text-xs leading-tight transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+const actionClass = 'secondary-button inline-flex cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-transparent bg-transparent min-h-7.5 px-2 py-0 text-xs leading-tight font-medium text-ink no-underline transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
 const metaPill = 'inline-flex items-center gap-1 rounded-md border border-rule bg-surface-sunken px-2 py-0.75 text-xs text-muted';
 const telemetryCell = 'grid min-w-0 gap-0.75';
 const telemetryLabel = 'text-micro text-muted';

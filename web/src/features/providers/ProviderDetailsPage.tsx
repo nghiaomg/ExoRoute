@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { providerApi } from '../../lib/api';
+import { buttonClass } from '../../components/ui/button-classes';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { GatewayCombo, Provider, ProviderBreakdown } from '../../lib/types';
@@ -127,7 +128,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
           <section class={panelClass}>
             <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{props.tr('Provider settings')}</h2></div></div>
             <dl class="grid"><div class={kvRow}><dt class={kvLabel}>{props.tr('Base URL')}</dt><dd class={`${kvValue} font-mono [overflow-wrap:anywhere]`}>{provider().base_url}</dd></div><div class={kvRow}><dt class={kvLabel}>{props.tr('Model prefix')}</dt><dd class={`${kvValue} font-mono`}>{provider().model_prefix ?? '—'}</dd></div></dl>
-            <button class="btn btn--solid mt-4" type="button" onClick={() => setConfigDialogOpen(true)}>{props.tr('Provider settings')}</button>
+            <button class={`${buttonClass('solid')} mt-4`} type="button" onClick={() => setConfigDialogOpen(true)}>{props.tr('Provider settings')}</button>
           </section>
         </Show>
       </div>

@@ -6,6 +6,7 @@ import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { Provider, ProviderKey } from '../../lib/types';
 import { modalLayer } from '../../lib/modal-layer';
+import { buttonClass } from '../../components/ui/button-classes';
 import ProviderKeyListSolid from './ProviderKeyList';
 
 export interface ProviderKeysCardSolidProps {
@@ -18,8 +19,9 @@ export interface ProviderKeysCardSolidProps {
   onAddKey?: () => void;
 }
 
-const actionButton = 'shared-button button-control button-secondary secondary-button button-size-compact min-h-7.5 gap-1 px-2 text-caption transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
-const compactButton = 'shared-button button-control button-custom button-size-compact';
+const actionButton = 'secondary-button button-size-compact inline-flex cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-transparent bg-transparent min-h-7.5 px-2 py-0 text-caption font-medium leading-none text-ink no-underline transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
+const compactButton = 'inline-flex cursor-pointer items-center justify-center gap-[7px] rounded-[var(--radius-sm)] border border-transparent bg-transparent min-h-7 px-2 py-0 text-[11.5px] font-medium leading-none text-ink no-underline [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] hover:not-disabled:bg-hover focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
+const addKeyCta = 'inline-flex cursor-pointer items-center justify-center gap-1 h-7.5 rounded-[8px] border border-accent bg-accent px-2 py-0 text-caption font-medium text-accent-contrast no-underline [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] hover:opacity-[0.88] disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function ProviderKeysCardSolid(props: ProviderKeysCardSolidProps) {
   const [keys, setKeys] = createSignal<ProviderKey[]>([]);
@@ -168,7 +170,7 @@ export default function ProviderKeysCardSolid(props: ProviderKeysCardSolidProps)
         <Show when={errorMessage()}><div class="grid justify-items-center gap-2 rounded-lg border border-fail/30 bg-fail/10 p-4 text-center text-xs text-fail" role="alert"><p>{errorMessage()}</p><button class={actionButton} type="button" onClick={() => void load()}><RefreshCw size={14} />{props.tr('Retry')}</button></div></Show>
         <Show when={!errorMessage()}>
           <Show when={!loading()} fallback={<div class="flex items-center gap-2 rounded-lg border border-rule bg-surface-sunken p-4 text-xs text-muted"><LoaderCircle size={15} class="animate-spin" />{props.tr(accounts() ? 'Loading connected accounts…' : 'Loading provider keys…')}</div>}>
-            <Show when={keys().length} fallback={<div class="grid justify-items-center gap-2 rounded-lg border border-dashed border-rule-strong bg-surface-sunken p-6 text-center text-xs text-muted"><Show when={accounts()} fallback={<KeyRound size={19} />}><UserRound size={19} /></Show><Show when={pageCursors().length > 1 || nextCursor()} fallback={<Show when={accounts()} fallback={<><p>{props.tr('Add a key to start sending requests')}</p><button class="btn btn--solid h-7.5 gap-1 px-2 text-caption" type="button" onClick={props.onAddKey}>+ {props.tr('Add API key')}</button></>}><p>{props.tr('No {provider} accounts connected yet.', { provider: props.provider.name })}</p></Show>}><p>{props.tr('No matching credentials on this page.')}</p></Show></div>}>
+            <Show when={keys().length} fallback={<div class="grid justify-items-center gap-2 rounded-lg border border-dashed border-rule-strong bg-surface-sunken p-6 text-center text-xs text-muted"><Show when={accounts()} fallback={<KeyRound size={19} />}><UserRound size={19} /></Show><Show when={pageCursors().length > 1 || nextCursor()} fallback={<Show when={accounts()} fallback={<><p>{props.tr('Add a key to start sending requests')}</p><button class={addKeyCta} type="button" onClick={props.onAddKey}>+ {props.tr('Add API key')}</button></>}><p>{props.tr('No {provider} accounts connected yet.', { provider: props.provider.name })}</p></Show>}><p>{props.tr('No matching credentials on this page.')}</p></Show></div>}>
               <ProviderKeyListSolid keys={keys()} tr={props.tr} locale={props.locale} paging={{ busyId: busyId(), deletingId: deletingId(), positionOffset: (pageCursors().length - 1) * 50, hasPreviousPage: pageCursors().length > 1, hasNextPage: Boolean(nextCursor()) }} showPositions={!props.provider.capabilities?.oauth_accounts || !props.provider.capabilities?.api_keys} actions={{ onRemove: askRemove, onRename: renameKey, onToggle: toggleKey, onMove: (_key, delta) => void reorderKey(_key, delta) }} />
             </Show>
           </Show>
@@ -177,7 +179,7 @@ export default function ProviderKeysCardSolid(props: ProviderKeysCardSolidProps)
       </section>
       <dialog ref={setDialog} class="modal" role="alertdialog" aria-labelledby="provider-key-remove-title" onClose={() => setKeyToRemove(null)} onClick={(event) => { if (event.target === dialog()) setKeyToRemove(null); }} onCancel={(event) => { event.preventDefault(); if (!deletingId()) setKeyToRemove(null); }}>
         <div class="modal-head"><div><h2 id="provider-key-remove-title">{props.tr('Are you absolutely sure?')}</h2><p>{props.tr(accounts() ? 'Disconnect account “{name}”?' : 'Remove provider key “{name}”?', { name: keyToRemove()?.name ?? '' })}</p></div></div>
-        <div class="modal-actions"><button class="btn" type="button" disabled={Boolean(deletingId())} onClick={() => setKeyToRemove(null)}>{props.tr('Cancel')}</button><button class="btn btn--danger" type="button" disabled={Boolean(deletingId())} onClick={() => void confirmRemove()}>{deletingId() ? <LoaderCircle size={14} class="animate-spin" /> : <Trash2 size={14} />}{deletingId() ? props.tr('Removing…') : props.tr(accounts() ? 'Disconnect account' : 'Remove key')}</button></div>
+        <div class="modal-actions"><button class={buttonClass()} type="button" disabled={Boolean(deletingId())} onClick={() => setKeyToRemove(null)}>{props.tr('Cancel')}</button><button class={buttonClass('danger')} type="button" disabled={Boolean(deletingId())} onClick={() => void confirmRemove()}>{deletingId() ? <LoaderCircle size={14} class="animate-spin" /> : <Trash2 size={14} />}{deletingId() ? props.tr('Removing…') : props.tr(accounts() ? 'Disconnect account' : 'Remove key')}</button></div>
       </dialog>
     </>
   );

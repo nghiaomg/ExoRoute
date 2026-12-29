@@ -3,6 +3,7 @@ import type { Translate } from '../../lib/format';
 import { formatCount, formatPercent } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ProviderBreakdown } from '../../lib/types';
+import { buttonClass } from '../../components/ui/button-classes';
 
 export type ProviderHealthStateSolid =
   | { status: 'loading' }
@@ -32,7 +33,7 @@ export default function ProviderHealthCardSolid(props: ProviderHealthCardSolidPr
       ) : props.health.status === 'error' ? (
         <div class="notice-fail">
           <p class="flex items-center gap-2 text-sm text-fail" role="alert"><CircleAlert size={16} />{props.tr('Could not load requests.')}</p>
-          <button class="btn btn--sm" type="button" onClick={props.onRetry}><RefreshCw size={14} />{props.tr('Retry')}</button>
+          <button class={buttonClass('default', 'sm')} type="button" onClick={props.onRetry}><RefreshCw size={14} />{props.tr('Retry')}</button>
         </div>
       ) : stats() && stats()!.requests > 0 ? (
         <>

@@ -5,6 +5,7 @@ import type { Locale } from '../../lib/i18n';
 import type { DashboardPageRoute } from '../../lib/navigation';
 import { labelProtocol } from '../../lib/labels';
 import type { Provider } from '../../lib/types';
+import { buttonClass } from '../../components/ui/button-classes';
 import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderSort } from './providers.catalog';
 import { createProvidersStore, type ConnectionState } from './providers.store';
 import ProviderAvatarSolid from './ProviderAvatar';
@@ -28,15 +29,21 @@ const statValue = 'metric-value mt-2';
 const statNote = 'mt-2 text-body text-muted';
 const iconButton = 'grid size-7.5 shrink-0 place-items-center rounded-sm border border-rule bg-surface text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const viewButton = (active: boolean) => `h-7.5 px-2 text-xs ${active ? 'bg-[var(--solid)] text-white' : 'text-muted hover:text-ink'}`;
+const chipClass = 'inline-flex items-center gap-1 rounded-[6px] border border-rule bg-surface-2 px-[7px] py-0.5 text-micro whitespace-nowrap text-ink-2';
+const badgeBase = 'inline-flex items-center gap-[5px] rounded-[999px] border px-2 py-0.5 text-micro font-medium leading-[1.55] whitespace-nowrap';
+const statusDotBase = "inline-flex items-center gap-[5px] whitespace-nowrap text-[12px] text-inherit before:content-[''] before:size-[7px] before:shrink-0 before:rounded-[50%]";
+const codeBase = 'inline-block min-w-9 font-[family-name:var(--mono)] text-[13px] font-medium';
+const inputClass = 'w-full min-w-0 h-[34px] px-2.5 py-0 rounded-[8px] border border-rule bg-surface text-ink [outline:0] [transition:border-color_120ms_ease] placeholder:text-ink-3 focus:border-ink';
+const bannerFail = 'flex items-start gap-2.5 rounded-[9px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[13px] py-[11px] text-[12.5px] leading-[1.5] text-fail [&_strong]:font-semibold';
 
 function statusOf(provider: Provider, tr: Translate): { label: string; badge: string; dot: string } {
-  if (!provider.enabled) return { label: tr('Paused'), badge: 'badge--off', dot: '' };
-  if ((provider.invalid_api_key_count ?? 0) > 0) return { label: tr('Invalid'), badge: 'badge--fail', dot: 'status--fail' };
-  return { label: tr('Enabled'), badge: 'badge--ok', dot: 'status--ok' };
+  if (!provider.enabled) return { label: tr('Paused'), badge: `${badgeBase} border-rule bg-surface-2 text-ink-3`, dot: `${statusDotBase} before:bg-[color:var(--off)]` };
+  if ((provider.invalid_api_key_count ?? 0) > 0) return { label: tr('Invalid'), badge: `${badgeBase} border-[color-mix(in_srgb,var(--fail)_30%,var(--rule))] bg-fail-bg text-fail`, dot: `${statusDotBase} before:bg-fail` };
+  return { label: tr('Enabled'), badge: `${badgeBase} border-[color-mix(in_srgb,var(--ok)_28%,var(--rule))] bg-ok-bg text-ok`, dot: `${statusDotBase} before:bg-ok` };
 }
 
 function errorClass(rate: number): string {
-  return rate >= 3 ? 'code--fail' : rate >= 1 ? 'code--warn' : 'code--ok';
+  return rate >= 3 ? `${codeBase} text-fail` : rate >= 1 ? `${codeBase} text-warn` : `${codeBase} text-ok`;
 }
 
 function ProviderActions(props: { entry: ProviderCatalogEntry; store: ReturnType<typeof createProvidersStore>; tr: Translate }) {
@@ -68,11 +75,11 @@ function ProviderCardContent(props: { entry: ProviderCatalogEntry; store: Return
           <ProviderAvatarSolid name={name()} logoUrl={provider()?.logo_url ?? props.entry.preset.default_logo_url} adapterId={provider()?.adapter_id ?? props.entry.preset.adapter_id} providerId={provider()?.id ?? `preset:${props.entry.preset.id}`} size="card" />
           <div class="min-w-0"><h3 class="m-0 truncate text-body font-semibold">{name()}</h3><p class="m-0 truncate font-mono text-micro text-muted">{id()} · {category()}</p></div>
         </div>
-        <Show when={status()}>{(item) => <span class={`badge ${item().badge}`}><span class={`status ${item().dot} text-inherit`} />{item().label}</span>}</Show>
+        <Show when={status()}>{(item) => <span class={item().badge}><span class={item().dot} />{item().label}</span>}</Show>
       </div>
       <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span class="chip">{protocol()}</span>
-        <Show when={provider()}>{(item) => <><span class="chip">{props.store.fmtKeys(item())}{(item().invalid_api_key_count ?? 0) > 0 ? ` · ${item().invalid_api_key_count} ${props.tr('Invalid')}` : ''}</span><span class="chip">{item().model_count ?? 0} {props.tr('models')}</span></>}</Show>
+        <span class={chipClass}>{protocol()}</span>
+        <Show when={provider()}>{(item) => <><span class={chipClass}>{props.store.fmtKeys(item())}{(item().invalid_api_key_count ?? 0) > 0 ? ` · ${item().invalid_api_key_count} ${props.tr('Invalid')}` : ''}</span><span class={chipClass}>{item().model_count ?? 0} {props.tr('models')}</span></>}</Show>
       </div>
       <div class="border-t border-rule pt-2.5"><ProviderActions entry={props.entry} store={props.store} tr={props.tr} /></div>
     </article>
@@ -90,11 +97,11 @@ function MobileProviderCard(props: { entry: ProviderCatalogEntry; store: ReturnT
         <div class="flex min-w-0 items-center gap-2.5">
           <ProviderAvatarSolid name={name()} logoUrl={provider()?.logo_url ?? props.entry.preset.default_logo_url} adapterId={provider()?.adapter_id ?? props.entry.preset.adapter_id} providerId={provider()?.id ?? `preset:${props.entry.preset.id}`} size="card" />
           <div class="min-w-0 flex-1"><strong class="block truncate text-body font-semibold">{name()}</strong><span class="block truncate font-mono text-micro text-muted">{id()} · {props.tr(CATEGORY_LABEL_KEYS[presetCategory(props.entry.preset)])}</span></div>
-          <Show when={status()}>{(item) => <span class={`badge shrink-0 ${item().badge}`}>{item().label}</span>}</Show>
+          <Show when={status()}>{(item) => <span class={`${item().badge} shrink-0`}>{item().label}</span>}</Show>
         </div>
         <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span class="chip">{labelProtocol(String(provider()?.preferred_protocol ?? props.entry.preset.default_preferred_protocol), props.tr)}</span>
-          <Show when={provider()}>{(item) => <><span class="chip">{props.store.fmtKeys(item())}{(item().invalid_api_key_count ?? 0) > 0 ? ` · ${item().invalid_api_key_count} ${props.tr('Invalid')}` : ''}</span><span class="chip">{item().model_count ?? 0} {props.tr('models')}</span></>}</Show>
+          <span class={chipClass}>{labelProtocol(String(provider()?.preferred_protocol ?? props.entry.preset.default_preferred_protocol), props.tr)}</span>
+          <Show when={provider()}>{(item) => <><span class={chipClass}>{props.store.fmtKeys(item())}{(item().invalid_api_key_count ?? 0) > 0 ? ` · ${item().invalid_api_key_count} ${props.tr('Invalid')}` : ''}</span><span class={chipClass}>{item().model_count ?? 0} {props.tr('models')}</span></>}</Show>
         </div>
         <ProviderActions entry={props.entry} store={props.store} tr={props.tr} />
       </div>
@@ -114,13 +121,13 @@ export default function DashboardProvidersPageSolid(props: DashboardProvidersPag
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div><h1 class="m-0 text-[28px] font-semibold tracking-[-0.02em]">{props.tr('Providers')}</h1><p class="mt-1.5 text-sm text-muted">{props.tr('Manage upstream AI providers, credentials, and synced models.')}</p></div>
         <div class="flex flex-wrap gap-2">
-          <button class="btn" type="button" onClick={() => void store.runAllTests()} disabled={store.testRunning}>{props.tr('Test all')}</button>
-          <button class="btn" type="button" disabled={store.reloadingPresets} onClick={() => void store.handleReloadProviderPresets()}>{store.reloadingPresets ? props.tr('Reloading…') : props.tr('Reload YAML')}</button>
-          <button class="btn btn--solid" type="button" onClick={store.openCustomProvider}>{props.tr('Add a custom provider')}</button>
+          <button class={buttonClass()} type="button" onClick={() => void store.runAllTests()} disabled={store.testRunning}>{props.tr('Test all')}</button>
+          <button class={buttonClass()} type="button" disabled={store.reloadingPresets} onClick={() => void store.handleReloadProviderPresets()}>{store.reloadingPresets ? props.tr('Reloading…') : props.tr('Reload YAML')}</button>
+          <button class={buttonClass('solid')} type="button" onClick={store.openCustomProvider}>{props.tr('Add a custom provider')}</button>
         </div>
       </header>
 
-      <Show when={store.errorMessage}>{(message) => <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{props.tr('Could not load providers')}</strong><p>{message()}</p></div><button class="btn btn--sm" type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button></div>}</Show>
+      <Show when={store.errorMessage}>{(message) => <div class={bannerFail} role="alert"><div class="min-w-0 [&_p]:opacity-90"><strong>{props.tr('Could not load providers')}</strong><p>{message()}</p></div><button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button></div>}</Show>
       <Show when={!store.errorMessage && store.loading}>
         <dl class={statGrid} aria-label={props.tr('Loading')}>{[0, 1, 2, 3].map((index) => <div class="min-h-28 min-w-0 bg-surface px-4 py-4 sm:px-5" data-skeleton={index}><dt class={statLabel}>{props.tr('Loading')}</dt><dd class="mt-1.5 metric-value">—</dd></div>)}</dl>
       </Show>
@@ -134,19 +141,19 @@ export default function DashboardProvidersPageSolid(props: DashboardProvidersPag
           </dl>
 
           <section class="mt-1 grid min-w-0 content-start gap-2.5">
-            <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="m-0 text-base font-semibold">{props.tr('Providers')}</h2><p class="mt-1 text-xs text-muted">{store.providers.length} {props.tr('Providers')} · {store.enabledCount} {props.tr('Enabled')} · {store.totalKeys} {props.tr('Credentials')}</p></div><button class="btn btn--sm translate-y-2 max-[720px]:translate-y-0" type="button" onClick={() => void store.load()}>{props.tr('Refresh current page')}</button></div>
+            <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="m-0 text-base font-semibold">{props.tr('Providers')}</h2><p class="mt-1 text-xs text-muted">{store.providers.length} {props.tr('Providers')} · {store.enabledCount} {props.tr('Enabled')} · {store.totalKeys} {props.tr('Credentials')}</p></div><button class={`${buttonClass('default', 'sm')} translate-y-2 max-[720px]:translate-y-0`} type="button" onClick={() => void store.load()}>{props.tr('Refresh current page')}</button></div>
             <div class="mt-4 flex min-w-0 flex-wrap items-end gap-2.5 max-[720px]:mt-2">
-              <label class="grid min-w-55 flex-[1_1_240px] gap-1.5"><span class="sr-only">{props.tr('Search providers')}</span><input class="input" type="search" placeholder={props.tr('Search providers...')} value={store.search} onInput={(event) => { store.search = event.currentTarget.value; }} /></label>
-              <label class="grid min-w-37.5 flex-[0_1_170px] gap-1.5"><span class="sr-only">{props.tr('Providers')}</span><select class="select" value={store.categoryFilter} aria-label={props.tr('Providers')} onChange={(event) => { store.categoryFilter = event.currentTarget.value; }}><option value="all">{props.tr('All')}</option><For each={CATEGORY_ORDER}>{(category) => <option value={category}>{props.tr(CATEGORY_LABEL_KEYS[category])}</option>}</For></select></label>
-              <label class="grid min-w-37.5 flex-[0_1_170px] gap-1.5"><span class="sr-only">{props.tr('Status')}</span><select class="select" value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="enabled">{props.tr('Enabled')}</option><option value="disabled">{props.tr('Disabled')}</option></select></label>
-              <label class="grid min-w-37.5 flex-[0_1_170px] gap-1.5"><span class="sr-only">{props.tr('Sort by')}</span><select class="select" value={store.sortBy} aria-label={props.tr('Sort by')} onChange={(event) => { store.sortBy = event.currentTarget.value as ProviderSort; }}><option value="priority">{props.tr('Priority')}</option><option value="name">{props.tr('Name A–Z')}</option><option value="requests">{props.tr('Requests')}</option><option value="latency">{props.tr('Latency')}</option></select></label>
+              <label class="grid min-w-55 flex-[1_1_240px] gap-1.5"><span class="sr-only">{props.tr('Search providers')}</span><input class={inputClass} type="search" placeholder={props.tr('Search providers...')} value={store.search} onInput={(event) => { store.search = event.currentTarget.value; }} /></label>
+              <label class="grid min-w-37.5 flex-[0_1_170px] gap-1.5"><span class="sr-only">{props.tr('Providers')}</span><select class={inputClass} value={store.categoryFilter} aria-label={props.tr('Providers')} onChange={(event) => { store.categoryFilter = event.currentTarget.value; }}><option value="all">{props.tr('All')}</option><For each={CATEGORY_ORDER}>{(category) => <option value={category}>{props.tr(CATEGORY_LABEL_KEYS[category])}</option>}</For></select></label>
+              <label class="grid min-w-37.5 flex-[0_1_170px] gap-1.5"><span class="sr-only">{props.tr('Status')}</span><select class={inputClass} value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="enabled">{props.tr('Enabled')}</option><option value="disabled">{props.tr('Disabled')}</option></select></label>
+              <label class="grid min-w-37.5 flex-[0_1_170px] gap-1.5"><span class="sr-only">{props.tr('Sort by')}</span><select class={inputClass} value={store.sortBy} aria-label={props.tr('Sort by')} onChange={(event) => { store.sortBy = event.currentTarget.value as ProviderSort; }}><option value="priority">{props.tr('Priority')}</option><option value="name">{props.tr('Name A–Z')}</option><option value="requests">{props.tr('Requests')}</option><option value="latency">{props.tr('Latency')}</option></select></label>
               <div class="ml-auto inline-flex max-w-full overflow-hidden rounded-lg border border-rule bg-surface" role="group" aria-label={props.tr('Card view')}>
                 <button class={viewButton(store.viewMode === 'cards')} type="button" aria-pressed={store.viewMode === 'cards'} onClick={() => { store.viewMode = 'cards'; }}>{props.tr('Card view')}</button>
                 <button class={viewButton(store.viewMode === 'table')} type="button" aria-pressed={store.viewMode === 'table'} onClick={() => { store.viewMode = 'table'; }}>{props.tr('Table view')}</button>
               </div>
             </div>
 
-            <Show when={store.filteredProviders.length > 0} fallback={<div class="grid justify-items-start gap-1.5 py-5 text-sm"><strong>{props.tr('No providers match the current filters.')}</strong><p class="m-0 text-xs text-muted">{props.tr('Try a different search, or clear the filter.')}</p><button class="btn btn--sm" type="button" onClick={store.clearFilters}>{props.tr('Clear filters')}</button></div>}>
+            <Show when={store.filteredProviders.length > 0} fallback={<div class="grid justify-items-start gap-1.5 py-5 text-sm"><strong>{props.tr('No providers match the current filters.')}</strong><p class="m-0 text-xs text-muted">{props.tr('Try a different search, or clear the filter.')}</p><button class={buttonClass('default', 'sm')} type="button" onClick={store.clearFilters}>{props.tr('Clear filters')}</button></div>}>
               <Show when={store.viewMode === 'table'} fallback={<>
                 <div class="hidden grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3 min-[721px]:grid">
                   <For each={store.filteredProviders}>{(entry) => <ProviderCardContent entry={entry} store={store} tr={props.tr} />}</For>
@@ -165,12 +172,12 @@ export default function DashboardProvidersPageSolid(props: DashboardProvidersPag
                     const id = () => provider()?.id ?? entry.preset.adapter_id;
                     return <tr class={`h-16.5 border-b border-rule align-middle last:border-0 hover:bg-hover ${provider() ? 'cursor-pointer' : ''}`} data-clickable={provider() ? 'true' : undefined} tabIndex={provider() ? 0 : undefined} onClick={(event) => { if (provider() && !(event.target instanceof Element && event.target.closest('button'))) store.openDetail(provider()!); }} onKeyDown={(event) => { if (provider() && event.target === event.currentTarget && event.key === 'Enter') store.openDetail(provider()!); }}>
                       <td class="px-2 py-2.5"><div class="flex min-w-0 items-center gap-2.5"><ProviderAvatarSolid name={name()} logoUrl={provider()?.logo_url ?? entry.preset.default_logo_url} adapterId={provider()?.adapter_id ?? entry.preset.adapter_id} providerId={provider()?.id ?? `preset:${entry.preset.id}`} size="table" /><div class="min-w-0"><strong class="block font-semibold">{name()}</strong><span class="block truncate font-mono text-micro text-muted">{id()} · {categoryLabel(entry)}</span></div></div></td>
-                      <td class="px-2 py-2.5"><Show when={status()} fallback="—">{(item) => <span class={`badge ${item().badge}`}>{item().label}</span>}</Show></td>
+                      <td class="px-2 py-2.5"><Show when={status()} fallback="—">{(item) => <span class={item().badge}>{item().label}</span>}</Show></td>
                       <td class="px-2 py-2.5 text-right tabular-nums">{provider()?.api_key_count ?? 0}<Show when={(provider()?.invalid_api_key_count ?? 0) > 0}><span class="text-fail"> ({provider()?.invalid_api_key_count})</span></Show></td>
                       <td class="px-2 py-2.5 text-right tabular-nums">{provider()?.model_count ?? 0}</td>
                       <td class="px-2 py-2.5 text-right tabular-nums">{formatCount(metric()?.requests ?? 0, props.locale)}</td>
                       <td class="px-2 py-2.5 text-right tabular-nums">{metric()?.latency ? `${formatCount(Math.round(metric()!.latency), props.locale)} ms` : '—'}</td>
-                      <td class="px-2 py-2.5 text-right"><span class={`code ${errorClass(metric()?.errorRate ?? 0)}`}>{metric()?.errorRate ?? 0}%</span></td>
+                      <td class="px-2 py-2.5 text-right"><span class={errorClass(metric()?.errorRate ?? 0)}>{metric()?.errorRate ?? 0}%</span></td>
                       <td class="px-2 py-2.5"><div class="flex justify-end"><ProviderActions entry={entry} store={store} tr={props.tr} /></div></td>
                     </tr>;
                   }}</For></tbody>
