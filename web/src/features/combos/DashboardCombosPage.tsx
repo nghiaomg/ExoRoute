@@ -37,14 +37,14 @@ export default function DashboardCombosPageSolid(props: DashboardCombosPageSolid
   function comboCard(combo: GatewayCombo) {
     const enabled = () => combo.enabled !== false;
     return (
-      <article class="grid min-w-0 content-start gap-3 rounded-[10px] border border-[var(--rule)] bg-surface p-3.5 shadow-none transition-[border-color,box-shadow,background-color] duration-200 hover:border-accent/50 hover:bg-surface-hover hover:shadow-[0_0_18px_color-mix(in_srgb,var(--accent)_12%,transparent)]" data-combo-card={combo.id} data-status={enabled() ? 'enabled' : 'disabled'}>
+      <article class="grid min-w-0 content-start gap-3 rounded-[10px] border border-rule bg-surface p-3.5 shadow-none transition-[border-color,box-shadow,background-color] duration-200 hover:border-accent/50 hover:shadow-[0_0_18px_color-mix(in_srgb,var(--accent)_12%,transparent)]" data-combo-card={combo.id} data-status={enabled() ? 'enabled' : 'disabled'}>
         <div class="flex min-w-0 flex-wrap items-start justify-between gap-2">
-          <div class="min-w-0"><h3 class="m-0 text-sm font-semibold"><span class="block truncate font-mono">{combo.name}</span></h3><div class="mt-1 text-[11px] text-muted">{combo.targets.length} {props.tr('targets')}{combo.updated_at ? ` · ${formatDate(combo.updated_at, props.locale)}` : ''}</div></div>
+          <div class="min-w-0"><h3 class="m-0 text-sm font-semibold"><span class="block truncate font-mono">{combo.name}</span></h3><div class="mt-1 text-micro text-muted">{combo.targets.length} {props.tr('targets')}{combo.updated_at ? ` · ${formatDate(combo.updated_at, props.locale)}` : ''}</div></div>
           <div class="flex flex-wrap items-center gap-1.5"><span class="chip chip--accent">{store.strategyLabel(combo.strategy)}</span><span class={`badge ${enabled() ? 'badge--ok' : ''}`}>{props.tr(enabled() ? 'Enabled' : 'Disabled')}</span></div>
         </div>
-        <p class="m-0 min-h-[38px] whitespace-pre-wrap [overflow-wrap:anywhere] text-[12.5px] leading-relaxed text-ink-2">{combo.description || props.tr('No description')}</p>
+        <p class="m-0 min-h-9.5 whitespace-pre-wrap [overflow-wrap:anywhere] text-[12.5px] leading-relaxed text-muted">{combo.description || props.tr('No description')}</p>
         <ComboChainSolid combo={combo} store={store} tr={props.tr} />
-        <div class="flex flex-wrap items-center gap-1.5 border-t border-[var(--rule)] pt-2.5">
+        <div class="flex flex-wrap items-center gap-1.5 border-t border-rule pt-2.5">
           <button class="btn btn--sm btn--icon" type="button" aria-label={props.tr('Details')} title={props.tr('Details')} onClick={() => setDetailId(combo.id)}><Eye size={16} aria-hidden="true" /></button>
           <button class="btn btn--sm btn--icon" type="button" aria-label={props.tr('Edit combo {name}', { name: combo.name })} title={props.tr('Edit combo')} onClick={() => store.openComboDialog(combo)}><Pencil size={16} aria-hidden="true" /></button>
           <button class="btn btn--sm btn--icon" type="button" aria-label={props.tr('Test')} title={props.tr('Test')} onClick={() => setPreview(combo)}><FlaskConical size={16} aria-hidden="true" /></button>
@@ -74,18 +74,18 @@ export default function DashboardCombosPageSolid(props: DashboardCombosPageSolid
         <section class="panel" aria-labelledby="combos-title">
           <div class="sec-head"><div><h2 id="combos-title">{props.tr('Combo list')}</h2><p>{store.loading ? props.tr('Loading') : isFiltered() ? `${store.filteredCombos.length} / ${store.combos.length} ${props.tr('combos')}` : `${store.combos.length} ${props.tr('combos')}`}</p></div></div>
           <div class="mb-3.5 flex flex-wrap gap-2.5">
-            <label class="min-w-[220px] flex-[1_1_240px]"><span class="sr-only">{props.tr('Search combos')}</span><input class="input" type="search" aria-label={props.tr('Search combos')} placeholder={props.tr('Search by name, description or model…')} value={store.search} onInput={(event) => { store.search = event.currentTarget.value; }} /></label>
-            <label class="min-w-[160px] flex-[0_1_180px]"><span class="sr-only">{props.tr('Strategy')}</span><select class="select" value={store.strategyFilter} aria-label={props.tr('Filter by strategy')} onChange={(event) => { store.strategyFilter = event.currentTarget.value; }}><option value="all">{props.tr('All strategies')}</option><For each={store.strategyItems}>{(strategy) => <option value={strategy.value}>{strategy.label}</option>}</For></select></label>
-            <label class="min-w-[150px] flex-[0_1_170px]"><span class="sr-only">{props.tr('Status')}</span><select class="select" value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="on">{props.tr('Enabled')}</option><option value="off">{props.tr('Disabled')}</option></select></label>
+            <label class="min-w-55 flex-1 basis-60"><span class="sr-only">{props.tr('Search combos')}</span><input class="input" type="search" aria-label={props.tr('Search combos')} placeholder={props.tr('Search by name, description or model…')} value={store.search} onInput={(event) => { store.search = event.currentTarget.value; }} /></label>
+            <label class="min-w-40 grow-0 basis-45"><span class="sr-only">{props.tr('Strategy')}</span><select class="select" value={store.strategyFilter} aria-label={props.tr('Filter by strategy')} onChange={(event) => { store.strategyFilter = event.currentTarget.value; }}><option value="all">{props.tr('All strategies')}</option><For each={store.strategyItems}>{(strategy) => <option value={strategy.value}>{strategy.label}</option>}</For></select></label>
+            <label class="min-w-37.5 grow-0 basis-42.5"><span class="sr-only">{props.tr('Status')}</span><select class="select" value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="on">{props.tr('Enabled')}</option><option value="off">{props.tr('Disabled')}</option></select></label>
           </div>
           <div aria-live="polite">
             <Show when={!store.loading && store.filteredCombos.length > 0}>
-              <div class="grid [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4"><For each={store.filteredCombos}>{(combo) => comboCard(combo)}</For></div>
+              <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4"><For each={store.filteredCombos}>{(combo) => comboCard(combo)}</For></div>
             </Show>
             <Show when={!store.loading && store.filteredCombos.length === 0}>
               <div class="grid justify-items-center gap-2 py-7 text-center" role="status">
                 <strong>{props.tr(store.combos.length ? 'No combos match the current filters.' : 'No combos yet')}</strong>
-                <p class="m-0 max-w-lg text-xs text-ink-2">{props.tr(store.combos.length ? 'Try a different search, or clear the filter.' : 'Route models across providers with fallback chains and strategies.')}</p>
+                <p class="m-0 max-w-lg text-xs text-muted">{props.tr(store.combos.length ? 'Try a different search, or clear the filter.' : 'Route models across providers with fallback chains and strategies.')}</p>
                 <Show when={store.combos.length > 0} fallback={<button class="btn btn--sm btn--solid" type="button" onClick={() => store.openComboDialog(null)}>+ {props.tr('New combo')}</button>}>
                   <button class="btn btn--sm" type="button" onClick={store.clearFilters}>{props.tr('Clear filters')}</button>
                 </Show>

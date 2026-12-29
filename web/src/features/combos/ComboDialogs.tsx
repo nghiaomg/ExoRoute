@@ -50,7 +50,7 @@ export function ComboDetailsDialogSolid(props: ComboDetailsDialogSolidProps) {
 
   return (
     <dialog ref={setDialog} role="dialog" class="modal modal--drawer modal--drawer-overlay" aria-labelledby="combo-details-title" onClick={handleClick} onCancel={(event) => { event.preventDefault(); props.onClose(); }}>
-      <div class="modal-card drawer-card combo-detail-drawer box-border! w-[min(520px,calc(100vw-24px))] min-[721px]:h-[calc(100dvh-24px)]! min-[721px]:m-[12px_12px_12px_auto]! min-[721px]:rounded-[14px]! min-[721px]:border! min-[721px]:border-[var(--rule)]!">
+      <div class="modal-card drawer-card combo-detail-drawer w-[min(520px,calc(100vw-24px))] min-[721px]:h-[calc(100dvh-24px)]! min-[721px]:m-3! min-[721px]:ml-auto! min-[721px]:rounded-lg! min-[721px]:border! min-[721px]:border-rule!">
         <div class="modal-heading drawer-header">
           <div><h2 class="modal-title" id="combo-details-title">{props.combo.name}</h2></div>
           <button class="modal-close" type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
@@ -59,11 +59,11 @@ export function ComboDetailsDialogSolid(props: ComboDetailsDialogSolidProps) {
           <div class="grid gap-3.5">
             <p class="m-0 break-words text-xs text-muted"><button class="border-0 bg-transparent p-0 font-mono text-inherit hover:underline" type="button" aria-label={props.tr('Copy combo ID {name}', { name: props.combo.name })} title={props.tr('Copy combo ID')} onClick={() => void props.store.copyComboId(props.combo)}>{props.combo.id}</button> · {props.store.strategyLabel(props.combo.strategy)} · {status()}</p>
             <div class="flex flex-wrap items-center gap-1.5"><span class={`badge ${props.combo.enabled !== false ? 'badge--ok' : ''}`}>{status()}</span><span class="chip chip--accent">{props.store.strategyLabel(props.combo.strategy)}</span><span class="chip">{props.combo.targets.length} {props.tr('targets')}</span></div>
-            <Show when={props.combo.description}><p class="m-0 whitespace-pre-wrap text-xs leading-relaxed text-ink-2">{props.combo.description}</p></Show>
+            <Show when={props.combo.description}><p class="m-0 whitespace-pre-wrap text-xs leading-relaxed text-muted">{props.combo.description}</p></Show>
             <section><h3 class="field-label mb-2">{props.tr('Targets')}</h3><ComboChainSolid combo={props.combo} store={props.store} tr={props.tr} /></section>
-            <div class="grid gap-2 rounded-[10px] border border-[var(--rule)] bg-surface-2 p-3 text-xs">
-              <div class="flex items-center justify-between gap-3"><span class="text-ink-2">{props.tr('Created at')}</span><span>{props.combo.created_at ? formatDate(props.combo.created_at, props.locale) : '—'}</span></div>
-              <div class="flex items-center justify-between gap-3"><span class="text-ink-2">{props.tr('Updated at')}</span><span>{props.combo.updated_at ? formatDate(props.combo.updated_at, props.locale) : '—'}</span></div>
+            <div class="grid gap-2 rounded-[10px] border border-rule bg-surface-sunken p-3 text-xs">
+              <div class="flex items-center justify-between gap-3"><span class="text-muted">{props.tr('Created at')}</span><span>{props.combo.created_at ? formatDate(props.combo.created_at, props.locale) : '—'}</span></div>
+              <div class="flex items-center justify-between gap-3"><span class="text-muted">{props.tr('Updated at')}</span><span>{props.combo.updated_at ? formatDate(props.combo.updated_at, props.locale) : '—'}</span></div>
             </div>
             <section>
               <h3 class="field-label mb-2">{props.tr('Recent requests')}</h3>
@@ -146,7 +146,7 @@ export function ComboPreviewDialogSolid(props: ComboPreviewDialogSolidProps) {
   }
 
   return (
-    <dialog ref={setDialog} role="dialog" class="modal max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-[100dvh]! max-[720px]:max-h-[100dvh]! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!" aria-labelledby="combo-preview-title" onClick={handleClick} onCancel={(event) => { event.preventDefault(); props.onClose(); }}>
+    <dialog ref={setDialog} role="dialog" class="modal max-[720px]:fixed! max-[720px]:inset-0! max-[720px]:m-0! max-[720px]:h-dvh! max-[720px]:max-h-dvh! max-[720px]:w-full! max-[720px]:max-w-none! max-[720px]:rounded-none! max-[720px]:border-0!" aria-labelledby="combo-preview-title" onClick={handleClick} onCancel={(event) => { event.preventDefault(); props.onClose(); }}>
       <div class="modal-card">
         <div class="modal-heading"><div><h2 class="modal-title" id="combo-preview-title">{props.tr('Test combo {name}', { name: props.combo.name })}</h2></div><button class="modal-close" data-close-modal type="button" aria-label={props.tr('Close dialog')}>×</button></div>
         <div class="modal-body grid gap-3.5">
@@ -159,12 +159,12 @@ export function ComboPreviewDialogSolid(props: ComboPreviewDialogSolidProps) {
             <Show when={!busy() && error()}><p class="form-error" role="alert">{error()}</p></Show>
             <Show when={!busy() && !error() && preview()}>
               {(result) => <>
-                <For each={result().targets}>{(target, index) => <div class="flex items-start gap-2.5 border-b border-[var(--rule)] py-2.5 last:border-0">
-                  <span class="grid size-[22px] shrink-0 place-items-center rounded-full bg-[var(--track)] text-[11px] font-bold text-ink-2">{index() + 1}</span>
+                <For each={result().targets}>{(target, index) => <div class="flex items-start gap-2.5 border-b border-rule py-2.5 last:border-0">
+                  <span class="grid size-5.5 shrink-0 place-items-center rounded-full bg-track text-micro font-bold text-muted">{index() + 1}</span>
                   <div class="min-w-0 flex-1 [overflow-wrap:anywhere]"><div class="font-mono text-xs">{target.model}</div><div class="text-xs text-muted">{props.store.providerNameById.get(target.provider_id) ?? target.provider_id}</div></div>
                   {target.weight !== null && <span class="chip">{target.weight}</span>}
                 </div>}</For>
-                <p class="m-0 rounded-lg border border-[var(--rule)] bg-surface-2 px-3 py-2 text-xs leading-relaxed text-ink-2">{props.tr(previewStateLabel[result().state])}</p>
+                <p class="m-0 rounded-lg border border-rule bg-surface-sunken px-3 py-2 text-xs leading-relaxed text-muted">{props.tr(previewStateLabel[result().state])}</p>
               </>}
             </Show>
           </div>

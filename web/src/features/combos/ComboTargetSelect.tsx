@@ -62,7 +62,7 @@ export default function ComboTargetSelectSolid(props: ComboTargetSelectSolidProp
       display={() => ({ placeholder: props.tr('Search providers and combos'), ariaLabel: props.tr('Search providers and combos'), clearable: false, noOptionsText: props.tr('No matching providers or combos') })}
     />
     <Show when={matchingItems().length > MAX_VISIBLE_TARGETS}>
-      <p class="combo-picker-limit-hint mt-1 m-0 text-[11px] text-ink-2">{props.tr('Showing the first {count} provider matches. Type to narrow results.', { count: MAX_VISIBLE_TARGETS })}</p>
+      <p class="combo-picker-limit-hint m-0 mt-1 text-micro text-muted">{props.tr('Showing the first {count} provider matches. Type to narrow results.', { count: MAX_VISIBLE_TARGETS })}</p>
     </Show>
   </div>;
 }
