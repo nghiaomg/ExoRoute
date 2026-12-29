@@ -135,7 +135,7 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
             <div class="flex flex-wrap items-center gap-2.5">
               <h1 id="api-key-detail-title" class="text-[26px] font-semibold tracking-[-0.02em] text-ink">{apiKey.name}</h1>
               <span class={`${pill} ${apiKey.enabled ? 'border-ok/30 bg-ok/10 text-ok' : 'border-rule bg-surface-sunken text-muted'}`}>{apiKey.enabled ? props.tr('Active') : props.tr('Disabled')}</span>
-              <span class="badge font-mono">{props.keyId.slice(0, 12)}…</span>
+              <span class="chip-tag font-mono">{props.keyId.slice(0, 12)}…</span>
             </div>
             <p class="mt-1.5 text-body text-muted">{store.createdLabel} · {store.lastUsedLabel}</p>
           </div>
@@ -218,8 +218,8 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
             <section class={panel} aria-labelledby="detail-scope-title">
               <div class={panelHeader}><div><h2 id="detail-scope-title" class={panelTitle}>{props.tr('Access scope')}</h2><p class={panelDescription}>{props.tr('Restricted models')}</p></div></div>
               <dl class="grid"><div class={scopeRowDivided}><dt class={mutedLabel}>{props.tr('Created')}</dt><dd class={scopeValue}>{store.createdLabel}</dd></div><div class={scopeRowDivided}><dt class={mutedLabel}>{props.tr('Last used')}</dt><dd class={scopeValue}>{store.lastUsedLabel}</dd></div><div class={scopeRow}><dt class={mutedLabel}>{props.tr('Access scope')}</dt><dd class={scopeValue}>{store.scopeLabel}</dd></div></dl>
-              <h3 class="mb-2 mt-3 text-xs text-muted">{props.tr('Providers')}</h3><div class={`${chipGroup} mb-3`}><For each={apiKey.allowed_provider_ids ?? []}>{(provider) => <span class="badge font-mono">{provider}</span>}</For><Show when={!apiKey.allowed_provider_ids?.length}><span class="badge">{props.tr('All providers')}</span></Show></div>
-              <h3 class="mb-2 text-xs text-muted">{props.tr('Model')}</h3><div class={chipGroup}><For each={apiKey.allowed_models ?? []}>{(model) => <span class="badge font-mono">{model}</span>}</For><Show when={!apiKey.allowed_models?.length}><span class="badge">{props.tr('All models')}</span></Show></div>
+              <h3 class="mb-2 mt-3 text-xs text-muted">{props.tr('Providers')}</h3><div class={`${chipGroup} mb-3`}><For each={apiKey.allowed_provider_ids ?? []}>{(provider) => <span class="chip-tag font-mono">{provider}</span>}</For><Show when={!apiKey.allowed_provider_ids?.length}><span class="chip-tag">{props.tr('All providers')}</span></Show></div>
+              <h3 class="mb-2 text-xs text-muted">{props.tr('Model')}</h3><div class={chipGroup}><For each={apiKey.allowed_models ?? []}>{(model) => <span class="chip-tag font-mono">{model}</span>}</For><Show when={!apiKey.allowed_models?.length}><span class="chip-tag">{props.tr('All models')}</span></Show></div>
             </section>
 
             <section class={panel} aria-labelledby="detail-limits-title">

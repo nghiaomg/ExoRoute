@@ -31,6 +31,13 @@
   --color-accent-tint: var(--accent-tint);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  --color-focus-ring: var(--focus-ring);
+  --color-solid: var(--solid);
+  --color-accent-contrast: var(--accent-ink);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn-bg: var(--warn-bg);
+  --color-fail-bg: var(--fail-bg);
+  --height-control: var(--control-height);
   --text-micro: 11px;
   --text-caption: 11.5px;
   --text-body: 13px;
@@ -86,7 +93,7 @@
   padding: 0.75rem 0.875rem;
 }
 
-@utility badge {
+@utility chip-tag {
   border-radius: 6px;
   border: 1px solid var(--rule);
   background: var(--surface-2);

@@ -24,7 +24,7 @@ describe('api keys v2 parity', () => {
 
   test('API key list is implemented with Solid and Tailwind utilities', () => {
     expect(page).toContain('createApiKeysStore');
-    expect(page).toContain('class="grid min-w-0 gap-[32px]"');
+    expect(page).toContain('class="grid min-w-0 gap-8"');
     expect(page).toContain('key.rpm');
     expect(page).not.toContain('<style');
   });
