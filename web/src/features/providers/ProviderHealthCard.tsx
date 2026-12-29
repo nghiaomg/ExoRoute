@@ -22,7 +22,7 @@ export default function ProviderHealthCardSolid(props: ProviderHealthCardSolidPr
   const failed = () => stats() ? stats()!.requests - successful() : 0;
   const rate = () => stats()?.requests ? successful() / stats()!.requests * 100 : 0;
   return (
-    <section class="min-w-0 rounded-[10px] border border-[var(--rule)] bg-surface p-5" aria-label={props.tr('Health (24h)')} aria-busy={props.health.status === 'loading'}>
+    <section class="min-w-0 rounded-[var(--radius)] border border-rule bg-surface p-5" aria-label={props.tr('Health (24h)')} aria-busy={props.health.status === 'loading'}>
       <header class="mb-5 flex flex-wrap items-center justify-between gap-2">
         <h2 class="flex items-center gap-2 text-base font-semibold"><Activity size={18} class="text-muted" />{props.tr('Health (24h)')}</h2>
         {props.health.status === 'ready' && props.health.partial && <span class="rounded-full bg-warn/10 px-2.5 py-1 text-xs font-medium text-warn">{props.tr('Partial data')}</span>}
@@ -30,7 +30,7 @@ export default function ProviderHealthCardSolid(props: ProviderHealthCardSolidPr
       {props.health.status === 'loading' ? (
         <p class="flex items-center gap-2 rounded-lg bg-surface-sunken p-4 text-sm text-muted" role="status"><LoaderCircle size={16} class="animate-spin motion-reduce:animate-none" />{props.tr('Loading')}</p>
       ) : props.health.status === 'error' ? (
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-fail/10 p-4">
+        <div class="notice-fail">
           <p class="flex items-center gap-2 text-sm text-fail" role="alert"><CircleAlert size={16} />{props.tr('Could not load requests.')}</p>
           <button class="btn btn--sm" type="button" onClick={props.onRetry}><RefreshCw size={14} />{props.tr('Retry')}</button>
         </div>

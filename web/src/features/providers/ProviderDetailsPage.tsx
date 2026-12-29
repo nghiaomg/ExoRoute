@@ -32,8 +32,14 @@ const tabLabels = {
   overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', routing: 'Routing', test: 'Test model', settings: 'Settings',
 } as const;
 type DetailTab = keyof typeof tabLabels;
-const panelClass = 'min-w-0 rounded-[10px] border border-[var(--rule)] bg-surface p-5';
-const kvRow = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-[var(--rule)] py-2 last:border-b-0';
+const panelClass = 'min-w-0 rounded-[var(--radius)] border border-rule bg-surface p-5';
+const kvRow = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-rule py-2 last:border-b-0';
+const kvLabel = 'text-xs text-muted';
+const kvValue = 'm-0 text-right text-body';
+const kpiTile = 'min-w-0 bg-surface px-5 py-4.5';
+const kpiLabel = 'text-body text-muted';
+const kpiValue = 'metric-value mt-1.5 tracking-[-0.02em] [overflow-wrap:anywhere]';
+const kpiNote = 'mt-1.5 text-body text-muted';
 
 export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolidProps) {
   const [activeTab, setActiveTab] = createSignal<DetailTab>('overview');
@@ -56,8 +62,8 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   };
   const tabs = createMemo(() => (Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
     (tab !== 'accounts' || isOAuthProvider()) && (tab !== 'keys' || supportsKeys())));
-  const tabClass = (tab: DetailTab) => 'h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-[13px] transition-colors ' +
-    (activeTab() === tab ? 'border-b-[3px] border-accent bg-accent-tint font-semibold text-ink' : 'border-transparent text-muted hover:text-ink');
+  const tabClass = (tab: DetailTab) => 'h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ' +
+    (activeTab() === tab ? 'border-b-3 border-accent bg-accent-tint font-semibold text-ink' : 'border-transparent text-muted hover:text-ink');
   const providerKeysProps = (credentialType?: 'oauth' | 'api_key') => ({
     provider: provider(), tr: props.tr, locale: props.locale, credentialType, refreshToken: keysRefresh(),
     onProviderChanged: refreshProvider,
@@ -65,17 +71,17 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   });
 
   return (
-    <div class="grid min-w-0 max-w-full gap-[18px]">
-      <Show when={isFreebuff()}><div class="rounded-xl border border-warn/35 bg-warn/10 p-4" role="alert"><strong class="text-sm font-semibold">{props.tr('Account Ban Risk Warning')}</strong><p class="mt-1 text-[13px] leading-normal text-muted">{props.tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p></div></Show>
+    <div class="grid min-w-0 max-w-full gap-4.5">
+      <Show when={isFreebuff()}><div class="rounded-xl border border-warn/35 bg-warn/10 p-4" role="alert"><strong class="text-sm font-semibold">{props.tr('Account Ban Risk Warning')}</strong><p class="mt-1 text-body leading-normal text-muted">{props.tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p></div></Show>
 
-      <dl class="grid gap-px overflow-hidden rounded-[10px] border border-[var(--rule)] bg-line sm:grid-cols-2 xl:grid-cols-4">
-        <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{props.tr('Requests')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>
-        <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{props.tr('Token volume')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats() ? formatCompactTokenTotal(stats()!.input_tokens + stats()!.output_tokens, props.locale) : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{provider().model_count ?? 0} {props.tr('Models')}</p></div>
-        <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{props.tr('Average latency')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-[15px] font-medium text-muted">ms</small></dd><p class="mt-1.5 text-[13px] text-muted">{provider().model_prefix ?? '—'}</p></div>
-        <div class="min-w-0 bg-surface px-5 py-[18px]"><dt class="text-[13px] text-muted">{props.tr('Error rate')}</dt><dd class="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{stats() ? `${Math.max(0, Math.round((100 - stats()!.success_rate) * 10) / 10)}%` : '—'}</dd><p class="mt-1.5 text-[13px] text-muted">{stats() ? formatCount(stats()!.requests - stats()!.successes, props.locale) : '—'} {props.tr('Failed')}</p></div>
+      <dl class="grid gap-px overflow-hidden rounded-[var(--radius)] border border-rule bg-line sm:grid-cols-2 xl:grid-cols-4">
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Requests')}</dt><dd class={kpiValue}>{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class={kpiNote}>{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Token volume')}</dt><dd class={kpiValue}>{stats() ? formatCompactTokenTotal(stats()!.input_tokens + stats()!.output_tokens, props.locale) : '—'}</dd><p class={kpiNote}>{provider().model_count ?? 0} {props.tr('Models')}</p></div>
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Average latency')}</dt><dd class={kpiValue}>{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-base font-medium text-muted">ms</small></dd><p class={kpiNote}>{provider().model_prefix ?? '—'}</p></div>
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Error rate')}</dt><dd class={kpiValue}>{stats() ? `${Math.max(0, Math.round((100 - stats()!.success_rate) * 10) / 10)}%` : '—'}</dd><p class={kpiNote}>{stats() ? formatCount(stats()!.requests - stats()!.successes, props.locale) : '—'} {props.tr('Failed')}</p></div>
       </dl>
 
-      <div class="flex max-w-full flex-wrap items-center justify-between gap-3 border-b border-[var(--rule)]"><div class="flex flex-wrap gap-1" role="tablist" aria-label={props.tr('Provider details')}>
+      <div class="flex max-w-full flex-wrap items-center justify-between gap-3 border-b border-rule"><div class="flex flex-wrap gap-1" role="tablist" aria-label={props.tr('Provider details')}>
         <For each={tabs()}>{(tab) => <button class={tabClass(tab)} type="button" role="tab" id={`tab-${tab}`} aria-selected={activeTab() === tab} onClick={() => setActiveTab(tab)}>{props.tr(tabLabels[tab])}</button>}</For>
       </div></div>
 
@@ -83,15 +89,15 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         <Show when={activeTab() === 'overview'}>
           <div class="grid items-start gap-4 xl:grid-cols-2">
             <section class={panelClass} aria-label={props.tr('Connection info')}>
-              <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{props.tr('Connection info')}</h2><p class="mt-0.5 text-[13px] text-muted">{props.tr('Base URL')}</p></div></div>
+              <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{props.tr('Connection info')}</h2><p class="mt-0.5 text-body text-muted">{props.tr('Base URL')}</p></div></div>
               <dl class="grid">
-                <div class={kvRow}><dt class="text-xs text-muted">{props.tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider().base_url}</dd></div>
-                <div class={kvRow}><dt class="text-xs text-muted">{props.tr('Protocol')}</dt><dd class="m-0 text-right text-[13px]">{provider().preferred_protocol}</dd></div>
-                <div class={kvRow}><dt class="text-xs text-muted">{props.tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider().model_prefix ?? '—'}</dd></div>
-                <div class={kvRow}><dt class="text-xs text-muted">{props.tr('Auth')}</dt><dd class="m-0 text-right text-[13px]">{props.tr(isOAuthProvider() ? (supportsKeys() ? 'OAuth + API key' : 'OAuth 2.0') : provider().auth_type)}</dd></div>
-                <div class={kvRow}><dt class="text-xs text-muted">{props.tr('Created')}</dt><dd class="m-0 text-right text-[13px]">{(provider() as Provider & { created_at?: string }).created_at ?? '—'}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Base URL')}</dt><dd class={`${kvValue} font-mono [overflow-wrap:anywhere]`}>{provider().base_url}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Protocol')}</dt><dd class={kvValue}>{provider().preferred_protocol}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Model prefix')}</dt><dd class={`${kvValue} font-mono`}>{provider().model_prefix ?? '—'}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Auth')}</dt><dd class={kvValue}>{props.tr(isOAuthProvider() ? (supportsKeys() ? 'OAuth + API key' : 'OAuth 2.0') : provider().auth_type)}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Created')}</dt><dd class={kvValue}>{(provider() as Provider & { created_at?: string }).created_at ?? '—'}</dd></div>
               </dl>
-              <Show when={!isOAuthProvider()}><div class="mt-4 overflow-auto rounded-[9px] border border-[var(--rule)] bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-[11.5px] leading-[1.55] text-muted">{`curl ${provider().base_url}/chat/completions
+              <Show when={!isOAuthProvider()}><div class="mt-4 overflow-auto rounded-[var(--radius)] border border-rule bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-caption leading-[1.55] text-muted">{`curl ${provider().base_url}/chat/completions
   -H "Authorization: Bearer <key>"
   -H "Content-Type: application/json"`}</pre></div></Show>
             </section>
@@ -120,7 +126,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         <Show when={activeTab() === 'settings'}>
           <section class={panelClass}>
             <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{props.tr('Provider settings')}</h2></div></div>
-            <dl class="grid"><div class={kvRow}><dt class="text-xs text-muted">{props.tr('Base URL')}</dt><dd class="m-0 text-right font-mono text-[13px] [overflow-wrap:anywhere]">{provider().base_url}</dd></div><div class={kvRow}><dt class="text-xs text-muted">{props.tr('Model prefix')}</dt><dd class="m-0 text-right font-mono text-[13px]">{provider().model_prefix ?? '—'}</dd></div></dl>
+            <dl class="grid"><div class={kvRow}><dt class={kvLabel}>{props.tr('Base URL')}</dt><dd class={`${kvValue} font-mono [overflow-wrap:anywhere]`}>{provider().base_url}</dd></div><div class={kvRow}><dt class={kvLabel}>{props.tr('Model prefix')}</dt><dd class={`${kvValue} font-mono`}>{provider().model_prefix ?? '—'}</dd></div></dl>
             <button class="btn btn--solid mt-4" type="button" onClick={() => setConfigDialogOpen(true)}>{props.tr('Provider settings')}</button>
           </section>
         </Show>

@@ -40,6 +40,6 @@ describe('provider detail Tailwind conversion', () => {
     const detailPage = read('ProviderDetailsPage.tsx');
     expect(detailPage).toContain('role="tablist"');
     expect(detailPage).toContain('role="tabpanel"');
-    expect(detailPage).toContain('min-w-0 rounded-[10px] border border-[var(--rule)] bg-surface');
+    expect(detailPage).toContain('min-w-0 rounded-[var(--radius)] border border-rule bg-surface');
   });
 });
