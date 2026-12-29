@@ -38,6 +38,26 @@ test('every non-English locale localizes the public documentation shell and home
   }
 });
 
+test('every non-English locale translates the integration and API reference prose', () => {
+  const english = docsCopy('en');
+  const prose = (copy: ReturnType<typeof docsCopy>) => [
+    copy.integrations.intro,
+    copy.integrations.connectionBody,
+    copy.integrations.troubleshootingTitle,
+    copy.integrations.guides[0].summary,
+    copy.reference.intro,
+    copy.reference.authBody,
+    copy.reference.safetyItems[0],
+  ];
+  const englishProse = prose(english);
+
+  for (const locale of locales.filter((value) => value !== 'en')) {
+    prose(docsCopy(locale)).forEach((value, index) => {
+      assert.notEqual(value, englishProse[index], `${locale} integration or reference prose ${index} is still English`);
+    });
+  }
+});
+
 test('localization keeps executable examples and technical contracts intact', () => {
   const english = docsCopy('en');
 
