@@ -145,7 +145,7 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
 
       <dialog ref={setEditDialog} class="modal modal--drawer" aria-labelledby="proxy-edit-title" onClose={() => { store.editDialog = false; }}>
         <form onSubmit={(event) => { event.preventDefault(); void store.save(); }}>
-          <div class="modal-head"><div><h2 id="proxy-edit-title">{props.tr(store.editingId ? 'Edit proxy' : 'Add proxy')}</h2><p>{props.tr('Egress proxy')}</p></div></div>
+          <div class="modal-heading drawer-header flex items-start justify-between gap-4 sticky top-0 z-2 m-0 flex-none border-b border-rule bg-surface px-5 py-4"><div><h2 id="proxy-edit-title">{props.tr(store.editingId ? 'Edit proxy' : 'Add proxy')}</h2><p>{props.tr('Egress proxy')}</p></div></div>
           <div class="modal-body grid gap-3.5">
             <label class={fieldBlock}><span>{props.tr('Proxy name')}</span><input class={textInput} maxLength={256} value={store.draft.name} placeholder={props.tr('e.g. Residential pool')} required onInput={(event) => { store.draft.name = event.currentTarget.value; }} /></label>
             <label class={fieldBlock}><span>{props.tr('Endpoint selection')}</span><select class={textInput} value={store.draft.strategy} onChange={(event) => { store.draft.strategy = event.currentTarget.value as 'priority' | 'round_robin'; }}><option value="priority">{props.tr('Priority order')}</option><option value="round_robin">{props.tr('Round robin')}</option></select></label>
@@ -160,7 +160,7 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
       </dialog>
 
       <dialog ref={setDeleteDialog} class="modal" aria-labelledby="proxy-delete-title" onClose={store.cancelDelete}>
-        <div class="modal-head"><div><h2 id="proxy-delete-title">{props.tr('Delete proxy')}</h2></div></div>
+        <div class="modal-heading"><div><h2 id="proxy-delete-title">{props.tr('Delete proxy')}</h2></div></div>
         <div class="modal-body"><p>{props.tr('Delete {name}? This cannot be undone.', { name: store.deleting?.name ?? '' })}</p></div>
         <div class="modal-actions"><button class={defaultButton} type="button" onClick={store.cancelDelete}>{props.tr('Cancel')}</button><button class={dangerButton} type="button" disabled={store.deleteBusy} onClick={() => void store.confirmDelete()}>{props.tr('Delete')}</button></div>
       </dialog>

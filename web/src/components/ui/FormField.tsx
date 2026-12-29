@@ -32,8 +32,7 @@ export default function FormFieldSolid(props: FormFieldSolidProps) {
   return (
     <label class={`block min-w-0 ${props.className}`}>
       <Show when={props.label}>
-        <span class="text-xs font-semibold text-ink">{props.label}</span>
-        <Show when={props.input.required}><span aria-hidden="true" class="text-[12px] text-fail"> *</span></Show>
+        <span class="text-xs font-semibold text-ink">{props.label}<Show when={props.input.required}><span aria-hidden="true" class="text-[12px] text-fail"> *</span></Show></span>
       </Show>
       <input
         class="box-border h-(--control-height) w-full min-w-0 outline-0 rounded-control border border-rule bg-surface px-3.5 text-sm text-ink transition-[border-color,outline-color] duration-150 placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2"

@@ -9,6 +9,8 @@ dialog.modal--drawer[open] { inset: 12px 0 12px auto; right: 0; margin: 0 12px 0
 .modal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 0; }
 .modal-kicker { color: var(--ink-2); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .modal-title { margin: 0; font-size: 17px; font-weight: 600; }
+.modal-heading h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.modal-heading p { margin-top: 3px; color: var(--ink-2); font-size: 12px; }
 
 dialog.modal--drawer {
   position: fixed; top: 0; right: 0; bottom: 0; left: auto; z-index: 50;
@@ -41,8 +43,6 @@ dialog.modal--drawer::backdrop { background: rgba(0, 0, 0, 0.4); backdrop-filter
 .drawer-body .modal-actions { margin-top: 12px; padding: 14px 0 0; border-top: 1px solid var(--rule); background: transparent; }
 .drawer-body pre { max-width: 100%; overflow-x: auto; }
 dialog.modal--drawer > form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; margin: 0; }
-dialog.modal--drawer > form > .modal-head,
-dialog.modal--drawer > .modal-head { position: sticky; top: 0; z-index: 2; flex: 0 0 auto; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--rule); background: var(--surface); }
 dialog.modal--drawer > form > .modal-body,
 dialog.modal--drawer > .modal-body { flex: 1 1 auto; min-height: 0; max-height: none; padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
 dialog.modal--drawer > form > .modal-actions,

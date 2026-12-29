@@ -99,7 +99,7 @@ export default function ProviderKeyManagerDialogSolid(props: ProviderKeyManagerD
 
   return (
     <dialog ref={setDialog} class="modal" aria-labelledby="provider-key-dialog-title" onClose={props.onClose} onCancel={(event) => { event.preventDefault(); close(); }}>
-      <div class="modal-head"><div><h2 id="provider-key-dialog-title">{props.tr('API keys')}</h2><p>{props.tr('Credentials for')} {props.getProvider().name}</p></div></div>
+      <div class="modal-heading"><div><h2 id="provider-key-dialog-title">{props.tr('API keys')}</h2><p>{props.tr('Credentials for')} {props.getProvider().name}</p></div></div>
       <div class="modal-body">
         <Show when={loading()} fallback={<Show when={keys().length} fallback={<p class="m-0 text-xs leading-normal text-muted">{props.tr('No keys configured.')}</p>}>
           <For each={keys()}>{(key) => <div class="rounded-[10px] border border-rule bg-surface p-3">

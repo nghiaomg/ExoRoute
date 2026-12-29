@@ -366,7 +366,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
             else void store.createKey();
           }}
         >
-          <div class="modal-head">
+          <div class="modal-heading">
             <div>
               <h2 id="overview-key-title">{props.tr('New API key')}</h2>
               <p>{props.tr('Create a client key for the gateway. The secret is shown once.')}</p>
