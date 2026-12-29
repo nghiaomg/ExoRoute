@@ -5,6 +5,9 @@ import FormFieldSolid from '../../components/ui/FormField';
 import type { Translate } from '../../lib/format';
 import type { ProxyEndpoint, ProxyProviderOption } from '../../lib/types/proxies';
 
+const fieldBlock = 'block min-w-0 [&>span]:text-[12px] [&>span]:text-ink-2';
+const textInput = 'w-full min-w-0 h-[34px] rounded-[8px] border border-rule bg-surface px-2.5 text-ink outline-none [transition:border-color_120ms_ease] placeholder:text-ink-3 focus:border-ink';
+
 export interface ProxyEndpointOptionsState {
   options: ProxyProviderOption[];
   loading: boolean;
@@ -46,9 +49,9 @@ export default function ProxyEndpointEditorSolid(props: ProxyEndpointEditorSolid
           <small class="text-muted">{props.tr(embedded() ? 'Embedded proxy group' : 'HTTP proxy server')}</small>
         </div>
         <div class="flex gap-1">
-          <button class="row-icon" type="button" aria-label={props.tr('Move endpoint up')} title={props.tr('Move up')} disabled={props.index === 0} onClick={() => props.onMove(-1)}><ArrowUp size={14} /></button>
-          <button class="row-icon" type="button" aria-label={props.tr('Move endpoint down')} title={props.tr('Move down')} onClick={() => props.onMove(1)}><ArrowDown size={14} /></button>
-          <button class="row-icon danger-hover" type="button" aria-label={props.tr('Remove endpoint')} title={props.tr('Remove endpoint')} onClick={props.onRemove}><Trash2 size={14} /></button>
+          <button type="button" aria-label={props.tr('Move endpoint up')} title={props.tr('Move up')} disabled={props.index === 0} onClick={() => props.onMove(-1)}><ArrowUp size={14} /></button>
+          <button type="button" aria-label={props.tr('Move endpoint down')} title={props.tr('Move down')} onClick={() => props.onMove(1)}><ArrowDown size={14} /></button>
+          <button type="button" aria-label={props.tr('Remove endpoint')} title={props.tr('Remove endpoint')} onClick={props.onRemove}><Trash2 size={14} /></button>
         </div>
       </header>
       <div class="flex rounded-lg border border-rule bg-surface p-0.5" role="group" aria-label={props.tr('Endpoint selection')}>
@@ -64,16 +67,16 @@ export default function ProxyEndpointEditorSolid(props: ProxyEndpointEditorSolid
         </div>
       }>
         <div class="grid content-start gap-2">
-          <label class="field block">
+          <label class={fieldBlock}>
             <span class="text-xs font-semibold text-ink">{props.tr('Embedded proxy')}</span>
-            <input class="input" type="search" value={search()} placeholder={props.tr('Search proxy groups')} onInput={(event) => searchOptions(event.currentTarget.value)} />
-            <select class="select" aria-label={props.tr('Embedded proxy')} value={props.endpoint.ref_proxy_id ?? ''} onChange={(event) => update({ ref_proxy_id: event.currentTarget.value || null })}>
+            <input class={textInput} type="search" value={search()} placeholder={props.tr('Search proxy groups')} onInput={(event) => searchOptions(event.currentTarget.value)} />
+            <select class={textInput} aria-label={props.tr('Embedded proxy')} value={props.endpoint.ref_proxy_id ?? ''} onChange={(event) => update({ ref_proxy_id: event.currentTarget.value || null })}>
               <option value="">{props.tr('No proxy groups found')}</option>
               <For each={props.optionsState.options}>{(option) => <option value={option.id}>{option.name}{option.enabled ? '' : ` (${props.tr('disabled')})`}</option>}</For>
             </select>
           </label>
           <Show when={props.optionsState.hasMore}>
-            <button class="secondary-button compact" type="button" disabled={props.optionsState.loading} onClick={props.optionsState.onMore}>{props.tr(props.optionsState.loading ? 'Loading…' : 'Load more')}</button>
+            <button type="button" disabled={props.optionsState.loading} onClick={props.optionsState.onMore}>{props.tr(props.optionsState.loading ? 'Loading…' : 'Load more')}</button>
           </Show>
           <p class="text-micro text-muted">{props.tr('The referenced proxy is expanded here in priority order. Cycles and excessive nesting are rejected.')}</p>
         </div>

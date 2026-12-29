@@ -12,6 +12,7 @@ import type { Locale } from '../../lib/i18n';
 import { pagePaths } from '../../lib/navigation';
 import type { ThemeId, ThemeScheme } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
+import { buttonClass } from '../../components/ui/button-classes';
 
 export interface LoginPreferences {
   locale: Locale;
@@ -42,7 +43,13 @@ export interface LoginPageSolidProps {
   actions: LoginActions;
 }
 
-const submitButtonClass = 'btn btn--solid h-9.5 w-full';
+const submitButtonClass = 'inline-flex h-9.5 w-full items-center justify-center gap-[7px] rounded-[8px] border border-accent bg-accent px-3.5 py-0 text-[13px] font-medium text-accent-contrast no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] hover:opacity-[0.88] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[15px] [&_svg]:w-[15px]';
+const fieldLabel = 'grid min-w-0 gap-1.5 [&>span]:text-[12px] [&>span]:text-ink-2';
+const textInput = 'w-full min-w-0 h-[34px] rounded-[8px] border border-rule bg-surface px-2.5 text-ink outline-none [transition:border-color_120ms_ease] placeholder:text-ink-3 focus:border-ink';
+const formError = 'm-0 px-[11px] py-[9px] rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-[12px] leading-[1.45] text-fail';
+const formNote = 'm-0 text-[12px] leading-[1.5] text-ink-2';
+const spinIcon = '[animation:spin_900ms_linear_infinite]';
+const smButton = buttonClass('default', 'sm');
 
 export default function LoginPageSolid(props: LoginPageSolidProps) {
   const store = createLoginStore(
@@ -88,7 +95,7 @@ export default function LoginPageSolid(props: LoginPageSolidProps) {
                 ? props.tr('Session restoration is temporarily rate limited. You can still sign in. Try again in {seconds} seconds.', { seconds: sessionRetryAfterSeconds() })
                 : props.tr('Could not restore a saved session. You can still sign in or retry the check.')}</p></div>
             <Show when={sessionCheckStatus() !== 'checking'}>
-              <button class="btn btn--sm shrink-0 text-ink" type="button" disabled={sessionRetryAfterSeconds() > 0} onClick={retrySessionCheck}>{props.tr('Retry session check')}</button>
+              <button class={`${smButton} shrink-0 text-ink`} type="button" disabled={sessionRetryAfterSeconds() > 0} onClick={retrySessionCheck}>{props.tr('Retry session check')}</button>
             </Show>
           </div>
         </Show>
@@ -99,11 +106,11 @@ export default function LoginPageSolid(props: LoginPageSolidProps) {
 
         <div hidden={mustChangePassword() || store.loginMode !== 'key'}>
           <form class="grid gap-3.5 pt-4.5" onSubmit={(event) => void store.signInWithKey(event)}>
-            <label class="field"><span>{props.tr('API key')}</span><input class="input" type="password" placeholder="exo_..." autocomplete="off" value={store.apiKeyDraft} onInput={(event) => { store.apiKeyDraft = event.currentTarget.value; }} disabled={store.saving} required /></label>
-            <p class="form-note">{props.tr('Sign in with your API key to view its usage and stats.')}</p>
-            <Show when={store.errorMessage}><div class="form-error" role="alert">{store.errorMessage}</div></Show>
+            <label class={fieldLabel}><span>{props.tr('API key')}</span><input class={textInput} type="password" placeholder="exo_..." autocomplete="off" value={store.apiKeyDraft} onInput={(event) => { store.apiKeyDraft = event.currentTarget.value; }} disabled={store.saving} required /></label>
+            <p class={formNote}>{props.tr('Sign in with your API key to view its usage and stats.')}</p>
+            <Show when={store.errorMessage}><div class={formError} role="alert">{store.errorMessage}</div></Show>
             <button class={submitButtonClass} type="submit" disabled={store.saving}>
-              {store.saving ? <LoaderCircle size={15} class="spin" /> : <Check size={15} />}{props.tr('View stats')}
+              {store.saving ? <LoaderCircle size={15} class={spinIcon} /> : <Check size={15} />}{props.tr('View stats')}
             </button>
           </form>
         </div>
@@ -111,9 +118,9 @@ export default function LoginPageSolid(props: LoginPageSolidProps) {
         <div hidden={mustChangePassword() || store.loginMode !== 'admin'}>
           <form class="grid gap-3.5 pt-4.5" onSubmit={(event) => void store.signIn(event)}>
             <PasswordInputSolid label={props.tr('Admin password')} value={store.passwordDraft} onValueChange={(value) => { store.passwordDraft = value; }} visibilityToggleLabel={props.tr('Toggle password visibility')} input={{ required: true, disabled: store.saving || sessionCheckStatus() === 'checking', autocomplete: 'current-password' }} className="" ariaLabel="" errorText="" helperText="" />
-            <Show when={store.errorMessage}><div class="form-error" role="alert">{store.errorMessage}</div></Show>
+            <Show when={store.errorMessage}><div class={formError} role="alert">{store.errorMessage}</div></Show>
             <button class={submitButtonClass} type="submit" disabled={store.saving || sessionCheckStatus() === 'checking'}>
-              {store.saving ? <LoaderCircle size={15} class="spin" /> : <Check size={15} />}{props.tr('Sign in')}
+              {store.saving ? <LoaderCircle size={15} class={spinIcon} /> : <Check size={15} />}{props.tr('Sign in')}
             </button>
           </form>
         </div>
