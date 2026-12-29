@@ -39,7 +39,7 @@ export default function DocsIntegrationsPageSolid(props: Props) {
 
       <section class="grid gap-[18px]">
         <div class={sectionHeading}><span class={kicker}><span class={kickerLine}></span>02</span><h2 class={sectionTitle}>{t(props.locale, 'Choose your client')}</h2><p class={sectionBody}>{t(props.locale, 'Jump to')}</p></div>
-        <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 [@media(max-width:860px)]:grid-cols-[1fr]">
+        <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 [@media(max-width:1023px)]:grid-cols-[1fr]">
           {copy().integrations.guides.map((guide, index) => (
             <article class="flex min-w-0 flex-col gap-2.5 rounded-[12px] border border-rule bg-surface p-[18px]" id={guide.id}>
               <div><span class="text-ink-3 [font:600_11px_var(--mono)]">{String(index + 1).padStart(2, '0')}</span><div><h3 class="text-[14px] font-semibold">{guide.title}</h3><p class="text-[12.5px] leading-[1.55] text-ink-2">{guide.summary}</p></div></div>
