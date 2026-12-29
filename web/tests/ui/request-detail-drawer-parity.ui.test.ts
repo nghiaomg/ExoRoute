@@ -26,7 +26,7 @@ const row: RequestLog = {
 
 function structure(dialog: Element) {
   return {
-    title: dialog.querySelector('.modal-head h2')?.textContent?.trim(),
+    title: dialog.querySelector('.drawer-header h2')?.textContent?.trim(),
     tabs: Array.from(dialog.querySelectorAll('[role="tab"]'), (tab) => tab.textContent?.trim()),
     info: dialog.querySelector('.field-label')?.textContent?.trim(),
     fields: Array.from(dialog.querySelectorAll('.kv dt'), (dt) => dt.textContent?.trim()),

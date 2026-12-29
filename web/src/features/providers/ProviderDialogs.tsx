@@ -34,7 +34,7 @@ function ProviderTestDialog(props: ProviderDialogsSolidProps) {
 
   return (
     <dialog ref={setDialog} class={`modal modal--drawer ${providerDrawerFullscreen}`} aria-labelledby="provider-test-title" onClose={() => props.store.closeTest()} onCancel={(event) => { event.preventDefault(); props.store.closeTest(); }}>
-      <div class="modal-head"><div><h2 id="provider-test-title">{props.tr('Connection test')}</h2><p>{props.tr('Test all')}</p></div></div>
+      <div class="modal-heading drawer-header flex items-start justify-between gap-4 sticky top-0 z-2 m-0 flex-none border-b border-rule bg-surface px-5 py-4"><div><h2 class="m-0 text-[17px] font-semibold tracking-[-0.01em] text-ink" id="provider-test-title">{props.tr('Connection test')}</h2><p class="mt-[3px] text-[12px] text-muted">{props.tr('Test all')}</p></div></div>
       <div class="modal-body">
         <For each={props.store.testRows}>{(row) => <div class={cardClass}><div class={cardHeadClass}><div class={cardTitleClass}>{row.name}</div><span class={statusClass(row.state)}>{row.detail}</span></div></div>}</For>
       </div>

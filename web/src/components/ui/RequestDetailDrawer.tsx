@@ -76,7 +76,7 @@ export default function RequestDetailDrawerSolid(props: RequestDetailDrawerSolid
     const row = selected();
     const requestId = () => row.request_id ?? row.id ?? props.tr('Request');
     return <dialog ref={setDialog} class="modal modal--drawer request-detail-drawer" aria-labelledby="req-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onCancel={(event) => { event.preventDefault(); close(); }} onClose={props.onClose}>
-      <div class="modal-head"><div class="min-w-0"><h2 id="req-dialog-title">{props.tr('Request detail')}</h2><p>{requestId()} · {row.model}</p></div><button type="button" class={`button-control button-custom modal-close ${CLOSE_BUTTON}`} aria-label={props.tr('Close dialog')} onClick={close}>×</button></div>
+      <div class="modal-heading drawer-header flex items-start justify-between gap-4 sticky top-0 z-2 m-0 flex-none border-b border-rule bg-surface px-5 py-4"><div class="min-w-0"><h2 class="m-0 text-[17px] font-semibold tracking-[-0.01em] text-ink" id="req-dialog-title">{props.tr('Request detail')}</h2><p class="mt-[3px] text-[12px] text-muted">{requestId()} · {row.model}</p></div><button type="button" class={`button-control button-custom modal-close ${CLOSE_BUTTON}`} aria-label={props.tr('Close dialog')} onClick={close}>×</button></div>
       <div class="modal-body">
         <div class="mb-3.5 flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Request detail')}><For each={REQUEST_DRAWER_TABS}>{(item) => <button type="button" role="tab" class={DRAWER_TAB} aria-selected={tab() === item.id} onClick={() => setTab(item.id)}>{props.tr(item.labelKey)}</button>}</For></div>
         <Show when={tab() === 'request'}>

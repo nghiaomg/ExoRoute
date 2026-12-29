@@ -197,7 +197,7 @@ describe('production requests page', () => {
     expect(dialog.classList.contains('modal--drawer')).toBe(true);
     expect(dialog.querySelector('.modal-body')).not.toBeNull();
     expect(dialog.classList.contains('modal')).toBe(true);
-    expect(dialog.querySelector('.modal-head')).not.toBeNull();
+    expect(dialog.querySelector('.modal-heading.drawer-header')).not.toBeNull();
     expect(dialog.textContent).toContain('Request detail');
     expect(dialog.textContent).toContain('Request info');
     expect(dialog.textContent).toContain('provider exploded');

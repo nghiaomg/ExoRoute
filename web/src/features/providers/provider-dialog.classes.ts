@@ -16,7 +16,7 @@ export const providerPlainInput = 'h-[var(--control-height)] w-full min-w-0 roun
 
 export const providerFormError = 'm-0 rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[11px] py-[9px] text-[12px] leading-[1.45] text-fail';
 
-export const providerDrawerHeading = 'sticky top-0 z-2 m-0 flex flex-none items-start justify-between gap-4 border-b border-rule bg-surface px-5 py-4';
+export const providerDrawerHeading = 'modal-heading drawer-header sticky top-0 z-2 m-0 flex flex-none items-start justify-between gap-4 border-b border-rule bg-surface px-5 py-4';
 
 export const providerModalHeading = 'flex items-start justify-between gap-4 px-5 pt-[18px]';
 
