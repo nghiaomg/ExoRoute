@@ -3199,6 +3199,7 @@ export const id: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "Perubahan host/porta perlu restart ExoRoute.",
   "The classic light dashboard.": "Dasbor terang klasik.",
   "The classic dark dashboard.": "Dasbor gelap klasik.",
+  "The dark dashboard.": "Dasbor gelap.",
   "Language & density": "Bahasa & kepadatan",
   "Reset appearance": "Atur ulang tampilan",
   "Classic theme follows this browser appearance.": "Classic mengikuti tampilan browser ini.",

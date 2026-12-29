@@ -3200,6 +3200,7 @@ export const ar: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "تغييرات المضيف/المنفذ تتطلب إعادة تشغيل ExoRoute.",
   "The classic light dashboard.": "لوحة التحكم الفاتحة الكلاسيكية.",
   "The classic dark dashboard.": "لوحة التحكم الداكنة الكلاسيكية.",
+  "The dark dashboard.": "لوحة التحكم الداكنة.",
   "Language & density": "اللغة والكثافة",
   "Reset appearance": "إعادة ضبط المظهر",
   "Classic theme follows this browser appearance.": "Classic يتبع مظهر هذا المتصفح.",

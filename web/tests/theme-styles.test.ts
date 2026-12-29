@@ -22,7 +22,7 @@ test('theme catalog has only classic light and dark and matches first-paint boot
   assert.deepEqual(THEMES.map(({ id }) => id), expectedThemeIds);
   assert.deepEqual(themeBootstrapCatalogIds(), expectedThemeIds);
   for (const theme of THEMES) {
-    assert.equal(theme.styleTag, 'Classic');
+    assert.equal(theme.styleTag, theme.id === 'dark' ? 'Dark' : 'Classic');
     assert.equal(theme.swatches.length, 4);
     assert.match(theme.metaColor, /^#[0-9a-f]{6}$/i);
   }

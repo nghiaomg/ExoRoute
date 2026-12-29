@@ -3198,6 +3198,7 @@ export const zh: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "更改主机/端口后需重启 ExoRoute 进程。",
   "The classic light dashboard.": "经典浅色仪表盘。",
   "The classic dark dashboard.": "经典深色仪表盘。",
+  "The dark dashboard.": "深色仪表盘。",
   "Language & density": "语言与密度",
   "Reset appearance": "恢复默认外观",
   "Classic theme follows this browser appearance.": "Classic 遵循此浏览器的外观设置。",

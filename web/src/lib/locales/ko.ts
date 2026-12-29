@@ -3199,6 +3199,7 @@ export const ko: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "호스트/포트 변경은 ExoRoute 재시작 후 적용됩니다.",
   "The classic light dashboard.": "클래식 라이트 대시보드입니다.",
   "The classic dark dashboard.": "클래식 다크 대시보드입니다.",
+  "The dark dashboard.": "다크 대시보드입니다.",
   "Language & density": "언어 및 밀도",
   "Reset appearance": "외관 초기화",
   "Classic theme follows this browser appearance.": "Classic은 이 브라우저의 외관을 따릅니다.",

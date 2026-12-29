@@ -3200,6 +3200,7 @@ export const hi: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "होस्ट/पोर्ट परिवर्तन के लिए ExoRoute पुनः प्रारंभ आवश्यक है।",
   "The classic light dashboard.": "क्लासिक लाइट डैशबोर्ड।",
   "The classic dark dashboard.": "क्लासिक डार्क डैशबोर्ड।",
+  "The dark dashboard.": "डार्क डैशबोर्ड।",
   "Language & density": "भाषा और घनत्व",
   "Reset appearance": "रूप पुनः सेट करें",
   "Classic theme follows this browser appearance.": "Classic इस ब्राउज़र की उपस्थिति का पालन करता है।",

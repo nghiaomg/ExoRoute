@@ -29,7 +29,7 @@ export default function AppearancePanel(props: AppearancePanelProps) {
   return <div class="grid gap-4.5">
     <section class={panel}>
       {sectionHeader(props.tr('Theme'), props.tr('Applied immediately across the dashboard and remembered in this browser.'))}
-      <div class="grid grid-cols-2 gap-2.5 max-[700px]:grid-cols-1" role="radiogroup" aria-label={props.tr('Theme')}>
+      <div class="grid grid-cols-3 gap-2.5 max-[900px]:grid-cols-1" role="radiogroup" aria-label={props.tr('Theme')}>
         <label class={themeOption}>
           <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="system" checked={props.themePreference === 'system'} onChange={() => props.onThemePreferenceChange('system')} />
           <span><strong class="block text-body font-semibold text-ink">{props.tr('System theme')}</strong><br /><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('Follow your operating system appearance setting.')}</small></span>
@@ -37,6 +37,10 @@ export default function AppearancePanel(props: AppearancePanelProps) {
         <label class={themeOption}>
           <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="light" checked={props.themePreference === 'light'} onChange={() => props.onThemePreferenceChange('light')} />
           <span><strong class="block text-body font-semibold text-ink">{props.tr('Classic')}</strong><br /><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('The classic light dashboard.')}</small></span>
+        </label>
+        <label class={themeOption}>
+          <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="dark" checked={props.themePreference === 'dark'} onChange={() => props.onThemePreferenceChange('dark')} />
+          <span><strong class="block text-body font-semibold text-ink">{props.tr('Dark')}</strong><br /><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('The dark dashboard.')}</small></span>
         </label>
       </div>
     </section>
@@ -48,7 +52,6 @@ export default function AppearancePanel(props: AppearancePanelProps) {
         <div class={fieldGroup}><span class={fieldLabel}>{props.tr('Display density')}</span><div class={segment} role="group" aria-label={props.tr('Display density')}><For each={densities}>{(item) => <button class={segmentButton} type="button" data-density={item} aria-pressed={props.density === item} onClick={() => props.onDensityChange(item)}>{props.tr(item === 'compact' ? 'Compact' : 'Comfortable')}</button>}</For></div></div>
       </div>
       <div class="mt-4"><button class="min-h-7 rounded-lg border border-rule bg-surface px-3 text-xs text-ink hover:bg-surface-sunken" type="button" onClick={() => { props.onThemePreferenceChange('system'); props.onLocaleChange('vi'); props.onDensityChange('comfortable'); }}>{props.tr('Reset appearance')}</button></div>
-      <p class="mb-0 mt-2 text-xs text-muted">{props.tr('Classic theme follows this browser appearance.')} ({props.theme})</p>
     </section>
   </div>;
 }

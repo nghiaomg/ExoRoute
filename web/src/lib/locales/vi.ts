@@ -3194,6 +3194,7 @@ export const vi: Record<TranslationKey, string> = {
   "Host and port changes require a restart of the ExoRoute process.": "Thay đổi host/cổng chỉ có hiệu lực sau khi khởi động lại tiến trình ExoRoute.",
   "The classic light dashboard.": "Giao diện sáng cổ điển.",
   "The classic dark dashboard.": "Giao diện tối cổ điển.",
+  "The dark dashboard.": "Giao diện tối.",
   "Language & density": "Ngôn ngữ & mật độ",
   "Reset appearance": "Khôi phục giao diện mặc định",
   "Classic theme follows this browser appearance.": "Classic dùng theo giao diện của trình duyệt này.",

@@ -14,11 +14,11 @@ describe('settings rebuilt from sketch', () => {
     expect(page).not.toContain("id: 'backup'");
   });
 
-  test('appearance exposes only system and classic themes', () => {
+  test('appearance exposes system, classic and dark as separate themes', () => {
     const panel = source('src/features/settings/AppearancePanel.tsx');
     expect(panel).toContain('value="system"');
     expect(panel).toContain('value="light"');
-    expect(panel).not.toContain('value="dark"');
+    expect(panel).toContain('value="dark"');
     expect(panel).not.toContain('THEMES.map');
   });
 

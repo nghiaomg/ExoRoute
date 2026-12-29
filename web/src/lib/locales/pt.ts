@@ -3199,6 +3199,7 @@ export const pt: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "Alterações de host/porta exigem reiniciar o ExoRoute.",
   "The classic light dashboard.": "Painel clássico claro.",
   "The classic dark dashboard.": "Painel clássico escuro.",
+  "The dark dashboard.": "Painel escuro.",
   "Language & density": "Idioma e densidade",
   "Reset appearance": "Restaurar aparência",
   "Classic theme follows this browser appearance.": "Classic segue a aparência deste navegador.",

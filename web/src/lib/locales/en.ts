@@ -3193,6 +3193,7 @@ export const en = {
   "Host and port changes require a restart of the ExoRoute process.": "Host and port changes require a restart of the ExoRoute process.",
   "The classic light dashboard.": "The classic light dashboard.",
   "The classic dark dashboard.": "The classic dark dashboard.",
+  "The dark dashboard.": "The dark dashboard.",
   "Language & density": "Language & density",
   "Reset appearance": "Reset appearance",
   "Classic theme follows this browser appearance.": "Classic theme follows this browser appearance.",

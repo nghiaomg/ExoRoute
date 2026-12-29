@@ -3199,6 +3199,7 @@ export const ja: Catalog = {
   "Host and port changes require a restart of the ExoRoute process.": "ホスト/ポートの変更は ExoRoute の再起動後に有効です。",
   "The classic light dashboard.": "クラシックなライトダッシュボード。",
   "The classic dark dashboard.": "クラシックなダークダッシュボード。",
+  "The dark dashboard.": "ダークのダッシュボード。",
   "Language & density": "言語と密度",
   "Reset appearance": "外観をリセット",
   "Classic theme follows this browser appearance.": "Classic はこのブラウザーの外観に従います。",

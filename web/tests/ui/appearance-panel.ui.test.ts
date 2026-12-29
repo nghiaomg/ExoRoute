@@ -7,7 +7,7 @@ import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 const tr: Translate = (key) => key;
 afterEach(cleanupSolid);
 
-function renderAppearance(themePreference: 'system' | 'light' = 'system') {
+function renderAppearance(themePreference: 'system' | 'light' | 'dark' = 'system') {
   const onThemePreferenceChange = vi.fn();
   const onLocaleChange = vi.fn();
   const onDensityChange = vi.fn();
@@ -27,14 +27,15 @@ function renderAppearance(themePreference: 'system' | 'light' = 'system') {
 }
 
 describe('appearance panel', () => {
-  test('offers only System and Classic theme radios', () => {
+  test('offers System, Classic and Dark as separate theme radios', () => {
     renderAppearance();
     const group = screen.getByRole('radiogroup', { name: 'Theme' });
     const radios = within(group).getAllByRole('radio');
-    expect(radios).toHaveLength(2);
-    expect(radios.map((radio) => radio.getAttribute('value'))).toEqual(['system', 'light']);
+    expect(radios).toHaveLength(3);
+    expect(radios.map((radio) => radio.getAttribute('value'))).toEqual(['system', 'light', 'dark']);
     expect(screen.getByRole('radio', { name: /System theme/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Classic/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Dark/ })).toBeTruthy();
     expect(screen.queryByText(/Tokyo Night|Claude|Catppuccin/)).toBeNull();
   });
 
@@ -42,6 +43,12 @@ describe('appearance panel', () => {
     const { onThemePreferenceChange } = renderAppearance('system');
     await fireEvent.click(screen.getByRole('radio', { name: /Classic/ }));
     expect(onThemePreferenceChange).toHaveBeenCalledWith('light');
+  });
+
+  test('choosing Dark routes the dark preference, not Classic', async () => {
+    const { onThemePreferenceChange } = renderAppearance('light');
+    await fireEvent.click(screen.getByRole('radio', { name: /Dark/ }));
+    expect(onThemePreferenceChange).toHaveBeenLastCalledWith('dark');
   });
 
   test('locale and density are segmented controls', async () => {
