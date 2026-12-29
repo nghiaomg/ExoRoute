@@ -9,7 +9,7 @@ import type { ThemeId, ThemePreference } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
 import { copyText } from '../../lib/clipboard';
 import { docsCopy } from './docsCopy';
-import './docs-v2.css';
+import './docs.css';
 
 interface Preferences {
   locale: Locale;

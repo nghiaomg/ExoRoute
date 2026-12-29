@@ -27,7 +27,7 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
 
 test('v2 page styles define the sketch component classes', () => {
   const styles: Array<[string, string[]]> = [
-    ['web/src/features/quota/quota-v2.css', ['.quota-grid', '.quota-card-head', '.account-row']],
+    ['web/src/features/quota/quota.css', ['.quota-grid', '.quota-card-head', '.account-row']],
     ['web/src/styles/tailwind.css', ['--color-chat-surface:', '--color-chat-panel:', '--color-chat-model-bar:']],
   ];
   for (const [path, needles] of styles) {

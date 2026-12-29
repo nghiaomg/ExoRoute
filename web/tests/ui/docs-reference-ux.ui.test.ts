@@ -48,7 +48,7 @@ describe('docs reference UX', () => {
   test('code samples use pre/code and the feature stylesheet styles them', async () => {
     const container = renderSolid(DocsReferencePageSolid, { locale: 'en' });
     expect(container.querySelectorAll('.docs-code-block pre code').length).toBe(2);
-    const css = await readFile('src/features/docs/docs-v2.css', 'utf8');
+    const css = await readFile('src/features/docs/docs.css', 'utf8');
     expect(css).toContain('font: 12.5px/1.6 var(--mono)');
     expect(css).toContain('overflow-x: auto');
     expect(css).toContain('tbody tr:nth-child(even)');

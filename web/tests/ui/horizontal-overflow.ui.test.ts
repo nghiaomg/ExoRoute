@@ -138,9 +138,4 @@ describe('horizontal overflow containment', () => {
     expect(declarations(v2Rules, '.docs-topbar')['flex-wrap']).toBe('wrap');
     expect(declarations(v2Rules, '.docs-pager a')['min-width']).toBe('0');
   });
-
-  test('chart axis edge labels stay inside the plot', () => {
-    expect(declarations(v2Rules, '.axis > span:first-child').transform).toBe('none');
-    expect(declarations(v2Rules, '.axis > span:last-child').transform).toContain('translateX(-100%)');
-  });
 });

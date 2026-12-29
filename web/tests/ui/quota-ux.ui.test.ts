@@ -66,7 +66,7 @@ const  name = '42-glances-decades+split2424407867f4@icloud.com';
   });
 
   test('uses a bounded, fully styled feature stylesheet', async () => {
-    const css = await readFile('src/features/quota/quota-v2.css', 'utf8');
+    const css = await readFile('src/features/quota/quota.css', 'utf8');
     expect(css).toContain('min-width: 0');
     expect(css).toContain('background: var(--warn-bg)');
     expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');

@@ -48,7 +48,5 @@ dialog.modal--drawer > form > .modal-body,
 dialog.modal--drawer > .modal-body { flex: 1 1 auto; min-height: 0; max-height: none; padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
 dialog.modal--drawer > form > .modal-actions,
 dialog.modal--drawer > .modal-actions { flex: 0 0 auto; margin: 0; border-top: 1px solid var(--rule); background: var(--surface); }
-dialog.modal--drawer.edit-key-dialog { overflow-y: auto; max-height: calc(100dvh - 32px); }
-.edit-key-footer { flex: 0 0 auto; }
 .modal-form { display: grid; gap: 14px; min-width: 0; }
 }

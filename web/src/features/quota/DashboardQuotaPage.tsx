@@ -6,7 +6,7 @@ import { formatCount, type Translate } from '../../lib/format';
 import { createQuotaStore, type ConnectionState } from './quota.store';
 import QuotaProviderCardSolid from './QuotaProviderCard';
 import QuotaMeterSolid from './QuotaMeter';
-import './quota-v2.css';
+import './quota.css';
 import '../../styles/dialog.css';
 
 export interface DashboardQuotaPageSolidProps {
