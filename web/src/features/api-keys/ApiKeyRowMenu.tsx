@@ -40,11 +40,11 @@ export default function ApiKeyRowMenu(props: ApiKeyRowMenuProps) {
   ];
 
   return <div class="relative" ref={container}>
-    <button class="grid size-[30px] place-items-center rounded-lg border border-[var(--rule)] bg-surface text-sm text-muted hover:bg-surface-sunken" type="button" aria-haspopup="menu" aria-expanded={props.open} aria-label={props.tr('More actions for {name}', { name: props.apiKey.name })} title={props.tr('Rotate secret')} onClick={(event) => { event.stopPropagation(); props.onToggleMenu(); }}>⋯</button>
+    <button class="grid size-7.5 place-items-center rounded-lg border border-rule bg-surface text-sm text-muted hover:bg-surface-sunken" type="button" aria-haspopup="menu" aria-expanded={props.open} aria-label={props.tr('More actions for {name}', { name: props.apiKey.name })} title={props.tr('Rotate secret')} onClick={(event) => { event.stopPropagation(); props.onToggleMenu(); }}>⋯</button>
     <Show when={props.open}>
-      <div class="absolute end-0 top-full z-30 mt-1 grid min-w-44 overflow-hidden rounded-xl border border-[var(--rule)] bg-surface p-1 shadow-lg" role="menu">
+      <div class="absolute end-0 top-full z-30 mt-1 grid min-w-44 overflow-hidden rounded-xl border border-rule bg-surface p-1 shadow-lg" role="menu">
         <For each={items()}>{(item, index) => <>
-          <Show when={index() === 3}><hr class="my-1 border-0 border-t border-[var(--rule)]" /></Show>
+          <Show when={index() === 3}><hr class="my-1 border-0 border-t border-rule" /></Show>
           <button class={`w-full rounded-lg border-0 bg-transparent px-3 py-2 text-left text-xs hover:bg-surface-sunken ${item.danger ? 'text-fail' : 'text-ink'}`} type="button" role="menuitem" onClick={(event) => { event.stopPropagation(); item.action(); }}>{item.label}</button>
         </>}</For>
       </div>

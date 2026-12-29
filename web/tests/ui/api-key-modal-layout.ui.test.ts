@@ -17,7 +17,7 @@ describe('API key modal layout', () => {
   });
 
   test('footer divider styling', () => {
-    expect(page).toContain('flex justify-end gap-2 border-t border-[var(--rule)]');
+    expect(page).toContain('action-row mt-3 px-5 pb-3');
   });
 
   test('budget cap placeholder and tabular nums', () => {
@@ -34,7 +34,7 @@ describe('API key modal layout', () => {
   });
 
   test('form controls use shared semantic tokens and responsive widths', () => {
-    expect(page).toContain('box-border!');
+    expect(page).toContain('h-[var(--control-height)] w-full min-w-0');
     expect(page).toContain('grid-cols-1 gap-3 min-[640px]:grid-cols-2');
   });
 

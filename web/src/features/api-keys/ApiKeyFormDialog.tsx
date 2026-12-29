@@ -28,8 +28,11 @@ export interface ApiKeyFormDialogProps {
   onClose: () => void;
 }
 
-const inputClass = 'box-border! h-[var(--control-height)] w-full min-w-0 rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-55';
-const buttonClass = 'inline-flex min-h-[var(--control-height)] items-center justify-center rounded-lg border border-[var(--rule)] bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-55';
+const inputClass = 'h-[var(--control-height)] w-full min-w-0 rounded-control border border-rule bg-surface px-3 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-55';
+const buttonBase = 'inline-flex min-h-[var(--control-height)] items-center justify-center rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed';
+const buttonClass = `${buttonBase} border-rule bg-surface text-ink hover:bg-surface-sunken disabled:opacity-55`;
+const primaryButtonClass = `${buttonBase} border-transparent bg-ink text-surface! hover:opacity-90 disabled:bg-ink-3`;
+const fieldLabel = 'grid min-w-0 gap-1.5 text-xs text-muted';
 
 export default function ApiKeyFormDialog(props: ApiKeyFormDialogProps) {
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
@@ -56,17 +59,18 @@ export default function ApiKeyFormDialog(props: ApiKeyFormDialogProps) {
   onCleanup(() => layer?.destroy());
 
   return <Show when={props.open()}>
-    <dialog ref={setDialog} open class="modal modal--wide max-h-[calc(100dvh-32px)] max-w-[880px]" aria-labelledby="api-key-form-title" onCancel={(event) => { event.preventDefault(); props.onClose(); }} onClose={props.onClose}>
+    <dialog ref={setDialog} open class="modal modal--wide max-h-[calc(100dvh-32px)] max-w-220" aria-labelledby="api-key-form-title" onCancel={(event) => { event.preventDefault(); props.onClose(); }} onClose={props.onClose}>
       <form class="grid min-w-0" onSubmit={props.onSubmit}>
-        <div class="modal-head flex items-start justify-between gap-4 border-b border-[var(--rule)] px-5 py-4">
+        <div class="modal-head flex items-start justify-between gap-4 border-b border-rule px-5">
           <div><h2 class="m-0 text-[17px] font-semibold text-ink" id="api-key-form-title">{props.tr(props.editing ? 'Edit API key' : 'New API key')}</h2><p class="mt-1 text-xs text-muted">{props.tr('Copy it now — it will not be shown again.')}</p></div>
           <button class="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-surface-sunken" type="button" aria-label={props.tr('Close')} onClick={props.onClose}>×</button>
         </div>
         <div class="grid min-w-0 gap-4 overflow-y-auto px-5 py-4">
           <div class="grid min-w-0 grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-            <label class="grid min-w-0 gap-1.5 text-xs text-muted"><span>{props.tr('Key name')}</span><input class={inputClass} type="text" maxlength="60" required placeholder={props.tr('e.g. staging-app')} value={props.name()} onInput={(event) => props.setName(event.currentTarget.value)} /></label>
-            <label class="grid min-w-0 gap-1.5 text-xs text-muted"><span>{props.tr('RPM')}</span><input class={inputClass} type="number" min="1" max="10000" step="1" value={props.rpm()} onInput={(event) => props.setRpm(event.currentTarget.value)} /></label>
-            <div class="grid min-w-0 gap-1.5 text-xs text-muted"><span>{props.tr('Status')}</span><label class="inline-flex min-h-[var(--control-height)] items-center gap-2 text-[13px] text-ink"><input class="size-4 accent-accent" type="checkbox" checked={props.enabled()} onChange={(event) => props.setEnabled(event.currentTarget.checked)} />{props.tr('Activate key now')}</label></div>
+            <label class={fieldLabel}><span>{props.tr('Key name')}</span><input class={inputClass} type="text" maxlength="60" required placeholder={props.tr('e.g. staging-app')} value={props.name()} onInput={(event) => props.setName(event.currentTarget.value)} /></label>
+            <label class={fieldLabel}><span>{props.tr('RPM')}</span><input class={inputClass} type="number" min="1" max="10000" step="1" value={props.rpm()} onInput={(event) => props.setRpm(event.currentTarget.value)} /></label>
+            <div class={fieldLabel}><span>{props.tr('Status')}</span><label class="inline-flex min-h-[var(--control-height)] items-center gap-2 text-body text-ink">
+              <input class="size-4 accent-accent" type="checkbox" checked={props.enabled()} onChange={(event) => props.setEnabled(event.currentTarget.checked)} />{props.tr('Activate key now')}</label></div>
           </div>
           <ApiKeyScopeFields
             tr={props.tr}
@@ -82,11 +86,11 @@ export default function ApiKeyFormDialog(props: ApiKeyFormDialogProps) {
             modelRulesId={props.editing ? 'edit-api-keys' : 'new-api-keys'}
             disabled={props.busy()}
           />
-          <Show when={props.error()}><p class="m-0 rounded-lg border border-fail/30 bg-fail/10 p-3 text-xs text-fail" role="alert">{props.error()}</p></Show>
+          <Show when={props.error()}><p class="notice-fail m-0" role="alert">{props.error()}</p></Show>
         </div>
-        <div class="mt-3 flex justify-end gap-2 border-t border-[var(--rule)] px-5 py-3">
+        <div class="action-row mt-3 px-5 pb-3">
           <button class={buttonClass} type="button" onClick={props.onClose}>{props.tr('Cancel')}</button>
-          <button class={`${buttonClass} border-transparent bg-ink! text-surface! hover:opacity-90 disabled:bg-[var(--ink-3)]! disabled:opacity-100`} type="submit" disabled={props.busy() || !props.name().trim()}>{props.tr(props.editing ? 'Save changes' : 'Create key')}</button>
+          <button class={primaryButtonClass} type="submit" disabled={props.busy() || !props.name().trim()}>{props.tr(props.editing ? 'Save changes' : 'Create key')}</button>
         </div>
       </form>
     </dialog>
