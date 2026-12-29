@@ -12,7 +12,7 @@ test('v2 dashboard pages use their sketch-style roots and feature styles', () =>
     ['web/src/features/combos/DashboardCombosPage.tsx', ['ComboEditorDialogSolid', 'ComboChainSolid', 'data-combo-card'], 'ComboEditorDialogSolid'],
     ['web/src/features/quota/DashboardQuotaPage.tsx', ['quota-grid', 'QuotaProviderCardSolid'], 'quota-grid'],
     ['web/src/features/quota/QuotaProviderCard.tsx', ['quota-card-head', 'quota-provider', 'account-row'], 'quota-card-head'],
-    ['web/src/features/settings/DashboardSettingsPage.tsx', ['role="tablist"', 'role="tabpanel"', 'grid gap-[18px]'], 'grid gap-[18px]'],
+    ['web/src/features/settings/DashboardSettingsPage.tsx', ['role="tablist"', 'role="tabpanel"', 'grid gap-4.5'], 'grid gap-4.5'],
     ['web/src/features/chat/DashboardChatPage.tsx', ['chat-layout', 'chat-side', 'chat-main'], 'chat-surface'],
     ['web/src/features/help/DashboardHelpPage.tsx', ['grid-cols-4', 'min-[1001px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]', 'Gateway endpoint'], 'grid-cols-4'],
   ];

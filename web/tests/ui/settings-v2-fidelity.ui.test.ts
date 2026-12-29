@@ -9,7 +9,7 @@ describe('settings v2 fidelity', () => {
     expect(existsSync(resolve(process.cwd(), 'src/features/settings/settings-v2.css'))).toBe(false);
     const page = source('src/features/settings/DashboardSettingsPage.tsx');
     expect(page).not.toContain('settings-v2.css');
-    expect(page).toContain('grid gap-[18px]');
+    expect(page).toContain('grid gap-4.5');
     for (const panel of ['OperationalSettingsPanel', 'AppearancePanel', 'DatabaseBackupPanel', 'OutputStylesPanel']) {
       const text = source(`src/features/settings/${panel}.tsx`);
       expect(text).not.toMatch(/settings-(shell|panel|card)/);
