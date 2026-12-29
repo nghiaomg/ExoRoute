@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import LanguageSelect from '../../src/components/layout/LanguageSelect.svelte';
+import LanguageSelect from '../../src/components/layout/LanguageSelect';
 import type { Translate } from '../../src/lib/format';
 
 const SOURCES = [
-  'src/features/providers/DashboardProvidersPage.svelte',
+  'src/features/providers/DashboardProvidersPage.tsx',
   'src/features/overview/DashboardOverviewPage.tsx',
   'src/features/chat/DashboardChatPage.tsx',
   'src/features/settings/DashboardSettingsPage.tsx',
@@ -27,7 +27,7 @@ describe('dialog standardization', () => {
 
   test('shared primitives expose the language select on docs layout', () => {
     expect(readFileSync(resolve(process.cwd(), 'src/features/docs/DocsLayout.tsx'), 'utf8')).toContain('LanguageSelectSolid');
-    expect(readFileSync(resolve(process.cwd(), 'src/components/layout/LanguageSelect.svelte'), 'utf8')).toContain('select');
+    expect(readFileSync(resolve(process.cwd(), 'src/components/layout/LanguageSelect.tsx'), 'utf8')).toContain('select');
     expect(LanguageSelect).toBeTypeOf('function');
     expect(tr('Hello {name}', { name: 'Ada' })).toBe('Hello Ada');
   });

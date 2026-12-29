@@ -4,7 +4,7 @@ import { proxyApi } from '../../lib/api/proxies';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
-import type { GatewayProxy, ProxyEndpoint, ProxyProviderOption } from '../../lib/types/proxies';
+import type { GatewayProxy, ProxyProviderOption } from '../../lib/types/proxies';
 import { blankProxy, normalizeProxyDraft } from './proxy.state';
 
 type ProxyDraft = Omit<GatewayProxy, 'id' | 'created_at' | 'updated_at' | 'provider_count'>;

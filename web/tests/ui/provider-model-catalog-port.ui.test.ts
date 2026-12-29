@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderModelCatalogSolid from '../../src/features/providers/ProviderModelCatalog';
 import ProviderModelTestsSolid from '../../src/features/providers/ProviderModelTests';

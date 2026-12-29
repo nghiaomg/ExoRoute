@@ -1,12 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import Dialog from '../../src/components/ui/Dialog.svelte';
+import DialogHarness from './support/DialogHarness';
 
 const copy = { title: 'Drawer title', closeLabel: 'Close dialog' };
-const body = createRawSnippet(() => ({ render: () => '<p>Drawer content</p>' }));
+const body = document.createElement('p');
+body.textContent = 'Drawer content';
 
 function stubDialog(): void {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -30,7 +30,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('shared drawer layout', () => {
   test('renders a docked panel, header, body, and locked page scroll', async () => {
     const onClose = vi.fn();
-    render(Dialog, { props: { open: true, variant: 'drawer', copy, actions: { onClose }, children: body } });
+    render(DialogHarness, { props: { variant: 'drawer', copy, onClose, children: body.cloneNode(true) } });
     const dialog = document.querySelector('dialog.modal--drawer') as HTMLDialogElement;
     expect(dialog).not.toBeNull();
     expect(dialog.open).toBe(true);

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProxyEndpointEditorSolid from '../../src/features/proxies/ProxyEndpointEditor';
 import { cleanupSolid, renderSolid } from './ui-test-utils';

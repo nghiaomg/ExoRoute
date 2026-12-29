@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import NotFoundPageSolid from '../../src/components/layout/NotFoundPage';
 import type { Translate } from '../../src/lib/format';

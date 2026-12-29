@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from './ui-testing-library';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import DashboardAppShell from '../../src/components/layout/DashboardAppShell.svelte';
+import DashboardAppShell from '../../src/components/layout/DashboardAppShell';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

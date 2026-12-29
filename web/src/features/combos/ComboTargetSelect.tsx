@@ -1,7 +1,7 @@
 import { createSignal, Show } from 'solid-js';
 import type { ComboProviderOption, GatewayCombo } from '../../lib/types';
 import type { Translate } from '../../lib/format';
-import ComboSelectSolid, { type ComboSelectItem } from './ComboSelect';
+import ComboSelectSolid from './ComboSelect';
 
 const MAX_VISIBLE_TARGETS = 40;
 const PROVIDER_PREFIX = 'provider:';

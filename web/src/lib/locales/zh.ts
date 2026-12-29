@@ -3246,4 +3246,7 @@ export const zh: Catalog = {
   "Start date": "开始日期",
   "End date": "结束日期",
   "Select a past range between one minute and 90 days.": "请选择过去一分钟至九十天的时间范围。",
+  'Retry loading proxy options': '重试加载代理选项',
+  'Could not copy model ID.': '无法复制模型 ID。',
+  'this provider': '此提供商',
 };

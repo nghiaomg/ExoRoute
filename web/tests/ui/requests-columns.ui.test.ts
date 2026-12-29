@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';

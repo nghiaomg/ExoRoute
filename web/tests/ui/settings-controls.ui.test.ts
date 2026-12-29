@@ -30,7 +30,9 @@ describe('Solid settings panels', () => {
     render(SettingsGeneralPanel, { props: { tr } });
 
     const retention = await screen.findByLabelText(/Log retention \(days\)/);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     await fireEvent.input(retention, { target: { value: '45' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy());
     await fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());

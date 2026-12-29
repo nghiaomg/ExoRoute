@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
 import { proxyApi } from '../../src/lib/api/proxies';

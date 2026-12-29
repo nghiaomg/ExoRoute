@@ -1,5 +1,5 @@
-import { cleanup } from '@testing-library/svelte';
 import { afterEach, vi } from 'vitest';
+import { cleanupSolid } from './ui-test-utils';
 
 // The Solid app probes the existing key-portal session during anonymous
 // bootstrap. jsdom has no fetch implementation, and an unanswered probe
@@ -19,7 +19,8 @@ const defaultFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) 
 vi.stubGlobal('fetch', defaultFetch);
 
 afterEach(() => {
-  cleanup();
+  cleanupSolid();
+  document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
 

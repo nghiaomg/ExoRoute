@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import ProviderDetailRoutePageSolid from '../../src/features/providers/ProviderDetailRoutePage';
 import { comboApi, providerApi, statisticsApi } from '../../src/lib/api';
@@ -83,11 +83,13 @@ describe('Solid provider details route', () => {
     await screen.findByRole('heading', { name: 'OpenAI' });
     fireEvent.click(screen.getByRole('tab', { name: 'API keys' }));
     expect(await screen.findByText('Primary key')).toBeTruthy();
+    vi.mocked(providerApi.providerKeys).mockResolvedValueOnce({ keys: [{ ...key, name: 'Renamed key' }], next_cursor: null });
     fireEvent.click(screen.getByRole('button', { name: 'Rename key “Primary key”' }));
     fireEvent.input(screen.getByRole('textbox', { name: 'Key name' }), { target: { value: 'Renamed key' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save key name' }));
     await waitFor(() => expect(update).toHaveBeenCalledWith('openai', 'key-1', { name: 'Renamed key' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove provider key “Primary key”' }));
+    expect(await screen.findByText('Renamed key')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove provider key “Renamed key”' }));
     expect(await screen.findByRole('alertdialog', { name: 'Are you absolutely sure?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove key' }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith('openai', 'key-1'));

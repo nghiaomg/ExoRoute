@@ -1,12 +1,15 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import Dialog from '../../src/components/ui/Dialog.svelte';
+import DialogHarness from './support/DialogHarness';
 
 const copy = { title: 'Test dialog', closeLabel: 'Close dialog' };
-const cancelSnippet = createRawSnippet(() => ({
-  render: () => '<button type="button" data-close-modal>Cancel</button>',
-}));
+const cancelButton = () => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.closeModal = '';
+  button.textContent = 'Cancel';
+  return button;
+};
 
 function stubDialogClose(): void {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -30,22 +33,22 @@ afterEach(() => {
 describe('Dialog close contract', () => {
   test('close button calls onClose exactly once', async () => {
     const onClose = vi.fn();
-    render(Dialog, { props: { open: true, copy, actions: { onClose } } });
+    render(DialogHarness, { props: { copy, onClose } });
     await fireEvent.click(await screen.findByRole('button', { name: 'Close dialog' }));
     await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test('data-close-modal buttons route through onClose once and allow veto', async () => {
-    const onClose = vi.fn(() => true);
-    const { unmount } = render(Dialog, { props: { open: true, copy, actions: { onClose }, children: cancelSnippet } });
+    const onClose = vi.fn();
+    const { unmount } = render(DialogHarness, { props: { copy, onClose, children: cancelButton() } });
     await fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(document.querySelector('dialog')).toBeNull());
     expect(onClose).toHaveBeenCalledTimes(1);
     unmount();
 
     const veto = vi.fn(() => false);
-    render(Dialog, { props: { open: true, copy, actions: { onClose: veto }, children: cancelSnippet } });
+    render(DialogHarness, { props: { copy, onClose: veto, children: cancelButton() } });
     await fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(veto).toHaveBeenCalledTimes(1);
     expect(document.querySelector('dialog')).toBeTruthy();

@@ -1,4 +1,26 @@
-import { writable } from 'svelte/store';
+export interface ValueStore<T> {
+  get: () => T;
+  set: (value: T) => void;
+  subscribe: (listener: (value: T) => void) => () => void;
+}
+
+function createValueStore<T>(initialValue: T): ValueStore<T> {
+  let value = initialValue;
+  const listeners = new Set<(value: T) => void>();
+  return {
+    get: () => value,
+    set(next) {
+      if (Object.is(value, next)) return;
+      value = next;
+      listeners.forEach((listener) => listener(value));
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      listener(value);
+      return () => { listeners.delete(listener); };
+    },
+  };
+}
 
 export type DashboardToastTone = 'info' | 'success' | 'error';
 
@@ -8,7 +30,7 @@ export interface DashboardToast {
   tone: DashboardToastTone;
 }
 
-export const dashboardToast = writable<DashboardToast | null>(null);
+export const dashboardToast = createValueStore<DashboardToast | null>(null);
 let toastSeq = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let toastPaused = false;
@@ -60,10 +82,9 @@ export function pauseDashboardToast(): void {
 export function resumeDashboardToast(): void {
   if (!toastPaused) return;
   toastPaused = false;
-  let current: DashboardToast | null = null;
-  dashboardToast.subscribe((toast) => { current = toast; })();
+  const current = dashboardToast.get();
   if (current === null) return;
-  const currentToast: DashboardToast = current;
+  const currentToast = current;
   const duration = currentToast.tone === 'error' ? ERROR_TOAST_MS : DEFAULT_TOAST_MS;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(dismissDashboardToast, duration);
@@ -71,7 +92,7 @@ export function resumeDashboardToast(): void {
 
 let openDialogCount = 0;
 
-export const openDialogCountStore = writable(0);
+export const openDialogCountStore = createValueStore(0);
 
 export function noteDialogOpened(): void {
   openDialogCount += 1;
@@ -88,7 +109,7 @@ export function hasOpenDialog(): boolean {
 }
 
 let confirmResolver: ((value: boolean) => void) | null = null;
-export const confirmRequest = writable<{ message: string; confirmLabel: string; cancelLabel: string } | null>(null);
+export const confirmRequest = createValueStore<{ message: string; confirmLabel: string; cancelLabel: string } | null>(null);
 
 export function confirmAction(message: string, confirmLabel = 'Confirm', cancelLabel = 'Cancel'): Promise<boolean> {
   confirmResolver?.(false);
@@ -105,9 +126,9 @@ export function resolveConfirm(value: boolean): void {
   resolve?.(value);
 }
 
-export const pendingRequestSearch = writable<string | null>(null);
+export const pendingRequestSearch = createValueStore<string | null>(null);
 
-export const pendingRequestApiKeyId = writable<string | null>(null);
+export const pendingRequestApiKeyId = createValueStore<string | null>(null);
 
 export function submitTopSearch(query: string): void {
   const q = query.trim();

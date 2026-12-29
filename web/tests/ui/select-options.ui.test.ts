@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from './ui-testing-library';
 import { describe, expect, test, vi } from 'vitest';
-import SelectOptions from '../../src/components/ui/SelectOptions.svelte';
+import SelectOptions from '../../src/components/ui/SelectOptions';
 
 /**
  * SelectOptions is a native `<select>`: the accessible name comes from the

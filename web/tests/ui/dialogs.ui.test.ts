@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderConfigDialog from '../../src/features/providers/ProviderConfigDialog.svelte';
+import ProviderConfigDialog from '../../src/features/providers/ProviderConfigDialog';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider } from '../../src/lib/types';
@@ -33,7 +33,7 @@ describe('complex admin dialogs', () => {
     const onProviderUpdated = vi.fn();
 
     render(ProviderConfigDialog, {
-      props: { open: true, provider, tr, onProviderUpdated },
+      props: { getOpen: () => true, getProvider: () => provider, tr, onClose: () => {}, onProviderUpdated },
     });
 
     expect(await screen.findByText('Provider settings')).toBeTruthy();

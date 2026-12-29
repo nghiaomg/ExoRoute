@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen } from './ui-testing-library';
 import { describe, expect, test } from 'vitest';
-import StatsCard from '../../src/components/ui/StatsCard.svelte';
+import StatsCard from '../../src/components/ui/StatsCard';
 
 describe('shared StatsCard', () => {
   test('renders the eyebrow, badge, value and title', () => {
@@ -16,11 +16,11 @@ describe('shared StatsCard', () => {
 
     expect(screen.getByText('Network')).toBeTruthy();
     expect(screen.getByText('Live')).toBeTruthy();
-    const kpi = screen.getByText('42');
     expect(screen.getByText('ms')).toBeTruthy();
-    expect(kpi.textContent).toContain('ms');
+    expect(container.querySelector('section')?.textContent).toContain('42');
+    expect(container.querySelector('section')?.textContent).toContain('ms');
     expect(screen.getByText('Providers')).toBeTruthy();
-    expect(container.querySelector('.stat-title')?.textContent).toBe('Providers');
+    expect(container.querySelector('section')?.textContent).toContain('Providers');
     // The details-link action and icon were removed by design; no button remains.
     expect(screen.queryByRole('button')).toBeNull();
   });

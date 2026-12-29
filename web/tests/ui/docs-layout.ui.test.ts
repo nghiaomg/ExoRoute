@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, within } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DocsLayoutSolid from '../../src/features/docs/DocsLayout';
 import { cleanupSolid, renderSolid } from './ui-test-utils';

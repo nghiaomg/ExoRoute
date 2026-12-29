@@ -1,6 +1,6 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
-import { COMBO_STRATEGIES, normalizeWeight, WEIGHT_DEFAULT, comboApi, modelTestApi, requestApi } from '../../lib/api';
+import { COMBO_STRATEGIES, WEIGHT_DEFAULT, comboApi, modelTestApi, requestApi } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';

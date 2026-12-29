@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderCreateDialog from '../../src/features/providers/ProviderCreateDialog.svelte';
+import ProviderCreateDialog from '../../src/features/providers/ProviderCreateDialog';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key) => key;
 afterEach(() => vi.restoreAllMocks());
-function renderModal() { return render(ProviderCreateDialog, { props: { open: true, presets: [], tr, onSaved: vi.fn(), onClose: () => {} } }); }
+function renderModal() { return render(ProviderCreateDialog, { props: { getOpen: () => true, getPresets: () => [], tr, onSaved: vi.fn(), onClose: () => {} } }); }
 
 describe('custom provider modal scale', () => {
   test('compact secondary actions and close button use the shared scale', () => {

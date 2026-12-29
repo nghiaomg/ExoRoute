@@ -3242,4 +3242,7 @@ export const vi: Record<TranslationKey, string> = {
   "Start date": "Ngày bắt đầu",
   "End date": "Ngày kết thúc",
   "Select a past range between one minute and 90 days.": "Chọn khoảng thời gian trong quá khứ từ một phút đến 90 ngày.",
+  'Retry loading proxy options': 'Thử tải lại tùy chọn proxy',
+  'Could not copy model ID.': 'Không thể sao chép ID model.',
+  'this provider': 'nhà cung cấp này',
 };

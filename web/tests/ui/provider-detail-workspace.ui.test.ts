@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailHeader from '../../src/features/providers/ProviderDetailHeader.svelte';
-import ProviderModelCatalog from '../../src/features/providers/ProviderModelCatalog.svelte';
+import ProviderDetailHeader from '../../src/features/providers/ProviderDetailHeader';
+import ProviderModelCatalog from '../../src/features/providers/ProviderModelCatalog';
 
 // ProviderKeysCard/ProviderModelCatalog capture `api` through their module
 // imports; spying after render does not intercept the first load, so the
@@ -40,7 +40,7 @@ describe('provider detail workspace', () => {
   });
   test('shows inline add-key CTA in keys card', async () => {
     keysMock.mockResolvedValue({ keys: [] as ProviderKey[], next_cursor: null, total: 0 });
-    const { default: ProviderKeysCard } = await import('../../src/features/providers/ProviderKeysCard.svelte');
+    const { default: ProviderKeysCard } = await import('../../src/features/providers/ProviderKeysCard');
     render(ProviderKeysCard, { props: { provider, tr, locale: 'en', onProviderChanged: vi.fn(), onAddKey: vi.fn() } });
     await screen.findByText('Add a key to start sending requests');
     expect(screen.getAllByRole('button', { name: /Add API key/ }).length).toBe(2);

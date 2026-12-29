@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPage';
@@ -55,7 +55,7 @@ describe('quota UX', () => {
   });
 
   test('truncates the account name and copies the full value', async () => {
-let  name = '42-glances-decades+split2424407867f4@icloud.com';
+const  name = '42-glances-decades+split2424407867f4@icloud.com';
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
     mockQuota(name, 'fresh', 10);
     renderPage();

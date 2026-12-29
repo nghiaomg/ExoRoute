@@ -1,4 +1,4 @@
-import { storageGet, storageRemove, storageSet } from '../../lib/storage';
+import { storageGet, storageSet } from '../../lib/storage';
 import { nextId } from './chat.ids';
 
 export interface SavedPrompt {

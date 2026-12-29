@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
+import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

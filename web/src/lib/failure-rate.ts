@@ -1,7 +1,7 @@
 import { getIntlLocale, t, type Locale } from './i18n';
 import type { RequestStatistics } from './types';
 import { statisticsApi } from './api/statistics';
-import { storageGet, storageSet, storageSetBestEffort } from './storage';
+import { storageGet, storageSetBestEffort } from './storage';
 
 export const FAILURE_RATE_THRESHOLD = 90;
 export const FAILURE_RATE_MIN_REQUESTS = 20;

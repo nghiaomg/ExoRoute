@@ -3247,4 +3247,7 @@ export const pt: Catalog = {
   "Start date": "Data de início",
   "End date": "Data de término",
   "Select a past range between one minute and 90 days.": "Selecione um intervalo passado entre um minuto e 90 dias.",
+  'Retry loading proxy options': 'Tentar carregar as opções de proxy novamente',
+  'Could not copy model ID.': 'Não foi possível copiar o ID do modelo.',
+  'this provider': 'este provedor',
 };

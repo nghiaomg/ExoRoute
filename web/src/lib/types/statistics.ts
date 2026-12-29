@@ -1,5 +1,3 @@
-import type { RequestLog } from './requests';
-
 export interface StatisticsDimension {
   id: string;
   label: string;

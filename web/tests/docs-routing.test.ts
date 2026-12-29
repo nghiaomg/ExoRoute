@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { docsPages, isDocsPage, pageFromPath, pagePaths } from '../src/lib/navigation';
 describe('documentation workspace routing', () => {

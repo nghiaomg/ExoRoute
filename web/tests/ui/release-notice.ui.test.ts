@@ -6,9 +6,9 @@
  * persistent-storage contract here, so the tests stub `fetch` with plain
  * response objects and clear localStorage between tests.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import DashboardAppShell from '../../src/components/layout/DashboardAppShell.svelte';
+import DashboardAppShell from '../../src/components/layout/DashboardAppShell';
 import { t } from '../../src/lib/i18n';
 import { DASHBOARD_VERSION } from '../../src/lib/version';
 

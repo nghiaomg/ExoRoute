@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { statisticsApi, overviewApi, providerApi, requestApi } from '../../src/lib/api';
@@ -131,7 +131,7 @@ function statValue(container: HTMLElement, title: string): string | undefined {
   return unit ? `${value} ${unit}` : value;
 }
 
-function skeletons(container: HTMLElement): number {
+function skeletons(): number {
   return 0;
 }
 
@@ -150,11 +150,11 @@ describe('production requests page', () => {
 
     const { container } = renderPage();
 
-    await waitFor(() => expect(skeletons(container)).toBe(0));
+    await waitFor(() => expect(skeletons()).toBe(0));
     resolveRequests(page(finishedRows));
 
     await screen.findByText('anthropic/claude');
-    expect(skeletons(container)).toBe(0);
+    expect(skeletons()).toBe(0);
 
     // The strip is page-scoped: the three finished rows from this response.
     expect(container.textContent).toContain('Showing 3 of 3 requests');
@@ -181,7 +181,7 @@ describe('production requests page', () => {
   test('clicking a row opens its error details and closing the drawer removes it', async () => {
     mockLiveFeed();
     vi.spyOn(requestApi, 'requests').mockResolvedValue(page(finishedRows));
-    const { container } = renderPage();
+    renderPage();
 
     const criticalRow = (await screen.findByText('anthropic/claude')).closest('tr') as HTMLElement;
     expect(criticalRow.querySelector('.req-error-trigger-btn')).toBeNull();
@@ -260,11 +260,10 @@ describe('production requests page', () => {
 
   test('the provider field offers loaded providers and filters to the selected one', async () => {
     mockLiveFeed([]);
-    const requests = vi.spyOn(requestApi, 'requests').mockImplementation(async (filters) =>
+    vi.spyOn(requestApi, 'requests').mockImplementation(async (filters) =>
       page(filters.provider_id ? finishedRows.filter((row) => row.provider_id === filters.provider_id) : finishedRows),
     );
-    const lastFilters = () => (requests.mock.calls.at(-1)?.[0] ?? {}) as Record<string, unknown>;
-    const { container } = renderPage();
+    renderPage();
 
     await screen.findByText('anthropic/claude');
     const select = screen.getByLabelText('Filter by provider');
@@ -286,9 +285,9 @@ describe('production requests page', () => {
   test('the live feed renders cached tokens when a finished event arrives', async () => {
     const feed = mockLiveFeed([]);
     vi.spyOn(requestApi, 'requests').mockResolvedValue(page([]));
-    const { container } = renderPage();
+    renderPage();
 
-    await waitFor(() => expect(skeletons(container)).toBe(0));
+    await waitFor(() => expect(skeletons()).toBe(0));
 
     feed.emit({
       type: 'finished',

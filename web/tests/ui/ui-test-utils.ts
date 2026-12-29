@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 import { createComponent } from 'solid-js';
 import { render } from 'solid-js/web';
+import { getQueriesForElement } from '@testing-library/dom';
 
 const cleanups: Array<() => void> = [];
 
@@ -29,6 +30,11 @@ export function renderSolidWithProps<Props>(component: Component<Props>, options
 export function renderSolid<Props>(component: Component<Props>, props: Props): HTMLElement {
   const { container } = renderSolidWithProps(component, { props });
   return container;
+}
+
+export function renderSolidTest<Props>(component: Component<Props>, options: { props?: Props } = {}): SolidRenderResult & ReturnType<typeof getQueriesForElement> {
+  const result = renderSolidWithProps(component, { props: options.props ?? ({} as Props) });
+  return { ...result, ...getQueriesForElement(result.container) };
 }
 
 export function cleanupSolid(): void {

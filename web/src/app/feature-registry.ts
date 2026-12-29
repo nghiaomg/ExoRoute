@@ -1,4 +1,4 @@
-import type { DashboardPage, DashboardPageRoute } from '../lib/navigation';
+import type { DashboardPageRoute } from '../lib/navigation';
 
 export type FeatureLoader = () => Promise<{ default: unknown }>;
 

@@ -11,7 +11,7 @@ import { getStoredLocale, t, type Locale } from './lib/i18n';
 import { storageGet, storageSet } from './lib/storage';
 import { reloadPage } from './lib/browser';
 import { currentPathname, currentSearch, pushPath, replacePath } from './lib/router';
-import { isDocsPage, pageAfterLogin, pagePaths, type DashboardPage, type DashboardPageRoute, type DocsPage, type FeatureActionRequest, type Page } from './lib/navigation';
+import { pageAfterLogin, pagePaths, type DashboardPage, type DashboardPageRoute, type DocsPage, type FeatureActionRequest, type Page } from './lib/navigation';
 import type { Translate } from './lib/format';
 import { applyThemePreference, getStoredThemePreference, isThemePreference, resolveTheme, themeScheme, type ThemeId, type ThemePreference } from './lib/theme';
 

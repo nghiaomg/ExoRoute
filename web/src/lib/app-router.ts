@@ -9,7 +9,7 @@ export function detailRoutePrefix(page: Page | DashboardPageRoute): string | nul
 
 export function detailRouteId(page: Page | DashboardPageRoute, prefix: string): string {
   const text = String(page);
-  return text.slice(prefix.length).replace(/^[:\/]/, '');
+  return text.slice(prefix.length).replace(/^[:/]/, '');
 }
 
 export function isApiKeyDetailRoute(page: Page | DashboardPageRoute): boolean {

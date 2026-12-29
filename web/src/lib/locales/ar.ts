@@ -3248,4 +3248,7 @@ export const ar: Catalog = {
   "Start date": "تاريخ البدء",
   "End date": "تاريخ الانتهاء",
   "Select a past range between one minute and 90 days.": "اختر نطاقًا زمنيًا سابقًا بين دقيقة واحدة و90 يومًا.",
+  'Retry loading proxy options': 'إعادة تحميل خيارات الوكيل',
+  'Could not copy model ID.': 'تعذر نسخ معرّف النموذج.',
+  'this provider': 'هذا المزوّد',
 };

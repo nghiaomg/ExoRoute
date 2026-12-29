@@ -3247,4 +3247,7 @@ export const ko: Catalog = {
   "Start date": "시작 날짜",
   "End date": "종료 날짜",
   "Select a past range between one minute and 90 days.": "1분에서 90일 사이의 과거 기간을 선택하세요.",
+  'Retry loading proxy options': '프록시 옵션 다시 불러오기',
+  'Could not copy model ID.': '모델 ID를 복사할 수 없습니다.',
+  'this provider': '이 제공업체',
 };

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailRoutePage from '../../src/features/providers/ProviderDetailRoutePage.svelte';
+import ProviderDetailRoutePage from '../../src/features/providers/ProviderDetailRoutePage';
 import { providerApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderKey, ProviderPreset } from '../../src/lib/types';

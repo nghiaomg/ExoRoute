@@ -1,4 +1,4 @@
-import { storageGet, storageRemove, storageSetBestEffort } from '../../lib/storage';
+import { storageGet, storageSetBestEffort } from '../../lib/storage';
 export type MaskableRequestColumn = 'key' | 'model' | 'alias' | 'provider' | 'cost' | 'tokens' | 'status';
 
 export interface MaskedColumnsState {

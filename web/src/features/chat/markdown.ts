@@ -36,6 +36,7 @@ function renderInline(raw: string): string {
 
   working = renderEmphasis(working);
 
+  // eslint-disable-next-line no-control-regex -- NUL markers protect inline code spans during markdown rendering.
   return working.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => {
     return codeSpans[Number(index)] ?? '';
   });

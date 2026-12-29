@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
-import { ApiError, workspaceChatStreamApi, workspaceChatApi } from '../../src/lib/api';
+import { ApiError, workspaceChatApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import type { Translate } from '../../src/lib/format';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';

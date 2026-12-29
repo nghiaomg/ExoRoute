@@ -3247,4 +3247,7 @@ export const ja: Catalog = {
   "Start date": "開始日時",
   "End date": "終了日時",
   "Select a past range between one minute and 90 days.": "過去の期間を1分から90日の範囲で選択してください。",
+  'Retry loading proxy options': 'プロキシオプションを再読み込み',
+  'Could not copy model ID.': 'モデル ID をコピーできません。',
+  'this provider': 'このプロバイダー',
 };

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
@@ -26,6 +26,7 @@ const row: RequestLog = {
 beforeAll(() => {
   const styles = ['src/styles/v2.css', 'src/styles/dialog.css', 'src/components/ui/request-detail-drawer.css']
     .map((file) => readFileSync(resolve(process.cwd(), file), 'utf8'))
+    .map((css) => css.replace(/^@layer components \{\s*/, '').replace(/\s*\}\s*$/, ''))
     .join('\n');
   const style = document.createElement('style');
   style.textContent = styles;

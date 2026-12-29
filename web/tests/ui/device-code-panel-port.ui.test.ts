@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DeviceCodeOAuthPanelSolid from '../../src/features/providers/DeviceCodeOAuthPanel';
 import { providerApi } from '../../src/lib/api';

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardHelpPageSolid from '../../src/features/help/DashboardHelpPage';
 import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../src/lib/api';

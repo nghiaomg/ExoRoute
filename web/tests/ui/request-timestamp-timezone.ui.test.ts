@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Translate } from '../../src/lib/format';
 import { formatRequestTime, parseUtcTimestamp } from '../../src/lib/format';
-
-const tr: Translate = (key, vars) =>
-  key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 
 describe('request timestamp timezone', () => {
   test('bare UTC timestamp and live SSE instant render identically', () => {

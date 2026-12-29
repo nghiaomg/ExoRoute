@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DeviceCodeOAuthPanel from '../../src/features/providers/DeviceCodeOAuthPanel.svelte';
+import DeviceCodeOAuthPanel from '../../src/features/providers/DeviceCodeOAuthPanel';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
@@ -26,10 +26,10 @@ function stubClipboard(): ReturnType<typeof vi.fn> {
 function renderPanel(onConnected: () => void) {
   render(DeviceCodeOAuthPanel, {
     props: {
-      providerId: PROVIDER_ID,
-      providerAdapterId: 'kilocode',
-      providerName: 'Kilo Code',
-      open: true,
+      getProviderId: () => PROVIDER_ID,
+      getProviderAdapterId: () => 'kilocode',
+      getProviderName: () => 'Kilo Code',
+      getOpen: () => true,
       tr,
       onConnected,
     },

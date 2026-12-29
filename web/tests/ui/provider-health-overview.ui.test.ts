@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from './ui-testing-library';
 import { afterEach, expect, test, vi } from 'vitest';
-import ProviderDetailsPage from '../../src/features/providers/ProviderDetailsPage.svelte';
-import { comboApi, statisticsApi } from '../../src/lib/api';
+import ProviderDetailRoutePage from '../../src/features/providers/ProviderDetailRoutePage';
+import { comboApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { Provider, ProviderBreakdown } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
 
@@ -20,9 +20,9 @@ const row: ProviderBreakdown = {
 function renderOverview() {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
-  return render(ProviderDetailsPage, { props: {
-    provider, tr: (key) => key, locale: 'en', onBack: () => {}, onManageKeys: () => {},
-    onProviderChanged: () => {}, onProviderUpdated: () => {}, onDelete: () => {},
+  vi.spyOn(providerApi, 'providers').mockResolvedValue([provider]);
+  return render(ProviderDetailRoutePage, { props: {
+    page: `provider-detail:${provider.id}`, tr: (key) => key, locale: 'en', onNavigate: () => {},
   } });
 }
 
@@ -33,7 +33,7 @@ test('shows actual results for this provider and removes the placeholder overvie
     providers: { rows: [{ ...row, provider: 'other', requests: 15, successes: 15 }, row], truncated: false },
   }));
   renderOverview();
-  const health = within(screen.getByRole('region', { name: 'Health (24h)' }));
+  const health = within(await screen.findByRole('region', { name: 'Health (24h)' }));
   expect(await health.findByText('94.1%')).toBeTruthy();
   for (const count of ['85', '80', '5']) expect(health.getByText(count)).toBeTruthy();
   for (const label of ['Recent requests', 'Quota']) expect(screen.queryByRole('region', { name: label })).toBeNull();
@@ -46,7 +46,7 @@ test('allows retry and distinguishes partial data from confirmed no traffic', as
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce(statisticsFixture({ providers: { rows: [], truncated: true } }));
   renderOverview();
-  const health = within(screen.getByRole('region', { name: 'Health (24h)' }));
+  const health = within(await screen.findByRole('region', { name: 'Health (24h)' }));
   expect((await health.findByRole('alert')).textContent).toContain('Could not load requests.');
   await fireEvent.click(health.getByRole('button', { name: 'Retry' }));
   expect(await health.findByText('No data in this window')).toBeTruthy();
@@ -55,10 +55,10 @@ test('allows retry and distinguishes partial data from confirmed no traffic', as
   expect(request).toHaveBeenCalledTimes(2);
 });
 
-test('shows a loading state and aborts the request when leaving the provider', () => {
+test('shows a loading state and aborts the request when leaving the provider', async () => {
   const request = vi.spyOn(statisticsApi, 'statistics').mockImplementation(() => new Promise(() => {}));
   const { unmount } = renderOverview();
-  const health = within(screen.getByRole('region', { name: 'Health (24h)' }));
+  const health = within(await screen.findByRole('region', { name: 'Health (24h)' }));
   expect(health.getByRole('status').textContent).toContain('Loading');
   expect(request.mock.calls[0]?.[1]?.aborted).toBe(false);
   unmount();
@@ -68,7 +68,7 @@ test('shows a loading state and aborts the request when leaving the provider', (
 test('shows the empty state when complete telemetry has no row for this provider', async () => {
   vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
   renderOverview();
-  const health = within(screen.getByRole('region', { name: 'Health (24h)' }));
+  const health = within(await screen.findByRole('region', { name: 'Health (24h)' }));
   expect(await health.findByText('No requests recorded yet')).toBeTruthy();
   expect(health.queryByText('Partial data')).toBeNull();
 });

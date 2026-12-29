@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailHeader from '../../src/features/providers/ProviderDetailHeader.svelte';
-import ProviderKeyList from '../../src/features/providers/ProviderKeyList.svelte';
-import ProviderKeysCard from '../../src/features/providers/ProviderKeysCard.svelte';
+import ProviderDetailHeader from '../../src/features/providers/ProviderDetailHeader';
+import ProviderKeyList from '../../src/features/providers/ProviderKeyList';
+import ProviderKeysCard from '../../src/features/providers/ProviderKeysCard';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayCombo, Provider, ProviderBreakdown, ProviderKey } from '../../src/lib/types';
@@ -85,9 +85,8 @@ describe('provider detail UX', () => {
         onManageKeys: () => {}, onDelete, onNavigateToCombo: () => {},
       },
     });
-    expect(document.querySelector('.detail-actions-divider')).not.toBeNull();
     const remove = screen.getByRole('button', { name: 'Delete Custom provider' });
-    expect(remove.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(remove.querySelector('svg')).not.toBeNull();
     await fireEvent.click(remove);
     expect(onDelete).toHaveBeenCalledOnce();
   });

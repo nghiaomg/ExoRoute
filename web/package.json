@@ -6,25 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit",
+    "check": "tsc --noEmit",
+    "lint": "eslint src tests vite.config.ts vitest.config.ts",
     "test": "node --import tsx --test tests/*.test.ts && npm run test:ui",
     "test:ui": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@lucide/svelte": "^1.45.0",
     "lucide-solid": "^1.96.0",
-    "solid-js": "^1.9.21",
-    "svelte": "^5.16.0"
+    "solid-js": "^1.9.21"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@testing-library/svelte": "^5.4.2",
+    "@testing-library/dom": "^10.4.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "jsdom": "^26.1.0",
-    "svelte-check": "^4.1.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.13",
     "typescript": "~5.7.2",
+    "typescript-eslint": "^8.79.0",
     "vite": "^6.0.5",
     "vite-plugin-solid": "^2.11.17",
     "vitest": "^5.0.1"

@@ -150,12 +150,6 @@ export async function streamWorkspaceChat(
     }
   };
 
-  const failIdle = (): void => {
-    if (finished) return;
-    finished = true;
-    handlers.onError(localized('The chat stream stalled and was stopped.'));
-  };
-
   armIdleTimer();
   try {
     while (true) {

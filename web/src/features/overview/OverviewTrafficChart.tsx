@@ -47,7 +47,7 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
 
   createEffect(() => {
     const selection = props.selection;
-    props.revision;
+    if (props.revision) setSeries(null);
     retry();
     setSelected(null); setHovered(null); setFocused(null);
     if (!selection) { setLoading(false); return; }

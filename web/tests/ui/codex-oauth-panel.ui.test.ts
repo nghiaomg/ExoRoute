@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import CodexOAuthPanelSolid from '../../src/features/providers/CodexOAuthPanel';
 import { providerApi } from '../../src/lib/api';

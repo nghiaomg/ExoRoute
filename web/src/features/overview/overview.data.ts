@@ -154,7 +154,7 @@ export type TrendPoint = {
   outputTokens: number;
 };
 
-export function trendPoints(stats: RequestStatistics, metric: 'requests' | 'tokens' | 'latency'): TrendPoint[] {
+export function trendPoints(stats: RequestStatistics): TrendPoint[] {
   const points = stats.series.points;
   if (!points.length) return [];
   const step = Math.max(1, Math.ceil(points.length / 12));

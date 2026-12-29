@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/svelte';
+import { screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPage';
 import { providerApi, quotaApi } from '../../src/lib/api';

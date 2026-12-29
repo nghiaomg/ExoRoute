@@ -1,14 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
-import ProviderPresetSetupDialog from '../../src/features/providers/ProviderPresetSetupDialog.svelte';
+import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage';
+import ProviderPresetSetupDialog from '../../src/features/providers/ProviderPresetSetupDialog';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderPreset } from '../../src/lib/types';
-
-vi.mock('../../src/features/providers/ProviderDetailsPage.svelte', async () => ({
-  default: (await import('./support/ProviderDetailsStub.svelte')).default,
-}));
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const capabilities = {
@@ -73,7 +69,9 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset, vertexPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider');
     renderPage();
-    const card = (await screen.findByText('Google Vertex AI', { selector: '.prov-grid .card-title span' })).closest('article') as HTMLElement;
+    const presetName = (await screen.findAllByText('Google Vertex AI')).find((element) => element.closest('article'));
+    const card = presetName?.closest('article') as HTMLElement;
+    expect(card).toBeTruthy();
     expect((within(card).getByRole('button', { name: 'Test' }) as HTMLButtonElement).disabled).toBe(true);
     await fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
     const dialog = document.querySelector('dialog[open]') as HTMLDialogElement;
@@ -86,7 +84,7 @@ describe('provider preset onboarding', () => {
     const endpoint = 'https://us-central1-aiplatform.googleapis.com/v1/projects/demo';
     const createProvider = vi.spyOn(providerApi, 'createProvider').mockResolvedValue({ ok: true, id: 'vertex_ai', key_tests: [] });
     const onCreated = vi.fn();
-    render(ProviderPresetSetupDialog, { props: { open: true, preset: vertexPreset, tr, onClose: vi.fn(), onCreated } });
+    render(ProviderPresetSetupDialog, { props: { getOpen: () => true, getPreset: () => vertexPreset, tr, onClose: vi.fn(), onCreated } });
     expect(screen.getByRole('heading', { name: 'Google Vertex AI' })).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Save provider' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);

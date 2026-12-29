@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, within } from '@testing-library/dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import OverviewTrafficChartSolid from '../../src/features/overview/OverviewTrafficChart';
 import { statisticsApi } from '../../src/lib/api';

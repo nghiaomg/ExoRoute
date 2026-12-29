@@ -50,13 +50,17 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   const isCodexAuthPanel = createMemo(() => ['openai_codex', 'cline'].includes(provider().capabilities?.auth_panel ?? ''));
   const isCommandCodeAuthAssist = createMemo(() => provider().capabilities?.auth_panel === 'command_code');
   const credentialLabel = createMemo(() => isOAuthProvider() ? (supportsKeys() ? 'Credentials' : 'Accounts') : 'API keys');
+  const refreshProvider = (): void => {
+    setKeysRefresh((current) => current + 1);
+    props.onProviderChanged();
+  };
   const tabs = createMemo(() => (Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
     (tab !== 'accounts' || isOAuthProvider()) && (tab !== 'keys' || supportsKeys())));
   const tabClass = (tab: DetailTab) => 'h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-[13px] transition-colors ' +
     (activeTab() === tab ? 'border-b-[3px] border-accent bg-accent-tint font-semibold text-ink' : 'border-transparent text-muted hover:text-ink');
   const providerKeysProps = (credentialType?: 'oauth' | 'api_key') => ({
     provider: provider(), tr: props.tr, locale: props.locale, credentialType, refreshToken: keysRefresh(),
-    onProviderChanged: props.onProviderChanged,
+    onProviderChanged: refreshProvider,
     ...(credentialType === 'oauth' ? {} : { onAddKey: () => setKeysDialogOpen(true) }),
   });
 
@@ -97,9 +101,9 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         <Show when={activeTab() === 'accounts' && isOAuthProvider()}>
           <section class={`${panelClass} grid gap-5`}>
             <Show when={isDeviceCodeAuthPanel()} fallback={<Show when={isCodexAuthPanel()} fallback={<p class="text-sm text-muted" role="status">{props.tr('OAuth sign-in is unavailable for this adapter.')}</p>}>
-              <CodexOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={props.onProviderChanged} />
+              <CodexOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={refreshProvider} />
             </Show>}>
-              <DeviceCodeOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={props.onProviderChanged} />
+              <DeviceCodeOAuthPanelSolid getProviderId={() => provider().id} getProviderAdapterId={() => provider().adapter_id} getProviderName={() => provider().name} getOpen={() => activeTab() === 'accounts'} tr={props.tr} onConnected={refreshProvider} />
             </Show>
             <ProviderKeysCardSolid {...providerKeysProps('oauth')} />
           </section>
@@ -110,7 +114,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
             <ProviderKeysCardSolid {...providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} />
           </section>
         </Show>
-        <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={props.onProviderChanged} /></div></Show>
+        <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={refreshProvider} /></div></Show>
         <Show when={activeTab() === 'routing'}><div class={panelClass}><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /></div></Show>
         <Show when={activeTab() === 'test'}><div class={panelClass}><h2 class="text-base font-semibold">{props.tr('Test model')}</h2><p class="mt-2 text-xs leading-normal text-muted">{props.tr('No requests recorded yet')}</p></div></Show>
         <Show when={activeTab() === 'settings'}>
@@ -124,7 +128,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
 
       <ProviderDetailHeaderSolid provider={provider()} tr={props.tr} locale={props.locale} combos={props.combos} stats={stats()} onBack={props.onBack} onToggle={async (enabled) => { await providerApi.updateProvider(provider().id, { enabled }); props.onProviderUpdated({ ...provider(), enabled }); props.onProviderChanged(); }} onEdit={() => setConfigDialogOpen(true)} onManageKeys={() => setKeysDialogOpen(true)} onManageAccounts={() => setActiveTab('accounts')} onDelete={() => setDeleteDialogOpen(true)} onNavigateToCombo={props.onNavigateToCombo} />
       <ProviderConfigDialogSolid getOpen={() => configDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setConfigDialogOpen(false)} onProviderUpdated={props.onProviderUpdated} />
-      <ProviderKeyManagerDialogSolid getOpen={() => keysDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setKeysDialogOpen(false)} onProviderChanged={() => { setKeysRefresh((current) => current + 1); props.onProviderChanged(); }} />
+      <ProviderKeyManagerDialogSolid getOpen={() => keysDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setKeysDialogOpen(false)} onProviderChanged={refreshProvider} />
       <ProviderDeleteConfirmDialogSolid getOpen={() => deleteDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setDeleteDialogOpen(false)} onDeleted={props.onBack} />
     </div>
   );

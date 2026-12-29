@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import CommandCodeAuthAssistPanel from '../../src/features/providers/CommandCodeAuthAssistPanel.svelte';
+import CommandCodeAuthAssistPanel from '../../src/features/providers/CommandCodeAuthAssistPanel';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
@@ -39,7 +39,7 @@ function stubPopup() {
 
 function renderPanel(onConnected = vi.fn()) {
   render(CommandCodeAuthAssistPanel, {
-    props: { providerId: PROVIDER_ID, tr, onConnected },
+    props: { getProviderId: () => PROVIDER_ID, tr, onConnected },
   });
   return onConnected;
 }

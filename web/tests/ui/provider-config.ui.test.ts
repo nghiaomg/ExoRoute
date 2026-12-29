@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderConfigDialogSolid from '../../src/features/providers/ProviderConfigDialog';
 import { providerApi } from '../../src/lib/api';
@@ -35,6 +35,7 @@ describe('Solid provider settings dialog', () => {
     const updateThinking = vi.spyOn(providerApi, 'updateProviderThinkingSettings').mockResolvedValue({ ok: true });
     const updateStrategy = vi.spyOn(providerApi, 'updateProviderKeyStrategy').mockResolvedValue({ ok: true, strategy: 'round_robin' });
     const { onProviderUpdated } = setup();
+    await waitFor(() => expect((screen.getByRole('textbox', { name: 'Base URL' }) as HTMLInputElement).value).toBe(provider.base_url));
 
     fireEvent.input(screen.getByRole('textbox', { name: 'Base URL' }), { target: { value: 'https://custom.example/v1///' } });
     fireEvent.input(screen.getByRole('textbox', { name: 'Model prefix' }), { target: { value: 'custom' } });
@@ -58,7 +59,7 @@ describe('Solid provider settings dialog', () => {
       proxy_id: 'proxy-primary', custom_headers: [{ name: 'x-client-region', value: 'us-west' }],
     }));
     expect(updateThinking).toHaveBeenCalledWith('openai-main', { mode: 'override', override_text: 'Use concise reasoning.' });
-    expect(updateStrategy).toHaveBeenCalledWith('openai-main', { strategy: 'round_robin' });
+    await waitFor(() => expect(updateStrategy).toHaveBeenCalledWith('openai-main', { strategy: 'round_robin' }));
     expect(onProviderUpdated).toHaveBeenCalledWith(expect.objectContaining({ base_url: 'https://custom.example/v1', proxy_id: 'proxy-primary', key_strategy: 'round_robin' }));
     expect((await screen.findByRole('status')).textContent).toContain('Provider configurations saved.');
   });

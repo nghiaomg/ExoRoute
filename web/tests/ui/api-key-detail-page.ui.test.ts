@@ -44,7 +44,9 @@ describe('API key detail page', () => {
     vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
     renderPage();
     await screen.findByText('API key usage');
-    await fireEvent.click(screen.getByRole('button', { name: '7 days' }));
+    const range = screen.getByRole('button', { name: '7 days' });
+    await waitFor(() => expect((range as HTMLButtonElement).disabled).toBe(false));
+    await fireEvent.click(range);
     await waitFor(() => expect(load).toHaveBeenCalledWith('key-detail', '7d', expect.anything()));
   });
 

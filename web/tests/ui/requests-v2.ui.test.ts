@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import claudeLogo from '../../../assets/models/claude.svg?url';
 import openRouterLogo from '../../../assets/providers/openrouter.webp?url';

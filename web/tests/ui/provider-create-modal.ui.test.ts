@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderCreateDialog from '../../src/features/providers/ProviderCreateDialog.svelte';
+import ProviderCreateDialog from '../../src/features/providers/ProviderCreateDialog';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 
@@ -9,7 +9,7 @@ const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, n) => String(
 afterEach(() => vi.restoreAllMocks());
 
 function renderModal() {
-  return render(ProviderCreateDialog, { props: { open: true, presets: [], tr, onSaved: () => {}, onClose: () => {} } });
+  return render(ProviderCreateDialog, { props: { getOpen: () => true, getPresets: () => [], tr, onSaved: () => {}, onClose: () => {} } });
 }
 
 describe('custom provider modal layout and validation', () => {

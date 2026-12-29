@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardAppShell from '../../src/components/layout/DashboardAppShell.svelte';
+import DashboardAppShell from '../../src/components/layout/DashboardAppShell';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key, vars) =>

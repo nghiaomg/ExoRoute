@@ -1,15 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import { get } from 'svelte/store';
+import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage.svelte';
+import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { ProviderPreset } from '../../src/lib/types';
-
-vi.mock('../../src/features/providers/ProviderDetailsPage.svelte', async () => ({
-  default: (await import('./support/ProviderDetailsStub.svelte')).default,
-}));
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -68,8 +63,8 @@ describe('providers.yaml reload action', () => {
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getAllByText('Reloaded provider').length).toBeGreaterThan(0));
     await waitFor(() => {
-      expect(get(dashboardToast)?.message).toContain('7');
-      expect(get(dashboardToast)?.message).toContain('1');
+      expect(dashboardToast.get()?.message).toContain('7');
+      expect(dashboardToast.get()?.message).toContain('1');
     });
     expect(button.disabled).toBe(false);
   });
@@ -83,7 +78,7 @@ describe('providers.yaml reload action', () => {
 
     await fireEvent.click(button);
     await waitFor(() => {
-      expect(get(dashboardToast)?.message).toContain('invalid YAML at line 4');
+      expect(dashboardToast.get()?.message).toContain('invalid YAML at line 4');
     });
     expect(button.disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Reload YAML' })).toBeTruthy();

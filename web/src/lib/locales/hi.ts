@@ -3248,4 +3248,7 @@ export const hi: Catalog = {
   "Start date": "आरंभ तिथि",
   "End date": "समाप्ति तिथि",
   "Select a past range between one minute and 90 days.": "एक मिनट से 90 दिनों के बीच की पिछली अवधि चुनें।",
+  'Retry loading proxy options': 'प्रॉक्सी विकल्प फिर से लोड करें',
+  'Could not copy model ID.': 'मॉडल ID कॉपी नहीं किया जा सका।',
+  'this provider': 'यह प्रदाता',
 };

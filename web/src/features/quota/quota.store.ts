@@ -2,10 +2,9 @@ import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { providerApi, quotaApi } from '../../lib/api';
 import { showDashboardToast } from '../../lib/dashboard-ui';
-import { formatCount, formatDate, type Translate } from '../../lib/format';
+import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createQuotaPresenter } from './quota.presenter';
-import { providerLogo } from '../../lib/provider-logo';
 import type { Provider, ProviderUsageAccount, ProviderUsageQuota } from '../../lib/types';
 
 export interface AccountQuotaView {
@@ -34,11 +33,11 @@ export interface ProviderQuotaView {
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 
-export function createQuotaStore(getTr: () => Translate, getLocale: () => Locale, onConnectionChange: (value: ConnectionState) => void, onProviderCountChange?: (count: number) => void) {
+export function createQuotaStore(getTr: () => Translate, getLocale: () => Locale, onConnectionChange: (value: ConnectionState) => void) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
   const locale: Locale = getLocale();
 const presenter = createQuotaPresenter(translate, locale);
-const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountQuotas, accountNeedsAttention, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, toAccountViews } = presenter;
+const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo, displayAccountName, remainingRingStyle, remainingPercent, quotaTone, quotaBarStyle, quotaValue, formatAmount, resetLabel, statusClass, accountQuotas, accountStatusLabel, accountStatusTone, checkedLabel, accountSummary, toAccountViews } = presenter;
 
   const state = createMutable({
     views: [] as ProviderQuotaView[],

@@ -15,5 +15,5 @@
     "target": "esnext",
     "lib": ["esnext", "dom"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.svelte"]
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

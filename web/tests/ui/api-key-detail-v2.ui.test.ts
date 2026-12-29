@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/dom';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import ApiKeyDetailPage from '../../src/features/api-keys/ApiKeyDetailPage';
 import { apiKeyApi, requestApi } from '../../src/lib/api';
 import type { GatewayApiKey, Translate } from '../../src/lib/types';

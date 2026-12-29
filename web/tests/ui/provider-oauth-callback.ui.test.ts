@@ -1,4 +1,4 @@
-import { waitFor } from '@testing-library/svelte';
+import { waitFor } from '@testing-library/dom';
 import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderOAuthCallbackFlowSolid from '../../src/features/providers/ProviderOAuthCallbackFlow';

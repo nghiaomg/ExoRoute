@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderModelRouting from '../../src/features/providers/ProviderModelRouting.svelte';
+import ProviderModelRouting from '../../src/features/providers/ProviderModelRouting';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderModelRoutingPage } from '../../src/lib/types';

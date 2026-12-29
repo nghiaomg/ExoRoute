@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
 import { comboApi, modelTestApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';

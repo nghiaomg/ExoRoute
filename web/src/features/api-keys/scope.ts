@@ -26,6 +26,8 @@ export function validateModelRules(text: string, tr: Translate): string {
     if (new TextEncoder().encode(rule).length > MAX_MODEL_RULE_BYTES) {
       return tr('A model rule is too long. Each entry must be at most {count} bytes.', { count: MAX_MODEL_RULE_BYTES });
     }
+    // Reject whitespace and control characters to keep model rules predictable.
+    // eslint-disable-next-line no-control-regex
     if (/[\s\u0000-\u001f\u007f]/.test(rule)) {
       return tr('A model rule must not contain whitespace or control characters.');
     }

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/svelte';
+import { screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';
 import { statisticsApi, comboApi, overviewApi, providerApi, requestApi, settingsApi } from '../../src/lib/api';
@@ -45,7 +45,7 @@ describe('overview duplicate keys', () => {
     expect((await screen.findAllByText('Top models')).length).toBeGreaterThan(0);
   });
   test('request rows sharing created_at do not crash', async () => {
-    const req = (i) => ({ id: undefined, request_id: undefined, model: 'm', created_at: '2026-11-19 10:00:00', status: 200, duration_ms: 1, input_tokens: 1, output_tokens: 1 });
+    const req = (_i) => ({ id: undefined, request_id: undefined, model: 'm', created_at: '2026-11-19 10:00:00', status: 200, duration_ms: 1, input_tokens: 1, output_tokens: 1 });
     setup({ points: [], granularity: 'hour' }, [req(1), req(2), req(3)]);
     renderSolid(DashboardOverviewPageSolid, { tr, locale: 'en', onNavigate: () => {}, onConnectionChange: () => {}, onProviderCountChange: () => {}, onGatewayAddressChange: () => {} });
     await waitFor(() => expect(document.body.textContent).toContain('Overview'));

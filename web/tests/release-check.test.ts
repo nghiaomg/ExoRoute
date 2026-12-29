@@ -9,12 +9,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 
-interface Storage {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem?: (key: string) => void;
-}
-
 function installStorage(): Map<string, string> {
   const storage = new Map<string, string>();
   Object.defineProperty(globalThis, 'localStorage', {

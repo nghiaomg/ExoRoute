@@ -3247,4 +3247,7 @@ export const id: Catalog = {
   "Start date": "Tanggal mulai",
   "End date": "Tanggal selesai",
   "Select a past range between one minute and 90 days.": "Pilih rentang waktu lampau antara satu menit dan 90 hari.",
+  'Retry loading proxy options': 'Coba muat opsi proxy lagi',
+  'Could not copy model ID.': 'Tidak dapat menyalin ID model.',
+  'this provider': 'penyedia ini',
 };
