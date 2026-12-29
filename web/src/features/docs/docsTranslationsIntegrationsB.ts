@@ -23,7 +23,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       troubleshooting: [
         { title: '401 atau 403', body: 'Gunakan ExoRoute gateway key dari API keys. Provider key hanya diisi di Providers dan jangan pernah dikirim dari client.' },
         { title: '404 model atau route', body: 'Panggil GET /v1/models dan salin combo alias yang aktif. Upstream model ID bukan nama model client yang valid.' },
-        { title: 'Connection refused', body: 'Pastikan ExoRoute berjalan di host dan port yang benar. Listener loopback tidak bisa diakses dari mesin lain kecuali reverse proxy meneruskannya.' },
+        { title: 'Koneksi ditolak', body: 'Pastikan ExoRoute berjalan di host dan port yang benar. Listener loopback tidak bisa diakses dari mesin lain kecuali reverse proxy meneruskannya.' },
         { title: 'Streaming tidak benar', body: 'Gunakan endpoint sesuai protokol dan biarkan SDK mem-parsing SSE. Jangan kirim Anthropic Messages ke adapter yang hanya mendukung Chat Completions.' },
       ],
     },
@@ -86,7 +86,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       troubleshooting: [
         { title: '401 또는 403', body: 'API keys에서 만든 ExoRoute gateway key를 사용하세요. provider key는 Providers에서만 설정하고 client에서 보내지 마세요.' },
         { title: '404 model 또는 route', body: 'GET /v1/models를 호출해 enabled combo alias를 복사하세요. upstream model ID는 client model 이름이 될 수 없습니다.' },
-        { title: 'Connection refused', body: 'process가 올바른 host와 port에서 실행 중인지 확인하세요. reverse proxy가 없으면 loopback listener는 다른 컴퓨터에서 접근할 수 없습니다.' },
+        { title: '연결이 거부됨', body: 'process가 올바른 host와 port에서 실행 중인지 확인하세요. reverse proxy가 없으면 loopback listener는 다른 컴퓨터에서 접근할 수 없습니다.' },
         { title: 'Streaming 문제', body: 'protocol에 맞는 endpoint를 사용하고 SSE 파싱은 SDK에 맡기세요. Chat Completions만 지원하는 adapter에 Anthropic Messages를 보내지 마세요.' },
       ],
     },
@@ -149,7 +149,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       troubleshooting: [
         { title: '401 oder 403', body: 'Verwende den ExoRoute-Gateway-Key aus API keys. Provider-Keys gehören nur unter Providers und werden nie vom Client gesendet.' },
         { title: '404 bei Modell oder Route', body: 'Rufe GET /v1/models auf und kopiere ein aktiviertes Combo-Alias. Eine Upstream-Modell-ID ist kein gültiger Modellname für den Client.' },
-        { title: 'Connection refused', body: 'Prüfe, ob ExoRoute auf dem erwarteten Host und Port läuft. Ein Loopback-Listener ist von anderen Rechnern nicht erreichbar, außer ein Reverse Proxy leitet dorthin weiter.' },
+        { title: 'Verbindung abgelehnt', body: 'Prüfe, ob ExoRoute auf dem erwarteten Host und Port läuft. Ein Loopback-Listener ist von anderen Rechnern nicht erreichbar, außer ein Reverse Proxy leitet dorthin weiter.' },
         { title: 'Streaming verhält sich falsch', body: 'Verwende den Endpunkt des Protokolls und lass das SDK SSE parsen. Sende Anthropic Messages nicht an einen Adapter, der nur Chat Completions unterstützt.' },
       ],
     },
@@ -212,7 +212,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       troubleshooting: [
         { title: '401 ou 403', body: 'Utilisez la gateway key ExoRoute créée dans API keys. Les provider keys se configurent uniquement dans Providers et ne doivent jamais être envoyées par le client.' },
         { title: '404 modèle ou route', body: 'Appelez GET /v1/models et copiez un alias combo activé. Un model ID upstream n’est pas un nom de modèle valide côté client.' },
-        { title: 'Connection refused', body: 'Vérifiez que ExoRoute tourne sur le bon host et le bon port. Un listener loopback est inaccessible depuis une autre machine sans reverse proxy.' },
+        { title: 'Connexion refusée', body: 'Vérifiez que ExoRoute tourne sur le bon host et le bon port. Un listener loopback est inaccessible depuis une autre machine sans reverse proxy.' },
         { title: 'Streaming incorrect', body: 'Utilisez l’endpoint natif du protocole et laissez le SDK analyser SSE. N’envoyez pas Anthropic Messages à un adapter qui ne prend en charge que Chat Completions.' },
       ],
     },
@@ -220,7 +220,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       eyebrow: 'RÉFÉRENCE API',
       title: 'Ce que votre client peut appeler.',
       intro: 'Envoyez la gateway API key avec chaque requête de modèle. Les noms de modèles côté client sont des alias combo et les alias provider/model exposés par la passerelle.',
-      endpointTitle: 'Endpoints',
+      endpointTitle: 'Points de terminaison',
       endpointHeaders: ['Méthode', 'Chemin', 'Protocole', 'Usage'],
       endpoints: [
         { description: 'Requête chat. Renvoie du SSE lorsque stream vaut true.' },
@@ -275,7 +275,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       troubleshooting: [
         { title: '401 या 403', body: 'API keys में बनी ExoRoute gateway key इस्तेमाल करें। Provider keys केवल Providers में configure करें और client से न भेजें।' },
         { title: 'Model या route 404', body: 'GET /v1/models call करके enabled combo alias copy करें। Upstream model ID client model name नहीं होती।' },
-        { title: 'Connection refused', body: 'Host और port जाँचें। Reverse proxy के बिना loopback listener दूसरी machine से उपलब्ध नहीं होता।' },
+        { title: 'कनेक्शन अस्वीकृत', body: 'Host और port जाँचें। Reverse proxy के बिना loopback listener दूसरी machine से उपलब्ध नहीं होता।' },
         { title: 'Streaming समस्या', body: 'Protocol-native endpoint इस्तेमाल करें और SSE parsing SDK पर छोड़ें। सिर्फ Chat Completions support करने वाले adapter को Anthropic Messages न भेजें।' },
       ],
     },
@@ -338,7 +338,7 @@ export const integrationsOverridesB: Partial<Record<Locale, DocsOverrides>> = {
       troubleshooting: [
         { title: '401 أو 403', body: 'استخدم ExoRoute gateway key الذي أنشأته في API keys. تُضبط provider keys في Providers فقط ولا يرسلها العميل أبداً.' },
         { title: '404 للنموذج أو المسار', body: 'استدعِ GET /v1/models وانسخ combo alias مفعّلاً. لا يصلح upstream model ID كاسم model للعميل.' },
-        { title: 'Connection refused', body: 'تحقق من host وport الصحيحين. لا يمكن الوصول إلى loopback listener من جهاز آخر دون reverse proxy.' },
+        { title: 'تم رفض الاتصال', body: 'تحقق من host وport الصحيحين. لا يمكن الوصول إلى loopback listener من جهاز آخر دون reverse proxy.' },
         { title: 'مشكلة في Streaming', body: 'استخدم protocol-native endpoint ودع SDK يحلل SSE. لا ترسل Anthropic Messages إلى adapter لا يدعم إلا Chat Completions.' },
       ],
     },

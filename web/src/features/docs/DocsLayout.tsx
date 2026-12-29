@@ -121,7 +121,7 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
             <button class="grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover [&_svg]:block [&_svg]:size-4" type="button" aria-label={props.preferences.scheme === 'light' ? copy().shell.themeDark : copy().shell.themeLight} onClick={() => props.preferences.setTheme(props.preferences.theme === 'light' ? 'dark' : 'light')}>
               {props.preferences.scheme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             </button>
-            <button class={buttonClass()} type="button" onClick={copyBaseUrl}><CopyIcon size={14} />{tr('Copy base URL')}</button>
+            <button class={buttonClass()} type="button" onClick={copyBaseUrl}><CopyIcon size={14} /><span class="max-[560px]:sr-only">{tr('Copy base URL')}</span></button>
             <button class={buttonClass('solid')} type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
           </div>
         </header>

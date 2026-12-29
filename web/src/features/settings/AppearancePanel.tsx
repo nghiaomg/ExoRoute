@@ -29,7 +29,7 @@ export default function AppearancePanel(props: AppearancePanelProps) {
   return <div class="grid gap-4.5">
     <section class={panel}>
       {sectionHeader(props.tr('Theme'), props.tr('Applied immediately across the dashboard and remembered in this browser.'))}
-      <div class="grid grid-cols-3 gap-2.5 max-[900px]:grid-cols-1" role="radiogroup" aria-label={props.tr('Theme')}>
+      <div class="grid grid-cols-3 gap-2.5 max-[760px]:grid-cols-1" role="radiogroup" aria-label={props.tr('Theme')}>
         <label class={themeOption}>
           <input class="mt-0.5 accent-ink" type="radio" name="themePref" value="system" checked={props.themePreference === 'system'} onChange={() => props.onThemePreferenceChange('system')} />
           <span><strong class="block text-body font-semibold text-ink">{props.tr('System theme')}</strong><small class="mt-0.5 block text-caption leading-[1.45] text-muted">{props.tr('Follow your operating system appearance setting.')}</small></span>
