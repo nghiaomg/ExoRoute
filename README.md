@@ -82,6 +82,24 @@ Supported endpoints: `POST /v1/chat/completions` · `POST /v1/responses` · `POS
 
 ---
 
+## Dashboard Tour
+
+The dashboard is embedded in the binary and served at `http://127.0.0.1:8686`.
+
+**Overview:** switch time ranges and themes; the traffic chart and provider health update in place.
+
+![Overview: switching time ranges and themes](assets/readme/overview.gif)
+
+**Requests:** open any request to inspect its request, response, headers, and timing.
+
+![Requests: opening a request detail drawer](assets/readme/requests.gif)
+
+**API keys:** create a gateway key (`exo_...`) for a client or teammate in a drawer.
+
+![API keys: creating a key in a drawer](assets/readme/api-keys.gif)
+
+---
+
 ## Provider Coverage (43 Built-in + Custom)
 
 | Category | Count | Highlights |
