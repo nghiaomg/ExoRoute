@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show, onCleanup } from 'solid-js';
+import { buttonClass } from '../../components/ui/button-classes';
 import { statisticsApi } from '../../lib/api';
 import { formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
@@ -11,6 +12,14 @@ export interface OverviewTrafficChartSolidProps {
   revision: Date | null;
   selection: TrafficRange | null;
 }
+
+const PANEL = 'min-w-0 max-w-full';
+const SEC_HEAD = 'mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-4 gap-y-2';
+const SEC_TITLE = 'text-[16px] font-semibold';
+const SEC_SUB = 'mt-0.5 text-body text-muted';
+const SEG = 'inline-flex max-w-full flex-wrap overflow-hidden rounded-[8px] border border-rule bg-surface';
+const SEG_BUTTON = 'h-[30px] border-0 bg-transparent px-3 text-body text-muted hover:text-ink [&+button]:border-l [&+button]:border-rule aria-selected:bg-solid aria-selected:text-[var(--solid-ink)]';
+const SUB_TEXT = 'text-[12px] text-muted';
 
 // Series colors come from the theme tokens so the chart follows light and dark themes.
 const colors = [
@@ -106,15 +115,16 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
   }
 
   return (
-    <section class="panel min-w-0" aria-label={props.tr('Requests over time')}>
-      <div class="sec-head">
+    <section class={PANEL} aria-label={props.tr('Requests over time')}>
+      <div class={SEC_HEAD}>
         <div>
-          <h2>{props.tr('Requests over time')}</h2>
-          <p>{props.tr('Traffic by model and provider from retained requests.')}</p>
+          <h2 class={SEC_TITLE}>{props.tr('Requests over time')}</h2>
+          <p class={SEC_SUB}>{props.tr('Traffic by model and provider from retained requests.')}</p>
         </div>
-        <div class="seg" role="tablist" aria-label={props.tr('Requests over time')}>
+        <div class={SEG} role="tablist" aria-label={props.tr('Requests over time')}>
           <For each={['requests', 'tokens'] as const}>{(key) => (
             <button
+              class={SEG_BUTTON}
               type="button"
               role="tab"
               data-traffic-metric={key}
@@ -133,21 +143,21 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
       <div class="grid gap-3 px-4 pb-4" role="tabpanel" id={`${id}-plot`} aria-labelledby={`${id}-${metric()}`}>
         <Show
           when={props.selection}
-          fallback={<p class="small muted">{props.tr('Select a past range between one minute and 90 days.')}</p>}
+          fallback={<p class={SUB_TEXT}>{props.tr('Select a past range between one minute and 90 days.')}</p>}
         >
-          <Show when={!loading()} fallback={<p class="small muted" role="status">{props.tr('Loading')}</p>}>
+          <Show when={!loading()} fallback={<p class={SUB_TEXT} role="status">{props.tr('Loading')}</p>}>
             <Show
               when={!failed()}
               fallback={
                 <>
-                  <p class="small muted" role="alert">{props.tr('Could not load requests.')}</p>
-                  <button class="btn btn--sm" type="button" onClick={retryAction}>{props.tr('Retry')}</button>
+                  <p class={SUB_TEXT} role="alert">{props.tr('Could not load requests.')}</p>
+                  <button class={buttonClass('default', 'sm')} type="button" onClick={retryAction}>{props.tr('Retry')}</button>
                 </>
               }
             >
-              <Show when={series() && segments().length} fallback={<p class="small muted">{props.tr('No data in this window')}</p>}>
+              <Show when={series() && segments().length} fallback={<p class={SUB_TEXT}>{props.tr('No data in this window')}</p>}>
                 <Show when={series()?.truncated}>
-                  <p class="small muted">{props.tr('Partial data')}</p>
+                  <p class={SUB_TEXT}>{props.tr('Partial data')}</p>
                 </Show>
                 <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-1.5">
                   <div class="flex flex-col justify-between text-right text-micro text-muted" aria-hidden="true">

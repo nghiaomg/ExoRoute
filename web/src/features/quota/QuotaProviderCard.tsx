@@ -1,5 +1,6 @@
 import { For, Show, createSignal, onCleanup } from 'solid-js';
 import { AlertTriangle, Check, ChevronDown, Copy } from 'lucide-solid';
+import { buttonClass } from '../../components/ui/button-classes';
 import { copyText } from '../../lib/clipboard';
 import { formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
@@ -12,6 +13,19 @@ interface Props {
   tr: Translate;
   locale: Locale;
 }
+
+const CARD = 'grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-[var(--radius)] border border-rule bg-surface p-0';
+const ICON_TILE = 'grid size-8 flex-[0_0_32px] place-items-center overflow-hidden rounded-[8px] border border-rule bg-surface-2 text-[12px] font-bold text-ink';
+const PROVIDER_TITLE = 'm-0 text-[14px] font-[650] leading-[1.25] text-ink [overflow-wrap:anywhere]';
+const PROVIDER_URL = 'mt-[3px] overflow-hidden text-ellipsis whitespace-nowrap text-micro text-muted';
+const SUMMARY = 'flex flex-wrap items-center gap-x-2 gap-y-[5px] px-3 pb-3 text-micro text-muted [overflow-wrap:anywhere] [&_strong]:font-semibold [&_strong]:text-ink';
+const TOGGLE = 'flex min-h-[38px] cursor-pointer items-center justify-between gap-2 rounded-b-[var(--radius)] border-x-0 border-t border-b-0 border-rule bg-surface-2 px-3 py-1.5 text-start text-[12px] font-semibold text-ink hover:bg-hover aria-expanded:rounded-none aria-expanded:[&_svg]:rotate-180 focus-visible:-outline-offset-[3px]';
+const ACCOUNT_HEAD = 'grid min-w-0 gap-[5px]';
+const ACCOUNT_NAME_ROW = 'flex min-w-0 items-center justify-between gap-1.5';
+const ACCOUNT_NAME = 'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] font-[650]';
+const ROW_ICON = 'inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-[7px] border border-rule bg-surface p-0 text-muted hover:bg-hover hover:text-ink';
+const ACCOUNT_SUMMARY = 'm-0 text-micro text-muted [overflow-wrap:anywhere]';
+const DETAIL_BUTTON = `${buttonClass('default', 'sm')} justify-self-start whitespace-normal`;
 
 export default function QuotaProviderCardSolid(props: Props) {
   const logo = () => props.store.providerCardLogo(props.view.provider);
@@ -39,17 +53,17 @@ export default function QuotaProviderCardSolid(props: Props) {
   }
 
   return (
-    <article class="card quota-card" id={`quota-card-${props.view.provider.id}`}>
+    <article class={CARD} id={`quota-card-${props.view.provider.id}`}>
       <div class="quota-card-head">
-        <div class="quota-provider">
-          <span class="icon-tile" aria-hidden="true">
+        <div class="quota-provider flex min-w-0 flex-1 items-center gap-2">
+          <span class={ICON_TILE} aria-hidden="true">
             <Show when={logo()} fallback={props.view.provider.name.slice(0, 2).toUpperCase()}>
-              {(source) => <img src={source()} alt="" loading="lazy" referrerpolicy="no-referrer" />}
+              {(source) => <img class="size-full object-contain" src={source()} alt="" loading="lazy" referrerpolicy="no-referrer" />}
             </Show>
           </span>
-          <div class="quota-provider-copy">
-            <h3 title={props.view.provider.name}>{props.view.provider.name}</h3>
-            <div class="quota-provider-url" title={props.view.provider.base_url}>{props.view.provider.base_url}</div>
+          <div class="min-w-0">
+            <h3 class={PROVIDER_TITLE} title={props.view.provider.name}>{props.view.provider.name}</h3>
+            <div class={PROVIDER_URL} title={props.view.provider.base_url}>{props.view.provider.base_url}</div>
           </div>
         </div>
         <Show when={remaining() !== null}>
@@ -67,13 +81,13 @@ export default function QuotaProviderCardSolid(props: Props) {
         </Show>
       </div>
 
-      <div class="quota-card-summary">
+      <div class={SUMMARY}>
         <Show when={worst()}>{(quota) => <strong>{quota().label}</strong>}</Show>
         <Show when={props.view.plan}>
           <span>{props.tr('{plan} plan', { plan: props.view.plan })}</span>
         </Show>
         <Show when={props.view.attentionCount > 0}>
-          <div class="quota-attention-banner" role="status">
+          <div class="quota-attention-banner ms-auto" role="status">
             <AlertTriangle size={14} aria-hidden="true" />
             <span>{props.view.attentionCount} {props.tr('Needs attention')}</span>
           </div>
@@ -82,7 +96,7 @@ export default function QuotaProviderCardSolid(props: Props) {
 
       <Show when={props.view.accounts.length > 1 && !searchMatchedAccount()}>
         <button
-          class="quota-accounts-toggle"
+          class={TOGGLE}
           type="button"
           aria-expanded={expanded()}
           aria-controls={accountsId()}
@@ -100,14 +114,14 @@ export default function QuotaProviderCardSolid(props: Props) {
             const tone = () => accountTone(accountView);
             return (
               <div class="account-row" data-account-key-id={account().key_id}>
-                <div class="account-head">
-                  <div class="account-name-row">
-                    <strong class="account-name" title={account().name}>
+                <div class={ACCOUNT_HEAD}>
+                  <div class={ACCOUNT_NAME_ROW}>
+                    <strong class={ACCOUNT_NAME} title={account().name}>
                       {props.store.displayAccountName(account().name || props.tr('key'))}
                     </strong>
                     <Show when={account().name}>
                       <button
-                        class="row-icon"
+                        class={ROW_ICON}
                         type="button"
                         aria-label={`${props.tr('Copy')}: ${account().name}`}
                         title={`${props.tr('Copy')}: ${account().name}`}
@@ -138,14 +152,14 @@ export default function QuotaProviderCardSolid(props: Props) {
                   <QuotaMeterSolid quota={quota} store={props.store} tr={props.tr} />
                 )}</For>
                 <Show when={!accountView.quotas.length}>
-                  <p class="quota-account-summary">{props.store.accountSummary(accountView)}</p>
+                  <p class={ACCOUNT_SUMMARY}>{props.store.accountSummary(accountView)}</p>
                 </Show>
                 <For each={Object.entries(account().local_meter?.windows ?? {})}>{([windowName, data]) => (
-                  <p class="quota-account-summary">
+                  <p class={ACCOUNT_SUMMARY}>
                     {windowName} · {props.tr('{count} requests', { count: data.requests })} · {props.tr('{count} tokens', { count: formatCount(data.input_tokens + data.output_tokens, props.locale) })}
                   </p>
                 )}</For>
-                <button class="btn btn--sm quota-detail-button" type="button" onClick={() => props.store.openDetail(props.view, accountView)}>
+                <button class={DETAIL_BUTTON} type="button" onClick={() => props.store.openDetail(props.view, accountView)}>
                   {props.tr('View details')}
                 </button>
               </div>

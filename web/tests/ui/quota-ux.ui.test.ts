@@ -71,7 +71,8 @@ const  name = '42-glances-decades+split2424407867f4@icloud.com';
     expect(css).toContain('background: var(--warn-bg)');
     expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
     expect(css).toContain('conic-gradient');
-    expect(css).toContain('text-overflow: ellipsis');
+    const card = await readFile('src/features/quota/QuotaProviderCard.tsx', 'utf8');
+    expect(card).toContain('text-ellipsis');
   });
 
   test('shows four provider cards and reveals matching accounts inside collapsed cards', async () => {

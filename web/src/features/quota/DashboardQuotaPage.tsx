@@ -1,5 +1,6 @@
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import { RefreshCw, Search } from 'lucide-solid';
+import { buttonClass } from '../../components/ui/button-classes';
 import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
 import type { Locale } from '../../lib/i18n';
 import { formatCount, type Translate } from '../../lib/format';
@@ -15,6 +16,32 @@ export interface DashboardQuotaPageSolidProps {
   onConnectionChange: (state: ConnectionState) => void;
 }
 
+const PAGE_HEAD = 'flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-6 gap-y-4';
+const PAGE_TITLE = 'text-[26px] font-semibold leading-[1.2] tracking-[-0.02em]';
+const LEDE = 'mt-1.5 max-w-[72ch] text-[15px] text-muted';
+const ACTIONS = 'flex min-w-0 max-w-full flex-wrap gap-2';
+const BANNER = 'flex items-start gap-2.5 rounded-[9px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[13px] py-[11px] text-[12.5px] leading-[1.5] text-fail';
+const BANNER_TEXT = 'min-w-0';
+const METRICS = 'grid min-w-0 max-w-full grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-rule bg-rule min-[760px]:grid-cols-4 [&>*]:min-w-0';
+const METRIC = 'min-w-0 bg-surface px-5 py-[18px]';
+const METRIC_LABEL = 'text-body text-muted';
+const METRIC_VALUE = 'mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]';
+const PANEL = 'grid min-w-0 max-w-full gap-3.5';
+const TOOLBAR = 'flex flex-wrap items-end justify-between gap-x-4 gap-y-3';
+const TOOLBAR_TITLE = 'm-0 text-[16px] font-semibold';
+const TOOLBAR_SUB = 'mt-1 text-[12px] text-muted';
+const TOOLBAR_ACTIONS = 'flex max-w-full flex-wrap items-center gap-2';
+const SEARCH = 'relative min-w-0 flex-[1_1_220px]';
+const SEARCH_ICON = 'pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted';
+const INPUT = 'h-[34px] w-full rounded-[8px] border border-rule bg-surface py-0 text-ink outline-0 transition-[border-color] duration-[120ms] ease-[ease] focus:border-ink placeholder:text-ink-3';
+const CARD_BASE = 'grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-[var(--radius)] border border-rule bg-surface';
+const EMPTY = 'col-span-full grid justify-items-center gap-2 rounded-[var(--radius)] border border-dashed border-rule px-4 py-7 text-center';
+const EMPTY_TEXT = 'm-0 text-[12px] text-muted';
+const DETAIL_ACCOUNT = 'flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]';
+const DETAIL_BADGE = 'inline-flex items-center gap-[5px] whitespace-nowrap rounded-[999px] border border-rule bg-surface-2 px-2 py-0.5 text-micro leading-[1.55] font-medium text-muted';
+const DETAIL_SUMMARY = 'm-0 text-micro text-muted [overflow-wrap:anywhere]';
+const FORM_NOTE = 'm-0 text-[12px] leading-[1.5] text-muted';
+
 export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidProps) {
   const store = createQuotaStore(() => props.tr, () => props.locale, props.onConnectionChange);
   const [searchInput, setSearchInput] = createSignal<HTMLInputElement>();
@@ -25,6 +52,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   const detailTitle = () => props.tr('{name} quota', { name: store.detailView?.provider.name ?? props.tr('Provider') });
   const detailKicker = () => store.detailView?.plan ? props.tr('{plan} plan', { plan: store.detailView.plan }) : '';
   const detailQuotas = () => store.detailAccount ? store.detailAccount.quotas : store.detailView?.quotas ?? [];
+  const attention = () => !store.loading && store.attentionAccounts.length > 0;
 
   onMount(() => {
     const unmount = store.mount();
@@ -77,14 +105,14 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
 
   return (
     <>
-      <div class="page-head">
+      <div class={PAGE_HEAD}>
         <div>
-          <h1>{props.tr('Quota')}</h1>
-          <p class="lede">{props.tr('Monitor provider quota and local usage from one place.')}</p>
+          <h1 class={PAGE_TITLE}>{props.tr('Quota')}</h1>
+          <p class={LEDE}>{props.tr('Monitor provider quota and local usage from one place.')}</p>
         </div>
-        <div class="actions">
+        <div class={ACTIONS}>
           <button
-            class="btn btn--solid"
+            class={buttonClass('solid')}
             type="button"
             onClick={() => void store.refresh()}
             disabled={store.loading || store.refreshing}
@@ -96,52 +124,52 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
       </div>
 
       <Show when={store.errorMessage}>
-        <div class="banner banner--fail" role="alert">
-          <div class="banner-body">
-            <strong>{props.tr('Could not load quota')}</strong>
-            <p>{store.errorMessage}</p>
+        <div class={BANNER} role="alert">
+          <div class={BANNER_TEXT}>
+            <strong class="font-semibold">{props.tr('Could not load quota')}</strong>
+            <p class="opacity-90">{store.errorMessage}</p>
           </div>
-          <button class="btn btn--sm" type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
+          <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
       </Show>
       <Show when={!store.errorMessage}>
-        <div class="quota-board" aria-busy={store.loading}>
+        <div class="@container/quota-board grid min-w-0 gap-6" aria-busy={store.loading}>
           <Show when={store.loading}>
             <span class="sr-only" role="status">{props.tr('Loading quota providers…')}</span>
           </Show>
-          <dl class="metrics">
-            <div class="metric">
-              <dt>{props.tr('Providers Monitored')}</dt>
-              <dd>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd>
+          <dl class={METRICS}>
+            <div class={METRIC}>
+              <dt class={METRIC_LABEL}>{props.tr('Providers Monitored')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd>
             </div>
-            <div class="metric">
-              <dt>{props.tr('Avg Utilization')}</dt>
-              <dd>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
+            <div class={METRIC}>
+              <dt class={METRIC_LABEL}>{props.tr('Avg Utilization')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
             </div>
-            <div class={`metric ${!store.loading && store.attentionAccounts.length > 0 ? 'quota-metric-alert' : ''}`}>
-              <dt>{props.tr('Needs Attention')}</dt>
-              <dd>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
+            <div class={METRIC}>
+              <dt class={METRIC_LABEL}>{props.tr('Needs Attention')}</dt>
+              <dd class={`${METRIC_VALUE} ${attention() ? 'text-warn' : ''}`}>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
             </div>
-            <div class="metric">
-              <dt>{props.tr('Accounts')}</dt>
-              <dd>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd>
+            <div class={METRIC}>
+              <dt class={METRIC_LABEL}>{props.tr('Accounts')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd>
             </div>
           </dl>
 
-          <section class="panel quota-section" aria-labelledby="quota-board-title">
-            <div class="quota-toolbar">
+          <section class={PANEL} aria-labelledby="quota-board-title">
+            <div class={TOOLBAR}>
               <div>
-                <h2 id="quota-board-title">{props.tr('Quota by provider')}</h2>
-                <p>{props.tr('Quota by account and key. Upstream quotas are informational — they never change provider routing.')}</p>
+                <h2 id="quota-board-title" class={TOOLBAR_TITLE}>{props.tr('Quota by provider')}</h2>
+                <p class={TOOLBAR_SUB}>{props.tr('Quota by account and key. Upstream quotas are informational — they never change provider routing.')}</p>
               </div>
               <Show when={!store.loading && store.boardViews.length > 0}>
-                <div class="quota-toolbar-actions">
-                  <label class="quota-search">
+                <div class={TOOLBAR_ACTIONS}>
+                  <label class={SEARCH}>
                     <span class="sr-only">{props.tr('Search accounts or keys')}</span>
-                    <Search size={16} aria-hidden="true" />
+                    <Search class={SEARCH_ICON} size={16} aria-hidden="true" />
                     <input
                       ref={setSearchInput}
-                      class="input"
+                      class={`${INPUT} min-w-0 ps-[34px] pe-2.5`}
                       type="search"
                       value={store.searchQuery}
                       onInput={(event) => { store.searchQuery = event.currentTarget.value; }}
@@ -149,7 +177,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                     />
                   </label>
                   <Show when={hasExpandable() && !searching()}>
-                    <button class="btn" type="button" onClick={() => store.setAllExpanded(!allExpanded())}>
+                    <button class={buttonClass()} type="button" onClick={() => store.setAllExpanded(!allExpanded())}>
                       {allExpanded() ? props.tr('Collapse') : props.tr('Expand')}
                     </button>
                   </Show>
@@ -160,7 +188,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
             <div class="quota-grid">
               <Show when={store.loading}>
                 <For each={[0, 1, 2, 3]}>{() => (
-                  <div class="card quota-card quota-skeleton" aria-hidden="true">
+                  <div class={`${CARD_BASE} quota-skeleton`} aria-hidden="true">
                     <span></span>
                     <span></span>
                     <span></span>
@@ -172,18 +200,18 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                   <QuotaProviderCardSolid view={view} store={store} tr={props.tr} locale={props.locale} />
                 )}</For>
                 <Show when={!store.visibleViews.length}>
-                  <div class="quota-empty" role="status">
+                  <div class={EMPTY} role="status">
                     <Show
                       when={searching()}
                       fallback={
                         <>
                           <strong>{store.views.length ? props.tr('No quota data reported') : props.tr('No providers configured.')}</strong>
-                          <p>{props.tr('No configured provider reports usage data.')}</p>
+                          <p class={EMPTY_TEXT}>{props.tr('No configured provider reports usage data.')}</p>
                         </>
                       }
                     >
                       <strong>{props.tr('No matching providers')}</strong>
-                      <button class="btn btn--sm" type="button" onClick={clearSearch}>{props.tr('Clear search')}</button>
+                      <button class={buttonClass('default', 'sm')} type="button" onClick={clearSearch}>{props.tr('Clear search')}</button>
                     </Show>
                   </div>
                 </Show>
@@ -212,30 +240,30 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
             <button class="modal-close" type="button" data-close-modal aria-label={props.tr('Close dialog')}>×</button>
           </div>
           <div class="drawer-body">
-            <div class="quota-detail-content">
+            <div class="quota-detail-content grid min-w-0 gap-3.5">
               <Show when={store.detailAccount}>
                 {(detailAccount) => (
                   <>
-                    <div class="quota-detail-account">
+                    <div class={DETAIL_ACCOUNT}>
                       <strong>{detailAccount().account.name || props.tr('key')}</strong>
-                      <span class="badge">{store.accountStatusLabel(detailAccount().account.status)}</span>
+                      <span class={DETAIL_BADGE}>{store.accountStatusLabel(detailAccount().account.status)}</span>
                     </div>
                     <Show when={store.checkedLabel(detailAccount().account)}>
-                      {(label) => <p class="quota-account-summary">{label()}</p>}
+                      {(label) => <p class={DETAIL_SUMMARY}>{label()}</p>}
                     </Show>
                   </>
                 )}
               </Show>
               <For each={detailQuotas()}>{(quota) => <QuotaMeterSolid quota={quota} store={store} tr={props.tr} />}</For>
               <Show when={!detailQuotas().length}>
-                <p class="quota-account-summary">
+                <p class={DETAIL_SUMMARY}>
                   {store.detailAccount ? store.accountSummary(store.detailAccount) : props.tr('No quota data reported for this provider.')}
                 </p>
               </Show>
-              <p class="form-note">{props.tr('Quota values are informational and never change provider routing.')}</p>
+              <p class={FORM_NOTE}>{props.tr('Quota values are informational and never change provider routing.')}</p>
             </div>
             <div class="modal-actions">
-              <button class="btn" type="button" onClick={requestClose}>{props.tr('Close')}</button>
+              <button class={buttonClass()} type="button" onClick={requestClose}>{props.tr('Close')}</button>
             </div>
           </div>
         </div>

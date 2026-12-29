@@ -7,18 +7,18 @@ const component = readFileSync(resolve(process.cwd(), 'src/features/overview/Ove
 describe('overview recent requests layout', () => {
   test('uses a table layout for row alignment', () => {
     expect(component).toContain('<table>');
-    expect(component).toContain('class="table-wrap"');
+    expect(component).toContain('overflow-x-auto');
   });
   test('renders status badges with tabular numbers', () => {
-    expect(component).toContain('class={`code code--${outcome(request)}`');
-    expect(component).toContain('code--${outcome(request)}');
+    expect(component).toContain("outcome(request) === 'ok' ? 'text-ok' : 'text-fail'");
+    expect(component).toContain('font-[family-name:var(--mono)]');
   });
   test('renders token and latency cells with tabular numbers', () => {
-    expect(component).toContain('class="num"');
+    expect(component).toContain('text-right tabular-nums');
     expect(component).toContain('const latency');
   });
   test('offers status filters and model search', () => {
-    expect(component).toContain('class="seg"');
+    expect(component).toContain('Filter by status');
     expect(component).toContain('Filter by model');
   });
   test('offers view-all navigation', () => {
@@ -26,6 +26,6 @@ describe('overview recent requests layout', () => {
   });
   test('uses theme tokens instead of important overrides', () => {
     expect(component).not.toContain('!important');
-    expect(component).toContain('class="seg"');
+    expect(component).toContain('aria-pressed:bg-solid');
   });
 });
