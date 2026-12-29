@@ -33,8 +33,8 @@ const telemetryValue = 'text-body tabular-nums text-ink';
 
 function protocolTone(value?: string | null): string {
   const protocol = (value ?? '').toLowerCase();
-  if (protocol.includes('messages') || protocol.includes('anthropic')) return 'border-fail/30 bg-fail/10 text-fail';
-  if (protocol.includes('responses')) return 'border-ok/30 bg-ok/10 text-ok';
+  if (protocol.includes('messages') || protocol.includes('anthropic')) return 'border-fail/35 bg-fail/10 text-fail';
+  if (protocol.includes('responses')) return 'border-ok/35 bg-ok/10 text-ok';
   return 'border-accent/25 bg-accent-tint text-accent';
 }
 

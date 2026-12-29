@@ -1871,6 +1871,8 @@ export const pt: Catalog = {
   "Currently dark": "Atualmente escuro",
   "Currently light": "Atualmente claro",
   "Classic": "Clássico",
+  "Dark": "Escuro",
+  "Choose your client": "Escolha seu cliente",
   "Glassmorphic": "Efeito de vidro",
   "IDE Terminal": "Terminal de IDE",
   "Cozy Pastels": "Pastéis suaves",

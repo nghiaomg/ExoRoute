@@ -1863,6 +1863,8 @@ export const ar: Catalog = {
   "Currently dark": "المظهر الحالي داكن",
   "Currently light": "المظهر الحالي فاتح",
   "Classic": "كلاسيكي",
+  "Dark": "داكن",
+  "Choose your client": "اختر عميلك",
   "Glassmorphic": "الزجاجية",
   "IDE Terminal": "طرفية بيئة التطوير",
   "Cozy Pastels": "ألوان باستيل هادئة",

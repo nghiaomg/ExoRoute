@@ -156,7 +156,7 @@ export default function ProviderKeyListSolid(props: ProviderKeyListSolidProps) {
               </Show>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-1">
-              <span class={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro ${invalid() ? 'border-fail/30 bg-fail/10 text-fail' : 'border-rule bg-surface-sunken text-muted'}`}>
+              <span class={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro ${invalid() ? 'border-fail/35 bg-fail/10 text-fail' : 'border-rule bg-surface-sunken text-muted'}`}>
                 {status() === 'Ready' ? <Check size={11} aria-hidden="true" /> : invalid() ? <X size={11} aria-hidden="true" /> : <PowerOff size={11} aria-hidden="true" />}{props.tr(status())}
               </span>
               <Show when={props.actions.onMove}>

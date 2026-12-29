@@ -1863,6 +1863,8 @@ export const hi: Catalog = {
   "Currently dark": "अभी डार्क",
   "Currently light": "अभी लाइट",
   "Classic": "क्लासिक",
+  "Dark": "डार्क",
+  "Choose your client": "अपना क्लाइंट चुनें",
   "Glassmorphic": "ग्लासमॉर्फ़िक",
   "IDE Terminal": "IDE टर्मिनल",
   "Cozy Pastels": "मुलायम पेस्टल",

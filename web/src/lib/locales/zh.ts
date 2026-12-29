@@ -1449,6 +1449,8 @@ export const zh: Catalog = {
   'Currently dark': '当前为深色',
   'Currently light': '当前为浅色',
   'Classic': '经典',
+  'Dark': '深色',
+  'Choose your client': '选择你的客户端',
   'Glassmorphic': '玻璃拟态',
   'IDE Terminal': 'IDE 终端风格',
   'Cozy Pastels': '柔和粉彩',

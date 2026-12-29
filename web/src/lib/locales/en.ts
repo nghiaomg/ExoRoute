@@ -1655,6 +1655,8 @@ export const en = {
   'Currently dark': 'Currently dark',
   'Currently light': 'Currently light',
   'Classic': 'Classic',
+  'Dark': 'Dark',
+  'Choose your client': 'Choose your client',
   'Glassmorphic': 'Glassmorphic',
   'IDE Terminal': 'IDE Terminal',
   'Cozy Pastels': 'Cozy Pastels',

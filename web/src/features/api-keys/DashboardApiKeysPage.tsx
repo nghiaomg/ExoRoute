@@ -38,9 +38,9 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
   onMount(() => { onCleanup(store.mount()); });
 
   const statusOf = (key: GatewayApiKey): { label: string; className: string } => {
-    if (store.isExpired(key)) return { label: props.tr('Expired'), className: 'border-fail/30 bg-fail/10 text-fail' };
+    if (store.isExpired(key)) return { label: props.tr('Expired'), className: 'border-fail/35 bg-fail/10 text-fail' };
     if (!key.enabled) return { label: props.tr('Paused'), className: 'border-rule bg-surface-sunken text-muted' };
-    return { label: props.tr('Active'), className: 'border-ok/30 bg-ok/10 text-ok' };
+    return { label: props.tr('Active'), className: 'border-ok/35 bg-ok/10 text-ok' };
   };
   const budgetOf = (key: GatewayApiKey): { pct: number | null; className: string } => {
     if (key.max_cost_micro_usd == null) return { pct: null, className: '' };
@@ -71,7 +71,7 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
         <section class="grid min-w-0 gap-4" aria-labelledby="api-keys-list-title">
           <div class="flex flex-wrap items-end justify-between gap-2"><div><h2 class="m-0 text-base font-semibold text-ink" id="api-keys-list-title">{props.tr('API keys')}</h2><p class="mt-0.5 text-xs text-muted">{store.visibleKeys.length} {props.tr('API keys')}</p></div></div>
           <div class="flex min-w-0 flex-col items-stretch gap-2.5 min-[480px]:flex-row min-[480px]:items-end">
-            <label class="w-full min-w-0 min-[480px]:min-w-55 min-[480px]:flex-1"><span class="sr-only">{props.tr('Search API keys')}</span><input class="h-[var(--control-height)] w-full min-w-0 rounded-control border border-rule bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text" type="search" placeholder={props.tr('Search keys…')} value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} /></label>
+            <label class="w-full min-w-0 min-[480px]:min-w-55 min-[480px]:flex-1"><span class="sr-only">{props.tr('Search API keys')}</span><input class="h-[var(--control-height)] w-full min-w-0 rounded-control border border-rule bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-ink-2" type="search" placeholder={props.tr('Search keys…')} value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} /></label>
             <label class="w-full min-w-0 min-[480px]:min-w-[170px] min-[480px]:flex-[0_1_180px]"><span class="sr-only">{props.tr('Filter keys')}</span><select class="h-[var(--control-height)] w-full rounded-control border border-rule bg-surface px-3.5 text-xs text-ink" value={store.statusFilter} aria-label={props.tr('Filter keys')} onChange={(event) => { store.statusFilter = event.currentTarget.value as typeof store.statusFilter; }}>
               <option value="all">{props.tr('All statuses')}</option><option value="active">{props.tr('Active')}</option><option value="paused">{props.tr('Paused keys')}</option><option value="expired">{props.tr('Expired')}</option>
             </select></label>
@@ -87,7 +87,7 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
                   const metrics = () => store.metrics[key.id];
                   return <tr class="group cursor-pointer hover:bg-surface-sunken/60 focus-within:bg-surface-sunken/60" data-clickable onClick={() => props.onNavigate(`api-key-detail:${key.id}`)} tabindex="0" onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); props.onNavigate(`api-key-detail:${key.id}`); } }}>
                     <td class={`${cell} min-w-40`}><div class="grid min-w-0 gap-0.5"><strong><button type="button" class="max-w-full overflow-hidden text-ellipsis border-0 bg-transparent p-0 text-left text-xs font-semibold text-ink underline-offset-2 hover:underline" onClick={(event) => { event.stopPropagation(); store.openEdit(key); }}>{key.name}</button></strong><span class="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-micro text-muted">{key.id.slice(0, 8)}…</span></div></td>
-                    <td class={cell}><span class={`inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-medium ${status().className}`}>{status().label}</span><Show when={isStale(key)}> <span class="inline-flex rounded-full border border-warn/30 bg-warn/10 px-2 py-0.5 text-micro text-warn">{props.tr('Stale')}</span></Show></td>
+                    <td class={cell}><span class={`inline-flex items-center rounded-full border px-2 py-0.5 text-micro font-medium ${status().className}`}>{status().label}</span><Show when={isStale(key)}> <span class="inline-flex rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-micro text-warn">{props.tr('Stale')}</span></Show></td>
                     <td class={cell}><div class="flex flex-wrap gap-1">{scopeChips(key).map((item) => <span class={`inline-flex ${chip}`}>{item}</span>)}</div></td>
                     <td class={`${cell} text-right tabular-nums`}>{key.rpm ?? '—'}</td>
                     <td class={cell}><div class="grid min-w-30 gap-1">{budget().pct === null ? <><span>{props.tr('No limit')}</span><span class="font-mono text-micro text-muted">{formatCostMicroUsd(key.spent_cost_micro_usd ?? 0, props.locale)}</span></> : <><div class="flex items-center justify-between gap-2 text-micro"><strong>{formatCostMicroUsd(key.spent_cost_micro_usd ?? 0, props.locale)} / {formatCostMicroUsd(key.max_cost_micro_usd, props.locale)}</strong><span class={budget().pct! >= 95 ? 'text-fail' : budget().pct! >= 80 ? 'text-warn' : 'text-ok'}>{Math.round(budget().pct!)}%</span></div><div class="h-1.5 overflow-hidden rounded-full bg-surface-sunken"><i class={`block h-full rounded-full ${budget().className}`} style={{ width: `${budget().pct}%` }} /></div></>}</div></td>

@@ -1564,6 +1564,8 @@ export const vi: Record<TranslationKey, string> = {
   'Currently dark': 'Đang dùng giao diện tối',
   'Currently light': 'Đang dùng giao diện sáng',
   'Classic': 'Cổ điển',
+  'Dark': 'Tối',
+  'Choose your client': 'Chọn công cụ của bạn',
   'Glassmorphic': 'Thủy tinh',
   'IDE Terminal': 'Terminal IDE',
   'Cozy Pastels': 'Pastel dịu nhẹ',

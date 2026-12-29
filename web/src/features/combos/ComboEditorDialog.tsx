@@ -16,7 +16,7 @@ interface ComboEditorDialogSolidProps {
   tr: Translate;
 }
 
-const controlClass = 'min-h-[var(--control-height)] w-full rounded-control border border-rule bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
+const controlClass = 'min-h-[var(--control-height)] w-full rounded-control border border-rule bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-ink-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
 
 export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProps) {
   const store = props.store;

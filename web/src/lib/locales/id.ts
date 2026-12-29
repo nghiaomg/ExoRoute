@@ -1871,6 +1871,8 @@ export const id: Catalog = {
   "Currently dark": "Saat ini gelap",
   "Currently light": "Saat ini terang",
   "Classic": "Klasik",
+  "Dark": "Gelap",
+  "Choose your client": "Pilih klien Anda",
   "Glassmorphic": "Efek kaca",
   "IDE Terminal": "Terminal IDE",
   "Cozy Pastels": "Pastel lembut",

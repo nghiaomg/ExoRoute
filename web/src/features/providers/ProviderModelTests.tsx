@@ -320,9 +320,9 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
                       {testState()?.phase === 'pending' ? <><LoaderCircle size={12} class="animate-spin" /><span>{props.tr('Testing…')}</span></> : <><Zap size={12} /><span>{props.tr('Test')}</span></>}
                     </button>
                     <Show when={testState()?.phase === 'passed'} fallback={<Show when={testState()?.phase === 'failed'} fallback={<span class="inline-flex items-center gap-1 text-micro text-muted"><i class="size-1.5 rounded-full bg-ok" />{props.tr('Available')}</span>}>
-                      <span class={`${chip} border-fail/30 bg-fail/10 text-fail`} title={[testState()?.message ?? '', testState()?.provider_response_body ?? ''].filter(Boolean).join(' · ')}><X size={11} /><span>{testState()?.status != null ? `HTTP ${testState()?.status}` : props.tr('Test failed')}</span></span>
+                      <span class={`${chip} border-fail/35 bg-fail/10 text-fail`} title={[testState()?.message ?? '', testState()?.provider_response_body ?? ''].filter(Boolean).join(' · ')}><X size={11} /><span>{testState()?.status != null ? `HTTP ${testState()?.status}` : props.tr('Test failed')}</span></span>
                     </Show>}>
-                      <span class={`${chip} border-ok/30 bg-ok/10 text-ok`} title={testState()?.message ?? ''}><Timer size={11} class="latency-icon text-ok" /><span>{testState()?.latency_ms ?? 0}ms</span></span>
+                      <span class={`${chip} border-ok/35 bg-ok/10 text-ok`} title={testState()?.message ?? ''}><Timer size={11} class="latency-icon text-ok" /><span>{testState()?.latency_ms ?? 0}ms</span></span>
                     </Show>
                   </div>
                 </article>

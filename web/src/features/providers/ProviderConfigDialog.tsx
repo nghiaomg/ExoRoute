@@ -265,7 +265,7 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
             <Show when={dialogNotice()}>
               {dialogNoticeTone() === 'error'
                 ? <div class="notice-fail" role="alert">{dialogNotice()}</div>
-                : <div class="rounded-lg border border-ok/30 bg-ok/10 px-3 py-2 text-xs leading-normal text-ok" role="status">{dialogNotice()}</div>}
+                : <div class="rounded-lg border border-ok/35 bg-ok/10 px-3 py-2 text-xs leading-normal text-ok" role="status">{dialogNotice()}</div>}
             </Show>
 
             <div class="action-row">

@@ -1863,6 +1863,8 @@ export const ko: Catalog = {
   "Currently dark": "현재 다크 모드",
   "Currently light": "현재 라이트 모드",
   "Classic": "클래식",
+  "Dark": "다크",
+  "Choose your client": "사용할 클라이언트 선택",
   "Glassmorphic": "글래스모피즘",
   "IDE Terminal": "IDE 터미널",
   "Cozy Pastels": "편안한 파스텔",

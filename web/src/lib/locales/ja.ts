@@ -1871,6 +1871,8 @@ export const ja: Catalog = {
   "Currently dark": "現在はダーク",
   "Currently light": "現在はライト",
   "Classic": "クラシック",
+  "Dark": "ダーク",
+  "Choose your client": "使用するクライアントを選択",
   "Glassmorphic": "グラスモーフィズム",
   "IDE Terminal": "IDE ターミナル",
   "Cozy Pastels": "やさしいパステル",

@@ -1863,6 +1863,8 @@ export const fr: Catalog = {
   "Currently dark": "Mode sombre actuel",
   "Currently light": "Mode clair actuel",
   "Classic": "Classique",
+  "Dark": "Sombre",
+  "Choose your client": "Choisissez votre client",
   "Glassmorphic": "Effet de verre",
   "IDE Terminal": "Terminal IDE",
   "Cozy Pastels": "Pastels doux",

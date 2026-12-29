@@ -1863,6 +1863,8 @@ export const de: Catalog = {
   "Currently dark": "Derzeit dunkel",
   "Currently light": "Derzeit hell",
   "Classic": "Klassisch",
+  "Dark": "Dunkel",
+  "Choose your client": "Wählen Sie Ihren Client",
   "Glassmorphic": "Glasmorphismus",
   "IDE Terminal": "IDE-Terminal",
   "Cozy Pastels": "Sanfte Pastelltöne",

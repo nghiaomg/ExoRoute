@@ -105,7 +105,7 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
         <div class="grid gap-1.5 [@media(max-width:900px)]:flex [@media(max-width:900px)]:flex-wrap [@media(max-width:900px)]:items-center [@media(max-width:900px)]:gap-2.5">
           <label class="relative flex h-[34px] flex-[0_1_340px] min-w-[180px] items-center gap-2 rounded-[8px] border border-rule bg-surface px-3 text-ink-2 focus-within:border-ink [@media(max-width:900px)]:order-3 [@media(max-width:900px)]:basis-full"><input type="search" class="min-w-0 flex-1 [border:0] [background:transparent_0_0] [outline:0] placeholder:text-ink-2" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} placeholder={tr('Search documentation…')} aria-label={tr('Search documentation…')} /></label>
           <select class="h-[34px] w-full min-w-0 rounded-[8px] border border-rule bg-surface px-2.5 py-0 text-ink [outline:0] [transition:border-color_120ms_ease] focus:border-ink" aria-label={tr('All themes')} value={props.preferences.themePreference} onChange={(event) => props.preferences.setThemePreference(event.currentTarget.value as ThemePreference)}>
-            <option value="system">{tr('System theme')}</option><option value="light">{tr('Classic')}</option>
+            <option value="system">{tr('System theme')}</option><option value="light">{tr('Classic')}</option><option value="dark">{tr('Dark')}</option>
           </select>
           <button class={`${buttonClass('default', 'sm')}`} type="button" onClick={() => { setMenuOpen(false); props.onExitDocs(); }}>← {copy().shell.backToDashboard}</button>
         </div>

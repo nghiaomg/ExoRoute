@@ -134,7 +134,7 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
           <div>
             <div class="flex flex-wrap items-center gap-2.5">
               <h1 id="api-key-detail-title" class="text-[26px] font-semibold tracking-[-0.02em] text-ink">{apiKey.name}</h1>
-              <span class={`${pill} ${apiKey.enabled ? 'border-ok/30 bg-ok/10 text-ok' : 'border-rule bg-surface-sunken text-muted'}`}>{apiKey.enabled ? props.tr('Active') : props.tr('Disabled')}</span>
+              <span class={`${pill} ${apiKey.enabled ? 'border-ok/35 bg-ok/10 text-ok' : 'border-rule bg-surface-sunken text-muted'}`}>{apiKey.enabled ? props.tr('Active') : props.tr('Disabled')}</span>
               <span class="chip-tag font-mono">{props.keyId.slice(0, 12)}…</span>
             </div>
             <p class="mt-1.5 text-body text-muted">{store.createdLabel} · {store.lastUsedLabel}</p>
@@ -182,7 +182,7 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
               </Show>
             </section>
 
-            <Show when={store.statsError && !store.statistics}><div role="alert" class={`${alertPanel} border-fail/30 bg-fail/10`}><h2 class="text-base font-semibold text-fail">{store.statsError}</h2><button class={retryButton} type="button" onClick={() => void store.load(store.range)}>{props.tr('Retry')}</button></div></Show>
+            <Show when={store.statsError && !store.statistics}><div role="alert" class={`${alertPanel} border-fail/35 bg-fail/10`}><h2 class="text-base font-semibold text-fail">{store.statsError}</h2><button class={retryButton} type="button" onClick={() => void store.load(store.range)}>{props.tr('Retry')}</button></div></Show>
             <Show when={store.statistics}>
               <section class={panel} aria-labelledby="detail-outcomes-title">
                 <div class={panelHeader}><div><h2 id="detail-outcomes-title" class={panelTitle}>{props.tr('Request outcomes')}</h2><p class={panelDescription}>{props.tr('Successful and final failed client requests in this range.')}</p></div></div>
@@ -223,7 +223,7 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
             </section>
 
             <section class={panel} aria-labelledby="detail-limits-title">
-              <div class={panelHeader}><div><h2 id="detail-limits-title" class={panelTitle}>{props.tr('Limits')}</h2><p class={panelDescription}>{props.tr('Settings')}</p></div><Show when={dirty()}><span class="rounded-full border border-warn/30 bg-warn/10 px-2 py-0.5 text-micro font-medium text-warn">{props.tr('Unsaved changes')}</span></Show></div>
+              <div class={panelHeader}><div><h2 id="detail-limits-title" class={panelTitle}>{props.tr('Limits')}</h2><p class={panelDescription}>{props.tr('Settings')}</p></div><Show when={dirty()}><span class="rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-micro font-medium text-warn">{props.tr('Unsaved changes')}</span></Show></div>
               <form class="grid gap-3.5" onSubmit={(event) => { event.preventDefault(); saveForm(); }}>
                 <label class="grid min-w-0 gap-1.5"><span class={mutedLabel}>{props.tr('Key name')}</span><input class={fieldClass} type="text" required maxlength="60" value={formName()} onInput={(event) => setFormName(event.currentTarget.value)} /></label>
                 <label class="grid min-w-0 gap-1.5"><span class={mutedLabel}>{props.tr('Details')}</span><textarea class="min-h-21 w-full min-w-0 resize-y rounded-control border border-rule bg-surface-sunken px-3 py-2 text-xs text-muted outline-none" rows="2" readonly>{store.scopeLabel}</textarea></label>
@@ -239,7 +239,7 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
     </Show>}>
       <p class="text-xs text-muted" role="status">{props.tr('Loading…')}</p>
     </Show>}>
-      <div role="alert" class={`${alertPanel} border-fail/30 bg-fail/10`}><h2 class="text-base font-semibold text-fail">{props.error}</h2><button class={retryButton} type="button" onClick={props.actions.onRetry}>{props.tr('Retry')}</button></div>
+      <div role="alert" class={`${alertPanel} border-fail/35 bg-fail/10`}><h2 class="text-base font-semibold text-fail">{props.error}</h2><button class={retryButton} type="button" onClick={props.actions.onRetry}>{props.tr('Retry')}</button></div>
     </Show>
   </section>;
 }

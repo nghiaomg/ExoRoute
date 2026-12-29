@@ -1,4 +1,4 @@
-import { AlertTriangle, Database, KeyRound, ShieldCheck } from 'lucide-solid';
+import { AlertTriangle, Database, KeyRound } from 'lucide-solid';
 import type { Locale } from '../../lib/i18n';
 import { docsCopy } from './docsCopy';
 import DocsCodeBlockSolid from './DocsCodeBlock';
@@ -8,7 +8,7 @@ interface Props { locale: Locale; }
 const kicker = 'inline-flex items-center gap-2 text-[11px] font-semibold tracking-[.08em] uppercase text-ink-2';
 const kickerLine = 'h-px w-[22px] bg-ink-2';
 const sectionHeading = 'grid gap-2';
-const sectionNumber = 'docs-section-number inline-grid h-6 w-8 place-items-center rounded-[6px] bg-accent-tint text-accent [font:700_var(--text-micro)_var(--mono)]';
+const sectionNumber = 'docs-section-number inline-flex items-center gap-2 text-[11px] font-semibold tracking-[.08em] text-ink-2 [font-family:var(--mono)] before:h-px before:w-[22px] before:bg-ink-2 before:content-[\'\']';
 const sectionTitle = 'group m-0 text-[19px] font-[650] leading-[1.25] tracking-[-0.01em] [@media(max-width:640px)]:text-[17px]';
 const anchor = 'docs-anchor ml-2 text-[0.8em] text-ink-3 no-underline opacity-0 [transition:opacity_120ms_ease] group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-accent focus-visible:outline-offset-2';
 const sectionBody = 'm-0 text-body leading-[1.6] text-ink-2 [overflow-wrap:anywhere]';
@@ -53,7 +53,7 @@ export default function DocsReferencePageSolid(props: Props) {
       </section>
 
       <section class={referenceSection}>
-        <div class={sectionHeading} id="operational-boundaries"><div class="grid size-9 flex-none place-items-center rounded-[9px] bg-accent-tint text-accent"><ShieldCheck size={18} aria-hidden="true" /></div><div><span class={sectionNumber}>05</span><h2 class={sectionTitle}>{copy().reference.safetyTitle}<a class={anchor} href="#operational-boundaries" aria-label={`#${copy().reference.safetyTitle}`}>#</a></h2></div></div>
+        <div class={sectionHeading} id="operational-boundaries"><span class={sectionNumber}>05</span><h2 class={sectionTitle}>{copy().reference.safetyTitle}<a class={anchor} href="#operational-boundaries" aria-label={`#${copy().reference.safetyTitle}`}>#</a></h2></div>
         <ul class="docs-safety-list m-0 grid list-none gap-2.5 p-0" aria-live="polite">{copy().reference.safetyItems.map((item) => <li class={safetyItem}><span class="docs-warning-icon inline-flex flex-none text-warn"><AlertTriangle size={15} aria-hidden="true" /></span><span>{item}</span></li>)}</ul>
       </section>
     </div>

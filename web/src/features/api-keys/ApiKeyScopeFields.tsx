@@ -24,7 +24,7 @@ export interface ApiKeyScopeFieldsProps {
 const stack = 'grid min-w-0 gap-1';
 const fieldTitle = 'text-xs font-semibold text-ink';
 const hint = 'text-xs leading-[1.45] text-muted';
-const fieldBase = 'w-full min-w-0 rounded-control border border-rule bg-surface px-3.5 text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
+const fieldBase = 'w-full min-w-0 rounded-control border border-rule bg-surface px-3.5 text-ink placeholder:text-muted focus:border-ink-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';
 const controlSize = 'h-(--control-height) text-xs';
 const chipRemove = 'grid size-5 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:bg-accent/10 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50';
 

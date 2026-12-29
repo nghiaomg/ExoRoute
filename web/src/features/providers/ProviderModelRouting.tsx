@@ -12,7 +12,7 @@ const KNOWN_UPSTREAM_PROTOCOLS: UpstreamProtocol[] = ['chat_completions', 'respo
 const compactButton = `${compactTextButton} gap-[7px] text-caption`;
 const tableHead = 'eyebrow border-b border-rule px-3 py-2 text-left';
 const tableCell = 'border-b border-rule px-3 py-2 align-middle text-xs';
-const selectClass = 'box-border min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55';
+const selectClass = 'box-border min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-ink-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55';
 
 export interface ProviderModelRoutingSolidProps {
   provider: Provider;
@@ -171,7 +171,7 @@ export default function ProviderModelRoutingSolid(props: ProviderModelRoutingSol
           <div class="min-w-0"><h3 class="text-sm font-semibold text-ink">{props.tr('Model protocol routing')}</h3><p class="mt-0.5 text-xs leading-normal text-muted">{props.tr('Set a default upstream protocol for each model. Combo target overrides take precedence.')}</p></div>
           <button class={compactButton} type="button" disabled={routingState() === 'loading' || Boolean(savingModel())} onClick={() => void retry()}>{routingState() === 'loading' ? <><LoaderCircle size={13} class="animate-spin" />{props.tr('Loading routes…')}</> : <><RefreshCw size={13} />{props.tr('Refresh routes')}</>}</button>
         </div>
-        <Show when={errorMessage()}><div class="flex flex-wrap items-center gap-2 rounded-lg border border-fail/30 bg-fail/10 px-3 py-2 text-xs text-fail" role="alert">{errorMessage()}<button class={compactButton} type="button" onClick={() => void retry()}>{props.tr('Retry loading routes')}</button></div></Show>
+        <Show when={errorMessage()}><div class="flex flex-wrap items-center gap-2 rounded-lg border border-fail/35 bg-fail/10 px-3 py-2 text-xs text-fail" role="alert">{errorMessage()}<button class={compactButton} type="button" onClick={() => void retry()}>{props.tr('Retry loading routes')}</button></div></Show>
         <Show when={statusMessage()}><p class="text-xs text-ok" role="status">{statusMessage()}</p></Show>
         <Show when={rowError()}><p class="text-xs text-fail" role="alert">{rowError()}</p></Show>
         <Show when={routingState() === 'loading' && models().length === 0}><div class="flex items-center gap-2 text-xs text-muted"><LoaderCircle size={15} class="animate-spin" /><span>{props.tr('Loading routes…')}</span></div></Show>
