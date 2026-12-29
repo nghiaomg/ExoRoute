@@ -9,6 +9,7 @@ import type { AdminAccessResult, AdminLoginResult } from '../../lib/api';
 import type { KeyPortalSession } from '../../lib/api/keyPortal';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
+import { pagePaths } from '../../lib/navigation';
 import type { ThemeId, ThemeScheme } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
 
@@ -59,7 +60,7 @@ export default function LoginPageSolid(props: LoginPageSolidProps) {
     <main class="grid min-h-screen content-center place-items-center bg-paper px-4 py-7">
       <section class="box-border! w-[min(440px,100%)] rounded-2xl border border-[var(--rule)] bg-surface p-[26px] shadow-[0_1px_0_rgba(0,0,0,0.02)]" aria-labelledby="login-title">
         <div class="mb-[26px] flex items-center justify-between gap-3">
-          <a class="inline-flex items-center gap-[8px] text-[15px] font-semibold tracking-[-0.02em] text-ink no-underline" href="/docs">
+          <a class="inline-flex items-center gap-[8px] text-[15px] font-semibold tracking-[-0.02em] text-ink no-underline" href={pagePaths.docs}>
             <FlyingFishLogoSolid size={22} />
             ExoRoute <small class="text-[11px] font-medium text-muted">v{DASHBOARD_VERSION}</small>
           </a>
@@ -117,7 +118,7 @@ export default function LoginPageSolid(props: LoginPageSolidProps) {
           </form>
         </div>
 
-        <div class="mt-[22px] flex items-center justify-between gap-2.5 border-t border-[var(--rule)] pt-4 text-[12px] text-muted [&_a]:text-ink! [&_a]:underline-offset-[3px]"><a href="/docs">{props.tr('Documentation')}</a><span aria-hidden="true">·</span><a href="/help">{props.tr('Help Center')}</a><span class="grow"></span><span>v{DASHBOARD_VERSION}</span></div>
+        <div class="mt-[22px] flex items-center justify-between gap-2.5 border-t border-[var(--rule)] pt-4 text-[12px] text-muted [&_a]:text-ink! [&_a]:underline-offset-[3px]"><a href={pagePaths.docs}>{props.tr('Documentation')}</a><span aria-hidden="true">·</span><a href={pagePaths.help}>{props.tr('Help Center')}</a><span class="grow"></span><span>v{DASHBOARD_VERSION}</span></div>
       </section>
     </main>
   );

@@ -31,12 +31,8 @@ export function dashboardPathFor(page: DashboardPageRoute): string {
   const prefix = detailRoutePrefix(page);
   if (!prefix) return pagePaths[page as DashboardPage];
   const id = detailRouteId(page, prefix);
-  const base = prefix === 'api-key-detail' ? '/api-keys' : '/providers';
+  const base = prefix === 'api-key-detail' ? pagePaths['api-keys'] : pagePaths.providers;
   return `${base}/${id}`;
-}
-
-export function loginPath(returnTo?: DashboardPage): string {
-  return returnTo ? `${pagePaths.login}?next=${encodeURIComponent(pagePaths[returnTo])}` : pagePaths.login;
 }
 
 export function gatewayAddressFrom(hostValue: unknown, portValue: unknown): string {

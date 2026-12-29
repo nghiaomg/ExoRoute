@@ -1,3 +1,4 @@
+import { detailRoutePrefix } from '../lib/app-router';
 import type { DashboardPageRoute } from '../lib/navigation';
 
 export type FeatureLoader = () => Promise<{ default: unknown }>;
@@ -28,12 +29,8 @@ const pageEntries: ReadonlyArray<PageEntry> = [
   { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPage'), shell: true },
 ];
 
-const DETAIL_PREFIXES = ['api-key-detail', 'provider-detail'] as const;
-
 export function canonicalRoute(route: DashboardPageRoute): DashboardPageRoute {
-  const text = String(route);
-  const prefix = DETAIL_PREFIXES.find((item) => text === item || text.startsWith(`${item}:`) || text.startsWith(`${item}/`));
-  return (prefix ?? route) as DashboardPageRoute;
+  return (detailRoutePrefix(route) ?? route) as DashboardPageRoute;
 }
 
 const loadersByRoute = new Map<DashboardPageRoute, FeatureLoader>(

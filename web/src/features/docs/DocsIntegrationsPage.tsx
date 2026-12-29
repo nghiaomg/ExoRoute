@@ -1,6 +1,7 @@
 import { ArrowRight, ExternalLink } from 'lucide-solid';
 import type { Locale } from '../../lib/i18n';
 import { t } from '../../lib/i18n';
+import { pagePaths } from '../../lib/navigation';
 import { docsCopy } from './docsCopy';
 import DocsCodeBlockSolid from './DocsCodeBlock';
 
@@ -43,7 +44,7 @@ export default function DocsIntegrationsPageSolid(props: Props) {
         <div class="docs-troubleshooting">{copy().integrations.troubleshooting.map((item) => <div class="docs-trouble-card"><strong>{item.title}</strong><p>{item.body}</p></div>)}</div>
       </section>
 
-      <section class="docs-next-card"><div><span class="docs-kicker"><ArrowRight size={14} /></span><h2>{t(props.locale, 'Next')}</h2><p>{copy().integrations.title}</p></div><a class="docs-primary-button" href="/docs/reference">{t(props.locale, 'API reference')} <ArrowRight size={16} /></a></section>
+      <section class="docs-next-card"><div><span class="docs-kicker"><ArrowRight size={14} /></span><h2>{t(props.locale, 'Next')}</h2><p>{copy().integrations.title}</p></div><a class="docs-primary-button" href={pagePaths['docs-reference']}>{t(props.locale, 'API reference')} <ArrowRight size={16} /></a></section>
     </div>
   );
 }

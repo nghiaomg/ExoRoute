@@ -6,7 +6,7 @@ import { pingGateway as pingGatewayRequest } from '../../lib/api/gateway';
 import { localizedError } from '../../lib/errors';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCount, formatGatewayEndpoint, type Translate } from '../../lib/format';
-import type { DashboardPage } from '../../lib/navigation';
+import { pagePaths, type DashboardPage } from '../../lib/navigation';
 import type { Locale } from '../../lib/i18n';
 import type { Overview, PublicSettings, RequestStatistics } from '../../lib/types';
 import { DASHBOARD_VERSION } from '../../lib/version';
@@ -80,9 +80,9 @@ export function createHelpStore(getTr: () => Translate, getLocale: () => Locale)
     { title: translate('Try in Chat'), hint: translate('Send a prompt through the gateway from the dashboard.'), icon: 'i-terminal', page: 'chat' as DashboardPage },
   ]);
   const docsLinks = createMemo(() => [
-    { title: translate('Quickstart'), hint: translate('First request in five minutes'), icon: 'i-play', href: '/docs/quickstart' },
-    { title: translate('API reference'), hint: translate('Every endpoint and header'), icon: 'i-key', href: '/docs/reference' },
-    { title: translate('Integrations'), hint: translate('Clients and SDK setup'), icon: 'i-zap', href: '/docs/integrations' },
+    { title: translate('Quickstart'), hint: translate('First request in five minutes'), icon: 'i-play', href: pagePaths['docs-quickstart'] },
+    { title: translate('API reference'), hint: translate('Every endpoint and header'), icon: 'i-key', href: pagePaths['docs-reference'] },
+    { title: translate('Integrations'), hint: translate('Clients and SDK setup'), icon: 'i-zap', href: pagePaths['docs-integrations'] },
   ]);
 
   function loadHelp(): void {

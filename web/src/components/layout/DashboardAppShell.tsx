@@ -4,6 +4,7 @@ import { DASHBOARD_VERSION } from '../../lib/version';
 import { type Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
 import { failureAlertMessage } from '../../lib/failure-rate';
+import { pagePaths } from '../../lib/navigation';
 import LanguageSelectSolid from './LanguageSelect';
 import DashboardIconSpriteSolid from './DashboardIconSprite';
 import { createShellStore } from './shell.store';
@@ -155,7 +156,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
         </header>
 
         <Show when={store.updateNotice}>{(notice) => <div class="banner banner--info" role="status"><div class="banner-body"><strong>{tr()('Update available')}</strong><p>{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class="text-link" href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}>×</button></div>}</Show>
-        <Show when={store.failureAlert}>{(alert) => <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr()('High failure rate')}</strong><p>{failureAlertMessage(alert(), locale())}</p></div><a class="text-link" href="/requests" onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button></div>}</Show>
+        <Show when={store.failureAlert}>{(alert) => <div class="banner banner--fail" role="alert"><div class="banner-body"><strong>{tr()('High failure rate')}</strong><p>{failureAlertMessage(alert(), locale())}</p></div><a class="text-link" href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="btn btn--sm" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button></div>}</Show>
 
         <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-[40px] p-[32px] [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-[26px] max-[900px]:p-[20px_16px]" tabindex="-1">{props.children}</main>
       </div>

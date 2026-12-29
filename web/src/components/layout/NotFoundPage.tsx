@@ -4,7 +4,7 @@ import { currentPathname } from '../../lib/browser';
 import { copyText } from '../../lib/clipboard';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
-import type { DashboardPage } from '../../lib/navigation';
+import { pagePaths, type DashboardPage } from '../../lib/navigation';
 import { DASHBOARD_VERSION } from '../../lib/version';
 
 interface Props {
@@ -13,25 +13,27 @@ interface Props {
   onDocs?: () => void;
 }
 
-const suggestions: Array<{ label: string; page: DashboardPage | null; hint: string }> = [
-  { label: 'Overview', page: 'overview', hint: '/overview' },
-  { label: 'Providers', page: 'providers', hint: '/providers' },
-  { label: 'Combos', page: 'combos', hint: '/combos' },
-  { label: 'Proxies', page: 'proxies', hint: '/proxies' },
-  { label: 'Quota', page: 'quota', hint: '/quota' },
-  { label: 'Requests', page: 'requests', hint: '/requests' },
-  { label: 'Chat', page: 'chat', hint: '/chat' },
-  { label: 'API keys', page: 'api-keys', hint: '/api-keys' },
-  { label: 'Settings', page: 'settings', hint: '/settings' },
-  { label: 'Help Center', page: 'help', hint: '/help' },
-  { label: 'Documentation', page: null, hint: '/docs' },
+const suggestions: Array<{ label: string; page: DashboardPage | null }> = [
+  { label: 'Overview', page: 'overview' },
+  { label: 'Providers', page: 'providers' },
+  { label: 'Combos', page: 'combos' },
+  { label: 'Proxies', page: 'proxies' },
+  { label: 'Quota', page: 'quota' },
+  { label: 'Requests', page: 'requests' },
+  { label: 'Chat', page: 'chat' },
+  { label: 'API keys', page: 'api-keys' },
+  { label: 'Settings', page: 'settings' },
+  { label: 'Help Center', page: 'help' },
+  { label: 'Documentation', page: null },
 ];
+
+const hintFor = (item: { page: DashboardPage | null }): string => pagePaths[item.page ?? 'docs'];
 
 export default function NotFoundPageSolid(props: Props) {
   const path = currentPathname();
   const [query, setQuery] = createSignal('');
   const onDocs = () => props.onDocs?.();
-  const visible = () => suggestions.filter((item) => !query().trim() || `${props.tr(item.label)} ${item.hint}`.toLowerCase().includes(query().trim().toLowerCase()));
+  const visible = () => suggestions.filter((item) => !query().trim() || `${props.tr(item.label)} ${hintFor(item)}`.toLowerCase().includes(query().trim().toLowerCase()));
 
   async function copyPath(): Promise<void> {
     try {
@@ -63,7 +65,7 @@ export default function NotFoundPageSolid(props: Props) {
           <label class="small muted" for="nf-search">{props.tr('Search requests')}</label>
           <div class="flex items-center gap-2 rounded-[10px] border border-[var(--rule)] bg-[var(--surface)] p-[6px_6px_6px_12px] focus-within:border-[var(--accent)] focus-within:shadow-[0_0_0_3px_var(--accent-tint)]"><Search class="size-4 flex-none text-[var(--ink-2)]" aria-hidden="true" /><input id="nf-search" class="h-8 min-w-0 flex-1 border-0 bg-transparent text-[13px] outline-none" type="search" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} placeholder={props.tr('Search requests')} autocomplete="off" /></div>
           <div class="mt-2 grid gap-0.5" role="listbox" aria-label={props.tr('Page not found')}>
-            <For each={visible()}>{(item) => <button type="button" class="flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-[var(--ink)] transition-colors hover:bg-[var(--hover)]" onClick={() => open(item)}><span class="grid min-w-0 flex-1 gap-px"><strong>{props.tr(item.label)}</strong><small class="text-[11.5px] text-[var(--ink-2)]">{item.hint}</small></span><code>→</code></button>}</For>
+            <For each={visible()}>{(item) => <button type="button" class="flex w-full items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left text-[var(--ink)] transition-colors hover:bg-[var(--hover)]" onClick={() => open(item)}><span class="grid min-w-0 flex-1 gap-px"><strong>{props.tr(item.label)}</strong><small class="text-[11.5px] text-[var(--ink-2)]">{hintFor(item)}</small></span><code>→</code></button>}</For>
             <Show when={!visible().length}><p class="p-2.5 text-center text-xs text-[var(--ink-2)]">{props.tr('No matching requests')}</p></Show>
           </div>
         </div>

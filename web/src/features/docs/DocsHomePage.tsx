@@ -1,6 +1,6 @@
 import { ArrowRight, Boxes, CheckCircle2, LockKeyhole, Route, Server } from 'lucide-solid';
 import { t, type Locale } from '../../lib/i18n';
-import type { DocsPage } from '../../lib/navigation';
+import { pagePaths, type DocsPage } from '../../lib/navigation';
 import { docsCopy } from './docsCopy';
 
 interface Props {
@@ -11,10 +11,6 @@ interface Props {
 export default function DocsHomePageSolid(props: Props) {
   const copy = () => docsCopy(props.locale);
   const cardIcons = [Route, Boxes, Server] as const;
-
-  function pathFor(page: DocsPage): string {
-    return page === 'docs' ? '/docs' : `/${page.replace('docs-', 'docs/')}`;
-  }
 
   function openPage(event: MouseEvent, page: DocsPage): void {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -30,8 +26,8 @@ export default function DocsHomePageSolid(props: Props) {
           <h1>{copy().home.title}</h1>
           <p class="docs-hero-intro">{copy().home.intro}</p>
           <div class="docs-hero-actions">
-            <a class="docs-primary-button" href="/docs/quickstart" onClick={(event) => openPage(event, 'docs-quickstart')}>{copy().home.primaryCta}<ArrowRight size={16} /></a>
-            <a class="docs-secondary-button" href="/docs/integrations" onClick={(event) => openPage(event, 'docs-integrations')}>{copy().home.secondaryCta}</a>
+            <a class="docs-primary-button" href={pagePaths['docs-quickstart']} onClick={(event) => openPage(event, 'docs-quickstart')}>{copy().home.primaryCta}<ArrowRight size={16} /></a>
+            <a class="docs-secondary-button" href={pagePaths['docs-integrations']} onClick={(event) => openPage(event, 'docs-integrations')}>{copy().home.secondaryCta}</a>
           </div>
           <div class="docs-badge-row">
             {copy().home.badges.map((badge) => <span><CheckCircle2 size={14} />{badge}</span>)}
@@ -52,7 +48,7 @@ export default function DocsHomePageSolid(props: Props) {
         {copy().home.cards.map((card, index) => {
           const Icon = cardIcons[index] ?? Route;
           return (
-            <a class="docs-link-card" href={pathFor(card.page)} onClick={(event) => openPage(event, card.page)}>
+            <a class="docs-link-card" href={pagePaths[card.page]} onClick={(event) => openPage(event, card.page)}>
               <div class="docs-link-card-icon"><Icon size={20} strokeWidth={1.8} /></div>
               <div class="docs-link-card-copy"><span class="docs-card-arrow"><ArrowRight size={16} /></span><h2>{card.title}</h2><p>{card.description}</p><strong>{card.cta} <ArrowRight size={14} /></strong></div>
             </a>

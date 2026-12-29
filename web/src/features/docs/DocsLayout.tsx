@@ -4,7 +4,7 @@ import LanguageSelectSolid from '../../components/layout/LanguageSelect';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import { t, type Locale } from '../../lib/i18n';
-import type { DocsPage, Page } from '../../lib/navigation';
+import { pagePaths, type DocsPage, type Page } from '../../lib/navigation';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
 import { copyText } from '../../lib/clipboard';
@@ -48,10 +48,6 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
   const currentIndex = () => Math.max(0, ordered.indexOf(props.page));
   const previous = () => currentIndex() > 0 ? ordered[currentIndex() - 1] : null;
   const next = () => currentIndex() < ordered.length - 1 ? ordered[currentIndex() + 1] : null;
-
-  function pathFor(page: DocsPage): string {
-    return page === 'docs' ? '/docs' : `/${page.replace('docs-', 'docs/')}`;
-  }
 
   function navigate(event: MouseEvent, target: DocsPage): void {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -124,8 +120,8 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
         <main class="docs-body">
           {props.children}
           {(previous() || next()) && <nav class="docs-pager" aria-label={tr('On this page')}>
-            {previous() && <a class="text-link" href={pathFor(previous()!)} onClick={(event) => navigate(event, previous()!)}>← {copy().nav[previous()!].label}</a>}
-            {next() && <a class="text-link" href={pathFor(next()!)} onClick={(event) => navigate(event, next()!)}>{copy().nav[next()!].label} →</a>}
+            {previous() && <a class="text-link" href={pagePaths[previous()!]} onClick={(event) => navigate(event, previous()!)}>← {copy().nav[previous()!].label}</a>}
+            {next() && <a class="text-link" href={pagePaths[next()!]} onClick={(event) => navigate(event, next()!)}>{copy().nav[next()!].label} →</a>}
           </nav>}
         </main>
       </div>

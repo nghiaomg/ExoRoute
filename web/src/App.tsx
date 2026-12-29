@@ -41,6 +41,7 @@ export default function AppSolid() {
   createEffect(() => { document.title = `${store.pageTitle} · ExoRoute`; });
 
   const docsPage = () => isDocsPage(store.currentPage as Page);
+  const featureFor = (route: string) => store.currentPage === route && store.activeFeaturePage === route && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null;
   const docsProps = () => ({
     page: store.currentPage as Extract<Page, `docs${string}`>,
     locale: store.locale,
@@ -94,37 +95,37 @@ export default function AppSolid() {
             shell={{ page: detailSection(store.currentPage), providerCount: store.providerCount, gatewayAddress: store.gateway.address, theme: themeScheme(store.theme), tr: store.tr, locale: store.locale }}
             actions={{ onLocaleChange: store.changeLocale, onNavigate: (target: string) => store.navigateTo(target as DashboardPage), onSignOut: store.signOut, onThemeToggle: store.toggleTheme }}
           >
-            <Show when={store.currentPage === 'quota' && store.activeFeaturePage === 'quota' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('quota')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardQuotaPageSolidProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} />}
             </Show>
-            <Show when={store.currentPage === 'help' && store.activeFeaturePage === 'help' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('help')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardHelpPageSolidProps>} tr={store.tr} locale={store.locale} onNavigate={(target) => store.navigateTo(target)} />}
             </Show>
-            <Show when={store.currentPage === 'proxies' && store.activeFeaturePage === 'proxies' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('proxies')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardProxiesPageSolidProps>} tr={store.tr} />}
             </Show>
-            <Show when={store.currentPage === 'overview' && store.activeFeaturePage === 'overview' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('overview')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardOverviewPageSolidProps>} tr={store.tr} locale={store.locale} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onGatewayAddressChange={store.updateGatewayAddress} />}
             </Show>
-            <Show when={store.currentPage === 'providers' && store.activeFeaturePage === 'providers' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('providers')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardProvidersPageSolidProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onNavigate={(target) => store.navigateTo(target)} />}
             </Show>
-            <Show when={isProviderDetailRoute(store.currentPage) && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={isProviderDetailRoute(store.currentPage) ? featureFor(store.currentPage) : null}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<ProviderDetailRoutePageSolidProps>} tr={store.tr} locale={store.locale} page={store.currentPage as ProviderDetailRoutePageSolidProps['page']} onNavigate={(target) => store.navigateTo(target)} />}
             </Show>
-            <Show when={store.currentPage === 'combos' && store.activeFeaturePage === 'combos' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('combos')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardCombosPageSolidProps>} tr={store.tr} locale={store.locale} actionRequest={store.actionRequest} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} />}
             </Show>
-            <Show when={store.currentPage === 'requests' && store.activeFeaturePage === 'requests' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('requests')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardRequestsPageProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} />}
             </Show>
-            <Show when={store.currentPage === 'chat' && store.activeFeaturePage === 'chat' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('chat')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardChatPageProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} />}
             </Show>
-            <Show when={(store.currentPage === 'api-keys' || isApiKeyDetailRoute(store.currentPage)) && store.activeFeaturePage === store.currentPage && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={store.currentPage === 'api-keys' || isApiKeyDetailRoute(store.currentPage) ? featureFor(store.currentPage) : null}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardApiKeysPageProps>} tr={store.tr} locale={store.locale} page={store.currentPage as DashboardApiKeysPageProps['page']} onNavigate={(target) => store.navigateTo(target)} />}
             </Show>
-            <Show when={store.currentPage === 'settings' && store.activeFeaturePage === 'settings' && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null}>
+            <Show when={featureFor('settings')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardSettingsPageProps>} tr={store.tr} locale={store.locale} theme={store.theme} themePreference={store.themePreference} density={store.preferences.density} onThemeChange={store.changeTheme} onThemePreferenceChange={store.changeThemePreference} onLocaleChange={store.changeLocale} onDensityChange={store.changeDensity} onNavigate={store.navigateTo} onAuthenticationReset={store.handleAuthenticationReset} />}
             </Show>
             <Show when={store.providerOAuthNotice}>

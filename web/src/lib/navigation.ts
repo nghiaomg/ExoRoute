@@ -33,16 +33,28 @@ export const pagePaths: Record<Page, string> = Object.fromEntries(ROUTES.map((r)
 export const docsPages: ReadonlyArray<DocsPage> = ROUTES.filter((r) => r.kind === 'docs').map((r) => r.page) as DocsPage[];
 export const dashboardPages: ReadonlyArray<DashboardPage> = ROUTES.filter((r) => r.kind === 'dashboard').map((r) => r.page) as DashboardPage[];
 
+const LEGACY_PATH_ALIASES: Readonly<Record<string, Page>> = {
+  '/routes': 'combos',
+  '/docs/api-reference': 'docs-reference',
+};
+
+const DETAIL_PATHS: ReadonlyArray<{ base: string; route: 'api-key-detail' | 'provider-detail' }> = [
+  { base: pagePaths['api-keys'], route: 'api-key-detail' },
+  { base: pagePaths.providers, route: 'provider-detail' },
+];
+
 export function isDocsPage(page: Page): page is DocsPage {
   return docsPages.includes(page as DocsPage);
 }
 
 export function pageFromPath(pathname: string): Page | DashboardPageRoute {
-  const normalizedPath = pathname === '/' ? '/overview' : pathname.replace(/\/+$/, '');
-  if (normalizedPath === '/docs/api-reference') return 'docs-reference';
-  if (normalizedPath === '/routes') return 'combos';
-  const detailMatch = /^\/(api-keys|providers)\/([^/]+)$/.exec(normalizedPath);
-  if (detailMatch) return `${detailMatch[1] === 'api-keys' ? 'api-key-detail' : 'provider-detail'}:${detailMatch[2]}`;
+  const normalizedPath = pathname === '/' ? pagePaths.overview : pathname.replace(/\/+$/, '');
+  const alias = LEGACY_PATH_ALIASES[normalizedPath];
+  if (alias) return alias;
+  for (const { base, route } of DETAIL_PATHS) {
+    const id = normalizedPath.startsWith(`${base}/`) ? normalizedPath.slice(base.length + 1) : null;
+    if (id && !id.includes('/')) return `${route}:${id}`;
+  }
   return ROUTES.find((r) => r.path === normalizedPath)?.page ?? 'not-found';
 }
 

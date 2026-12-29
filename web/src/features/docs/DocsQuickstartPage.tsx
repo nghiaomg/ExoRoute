@@ -1,6 +1,7 @@
 import { ArrowRight, Check, ShieldCheck } from 'lucide-solid';
 import type { Locale } from '../../lib/i18n';
 import { t } from '../../lib/i18n';
+import { pagePaths } from '../../lib/navigation';
 import { docsCopy } from './docsCopy';
 import DocsCodeBlockSolid from './DocsCodeBlock';
 
@@ -41,7 +42,7 @@ export default function DocsQuickstartPageSolid(props: Props) {
 
       <section class="docs-next-card">
         <div><span class="docs-kicker">{t(props.locale, 'Next')}</span><h2>{copy().quickstart.nextTitle}</h2><p>{copy().quickstart.nextBody}</p></div>
-        <a class="docs-primary-button" href="/docs/integrations">{copy().shell.documentation}<ArrowRight size={16} /></a>
+        <a class="docs-primary-button" href={pagePaths['docs-integrations']}>{copy().shell.documentation}<ArrowRight size={16} /></a>
       </section>
     </div>
   );

@@ -8,21 +8,6 @@ export function currentSearch(): string {
   return typeof window === 'undefined' ? '' : window.location.search;
 }
 
-export function currentHash(): string {
-  return typeof window === 'undefined' ? '' : window.location.hash;
-}
-
-export function replaceHash(hash: string): void {
-  if (typeof window === 'undefined') return;
-  window.history.replaceState(null, '', hash ? `#${hash}` : window.location.pathname);
-}
-
-export function navigateTo(path: string): void {
-  if (typeof window === 'undefined') return;
-  window.history.pushState(null, '', path);
-  window.dispatchEvent(new PopStateEvent('popstate'));
-}
-
 export function replacePath(path: string): void {
   if (typeof window === 'undefined') return;
   window.history.replaceState(null, '', path);
