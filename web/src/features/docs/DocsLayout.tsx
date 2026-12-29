@@ -114,21 +114,21 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
       <div class="min-w-0 max-w-full flex-1">
         <header class="docs-topbar">
           <button class="hidden h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover [&_svg]:block [&_svg]:size-4 [@media(max-width:900px)]:grid" type="button" aria-label={tr('Open documentation navigation')} onClick={() => setMenuOpen(true)}><Menu size={17} /></button>
-          <div class="flex items-center gap-[7px] mb-2 text-[12px] text-ink-2"><span>{copy().shell.documentation}</span><span>/</span><strong class="font-medium text-ink">{activeNav().label}</strong></div>
+          <div class="flex items-center gap-[7px] text-[12px] text-ink-2"><span>{copy().shell.documentation}</span><span>/</span><strong class="font-medium text-ink">{activeNav().label}</strong></div>
           <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <LanguageSelectSolid locale={props.preferences.locale} tr={tr} onLocaleChange={props.preferences.setLocale} />
             <button class="grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover [&_svg]:block [&_svg]:size-4" type="button" aria-label={props.preferences.scheme === 'light' ? copy().shell.themeDark : copy().shell.themeLight} onClick={() => props.preferences.setTheme(props.preferences.theme === 'light' ? 'dark' : 'light')}>
               {props.preferences.scheme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             </button>
-            <button class={buttonClass('default', 'sm')} type="button" onClick={copyBaseUrl}><CopyIcon size={14} />{tr('Copy base URL')}</button>
-            <button class={buttonClass('solid', 'sm')} type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
+            <button class={buttonClass()} type="button" onClick={copyBaseUrl}><CopyIcon size={14} />{tr('Copy base URL')}</button>
+            <button class={buttonClass('solid')} type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
           </div>
         </header>
-        <main class="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)_200px] gap-7 pt-[30px] pb-9 px-8 [@media(max-width:1279px)]:grid-cols-[minmax(0,1fr)] [@media(max-width:1023px)]:px-4 [@media(max-width:1023px)]:pt-5">
+        <main class="mx-auto grid max-w-[1040px] grid-cols-[minmax(0,1fr)] gap-7 pt-[30px] pb-9 px-8 [@media(max-width:1023px)]:px-4 [@media(max-width:1023px)]:pt-5">
           {props.children}
-          {(previous() || next()) && <nav class="mt-8 flex flex-wrap justify-between gap-3 border-t border-t-rule pt-[18px]" aria-label={tr('On this page')}>
-            {previous() && <a class="grid min-w-0 flex-[1_1_140px] gap-[3px] rounded-[10px] border border-rule bg-surface px-3.5 py-[11px] text-[13px] text-ink no-underline [text-underline-offset:3px] hover:underline" href={pagePaths[previous()!]} onClick={(event) => navigate(event, previous()!)}>← {copy().nav[previous()!].label}</a>}
-            {next() && <a class="grid min-w-0 flex-[1_1_140px] gap-[3px] rounded-[10px] border border-rule bg-surface px-3.5 py-[11px] text-[13px] text-ink no-underline [text-underline-offset:3px] hover:underline" href={pagePaths[next()!]} onClick={(event) => navigate(event, next()!)}>{copy().nav[next()!].label} →</a>}
+          {(previous() || next()) && <nav class="mt-8 flex flex-wrap justify-between gap-3 border-t border-t-rule pt-[18px] [&>a:only-child]:ml-auto" aria-label={tr('On this page')}>
+            {previous() && <a class="grid min-w-0 flex-[0_1_240px] gap-[3px] rounded-[10px] border border-rule bg-surface px-3.5 py-[11px] text-[13px] text-ink no-underline [text-underline-offset:3px] hover:underline" href={pagePaths[previous()!]} onClick={(event) => navigate(event, previous()!)}>← {copy().nav[previous()!].label}</a>}
+            {next() && <a class="grid min-w-0 flex-[0_1_240px] gap-[3px] rounded-[10px] border border-rule bg-surface px-3.5 py-[11px] text-[13px] text-ink no-underline [text-underline-offset:3px] hover:underline" href={pagePaths[next()!]} onClick={(event) => navigate(event, next()!)}>{copy().nav[next()!].label} →</a>}
           </nav>}
         </main>
       </div>

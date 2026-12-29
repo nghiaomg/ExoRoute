@@ -27,11 +27,11 @@ export default function DocsQuickstartPageSolid(props: Props) {
         <p class="mt-2.5 max-w-[70ch] text-[15px] leading-[1.65] text-ink-2">{copy().quickstart.intro}</p>
       </header>
 
-      <div class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-3 [@media(max-width:1100px)]:grid-cols-[1fr]">
+      <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 [@media(max-width:700px)]:grid-cols-[1fr]">
         {copy().quickstart.steps.map((step) => (
           <article class="flex gap-3 rounded-[12px] border border-rule bg-surface p-4">
             <div class="grid size-[26px] flex-none place-items-center rounded-[8px] bg-accent-tint text-accent [font:700_11px_var(--mono)]">{step.number}</div>
-            <div class="grid min-w-0 gap-2">
+            <div class="grid min-w-0 content-start gap-2">
               <h2 class="text-[14px] tracking-[-0.01em]">{step.title}</h2>
               <p class="text-[12px] leading-[1.55] text-ink-2">{step.body}</p>
               {step.code && <DocsCodeBlockSolid sample={step.code} copyLabel={copy().shell.copy} copiedLabel={copy().shell.copied} copyFailedLabel={copy().shell.copyFailed} />}
@@ -42,13 +42,13 @@ export default function DocsQuickstartPageSolid(props: Props) {
       </div>
 
       <section class={articleSection}>
-        <div class={sectionHeading}><span class={kicker}>02</span><h2 class={sectionTitle}>{copy().quickstart.requestTitle}</h2><p class={sectionBody}>{copy().quickstart.requestBody}</p></div>
+        <div class={sectionHeading}><h2 class={sectionTitle}>{copy().quickstart.requestTitle}</h2><p class={sectionBody}>{copy().quickstart.requestBody}</p></div>
         <DocsCodeBlockSolid sample={copy().quickstart.request} copyLabel={copy().shell.copy} copiedLabel={copy().shell.copied} copyFailedLabel={copy().shell.copyFailed} />
         <DocsCodeBlockSolid sample={copy().quickstart.powershell} copyLabel={copy().shell.copy} copiedLabel={copy().shell.copied} copyFailedLabel={copy().shell.copyFailed} />
       </section>
 
       <section class={articleSection}>
-        <div class={sectionHeading}><span class={kicker}>03</span><h2 class={sectionTitle}>{copy().quickstart.checklistTitle}</h2></div>
+        <div class={sectionHeading}><h2 class={sectionTitle}>{copy().quickstart.checklistTitle}</h2></div>
         <ul class="grid gap-[9px]">
           {copy().quickstart.checklist.map((item) => <li class="flex items-start gap-[9px] text-[13px] leading-[1.55] text-ink-2"><span class="grid size-[19px] flex-none place-items-center rounded-[50%] bg-ok-bg text-ok"><Check size={14} /></span>{item}</li>)}
         </ul>

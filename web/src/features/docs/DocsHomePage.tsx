@@ -29,7 +29,7 @@ export default function DocsHomePageSolid(props: Props) {
       <section class="grid items-center gap-7 min-[900px]:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
         <div class="min-w-0">
           <div class={kicker}><span class={kickerLine}></span>{copy().home.eyebrow}</div>
-          <h1 class="mt-3 mb-0 leading-[1.08] tracking-[-0.035em] [font-size:clamp(26px,3vw,26px)]">{copy().home.title}</h1>
+          <h1 class="mt-3 mb-0 text-[clamp(28px,3.2vw,36px)] leading-[1.08] tracking-[-0.035em]">{copy().home.title}</h1>
           <p class="mt-3.5 max-w-[62ch] text-[16px] leading-[1.65] text-ink-2">{copy().home.intro}</p>
           <div class="mt-[22px] flex flex-wrap gap-2.5">
             <a class={primaryButton} href={pagePaths['docs-quickstart']} onClick={(event) => openPage(event, 'docs-quickstart')}>{copy().home.primaryCta}<ArrowRight size={16} /></a>
@@ -56,17 +56,17 @@ export default function DocsHomePageSolid(props: Props) {
           return (
             <a class="flex gap-[13px] rounded-[12px] border border-rule bg-surface p-[18px] no-underline [transition:border-color_120ms_ease,transform_120ms_ease] hover:border-ink hover:[transform:translateY(-1px)]" href={pagePaths[card.page]} onClick={(event) => openPage(event, card.page)}>
               <div class="grid size-[38px] flex-none place-items-center rounded-[10px] bg-accent-tint text-accent"><Icon size={20} strokeWidth={1.8} /></div>
-              <div><span><ArrowRight size={16} /></span><h2 class="text-[14px] font-semibold tracking-[-0.01em]">{card.title}</h2><p class="mt-1 text-[12px] leading-[1.5] text-ink-2">{card.description}</p><strong class="mt-2.5 inline-flex items-center gap-1 text-[12px] font-medium">{card.cta} <ArrowRight size={14} /></strong></div>
+              <div><h2 class="text-[14px] font-semibold tracking-[-0.01em]">{card.title}</h2><p class="mt-1 text-[12px] leading-[1.5] text-ink-2">{card.description}</p><strong class="mt-2.5 inline-flex items-center gap-1 text-[12px] font-medium">{card.cta} <ArrowRight size={14} /></strong></div>
             </a>
           );
         })}
       </section>
 
       <section class="grid scroll-mt-5 gap-[18px] [&_h2]:text-body">
-        <div class="grid gap-2"><span class={kicker}>{copy().home.eyebrow}</span><h2 class="font-[650] leading-[1.25] tracking-[-0.01em] [@media(max-width:640px)]:text-[17px]">{copy().home.architectureTitle}</h2><p class="m-0 text-[13px] leading-[1.6] text-ink-2 [overflow-wrap:anywhere]">{copy().home.architectureIntro}</p></div>
-        <div class="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-3 [@media(max-width:900px)]:grid-cols-[1fr]">
+        <div class="grid gap-2"><h2 class="font-[650] leading-[1.25] tracking-[-0.01em] [@media(max-width:640px)]:text-[17px]">{copy().home.architectureTitle}</h2><p class="m-0 text-[13px] leading-[1.6] text-ink-2 [overflow-wrap:anywhere]">{copy().home.architectureIntro}</p></div>
+        <div class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-3 [@media(max-width:900px)]:grid-cols-[1fr]">
           {copy().home.flow.map((item, index) => (
-            <div class="flex gap-2.5 rounded-[10px] border border-rule bg-surface p-[13px]"><span class="text-ink-3 [font:600_11px_var(--mono)]">0{index + 1}</span><div><strong class="text-[12.5px]">{item.label}</strong><p class="mt-[3px] text-[11.5px] leading-[1.6] text-ink-2">{item.description}</p></div>{index < copy().home.flow.length - 1 && <ArrowRight size={19} />}</div>
+            <div class="flex gap-2.5 rounded-[10px] border border-rule bg-surface p-[13px]"><span class="text-ink-3 [font:600_11px_var(--mono)]">0{index + 1}</span><div><strong class="text-[12.5px]">{item.label}</strong><p class="mt-[3px] text-[11.5px] leading-[1.6] text-ink-2">{item.description}</p></div></div>
           ))}
         </div>
       </section>
