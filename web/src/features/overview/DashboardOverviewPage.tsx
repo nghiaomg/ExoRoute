@@ -35,7 +35,6 @@ export interface DashboardOverviewPageSolidProps {
   onNavigate: (page: DashboardPage) => void;
   onConnectionChange: (state: 'idle' | 'loading' | 'loaded' | 'error') => void;
   onProviderCountChange: (count: number) => void;
-  onGatewayAddressChange: (host: unknown, port: unknown) => void;
 }
 
 export default function DashboardOverviewPageSolid(props: DashboardOverviewPageSolidProps) {
@@ -44,7 +43,6 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
     () => props.locale,
     props.onConnectionChange,
     props.onProviderCountChange,
-    props.onGatewayAddressChange,
   );
   const [from, setFrom] = createSignal('');
   const [to, setTo] = createSignal('');

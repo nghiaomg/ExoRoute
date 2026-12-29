@@ -3,7 +3,7 @@ import { createMutable } from 'solid-js/store';
 import { authApi } from './lib/api/auth';
 import { getAdminAccessToken, notifyAdminLogout, setAdminAccessToken, type AdminAccessResult, type AdminLoginResult } from './lib/api';
 import { keyPortalApi, type KeyPortalSession } from './lib/api/keyPortal';
-import { applyLocale, applyThemePreferenceAndStore, dashboardPathFor, defaultGatewayAddress, gatewayAddressFrom, isApiKeyDetailRoute, toggledTheme } from './lib/app-router';
+import { applyLocale, applyThemePreferenceAndStore, dashboardPathFor, defaultGatewayAddress, isApiKeyDetailRoute, toggledTheme } from './lib/app-router';
 import { syncWithLocation as syncLocationEffects, signedInDestinationFrom, startAuthBootstrap } from './features/auth/auth-bootstrap';
 import { isDashboardPage, loginRedirectTarget, loginReturnPage, pageTitleFor, shouldPushPath } from './app.routing';
 import { featureComponentLoader, pageUsesShell } from './app/feature-registry';
@@ -101,10 +101,6 @@ export function createAppStore() {
   function changeLocale(nextLocale: Locale): void {
     state.locale = nextLocale;
     applyLocale(nextLocale);
-  }
-
-  function updateGatewayAddress(hostValue: unknown, portValue: unknown): void {
-    state.gatewayAddress = gatewayAddressFrom(hostValue, portValue);
   }
 
   function dashboardPage(page: Page | DashboardPageRoute): page is DashboardPageRoute { return isDashboardPage(page); }
@@ -308,7 +304,6 @@ export function createAppStore() {
     requestCreate,
     signOut,
     signOutOfKeyPortal,
-    updateGatewayAddress,
     changeLocale,
     changeTheme,
     changeThemePreference,

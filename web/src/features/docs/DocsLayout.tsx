@@ -8,6 +8,7 @@ import { t, type Locale } from '../../lib/i18n';
 import { pagePaths, type DocsPage, type Page } from '../../lib/navigation';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
+import { gatewayBaseUrl } from '../../lib/format';
 import { copyText } from '../../lib/clipboard';
 import { docsCopy } from './docsCopy';
 
@@ -61,7 +62,7 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
   }
 
   async function copyBaseUrl(): Promise<void> {
-    const baseUrl = `http://${props.gatewayAddress ?? '127.0.0.1:8686'}/v1`;
+    const baseUrl = gatewayBaseUrl();
     try {
       if (!(await copyText(baseUrl))) throw new Error('clipboard unavailable');
       showDashboardToast(`${copy().shell.copied}: ${baseUrl}`);
@@ -108,7 +109,7 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
           </select>
           <button class={`${buttonClass('default', 'sm')}`} type="button" onClick={() => { setMenuOpen(false); props.onExitDocs(); }}>← {copy().shell.backToDashboard}</button>
         </div>
-        <span>{tr('Gateway local-first')} · {props.gatewayAddress ?? '127.0.0.1:8686'}</span>
+        <span>{tr('Gateway local-first')} · {props.gatewayAddress}</span>
       </aside>
       <button class={`hidden ${menuOpen() ? scrimOpen : ''}`} type="button" aria-label={tr('Close documentation navigation')} hidden={!menuOpen()} onClick={() => setMenuOpen(false)}></button>
       <div class="min-w-0 max-w-full flex-1">

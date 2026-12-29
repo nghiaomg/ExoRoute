@@ -90,6 +90,6 @@ describe('overview data sources', () => {
   test('gateway endpoint includes http scheme', async () => {
     setupApi(); renderPage();
     await waitFor(() => expect(metricValue('Requests')).toBe('23'));
-    expect(screen.getAllByText('http://127.0.0.1:8686/v1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(`${window.location.origin}/v1`).length).toBeGreaterThan(0);
   });
 });

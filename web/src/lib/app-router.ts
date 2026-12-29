@@ -35,14 +35,10 @@ export function dashboardPathFor(page: DashboardPageRoute): string {
   return `${base}/${id}`;
 }
 
-export function gatewayAddressFrom(hostValue: unknown, portValue: unknown): string {
-  const host = typeof hostValue === 'string' && hostValue.trim() ? hostValue.trim() : typeof window !== 'undefined' ? window.location.hostname || '127.0.0.1' : '127.0.0.1';
-  const port = typeof portValue === 'number' || typeof portValue === 'string' ? String(portValue) : typeof window !== 'undefined' ? window.location.port || '8686' : '8686';
-  return `${host}:${port}`;
-}
-
+// Host and port the dashboard is served from. On a domain this is the domain
+// itself (no invented :8686 port), so the sidebar matches the URL in the address bar.
 export function defaultGatewayAddress(): string {
-  return typeof window === 'undefined' ? '127.0.0.1:8686' : `${window.location.hostname || '127.0.0.1'}:${window.location.port || '8686'}`;
+  return typeof window === 'undefined' || !window.location?.host ? '127.0.0.1:8686' : window.location.host;
 }
 
 import { applyThemePreference, setStoredThemePreference, toggledThemeId, type ThemeId, type ThemePreference } from './theme';

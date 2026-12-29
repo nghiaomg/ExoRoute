@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { Copy } from 'lucide-solid';
 import { modalLayer } from '../../lib/modal-layer';
-import type { Translate } from '../../lib/format';
+import { gatewayBaseUrl, type Translate } from '../../lib/format';
 
 export interface ApiKeySecretDialogProps {
   tr: Translate;
@@ -50,7 +50,7 @@ export default function ApiKeySecretDialog(props: ApiKeySecretDialogProps) {
           <div class="mb-3 flex items-center gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs text-warn"><span aria-hidden="true">⚠</span><strong>{props.tr('Key created')}</strong></div>
           <label class={fieldLabel}><span>{props.tr('Key name')}</span><input class="h-[var(--control-height)] min-w-0 rounded-control border border-rule bg-surface px-3.5 text-xs text-ink" type="text" value={props.name} readonly /></label>
           <div class={fieldLabel}><span>{props.tr('API key')}</span><div class="flex min-w-0 items-center gap-2 rounded-lg border border-dashed border-rule bg-surface-sunken px-3 py-3"><code class="min-w-0 flex-1 break-all font-mono text-xs text-ink">{props.secret}</code><button class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border-0 bg-ink px-3 text-xs font-medium text-surface! hover:opacity-90" type="button" onClick={props.onCopy}><Copy size={13} aria-hidden="true" />{props.tr('Copy')}</button></div></div>
-          <p class="m-0 break-words text-xs leading-relaxed text-muted">{props.tr('Set Base URL')}: <code class="font-mono">http://127.0.0.1:8686/v1</code> · {props.tr('Pass the key as a Bearer token')}: <code class="font-mono">Authorization: Bearer &lt;key&gt;</code></p>
+          <p class="m-0 break-words text-xs leading-relaxed text-muted">{props.tr('Set Base URL')}: <code class="font-mono">{gatewayBaseUrl()}</code> · {props.tr('Pass the key as a Bearer token')}: <code class="font-mono">Authorization: Bearer &lt;key&gt;</code></p>
         </div>
         <div class="action-row mt-3 px-5 pb-3"><button class="inline-flex min-h-9 items-center justify-center rounded-lg border-0 bg-ink px-4 text-xs font-medium text-surface! hover:opacity-90" type="button" onClick={props.onClose}>{props.tr('I saved the key')}</button></div>
       </div>

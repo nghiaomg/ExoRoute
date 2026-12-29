@@ -1,6 +1,6 @@
 
 
-import { parseUtcTimestamp } from '../../lib/format';
+import { gatewayBaseUrl, parseUtcTimestamp } from '../../lib/format';
 import { apiKeyApi } from '../../lib/api';
 import type { GatewayApiKey, GatewayApiKeyStatistics, RequestStatistics } from '../../lib/types';
 
@@ -11,7 +11,6 @@ export const KEY_RANGES: ReadonlyArray<{ key: KeyRange; label: string }> = [
   { key: '30d', label: '30D' },
 ];
 export const STALE_DAYS = 14;
-export const GATEWAY_BASE_URL = 'http://127.0.0.1:8686/v1';
 export const KEY_PLACEHOLDER = '<YOUR_EXOROUTE_API_KEY>';
 
 export type KeyStatus = 'active' | 'paused' | 'expired' | 'erroring' | 'stale' | 'never';
@@ -160,7 +159,7 @@ export function keyBreakdown(keys: GatewayApiKey[], metrics: Record<string, KeyM
 
 export type SnippetKind = 'curl' | 'openai' | 'anthropic';
 
-export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string = GATEWAY_BASE_URL): string {
+export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string = gatewayBaseUrl()): string {
   const url = baseUrl.replace(/\/+$/, '');
   if (kind === 'curl') return [
     `curl ${url}/chat/completions \\`,

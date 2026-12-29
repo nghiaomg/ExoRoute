@@ -1,6 +1,8 @@
 import type { Locale } from '../../lib/i18n';
 import type { DocsPage } from '../../lib/navigation';
 import { localizeDocsCopy } from './docsTranslations';
+import { gatewayOrigin } from '../../lib/format';
+import { defaultGatewayAddress } from '../../lib/app-router';
 
 export interface DocsCodeSample {
   label: string;
@@ -601,8 +603,24 @@ const vietnamese: DocsCopy = {
   },
 };
 
+// Examples are written against the default loopback gateway. When the dashboard is
+// served from another origin (for example a domain behind a reverse proxy), every
+// example shows that origin instead.
+const LOOPBACK_ORIGIN = 'http://127.0.0.1:8686';
+const LOOPBACK_HOST = '127.0.0.1:8686';
+
+function replaceGatewayAddress<T>(value: T, origin: string, host: string): T {
+  if (typeof value === 'string') return value.split(LOOPBACK_ORIGIN).join(origin).split(LOOPBACK_HOST).join(host) as T;
+  if (Array.isArray(value)) return value.map((item) => replaceGatewayAddress(item, origin, host)) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceGatewayAddress(item, origin, host)])) as T;
+  }
+  return value;
+}
+
 export function docsCopy(locale: Locale): DocsCopy {
-  if (locale === 'en') return english;
-  if (locale === 'vi') return localizeDocsCopy(vietnamese, locale);
-  return localizeDocsCopy(english, locale);
+  const base = locale === 'en' ? english : locale === 'vi' ? localizeDocsCopy(vietnamese, locale) : localizeDocsCopy(english, locale);
+  const origin = gatewayOrigin();
+  if (origin === LOOPBACK_ORIGIN) return base;
+  return replaceGatewayAddress(base, origin, defaultGatewayAddress());
 }

@@ -34,11 +34,17 @@ export function formatDate(value: string, locale: Locale): string {
   return formatter.format(date);
 }
 
-export function gatewayBaseUrl(): string {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}/v1`;
+// The dashboard is served by the gateway itself, so the page origin is the gateway
+// origin. This is the real scheme, host and port, including a domain behind a reverse proxy.
+export function gatewayOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
+    return window.location.origin;
   }
-  return 'http://127.0.0.1:8686/v1';
+  return 'http://127.0.0.1:8686';
+}
+
+export function gatewayBaseUrl(): string {
+  return `${gatewayOrigin()}/v1`;
 }
 
 export function formatGatewayEndpoint(

@@ -109,7 +109,7 @@ export default function AppSolid() {
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardProxiesPageSolidProps>} tr={store.tr} />}
             </Show>
             <Show when={featureFor('overview')}>
-              {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardOverviewPageSolidProps>} tr={store.tr} locale={store.locale} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onGatewayAddressChange={store.updateGatewayAddress} />}
+              {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardOverviewPageSolidProps>} tr={store.tr} locale={store.locale} onNavigate={(target) => store.navigateTo(target)} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} />}
             </Show>
             <Show when={featureFor('providers')}>
               {(component) => <Dynamic component={component() as unknown as SolidComponent<DashboardProvidersPageSolidProps>} tr={store.tr} locale={store.locale} onConnectionChange={store.handleConnectionChange} onProviderCountChange={store.handleProviderCountChange} onNavigate={(target) => store.navigateTo(target)} />}

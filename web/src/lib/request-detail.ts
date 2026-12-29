@@ -1,6 +1,6 @@
 import type { RequestLog, RequestLiveRow } from './types';
 import { isLiveRequest } from './types';
-import { formatCount } from './format';
+import { formatCount, gatewayOrigin } from './format';
 
 export type RequestDrawerTab = 'request' | 'response' | 'headers' | 'timing';
 
@@ -12,7 +12,6 @@ export const REQUEST_DRAWER_TABS: ReadonlyArray<{ id: RequestDrawerTab; labelKey
 ];
 
 const KEY_PLACEHOLDER = '<YOUR_EXOROUTE_API_KEY>';
-const GATEWAY_ORIGIN = 'http://127.0.0.1:8686';
 
 export function endpointFor(row: RequestLog | RequestLiveRow): string {
   const protocol = row.client_protocol ?? '';
@@ -101,7 +100,7 @@ export function curlCommand(row: RequestLog | RequestLiveRow): string {
     max_tokens: 1024,
   };
   return [
-    `curl ${GATEWAY_ORIGIN}${endpointFor(row)} \\`,
+    `curl ${gatewayOrigin()}${endpointFor(row)} \\`,
     `  -H "Authorization: Bearer ${KEY_PLACEHOLDER}" \\`,
     '  -H "Content-Type: application/json" \\',
     `  -d '${JSON.stringify(body, null, 2)}'`,

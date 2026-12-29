@@ -16,7 +16,6 @@ export function createOverviewStore(
   getLocale: () => Locale,
   onConnectionChange: (value: ConnectionState) => void,
   onProviderCountChange: (count: number) => void,
-  onGatewayAddressChange: (host: unknown, port: unknown) => void,
 ) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
   const state = createMutable({
@@ -51,7 +50,7 @@ export function createOverviewStore(
   let liveTimer: ReturnType<typeof setInterval> | undefined;
 
   const endpoint = createMemo(() => {
-    const raw = formatGatewayEndpoint(state.host, state.port);
+    const raw = formatGatewayEndpoint(state.host, state.port, typeof window !== 'undefined' ? window.location.origin : null);
     return /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
   });
   const apiRange = createMemo(() => RANGES.find((item) => item.key === state.range)?.apiRange ?? null);
@@ -109,7 +108,6 @@ export function createOverviewStore(
       if (statistics) state.keyModelOptions = statistics.models.top.map((model) => model.label).slice(0, 12);
       state.host = typeof settings.host === 'string' && settings.host.trim() ? settings.host : '127.0.0.1';
       state.port = typeof settings.port === 'number' ? settings.port : Number(settings.port) || 8686;
-      onGatewayAddressChange(settings.host, settings.port);
       onProviderCountChange(summary.provider_count);
       onConnectionChange('loaded');
       state.updatedAt = new Date();
