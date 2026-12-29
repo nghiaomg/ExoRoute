@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
-import { AlertTriangle, Check, CheckCircle2, Copy, LoaderCircle, Search, Timer, Trash2, X, Zap } from 'lucide-solid';
+import { Check, Copy, LoaderCircle, Search, Timer, Trash2, X, Zap } from 'lucide-solid';
 import CheckboxSolid from '../../components/ui/Checkbox';
 import { modelTestApi } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
@@ -7,9 +7,9 @@ import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import { modelLogoSrc } from '../../lib/model-logo';
 import type { ModelTestResult, ModelTestTarget, Provider } from '../../lib/types';
+import ProviderModelTestToast, { type ModelTestToast } from './ProviderModelTestToast';
 
 type ModelTestView = ModelTestResult & { phase: 'pending' | 'passed' | 'failed' };
-interface ModelTestToast { tone: 'success' | 'error'; title: string; message: string }
 
 export interface ProviderModelTestsSolidProps {
   provider: Provider;
@@ -19,13 +19,15 @@ export interface ProviderModelTestsSolidProps {
   onDeleteModel: (model: string) => Promise<void>;
 }
 
-const iconButton = 'inline-grid size-[26px] shrink-0 place-items-center rounded-md border border-[var(--rule)] bg-surface p-0 text-muted transition-colors hover:border-[var(--rule-strong)] hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+const iconButton = 'inline-grid size-6.5 shrink-0 place-items-center rounded-md border border-rule bg-surface p-0 text-muted transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 const primaryButton = 'shared-button button-control button-primary primary-button button-size-compact';
 const textButton = 'shared-button button-control button-text button-size-compact';
 const defaultButton = 'shared-button button-control button-secondary secondary-button button-size-compact';
-const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]';
-const AUTO_DISMISS_MS = 7000;
-const MESSAGE_LIMIT = 160;
+const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro';
+const cardBase = 'grid min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-lg border p-3 transition-colors';
+const emptyState = 'grid justify-items-center gap-2 rounded-xl border border-dashed border-rule-strong bg-surface-sunken px-4 py-8 text-center';
+const PAGE_SIZE = 48;
+const PAGE_STEP = 36;
 
 export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidProps) {
   const modelList = createMemo(() => props.models ?? []);
@@ -34,14 +36,11 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
   const [query, setQuery] = createSignal('');
   const [modelTestStates, setModelTestStates] = createSignal<Record<string, ModelTestView>>({});
   const [selectedModelKeys, setSelectedModelKeys] = createSignal<string[]>([]);
-  const [displayLimit, setDisplayLimit] = createSignal(48);
+  const [displayLimit, setDisplayLimit] = createSignal(PAGE_SIZE);
   const [toast, setToast] = createSignal<ModelTestToast | null>(null);
   const [copiedModelKey, setCopiedModelKey] = createSignal('');
   const [deletingModelKey, setDeletingModelKey] = createSignal('');
   const [confirmingDeleteKey, setConfirmingDeleteKey] = createSignal('');
-  const [toastExpanded, setToastExpanded] = createSignal(false);
-  const [toastPaused, setToastPaused] = createSignal(false);
-  const [toastRemaining, setToastRemaining] = createSignal(AUTO_DISMISS_MS);
   const [listContainer, setListContainer] = createSignal<HTMLElement>();
   let searchInput: HTMLInputElement | undefined;
   let sentinel: HTMLDivElement | undefined;
@@ -49,8 +48,6 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
   let paginationResetKey = '';
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let confirmDeleteTimer: ReturnType<typeof setTimeout> | undefined;
-  let toastDeadline = 0;
-  let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   const filteredModels = createMemo(() => {
     const searchTerm = query().trim().toLowerCase();
@@ -76,21 +73,9 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
     const key = `${query()}|${list.map(modelTestKey).join(',')}`;
     if (paginationResetKey !== key) {
       paginationResetKey = key;
-      setDisplayLimit(48);
+      setDisplayLimit(PAGE_SIZE);
     }
     untrack(() => pruneRemovedModels(list));
-  });
-
-  createEffect(() => {
-    const currentToast = toast();
-    setToastExpanded(false);
-    setToastRemaining(AUTO_DISMISS_MS);
-    setToastPaused(false);
-    if (!currentToast) return;
-    toastDeadline = Date.now() + AUTO_DISMISS_MS;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastTimer = undefined; setToast(null); }, AUTO_DISMISS_MS);
-    onCleanup(() => { if (toastTimer) clearTimeout(toastTimer); toastTimer = undefined; });
   });
 
   createEffect(() => {
@@ -108,11 +93,10 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
   onCleanup(() => {
     if (copyTimer) clearTimeout(copyTimer);
     if (confirmDeleteTimer) clearTimeout(confirmDeleteTimer);
-    if (toastTimer) clearTimeout(toastTimer);
   });
 
   function loadMore(): void {
-    if (displayLimit() < filteredModels().length) setDisplayLimit(Math.min(displayLimit() + 36, filteredModels().length));
+    if (displayLimit() < filteredModels().length) setDisplayLimit(Math.min(displayLimit() + PAGE_STEP, filteredModels().length));
   }
 
   function handleScroll(event: Event): void {
@@ -241,21 +225,6 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
     searchInput?.focus();
   }
 
-  function pauseToast(): void {
-    if (toastPaused() || !toast()) return;
-    setToastPaused(true);
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = undefined;
-    setToastRemaining(Math.max(0, toastDeadline - Date.now()));
-  }
-
-  function resumeToast(): void {
-    if (!toastPaused() || !toast()) return;
-    setToastPaused(false);
-    toastDeadline = Date.now() + toastRemaining();
-    toastTimer = setTimeout(() => { toastTimer = undefined; setToast(null); }, toastRemaining());
-  }
-
   function highlighted(value: string): Array<{ text: string; match: boolean }> {
     const term = query().trim().toLowerCase();
     if (!term) return [{ text: value, match: false }];
@@ -276,7 +245,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
   return (
     <>
       <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <label class="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--rule)] bg-surface-sunken px-3 text-muted focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]">
+        <label class="flex min-w-0 items-center gap-2 rounded-lg border border-rule bg-surface-sunken px-3 text-muted focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]">
           <Search size={16} class="shrink-0" />
           <input ref={searchInput} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} class="h-10 min-w-0 flex-1 appearance-none rounded-none border-0 bg-transparent p-0 text-sm text-ink shadow-none outline-none! placeholder:text-muted" placeholder={props.tr('Search saved models')} aria-label={props.tr('Search saved models')} />
         </label>
@@ -288,7 +257,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
         </div>
       </div>
 
-      <Show when={filteredModels().length > 0} fallback={<section class="grid justify-items-center gap-2 rounded-xl border border-dashed border-[var(--rule-strong)] bg-surface-sunken px-4 py-8 text-center"><span class="grid size-11 place-items-center rounded-full bg-accent/10 text-accent"><Search size={21} /></span><h3 class="m-0 text-sm font-semibold text-ink">{props.tr('No matching models')}</h3><p class="m-0 max-w-sm text-xs leading-normal text-muted">{props.tr('Try a different search, or clear the filter.')}</p></section>}>
+      <Show when={filteredModels().length > 0} fallback={<section class={emptyState}><span class="grid size-11 place-items-center rounded-full bg-accent/10 text-accent"><Search size={21} /></span><h3 class="m-0 text-sm font-semibold text-ink">{props.tr('No matching models')}</h3><p class="m-0 max-w-sm text-xs leading-normal text-muted">{props.tr('Try a different search, or clear the filter.')}</p></section>}>
         <div class="flex flex-wrap items-center justify-between gap-2 py-1">
           <CheckboxSolid checked={selectedVisibleCount() === 0 ? false : allVisibleSelected() ? true : 'indeterminate'} disabled={deletingModelKey() !== ''} label={props.tr('Select all visible models')} description="" className="text-xs" ariaLabel="" onCheckedChange={(checked) => toggleVisibleModels(checked === true)} />
           <Show when={selectedModelKeys().length > 0}>
@@ -299,7 +268,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
             </div>
           </Show>
         </div>
-        <div ref={setListContainer} class="@container max-h-[560px] min-w-0 overflow-auto overscroll-contain p-1" onScroll={handleScroll}>
+        <div ref={setListContainer} class="@container max-h-140 min-w-0 overflow-auto overscroll-contain p-1" onScroll={handleScroll}>
           <div class="grid grid-cols-1 gap-3 @min-[26rem]:grid-cols-2 @min-[35rem]:grid-cols-3 @min-[42rem]:grid-cols-4">
             <For each={visibleModels()}>{(model) => {
               const key = modelTestKey(model);
@@ -308,27 +277,50 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
               const testState = () => modelTestStates()[key];
               const isConfirming = () => confirmingDeleteKey() === key;
               const isDeleting = () => deletingModelKey() === key;
+              const isCopied = () => copiedModelKey() === key;
               const formattedId = () => `${modelPrefix()}/${model.model}`;
+              const copyLabel = () => isCopied() ? props.tr('Model ID copied') : props.tr('Copy {format}', { format: formattedId() });
+              const deleteLabel = () => isConfirming() ? props.tr('Click again to delete “{model}”', { model: model.model }) : props.tr('Delete model “{model}”', { model: model.model });
               return (
-                <article class={`grid min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-lg border p-3 transition-colors ${selectedKeysSet().has(key) ? 'border-accent bg-accent-tint/40' : 'border-[var(--rule)] bg-surface hover:border-[var(--rule-strong)]'}`}>
+                <article class={`${cardBase} ${selectedKeysSet().has(key) ? 'border-accent bg-accent-tint/40' : 'border-rule bg-surface hover:border-rule-strong'}`}>
                   <div class="flex items-start justify-between gap-2">
                     <CheckboxSolid checked={selectedKeysSet().has(key)} disabled={deletingModelKey() !== ''} label="" description="" className="mt-0.5" ariaLabel={props.tr('Select {model} from {provider}', { model: model.model, provider: props.provider.name })} onCheckedChange={(checked) => toggleModel(model, checked === true)} />
                     <div class="flex flex-wrap items-center justify-end gap-1">
-                      <button type="button" class={iconButton} title={copiedModelKey() === key ? props.tr('Model ID copied') : props.tr('Copy {format}', { format: formattedId() })} aria-label={copiedModelKey() === key ? props.tr('Model ID copied') : props.tr('Copy {format}', { format: formattedId() })} onClick={(event) => { event.stopPropagation(); void copyModelId(model.model, key); }}>{copiedModelKey() === key ? <Check size={13} class="text-ok" /> : <Copy size={13} />}</button>
-                      <button type="button" class={`${iconButton} hover:border-fail/35 hover:bg-fail/10 hover:text-fail`} classList={{ 'danger-confirm': isConfirming() }} disabled={deletingModelKey() !== '' || testState()?.phase === 'pending'} title={isConfirming() ? props.tr('Click again to delete “{model}”', { model: model.model }) : props.tr('Delete model “{model}”', { model: model.model })} aria-label={isConfirming() ? props.tr('Click again to delete “{model}”', { model: model.model }) : props.tr('Delete model “{model}”', { model: model.model })} onClick={(event) => { event.stopPropagation(); void handleDeleteClick(model, key); }}>{isDeleting() ? <LoaderCircle size={13} class="animate-spin" /> : isConfirming() ? <Check size={14} /> : <Trash2 size={14} />}</button>
+                      <button
+                        type="button"
+                        class={iconButton}
+                        title={copyLabel()}
+                        aria-label={copyLabel()}
+                        onClick={(event) => { event.stopPropagation(); void copyModelId(model.model, key); }}
+                      >
+                        {isCopied() ? <Check size={13} class="text-ok" /> : <Copy size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        class={`${iconButton} hover:border-fail/35 hover:bg-fail/10 hover:text-fail`}
+                        classList={{ 'danger-confirm': isConfirming() }}
+                        disabled={deletingModelKey() !== '' || testState()?.phase === 'pending'}
+                        title={deleteLabel()}
+                        aria-label={deleteLabel()}
+                        onClick={(event) => { event.stopPropagation(); void handleDeleteClick(model, key); }}
+                      >
+                        {isDeleting() ? <LoaderCircle size={13} class="animate-spin" /> : isConfirming() ? <Check size={14} /> : <Trash2 size={14} />}
+                      </button>
                     </div>
                   </div>
                   <div class="flex min-w-0 items-start gap-2.5">
-                    <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--rule)] bg-surface-sunken text-xs font-semibold text-muted" aria-hidden="true">{logo() ? <img src={logo() ?? undefined} class="size-5 object-contain" alt="" loading="lazy" /> : Array.from(modelName().trim()).slice(0, 2).join('').toUpperCase() || '·'}</span>
+                    <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-rule bg-surface-sunken text-xs font-semibold text-muted" aria-hidden="true">{logo() ? <img src={logo() ?? undefined} class="size-5 object-contain" alt="" loading="lazy" /> : Array.from(modelName().trim()).slice(0, 2).join('').toUpperCase() || '·'}</span>
                     <div class="grid min-w-0 gap-1">
                       <strong class="truncate text-sm font-semibold text-ink" title={model.model}><For each={highlighted(model.model)}>{(part) => part.match ? <mark class="rounded-[3px] bg-accent/20 px-px font-bold text-accent">{part.text}</mark> : part.text}</For></strong>
-                      <code class="truncate font-mono text-[11px] text-muted" title={formattedId()}>{formattedId()}</code>
-                      <Show when={manualModelSet().has(model.model)}><span class="w-fit rounded-full border border-[var(--rule)] bg-surface-sunken px-1.5 py-0.5 text-[10px] text-muted">{props.tr('Manual')}</span></Show>
+                      <code class="truncate font-mono text-micro text-muted" title={formattedId()}>{formattedId()}</code>
+                      <Show when={manualModelSet().has(model.model)}><span class="w-fit rounded-full border border-rule bg-surface-sunken px-1.5 py-0.5 text-[10px] text-muted">{props.tr('Manual')}</span></Show>
                     </div>
                   </div>
-                  <div class="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-2">
-                    <button type="button" class={`${defaultButton} gap-1 text-xs`} disabled={testState()?.phase === 'pending'} onClick={() => void testModels([model])}>{testState()?.phase === 'pending' ? <><LoaderCircle size={12} class="animate-spin" /><span>{props.tr('Testing…')}</span></> : <><Zap size={12} /><span>{props.tr('Test')}</span></>}</button>
-                    <Show when={testState()?.phase === 'passed'} fallback={<Show when={testState()?.phase === 'failed'} fallback={<span class="inline-flex items-center gap-1 text-[11px] text-muted"><i class="size-1.5 rounded-full bg-ok" />{props.tr('Available')}</span>}>
+                  <div class="flex flex-wrap items-center gap-2 border-t border-rule pt-2">
+                    <button type="button" class={`${defaultButton} gap-1 text-xs`} disabled={testState()?.phase === 'pending'} onClick={() => void testModels([model])}>
+                      {testState()?.phase === 'pending' ? <><LoaderCircle size={12} class="animate-spin" /><span>{props.tr('Testing…')}</span></> : <><Zap size={12} /><span>{props.tr('Test')}</span></>}
+                    </button>
+                    <Show when={testState()?.phase === 'passed'} fallback={<Show when={testState()?.phase === 'failed'} fallback={<span class="inline-flex items-center gap-1 text-micro text-muted"><i class="size-1.5 rounded-full bg-ok" />{props.tr('Available')}</span>}>
                       <span class={`${chip} border-fail/30 bg-fail/10 text-fail`} title={[testState()?.message ?? '', testState()?.provider_response_body ?? ''].filter(Boolean).join(' · ')}><X size={11} /><span>{testState()?.status != null ? `HTTP ${testState()?.status}` : props.tr('Test failed')}</span></span>
                     </Show>}>
                       <span class={`${chip} border-ok/30 bg-ok/10 text-ok`} title={testState()?.message ?? ''}><Timer size={11} class="latency-icon text-ok" /><span>{testState()?.latency_ms ?? 0}ms</span></span>
@@ -344,10 +336,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
         </div>
       </Show>
 
-      <Show when={toast()}>{(current) => {
-        const dismiss = () => setToast(null);
-        return <div class={`fixed right-5 top-5 z-[9999] flex w-[min(400px,calc(100vw-32px))] items-start gap-2.5 rounded-md border border-[var(--rule)] border-l-4 bg-surface px-4 py-3 text-sm leading-relaxed text-ink shadow-lg max-sm:left-3 max-sm:right-3 max-sm:top-3 max-sm:w-auto max-sm:px-3 ${current().tone === 'success' ? 'border-l-ok' : 'border-l-fail'}`} role={current().tone === 'error' ? 'alert' : 'status'} aria-live={current().tone === 'error' ? 'assertive' : 'polite'} aria-atomic="true" onMouseEnter={pauseToast} onMouseLeave={resumeToast} onFocusIn={pauseToast} onFocusOut={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) resumeToast(); }}><span class={`mt-px shrink-0 ${current().tone === 'success' ? 'text-ok' : 'text-fail'}`} aria-hidden="true">{current().tone === 'success' ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}</span><div class="grid min-w-0 flex-1 gap-1"><strong class="text-sm font-semibold [overflow-wrap:anywhere]">{current().title}</strong><small class={`text-xs text-muted [overflow-wrap:anywhere] ${!toastExpanded() && current().message.length > MESSAGE_LIMIT ? 'line-clamp-2' : ''}`} title={current().message}>{toastExpanded() || current().message.length <= MESSAGE_LIMIT ? current().message : `${current().message.slice(0, MESSAGE_LIMIT)}…`}</small><Show when={current().message.length > MESSAGE_LIMIT}><button type="button" class="w-fit border-0 bg-transparent p-0 text-xs text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2" onClick={() => setToastExpanded((value) => !value)}>{props.tr(toastExpanded() ? 'Show less' : 'Show all')}</button></Show></div><button class="inline-grid size-[26px] shrink-0 place-items-center rounded-full border border-[var(--rule)] bg-surface-sunken text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2" aria-label={props.tr('Dismiss notification')} title={props.tr('Dismiss notification')} onClick={dismiss}><X size={14} /></button></div>;
-      }}</Show>
+      <Show when={toast()} keyed>{(current) => <ProviderModelTestToast toast={current} tr={props.tr} onDismiss={() => setToast(null)} />}</Show>
     </>
   );
 }

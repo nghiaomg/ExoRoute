@@ -9,9 +9,9 @@ import type { Provider, ProviderModelRoutingEntry, UpstreamProtocol } from '../.
 const ROUTING_PAGE_SIZE = 50;
 const KNOWN_UPSTREAM_PROTOCOLS: UpstreamProtocol[] = ['chat_completions', 'responses', 'messages', 'google_generate_content'];
 const compactButton = 'shared-button button-control button-secondary secondary-button button-size-compact';
-const tableHead = 'border-b border-[var(--rule)] px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-muted';
-const tableCell = 'border-b border-[var(--rule)] px-3 py-2 align-middle text-xs';
-const selectClass = 'box-border min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-[var(--rule)] bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim! focus:border-accent-text! focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2! disabled:cursor-default disabled:opacity-55';
+const tableHead = 'eyebrow border-b border-rule px-3 py-2 text-left';
+const tableCell = 'border-b border-rule px-3 py-2 align-middle text-xs';
+const selectClass = 'box-border min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55';
 
 export interface ProviderModelRoutingSolidProps {
   provider: Provider;
@@ -174,20 +174,20 @@ export default function ProviderModelRoutingSolid(props: ProviderModelRoutingSol
         <Show when={statusMessage()}><p class="text-xs text-ok" role="status">{statusMessage()}</p></Show>
         <Show when={rowError()}><p class="text-xs text-fail" role="alert">{rowError()}</p></Show>
         <Show when={routingState() === 'loading' && models().length === 0}><div class="flex items-center gap-2 text-xs text-muted"><LoaderCircle size={15} class="animate-spin" /><span>{props.tr('Loading routes…')}</span></div></Show>
-        <Show when={routingState() === 'ready' && models().length === 0}><div class="rounded-lg border border-dashed border-[var(--rule-strong)] bg-surface-sunken p-4 text-center text-xs text-muted">{props.tr('No saved models are available for protocol routing.')}</div></Show>
+        <Show when={routingState() === 'ready' && models().length === 0}><div class="rounded-lg border border-dashed border-rule-strong bg-surface-sunken p-4 text-center text-xs text-muted">{props.tr('No saved models are available for protocol routing.')}</div></Show>
         <Show when={routingState() === 'ready' && models().length > 0}>
-          <div class="overflow-x-auto rounded-lg border border-[var(--rule)]" role="region" aria-label={props.tr('Model protocol routing')}>
-            <table class="w-full min-w-[680px] border-collapse text-xs">
+          <div class="overflow-x-auto rounded-lg border border-rule" role="region" aria-label={props.tr('Model protocol routing')}>
+            <table class="w-full min-w-170 border-collapse text-xs">
               <thead><tr><th class={tableHead}>{props.tr('Model')}</th><th class={tableHead}>{props.tr('Effective protocol')}</th><th class={tableHead}>{props.tr('Protocol override')}</th><th class={tableHead}>{props.tr('Actions')}</th></tr></thead>
               <tbody><For each={models()}>{(entry) => {
                 const draft = () => draftFor(entry);
                 const validDraft = () => !draft() || isSupportedProtocol(draft());
                 const dirty = () => isDirty(entry);
                 return <tr>
-                  <td class={tableCell}><code class="font-mono text-[11.5px] text-ink">{entry.model}</code></td>
+                  <td class={tableCell}><code class="font-mono text-caption text-ink">{entry.model}</code></td>
                   <td class={tableCell}>
-                    <Show when={entry.routing_configured && entry.effective_upstream_protocol} fallback={<Show when={entry.override_protocol} fallback={<><strong class="block text-xs font-semibold text-warn">{props.tr('Protocol unknown')}</strong><small class="text-[11px] text-muted">{props.tr('Choose a protocol to enable this model.')}</small></>}><strong class="block text-xs font-semibold text-warn">{labelProtocol(entry.override_protocol ?? '', props.tr)}</strong><small class="text-[11px] text-muted">{props.tr('Saved override')}</small></Show>}>
-                      <strong class="block text-xs font-semibold text-ink">{labelProtocol(entry.effective_upstream_protocol ?? '', props.tr)}</strong><small class="text-[11px] text-muted">{entry.override_protocol ? props.tr('Saved override') : props.tr('Default model mapping')}</small>
+                    <Show when={entry.routing_configured && entry.effective_upstream_protocol} fallback={<Show when={entry.override_protocol} fallback={<><strong class="block text-xs font-semibold text-warn">{props.tr('Protocol unknown')}</strong><small class="text-micro text-muted">{props.tr('Choose a protocol to enable this model.')}</small></>}><strong class="block text-xs font-semibold text-warn">{labelProtocol(entry.override_protocol ?? '', props.tr)}</strong><small class="text-micro text-muted">{props.tr('Saved override')}</small></Show>}>
+                      <strong class="block text-xs font-semibold text-ink">{labelProtocol(entry.effective_upstream_protocol ?? '', props.tr)}</strong><small class="text-micro text-muted">{entry.override_protocol ? props.tr('Saved override') : props.tr('Default model mapping')}</small>
                     </Show>
                   </td>
                   <td class={tableCell}>
@@ -200,7 +200,7 @@ export default function ProviderModelRoutingSolid(props: ProviderModelRoutingSol
                         <ChevronDown size={14} class="pointer-events-none absolute right-2.5 text-muted" aria-hidden="true" />
                       </div>
                     </div>
-                    <Show when={entry.override_protocol && !isSupportedProtocol(entry.override_protocol)}><small class="mt-1 block text-[11px] text-warn">{props.tr('The saved protocol is no longer supported. Choose a supported value or clear the override.')}</small></Show>
+                    <Show when={entry.override_protocol && !isSupportedProtocol(entry.override_protocol)}><small class="mt-1 block text-micro text-warn">{props.tr('The saved protocol is no longer supported. Choose a supported value or clear the override.')}</small></Show>
                   </td>
                   <td class={`${tableCell} whitespace-nowrap`}>
                     <div class="flex flex-wrap justify-end gap-1">
