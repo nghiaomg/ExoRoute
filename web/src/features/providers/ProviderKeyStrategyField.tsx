@@ -1,7 +1,7 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { ChevronDown, ListOrdered, RefreshCw } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 import type { ProviderKeyStrategy } from '../../lib/types';
-import { providerConfigSelect } from './provider-dialog.classes';
 
 interface ProviderKeyStrategyFieldSolidProps {
   strategy: ProviderKeyStrategy;
@@ -19,9 +19,7 @@ export default function ProviderKeyStrategyFieldSolid(props: ProviderKeyStrategy
       <div class="grid gap-1.5">
         <span class="text-xs font-semibold text-ink">{label()}</span>
         <div class="relative flex w-full items-center">
-          <select id="provider-key-strategy" aria-label={label()} class={providerConfigSelect} value={props.strategy} disabled={props.saving} onChange={(event) => props.onStrategyChange(event.currentTarget.value as ProviderKeyStrategy)}>
-            <option value="priority">{props.tr('Ordered fallback')}</option><option value="round_robin">{props.tr('Round robin')}</option>
-          </select>
+          <SelectOptions id="provider-key-strategy" class="w-full" display={{ ariaLabel: label(), disabled: props.saving }} value={props.strategy} items={[{ value: 'priority', label: props.tr('Ordered fallback') }, { value: 'round_robin', label: props.tr('Round robin') }]} onValueChange={(next) => props.onStrategyChange(next as ProviderKeyStrategy)} />
           <ChevronDown size={14} class="pointer-events-none absolute end-2.5 text-muted" aria-hidden="true" />
         </div>
       </div>

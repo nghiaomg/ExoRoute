@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, For, onCleanup, onMount, Show, createSignal } from 'solid-js';
 import { GitBranch, Trash2 } from 'lucide-solid';
 import BulkProxyImportDialogSolid from './BulkProxyImportDialog';
@@ -134,7 +135,7 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
           <div class={secHead}><div><h2 class={secTitle}>{props.tr('Proxies')}</h2><p class={secSub}>{props.tr('{proxies} proxies · {endpoints} endpoints · {providers} providers', { proxies: store.proxies.length, endpoints: store.endpointCount, providers: store.providerCount })}</p></div><button class={smButton} type="button" onClick={() => void store.load()}>{props.tr('Refresh current page')}</button></div>
           <div class="flex flex-wrap items-center gap-2.5">
             <label class={searchField}><span class="sr-only">{props.tr('Search proxies')}</span><input class={textInput} type="search" value={store.query} placeholder={props.tr('Search proxies…')} onInput={(event) => { store.query = event.currentTarget.value; }} /></label>
-            <label class={statusField}><span class="sr-only">{props.tr('Filter by status')}</span><select class={textInput} value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="enabled">{props.tr('Enabled')}</option><option value="disabled">{props.tr('Disabled')}</option></select></label>
+            <label class={statusField}><span class="sr-only">{props.tr('Filter by status')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Filter by status') }} value={store.statusFilter} items={[{ value: 'all', label: props.tr('All statuses') }, { value: 'enabled', label: props.tr('Enabled') }, { value: 'disabled', label: props.tr('Disabled') }]} onValueChange={(next) => { store.statusFilter = next; }} /></label>
           </div>
           <div class="mt-4 grid grid-cols-1 gap-4 min-[760px]:grid-cols-2">
             <For each={store.filtered}>{proxyCard}</For>
@@ -148,7 +149,7 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
           <div class="modal-heading drawer-header flex items-start justify-between gap-4 sticky top-0 z-2 m-0 flex-none border-b border-rule bg-surface px-5 py-4"><div><h2 id="proxy-edit-title">{props.tr(store.editingId ? 'Edit proxy' : 'Add proxy')}</h2><p>{props.tr('Egress proxy')}</p></div></div>
           <div class="modal-body grid gap-3.5">
             <label class={fieldBlock}><span>{props.tr('Proxy name')}</span><input class={textInput} maxLength={256} value={store.draft.name} placeholder={props.tr('e.g. Residential pool')} required onInput={(event) => { store.draft.name = event.currentTarget.value; }} /></label>
-            <label class={fieldBlock}><span>{props.tr('Endpoint selection')}</span><select class={textInput} value={store.draft.strategy} onChange={(event) => { store.draft.strategy = event.currentTarget.value as 'priority' | 'round_robin'; }}><option value="priority">{props.tr('Priority order')}</option><option value="round_robin">{props.tr('Round robin')}</option></select></label>
+            <label class={fieldBlock}><span>{props.tr('Endpoint selection')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Endpoint selection') }} value={store.draft.strategy} items={[{ value: 'priority', label: props.tr('Priority order') }, { value: 'round_robin', label: props.tr('Round robin') }]} onValueChange={(next) => { store.draft.strategy = next as 'priority' | 'round_robin'; }} /></label>
             <label class={checkRow}><input type="checkbox" checked={store.draft.enabled} onChange={(event) => { store.draft.enabled = event.currentTarget.checked; }} /><span>{props.tr('Enable this proxy')}</span></label>
             <p class={formNote}>{props.tr('A group expands in place. Fallback happens only when connecting to an endpoint fails.')}</p>
             <h3>{props.tr('Endpoints and groups')}</h3>

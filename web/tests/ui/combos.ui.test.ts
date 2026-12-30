@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
@@ -48,14 +49,14 @@ describe('Solid combos route', () => {
   test('filters by status, strategy and search and clears filters', async () => {
     setup();
     await screen.findByText('smart-default');
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'off' } });
+    chooseOption(screen.getByLabelText('Filter by status'), 'Disabled');
     expect(screen.queryByText('smart-default')).toBeNull();
     expect(screen.getByText('coding-fast')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'all' } });
-    fireEvent.change(screen.getByLabelText('Filter by strategy'), { target: { value: 'round_robin' } });
+    chooseOption(screen.getByLabelText('Filter by status'), 'All statuses');
+    chooseOption(screen.getByLabelText('Filter by strategy'), 'Round robin');
     expect(screen.queryByText('smart-default')).toBeNull();
     expect(screen.getByText('coding-fast')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Filter by strategy'), { target: { value: 'all' } });
+    chooseOption(screen.getByLabelText('Filter by strategy'), 'All strategies');
     fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'not a match' } });
     expect(screen.getByText('No combos match the current filters.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
@@ -118,7 +119,7 @@ describe('Solid combos route', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /Add target/ }));
     expect(await within(dialog).findAllByRole('listitem')).toHaveLength(2);
     expect(within(dialog).getByText('Select a provider and model for this target.')).toBeTruthy();
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Routing strategy' }), { target: { value: 'weighted' } });
+    chooseOption(within(dialog).getByRole('combobox', { name: 'Routing strategy' }), 'Weighted');
     const weight = within(dialog).getByRole('spinbutton', { name: 'Weight for target 1' }) as HTMLInputElement;
     fireEvent.input(weight, { target: { value: '250' } });
     expect(weight.value).toBe('250');
@@ -137,7 +138,7 @@ describe('Solid combos route', () => {
     await screen.findByText('smart-default');
     fireEvent.click(screen.getByRole('button', { name: 'Edit combo smart-default' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit combo' });
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Routing strategy' }), { target: { value: 'lowest_cost' } });
+    chooseOption(within(dialog).getByRole('combobox', { name: 'Routing strategy' }), 'Lowest Cost');
     expect(within(dialog).queryByRole('spinbutton', { name: 'Weight for target 1' })).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save combo' }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));

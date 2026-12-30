@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { LoaderCircle, Play, Trash2 } from 'lucide-solid';
 import { WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
@@ -7,7 +8,6 @@ import { buttonClass } from '../../components/ui/button-classes';
 import type { CombosStore, TargetDraft } from './combos.store';
 import { MAX_COMBO_NAME_LENGTH, MAX_COMBO_TARGETS } from './combo.types';
 import { dialogHeadingClass, drawerHeadingClass, drawerOverlayClass, formErrorClass } from './ComboDialogs';
-import { comboSelectClass } from './ComboSelect';
 import ComboTargetModelSelectSolid from './ComboTargetModelSelect';
 import ComboTargetSelectSolid from './ComboTargetSelect';
 
@@ -84,9 +84,7 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   </label>
                   <div class="grid min-w-0 content-start gap-1.5 text-xs font-medium text-ink">
                     <label for="combo-strategy">{props.tr('Routing strategy')}</label>
-                    <select id="combo-strategy" class={comboSelectClass} aria-label={props.tr('Routing strategy')} value={store.cfStrategy} onChange={(event) => { store.cfStrategy = event.currentTarget.value; }}>
-                      <For each={store.strategyItems}>{(strategy) => <option value={strategy.value}>{strategy.label}</option>}</For>
-                    </select>
+                    <SelectOptions id="combo-strategy" class="w-full" display={{ ariaLabel: props.tr('Routing strategy') }} value={store.cfStrategy} items={store.strategyItems} onValueChange={(next) => { store.cfStrategy = next; }} />
                     <label class="flex items-center gap-2 text-xs font-normal text-ink">
                       <input type="checkbox" class="size-4 accent-accent" checked={store.cfEnabled} onChange={(event) => { store.cfEnabled = event.currentTarget.checked; }} />
                       <span>{props.tr('Enabled')}</span>

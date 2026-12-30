@@ -11,7 +11,9 @@ import { createShellStore } from './shell.store';
 import { buttonClass } from '../ui/button-classes';
 import './mobile/mobile-navigation.css';
 
-const navItemClass = 'block w-full rounded-[6px] border-0 bg-transparent px-2.5 py-1.5 text-left text-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_2px_0_0_var(--ink)]';
+const navItemClass = 'flex w-full items-center gap-2.5 rounded-[8px] border border-transparent bg-transparent px-2.5 py-[7px] text-left text-[14px] text-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:border-rule aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink';
+const sectionLabelClass = 'px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted';
+interface NavEntry { id: string; label: string; icon: string; count?: string }
 const bannerBase = 'flex items-start gap-2.5 rounded-[9px] border px-[13px] py-[11px] text-[12.5px] leading-normal';
 const bannerInfo = 'border-[color-mix(in_srgb,var(--accent)_22%,var(--rule))] bg-accent-tint';
 const bannerFail = 'border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-fail';
@@ -128,25 +130,33 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
     ? <svg class="hidden h-4 w-4 [[data-theme=dark]_&]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
     : <svg class="block h-4 w-4 [[data-theme=dark]_&]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>;
 
+  const navItem = (item: NavEntry) => <li><button type="button" class={navItemClass} aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}><svg class="icon" aria-hidden="true"><use href={`#${item.icon}`} /></svg><span class="min-w-0 flex-1 truncate">{item.label}</span><Show when={item.count}>{(count) => <span class="rounded-full bg-hover px-1.5 text-[11px] tabular-nums text-muted">{count()}</span>}</Show></button></li>;
+
   return (
     <div class={`app dashboard-app dashboard-page-${props.shell.page} grid min-h-screen min-w-0 max-w-full grid-cols-[220px_minmax(0,1fr)] max-[900px]:grid-cols-[minmax(0,1fr)]`} style={{ '--mobile-tab-height': tabOffset() }}>
       <DashboardIconSpriteSolid />
       <a href="#main-content" class="sr-only">{tr()('Skip to main content')}</a>
-      <aside class="sidebar sticky top-0 z-40 flex h-screen max-w-full flex-col gap-7 self-start border-r border-rule bg-paper px-4 py-[22px] max-[900px]:hidden" id="dashboard-sidebar" aria-label={tr()('Main navigation')}>
-        <div class="text-[16px] font-semibold tracking-[-0.02em]">ExoRoute <small class="ml-1 text-[12px] font-medium text-muted">v{DASHBOARD_VERSION}</small></div>
+      <aside class="sidebar sticky top-0 z-40 flex h-screen max-w-full flex-col gap-6 self-start border-r border-rule bg-paper px-3.5 py-5 max-[900px]:hidden" id="dashboard-sidebar" aria-label={tr()('Main navigation')}>
+        <div class="flex items-center gap-2.5 px-2.5">
+          <span class="grid size-7 flex-none place-items-center rounded-[8px] bg-solid text-[13px] font-black text-[color:var(--solid-ink)]" aria-hidden="true">E</span>
+          <div class="min-w-0">
+            <div class="text-[15px] font-semibold leading-tight tracking-[-0.02em]">ExoRoute</div>
+            <div class="text-[11px] leading-tight text-muted">v{DASHBOARD_VERSION}</div>
+          </div>
+        </div>
         <div class="grid gap-1.5">
-          <span class="px-2.5 text-[12px] text-muted">{tr()('Menu')}</span>
-          <nav class="grid gap-0.5"><ul class="grid gap-0.5">
-            <For each={store.menuItems}>{(item) => <li><button type="button" class={navItemClass} aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}>{item.label}</button></li>}</For>
+          <span class={sectionLabelClass}>{tr()('Menu')}</span>
+          <nav class="grid gap-0.5" aria-label={tr()('Menu')}><ul class="grid gap-0.5">
+            <For each={store.menuItems}>{(item) => navItem(item)}</For>
           </ul></nav>
         </div>
         <div class="grid gap-1.5">
-          <span class="px-2.5 text-[12px] text-muted">{tr()('General')}</span>
-          <nav class="grid gap-0.5"><ul class="grid gap-0.5">
-            <For each={store.generalItems}>{(item) => <li><button type="button" class={navItemClass} aria-label={item.label} aria-current={store.navPage === item.id ? 'page' : undefined} onclick={() => store.handleNav(item.id)}>{item.label}</button></li>}</For>
+          <span class={sectionLabelClass}>{tr()('General')}</span>
+          <nav class="grid gap-0.5" aria-label={tr()('General')}><ul class="grid gap-0.5">
+            <For each={store.generalItems}>{(item) => navItem(item)}</For>
           </ul></nav>
         </div>
-        <Show when={props.actions.onSignOut}><button type="button" class="mt-auto h-[34px] rounded-[6px] border-0 bg-transparent px-2.5 py-0 text-left text-muted hover:bg-hover hover:text-ink" onclick={store.handleSignOut}>{tr()('Log Out')}</button></Show>
+        <Show when={props.actions.onSignOut}><div class="mt-auto border-t border-rule pt-3"><button type="button" class={`${navItemClass} text-muted`} onclick={store.handleSignOut}><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg><span class="min-w-0 truncate">{tr()('Log Out')}</span></button></div></Show>
       </aside>
 
       <div class="min-w-0 max-w-full">

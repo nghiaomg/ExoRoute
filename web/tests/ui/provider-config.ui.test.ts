@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderConfigDialogSolid from '../../src/features/providers/ProviderConfigDialog';
@@ -40,9 +41,9 @@ describe('Solid provider settings dialog', () => {
     fireEvent.input(screen.getByRole('textbox', { name: 'Base URL' }), { target: { value: 'https://custom.example/v1///' } });
     fireEvent.input(screen.getByRole('textbox', { name: 'Model prefix' }), { target: { value: 'custom' } });
     fireEvent.input(screen.getByRole('textbox', { name: 'Logo image URL' }), { target: { value: 'https://assets.example/logo.svg' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Thinking block handling' }), { target: { value: 'override' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Thinking block handling' }), 'Override with custom text');
     fireEvent.input(screen.getByRole('textbox', { name: 'Replacement text' }), { target: { value: 'Use concise reasoning.' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Key rotation strategy' }), { target: { value: 'round_robin' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Key rotation strategy' }), 'Round robin');
 
     const proxySelect = screen.getByRole('combobox', { name: 'Egress proxy' });
     fireEvent.click(proxySelect);
@@ -77,7 +78,7 @@ describe('Solid provider settings dialog', () => {
     const updateProvider = vi.spyOn(providerApi, 'updateProvider').mockRejectedValue(new Error('provider update failed'));
     const updateThinking = vi.spyOn(providerApi, 'updateProviderThinkingSettings').mockResolvedValue({ ok: true });
     setup();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Thinking block handling' }), { target: { value: 'override' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Thinking block handling' }), 'Override with custom text');
     fireEvent.submit(document.querySelector('form')!);
     expect((await screen.findByRole('alert')).textContent).toContain('Replacement must be non-empty');
     expect(updateProvider).not.toHaveBeenCalled();

@@ -1,8 +1,9 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { Show } from 'solid-js';
 import { ChevronDown } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 import type { ProviderThinkingMode } from '../../lib/types';
-import { providerConfigControl, providerConfigSelect } from './provider-dialog.classes';
+import { providerConfigControl } from './provider-dialog.classes';
 
 interface ProviderThinkingFieldSolidProps {
   mode: ProviderThinkingMode;
@@ -19,9 +20,7 @@ export default function ProviderThinkingFieldSolid(props: ProviderThinkingFieldS
       <div class="grid gap-1.5">
         <span class="text-xs font-semibold text-ink">{props.tr('Thinking block handling')}</span>
         <div class="relative flex w-full items-center">
-          <select id="provider-thinking-mode" aria-label={props.tr('Thinking block handling')} class={providerConfigSelect} value={props.mode} disabled={props.saving} onChange={(event) => props.onModeChange(event.currentTarget.value as ProviderThinkingMode)}>
-            <option value="preserve">{props.tr('Preserve original')}</option><option value="override">{props.tr('Override with custom text')}</option><option value="remove">{props.tr('Remove thinking blocks')}</option>
-          </select>
+          <SelectOptions id="provider-thinking-mode" class="w-full" display={{ ariaLabel: props.tr('Thinking block handling'), disabled: props.saving }} value={props.mode} items={[{ value: 'preserve', label: props.tr('Preserve original') }, { value: 'override', label: props.tr('Override with custom text') }, { value: 'remove', label: props.tr('Remove thinking blocks') }]} onValueChange={(next) => props.onModeChange(next as ProviderThinkingMode)} />
           <ChevronDown size={14} class="pointer-events-none absolute end-2.5 text-muted" aria-hidden="true" />
         </div>
       </div>

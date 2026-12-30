@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, For, onCleanup, onMount, Show } from 'solid-js';
 import { LoaderCircle } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
@@ -30,7 +31,7 @@ export default function OutputStylesPanel(props: { tr: Translate; refreshToken?:
           <Show when={store.successMessage}><div class="rounded-lg border border-ok/30 bg-ok/10 p-3 text-xs text-ok" role="status">{store.successMessage}</div></Show>
           <For each={store.catalog}>{(item) => <article class={`grid gap-3 rounded-[var(--radius)] border bg-surface p-3.5 [[data-density=compact]_&]:p-3 ${store.draft[item.id] !== null ? 'border-accent' : 'border-rule'}`}>
             <div class="flex flex-wrap items-start justify-between gap-2.5"><div><h3 class="m-0 text-base font-semibold text-ink">{props.tr(item.label)}</h3><p class="mt-2 text-sm text-muted">{props.tr(item.description)}</p></div><label class="inline-flex min-h-7 items-center gap-2 text-xs text-ink"><input class="size-4 accent-ink" type="checkbox" checked={store.draft[item.id] !== null} aria-label={props.tr(item.label)} onChange={(event) => store.toggleStyle(item.id, event.currentTarget.checked)} /></label></div>
-            <div><select class="h-9 rounded-lg border border-rule bg-surface px-2.5 text-xs text-ink disabled:cursor-not-allowed disabled:opacity-55" aria-label={`${props.tr(item.label)} ${props.tr('style level')}`} value={store.draft[item.id] ?? 'full'} disabled={store.busy !== '' || store.draft[item.id] === null} onChange={(event) => store.selectLevel(item.id as OutputStyleId, event.currentTarget.value)}><For each={store.styleLevelItems}>{(level) => <option value={level.value}>{level.label}</option>}</For></select></div>
+            <div><SelectOptions class="w-40" display={{ ariaLabel: `${props.tr(item.label)} ${props.tr('style level')}`, disabled: store.busy !== '' || store.draft[item.id] === null }} value={store.draft[item.id] ?? 'full'} items={store.styleLevelItems} onValueChange={(next) => store.selectLevel(item.id as OutputStyleId, next)} /></div>
           </article>}</For>
         </div>
         <div class="sticky bottom-3 z-[6] mt-3 flex flex-wrap items-center gap-2.5 rounded-[var(--radius)] border border-rule bg-surface px-3.5 py-3" hidden={!store.hasChanges}>

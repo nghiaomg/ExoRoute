@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import OperationalSettingsPanel from '../../src/features/settings/OperationalSettingsPanel';
@@ -13,12 +14,6 @@ import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
 const snapshot: OperationalSettingsSnapshot = { settings: { ...defaults, upstream: { ...defaults.upstream } }, revision: 7, overridden: true, source: 'database' };
 const styles: OutputStylesSnapshot = { styles: [], revision: 7, overridden: false, source: 'default' };
-
-async function chooseOption(select: HTMLSelectElement, label: string): Promise<void> {
-  const option = Array.from(select.options).find((candidate) => candidate.textContent?.trim() === label);
-  if (!option) throw new Error(`missing option: ${label}`);
-  await fireEvent.change(select, { target: { value: option.value } });
-}
 
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
@@ -60,11 +55,11 @@ describe('Solid settings panels', () => {
     const update = vi.spyOn(settingsApi, 'updateOutputStyles').mockResolvedValue({ ...styles, styles: [{ id: 'terse-prose', level: 'ultra' }], revision: 8, overridden: true, source: 'database' });
     render(OutputStylesPanel, { props: { tr } });
 
-    const select = await screen.findByRole('combobox', { name: 'Terse prose style level' }) as HTMLSelectElement;
-    expect(select.disabled).toBe(true);
+    const select = await screen.findByRole('combobox', { name: 'Terse prose style level' });
+    expect(select.getAttribute('aria-disabled')).toBe('true');
     await fireEvent.click(screen.getByRole('checkbox', { name: 'Terse prose' }));
-    expect(select.disabled).toBe(false);
-    await chooseOption(select, 'Ultra');
+    expect(select.getAttribute('aria-disabled')).toBeNull();
+    chooseOption(select, 'Ultra');
     await fireEvent.click(screen.getByRole('button', { name: 'Save styles' }));
 
     await waitFor(() => expect(update).toHaveBeenCalled());

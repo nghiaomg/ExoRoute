@@ -16,6 +16,6 @@ describe('custom provider modal scale', () => {
   test('inputs and select use the compact scale', () => {
     renderModal();
     expect(document.querySelector('.modal-form input')).not.toBeNull();
-    expect(document.querySelector('.modal-form select')).not.toBeNull();
+    expect(document.querySelector('.modal-form [role="combobox"]')).not.toBeNull();
   });
 });

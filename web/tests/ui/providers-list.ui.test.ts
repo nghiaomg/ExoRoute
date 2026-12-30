@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, render, screen, waitFor, within } from './ui-testing-library';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage';
@@ -90,7 +91,7 @@ describe('v2 providers list', () => {
     await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(false));
     expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Beta Gateway'))).toBe(true);
     await fireEvent.input(screen.getByPlaceholderText('Search providers...'), { target: { value: '' } });
-    await fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'disabled' } });
+    chooseOption(screen.getByLabelText('Filter by status'), 'Disabled');
     await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(false));
     expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Beta Gateway'))).toBe(true);
   });
@@ -127,7 +128,7 @@ describe('v2 providers list', () => {
   test('sorts providers by request volume', async () => {
     renderPage();
     await waitFor(() => expect(document.querySelectorAll('article').length).toBe(2));
-    await fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'requests' } });
+    chooseOption(screen.getByLabelText('Sort by'), 'Requests');
     await waitFor(() => {
       const cards = [...document.querySelectorAll('article')].map((node) => node.querySelector('h3')?.textContent?.trim());
       expect(cards[0]).toBe('Beta Gateway');

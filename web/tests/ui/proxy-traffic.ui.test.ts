@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
@@ -49,7 +50,7 @@ describe('proxy overview cards', () => {
     expect(trafficStats).not.toHaveBeenCalled();
 
     // Enabled-only filtering is now the status <select>, not a toggle button.
-    await fireEvent.change(screen.getByRole('combobox', { name: 'Filter by status' }), { target: { value: 'enabled' } });
+    chooseOption(screen.getByRole('combobox', { name: 'Filter by status' }), 'Enabled');
     expect(screen.getByText('Residential')).toBeTruthy();
     expect(screen.queryByText('Backup')).toBeNull();
   });

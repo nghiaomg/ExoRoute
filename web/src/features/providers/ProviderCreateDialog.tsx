@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { LoaderCircle, Plus, X } from 'lucide-solid';
 import { providerApi } from '../../lib/api';
@@ -8,7 +9,7 @@ import type { Protocol, ProviderPreset } from '../../lib/types';
 import { modalLayer } from '../../lib/modal-layer';
 import PasswordInputSolid from '../../components/ui/PasswordInput';
 import { buttonClass } from '../../components/ui/button-classes';
-import { providerDrawerFullscreen, providerDrawerHeading, providerFormError, providerModalKicker, providerModalTitle, providerPlainInput, providerSolidIconButton, providerTextControl } from './provider-dialog.classes';
+import { providerDrawerFullscreen, providerDrawerHeading, providerFormError, providerModalKicker, providerModalTitle, providerSolidIconButton, providerTextControl } from './provider-dialog.classes';
 
 interface ProviderCreateDialogSolidProps {
   getOpen: () => boolean;
@@ -122,8 +123,8 @@ export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSol
               <label class={fieldLabelClass}>{props.tr('Model prefix')}<input class={providerTextControl} value={modelPrefix()} placeholder={props.tr('Defaults to the provider ID')} maxlength="64" onInput={(event) => setModelPrefix(event.currentTarget.value)} /></label>
               <label class={fieldLabelClass}>{props.tr('Base URL')} *<input class={providerTextControl} value={baseUrl()} type="url" placeholder="https://api.example.com/v1" required onInput={(event) => setBaseUrl(event.currentTarget.value)} />{fieldErrors().baseUrl && <small class="text-fail" role="alert">{fieldErrors().baseUrl}</small>}</label>
               <label class={fieldLabelClass}>{props.tr('Logo image URL')}<input class={providerTextControl} value={logoUrl()} type="url" placeholder="https://example.com/logo.png" onInput={(event) => setLogoUrl(event.currentTarget.value)} /></label>
-              <label class={fieldLabelClass}>{props.tr('Preferred protocol')}<select class={providerPlainInput} value={protocol()} onChange={(event) => setProtocol(event.currentTarget.value as Protocol)}><For each={protocols()}>{(item) => <option value={item}>{labelProtocol(item, props.tr)}</option>}</For></select></label>
-              <Show when={keyDrafts().some((key) => key.trim())}><label class={fieldLabelClass}>{props.tr('Authentication')}<select class={providerPlainInput} value={authType()} onChange={(event) => setAuthType(event.currentTarget.value)}><For each={authTypes()}>{(item) => <option value={item}>{labelAuthType(item, props.tr)}</option>}</For></select></label></Show>
+              <label class={fieldLabelClass}>{props.tr('Preferred protocol')}<SelectOptions class="w-full" display={{ ariaLabel: props.tr('Preferred protocol') }} value={protocol()} items={protocols().map((item) => ({ value: item, label: labelProtocol(item, props.tr) }))} onValueChange={(next) => setProtocol(next as Protocol)} /></label>
+              <Show when={keyDrafts().some((key) => key.trim())}><label class={fieldLabelClass}>{props.tr('Authentication')}<SelectOptions class="w-full" display={{ ariaLabel: props.tr('Authentication') }} value={authType()} items={authTypes().map((item) => ({ value: item, label: labelAuthType(item, props.tr) }))} onValueChange={(next) => setAuthType(next)} /></label></Show>
               <Show when={keyDrafts().some((key) => key.trim()) && authType() === 'header'}><label class={fieldLabelClass}>{props.tr('Header name')}<input class={providerTextControl} value={authHeader()} placeholder="x-api-key" onInput={(event) => setAuthHeader(event.currentTarget.value)} /></label></Show>
             </div>
 

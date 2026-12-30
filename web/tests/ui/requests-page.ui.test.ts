@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
@@ -250,11 +251,11 @@ describe('production requests page', () => {
     await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(3), { timeout: 3000 });
 
     const status = screen.getByLabelText('Filter by status');
-    await fireEvent.change(status, { target: { value: 'failure' } });
+    chooseOption(status, 'Failure');
     await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(2));
     expect(screen.queryByText('ocg/minimax-m3')).toBeNull();
 
-    await fireEvent.change(status, { target: { value: 'all' } });
+    chooseOption(status, 'All statuses');
     await waitFor(() => expect(container.querySelectorAll('tbody tr').length).toBe(3));
   });
 
@@ -267,19 +268,22 @@ describe('production requests page', () => {
 
     await screen.findByText('anthropic/claude');
     const select = screen.getByLabelText('Filter by provider');
-    expect(Array.from(select.querySelectorAll('option')).map((option) => option.textContent)).toEqual([
+    fireEvent.click(select);
+    const providerOptions = document.getElementById(select.getAttribute('aria-controls') ?? '')?.querySelectorAll('[role="option"]') ?? [];
+    expect(Array.from(providerOptions).map((option) => option.textContent)).toEqual([
       'All providers',
       'OpenCode Go',
       'OpenAI',
       'Anthropic',
     ]);
 
-    await fireEvent.change(select, { target: { value: 'p-openai' } });
-    await waitFor(() => expect((select as HTMLSelectElement).value).toBe('p-openai'));
+    fireEvent.keyDown(select, { key: 'Escape' });
+    chooseOption(select, 'OpenAI');
+    await waitFor(() => expect(select.textContent).toBe('OpenAI'));
 
 
-    await fireEvent.change(select, { target: { value: '' } });
-    await waitFor(() => expect((select as HTMLSelectElement).value).toBe(''));
+    chooseOption(select, 'All providers');
+    await waitFor(() => expect(select.textContent).toBe('All providers'));
   });
 
   test('the live feed renders cached tokens when a finished event arrives', async () => {

@@ -1,5 +1,5 @@
-import { createSignal, For, Show, type Accessor } from 'solid-js';
-import { ChevronDown, X } from 'lucide-solid';
+import { createEffect, createSignal, For, onCleanup, onMount, Show, type Accessor } from 'solid-js';
+import { Check, ChevronDown, X } from 'lucide-solid';
 
 export interface SelectOption { label: string; value: string; disabled?: boolean }
 export interface SelectOptionsDisplay {
@@ -15,23 +15,58 @@ export interface SelectOptionsDisplay {
   ariaInvalid?: boolean;
 }
 interface SelectOptionsProps {
-  items: SelectOption[] | Accessor<SelectOption[]>;
+  id?: string;
+  items: ReadonlyArray<SelectOption> | Accessor<ReadonlyArray<SelectOption>>;
   value?: string | Accessor<string>;
   display?: SelectOptionsDisplay | Accessor<SelectOptionsDisplay | undefined>;
   class?: string;
   onValueChange?: (value: string) => void;
 }
 
+let instanceCounter = 0;
+
 export default function SelectOptions(props: SelectOptionsProps) {
+  const uid = `select-options-${++instanceCounter}`;
   const [localValue, setLocalValue] = createSignal(typeof props.value === 'string' ? props.value : '');
+  const [open, setOpen] = createSignal(false);
+  const [activeIndex, setActiveIndex] = createSignal(-1);
+  let root: HTMLDivElement | undefined;
+  let trigger: HTMLDivElement | undefined;
+  let typed = '';
+  let typedTimer: ReturnType<typeof setTimeout> | undefined;
+
   const value = () => typeof props.value === 'function' ? props.value() : localValue();
-  const items = () => typeof props.items === 'function' ? props.items() : props.items;
+  const items = (): ReadonlyArray<SelectOption> => typeof props.items === 'function' ? props.items() : props.items;
   const display = () => typeof props.display === 'function' ? props.display() ?? {} : props.display ?? {};
   const emptyItem = () => items().find((item) => item.value === '');
   const hasEmptyOption = () => Boolean(emptyItem() || display().placeholder || display().clearable);
-  const emptyOptionLabel = () => emptyItem()?.label ?? display().placeholder ?? (display().clearable ? display().clearLabel || display().noOptionsText || '—' : '—');
-  const label = () => display().label ?? '';
-  const ariaLabel = () => display().ariaLabel || label() || undefined;
+  const emptyOptionLabel = () => emptyItem()?.label ?? display().placeholder ?? '—';
+  const options = (): SelectOption[] => {
+    const rest = items().filter((item) => item.value !== '');
+    return hasEmptyOption() ? [{ label: emptyOptionLabel(), value: '' }, ...rest] : [...rest];
+  };
+  const selectedOption = () => items().find((item) => item.value === value() && item.value !== '');
+  const ariaLabel = () => display().ariaLabel || display().label || undefined;
+  const optionId = (index: number) => `${uid}-option-${index}`;
+  const listId = `${uid}-list`;
+
+  function stepEnabled(from: number, step: 1 | -1): number {
+    const list = options();
+    let index = from;
+    do { index += step; } while (index >= 0 && index < list.length && list[index].disabled);
+    return index >= 0 && index < list.length ? index : from;
+  }
+
+  function firstEnabled(): number {
+    return options().findIndex((option) => !option.disabled);
+  }
+
+  function lastEnabled(): number {
+    for (let index = options().length - 1; index >= 0; index -= 1) {
+      if (!options()[index].disabled) return index;
+    }
+    return -1;
+  }
 
   function change(next: string): void {
     if (display().disabled || next === value()) return;
@@ -39,27 +74,170 @@ export default function SelectOptions(props: SelectOptionsProps) {
     props.onValueChange?.(next);
   }
 
-  return <div class="grid content-start gap-1.5">
-    <Show when={label()}>{(text) => <span class="text-xs font-semibold text-ink">{text()}</span>}</Show>
+  function openList(): void {
+    if (display().disabled || open()) return;
+    const selectedIndex = options().findIndex((option) => option.value === value());
+    setActiveIndex(selectedIndex >= 0 && !options()[selectedIndex].disabled ? selectedIndex : firstEnabled());
+    setOpen(true);
+  }
+
+  function closeList(restoreFocus = false): void {
+    setOpen(false);
+    if (restoreFocus) trigger?.focus();
+  }
+
+  function choose(index: number): void {
+    const option = options()[index];
+    if (!option || option.disabled) return;
+    closeList(true);
+    change(option.value);
+  }
+
+  function typeahead(character: string): void {
+    typed += character.toLocaleLowerCase();
+    clearTimeout(typedTimer);
+    typedTimer = setTimeout(() => { typed = ''; }, 600);
+    const list = options();
+    const start = Math.max(activeIndex(), 0);
+    for (let step = 1; step <= list.length; step += 1) {
+      const index = (start + step) % list.length;
+      if (!list[index].disabled && list[index].label.toLocaleLowerCase().startsWith(typed)) {
+        setActiveIndex(index);
+        return;
+      }
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent): void {
+    if (display().disabled) return;
+    if (!open()) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openList();
+      }
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex(stepEnabled(activeIndex(), 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex(stepEnabled(activeIndex(), -1));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setActiveIndex(firstEnabled());
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setActiveIndex(lastEnabled());
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      choose(activeIndex());
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeList(true);
+    } else if (event.key === 'Tab') {
+      closeList();
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      typeahead(event.key);
+    }
+  }
+
+  function clearSelection(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (display().disabled) return;
+    closeList();
+    change('');
+  }
+
+  onMount(() => {
+    const clickOutside = (event: MouseEvent) => {
+      if (open() && root && !root.contains(event.target as Node)) closeList();
+    };
+    document.addEventListener('click', clickOutside, true);
+    onCleanup(() => {
+      document.removeEventListener('click', clickOutside, true);
+      clearTimeout(typedTimer);
+    });
+  });
+
+  createEffect(() => {
+    const index = activeIndex();
+    if (!open() || index < 0) return;
+    document.getElementById(optionId(index))?.scrollIntoView?.({ block: 'nearest' });
+  });
+
+  const renderOptions = () => <For each={options()}>{(option, index) => <div
+    id={optionId(index())}
+    role="option"
+    aria-selected={option.value === value()}
+    aria-disabled={option.disabled || undefined}
+    class={`flex cursor-pointer items-center justify-between gap-2 rounded-[6px] px-2.5 py-1.5 text-sm leading-snug text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${index() === activeIndex() ? 'bg-hover' : ''} ${option.value === value() ? 'font-semibold' : ''}`}
+    onMouseEnter={() => { if (!option.disabled) setActiveIndex(index()); }}
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={() => choose(index())}
+  >
+    <span class={`min-w-0 truncate ${option.value === '' ? 'text-muted' : ''}`}>{option.label}</span>
+    <Show when={option.value === value()}><Check size={14} aria-hidden="true" class="shrink-0 text-muted" /></Show>
+  </div>}</For>;
+
+  return <div ref={root} class={`relative grid content-start gap-1.5 ${props.class ?? ''}`}>
+    <Show when={display().label}>{(text) => <span class="text-xs font-semibold text-ink">{text()}</span>}</Show>
     <div class="relative flex w-full items-center">
-      <select
-        class={`min-h-(--control-height) w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--focus-ring) focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55 ${props.class ?? ''}`}
-        disabled={display().disabled ?? false}
+      <div
+        ref={trigger}
+        id={props.id}
+        role="combobox"
+        tabindex={display().disabled ? -1 : 0}
+        aria-haspopup="listbox"
+        aria-expanded={open()}
+        aria-controls={open() ? listId : undefined}
+        aria-activedescendant={open() && activeIndex() >= 0 ? optionId(activeIndex()) : undefined}
         aria-label={ariaLabel()}
         aria-describedby={display().ariaDescribedBy}
         aria-invalid={display().ariaInvalid || undefined}
-        value={value()}
-        onChange={(event) => change(event.currentTarget.value)}
+        aria-disabled={display().disabled || undefined}
+        class="relative flex min-h-(--control-height) w-full cursor-pointer items-center rounded-control border border-rule bg-surface py-1.5 ps-3 pe-9 text-left text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus-visible:outline-2 focus-visible:outline-(--focus-ring) aria-[expanded=true]:border-text-dim aria-disabled:cursor-not-allowed aria-disabled:opacity-55"
+        onClick={() => (open() ? closeList() : openList())}
+        onKeyDown={handleKeyDown}
       >
-        <Show when={hasEmptyOption()}><option value="">{emptyOptionLabel()}</option></Show>
-        <Show when={display().groupLabel} fallback={<For each={items().filter((item) => item !== emptyItem())}>{(item) => <option value={item.value} disabled={item.disabled || undefined}>{item.label}</option>}</For>}>
-          {(group) => <optgroup label={group()}><For each={items().filter((item) => item !== emptyItem())}>{(item) => <option value={item.value} disabled={item.disabled || undefined}>{item.label}</option>}</For></optgroup>}
+        <span class={`min-w-0 truncate ${selectedOption() ? '' : 'text-muted'}`}>{selectedOption()?.label ?? emptyOptionLabel()}</span>
+        <Show when={!(display().clearable && value())}>
+          <ChevronDown size={14} class="pointer-events-none absolute end-2.5 text-muted" aria-hidden="true" />
         </Show>
-      </select>
-      <Show when={!(display().clearable && value())}><ChevronDown size={14} class="pointer-events-none absolute end-2.5 text-muted" aria-hidden="true" /></Show>
+      </div>
       <Show when={display().clearable && value()}>
-        <button type="button" class="grid shrink-0 cursor-pointer place-items-center border-0 bg-transparent p-1 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55" aria-label={display().clearLabel} disabled={display().disabled} onClick={() => change('')}><X size={14} aria-hidden="true" /></button>
+        <button
+          type="button"
+          class="absolute end-2 grid place-items-center border-0 bg-transparent p-1 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
+          aria-label={display().clearLabel}
+          disabled={display().disabled ?? false}
+          onClick={clearSelection}
+        ><X size={14} aria-hidden="true" /></button>
       </Show>
     </div>
+    <Show when={open()}>
+      <div
+        id={listId}
+        role="listbox"
+        aria-label={ariaLabel()}
+        class="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-control border border-rule bg-surface p-1 shadow-lg"
+      >
+        <Show
+          when={options().length}
+          fallback={<p class="m-0 px-2.5 py-2 text-xs text-muted" role="status">{display().noOptionsText ?? ''}</p>}
+        >
+          <Show
+            when={display().groupLabel}
+            fallback={renderOptions()}
+          >
+            {(group) => <div role="group" aria-label={group()}>
+              <div class="px-2.5 pt-1.5 pb-1 text-[12px] text-muted" aria-hidden="true">{group()}</div>
+              {renderOptions()}
+            </div>}
+          </Show>
+        </Show>
+      </div>
+    </Show>
   </div>;
 }

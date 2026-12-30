@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { FlaskConical, Pencil } from 'lucide-solid';
 import { formatDate, type Translate } from '../../lib/format';
@@ -7,7 +8,6 @@ import { modalLayer } from '../../lib/modal-layer';
 import { buttonClass } from '../../components/ui/button-classes';
 import type { CombosStore } from './combos.store';
 import ComboChainSolid, { badgeBase, badgeNeutral, badgeOk, chipAccent, chipBase, chipNeutral } from './ComboChain';
-import { comboSelectClass } from './ComboSelect';
 import '../../styles/dialog.css';
 
 export const formErrorClass = 'm-0 rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[11px] py-[9px] text-[12px] leading-[1.45] text-fail';
@@ -160,9 +160,7 @@ export function ComboPreviewDialogSolid(props: ComboPreviewDialogSolidProps) {
         <div class={dialogHeadingClass}><div><h2 class="m-0 text-[17px] font-semibold" id="combo-preview-title">{props.tr('Test combo {name}', { name: props.combo.name })}</h2></div><button class="modal-close" data-close-modal type="button" aria-label={props.tr('Close dialog')}>×</button></div>
         <div class="modal-body grid gap-3.5">
           <p class="m-0 text-xs leading-relaxed text-muted">{props.tr('Preview routing without calling providers. Live target order and availability can vary.')}</p>
-          <label class="grid min-w-0 gap-1.5"><span class="text-[12px] text-muted">{props.tr('Protocol')}</span><select class={comboSelectClass} value={protocol()} onChange={(event) => setProtocol(event.currentTarget.value as Protocol)}>
-            <option value="chat_completions">Chat Completions</option><option value="responses">Responses</option><option value="messages">Anthropic Messages</option>
-          </select></label>
+          <label class="grid min-w-0 gap-1.5"><span class="text-[12px] text-muted">{props.tr('Protocol')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Protocol') }} value={protocol()} items={[{ value: 'chat_completions', label: 'Chat Completions' }, { value: 'responses', label: 'Responses' }, { value: 'messages', label: 'Anthropic Messages' }]} onValueChange={(next) => setProtocol(next as Protocol)} /></label>
           <div aria-live="polite">
             <Show when={busy()}><p>{props.tr('Loading')}</p></Show>
             <Show when={!busy() && error()}><p class={formErrorClass} role="alert">{error()}</p></Show>

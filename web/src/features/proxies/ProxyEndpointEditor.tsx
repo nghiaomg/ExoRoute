@@ -1,4 +1,5 @@
-import { createSignal, For, Show } from 'solid-js';
+import SelectOptions from '../../components/ui/SelectOptions';
+import { createSignal, Show } from 'solid-js';
 import { ArrowDown, ArrowUp, GitBranch, Trash2 } from 'lucide-solid';
 import CheckboxSolid from '../../components/ui/Checkbox';
 import FormFieldSolid from '../../components/ui/FormField';
@@ -70,10 +71,7 @@ export default function ProxyEndpointEditorSolid(props: ProxyEndpointEditorSolid
           <label class={fieldBlock}>
             <span class="text-xs font-semibold text-ink">{props.tr('Embedded proxy')}</span>
             <input class={textInput} type="search" value={search()} placeholder={props.tr('Search proxy groups')} onInput={(event) => searchOptions(event.currentTarget.value)} />
-            <select class={textInput} aria-label={props.tr('Embedded proxy')} value={props.endpoint.ref_proxy_id ?? ''} onChange={(event) => update({ ref_proxy_id: event.currentTarget.value || null })}>
-              <option value="">{props.tr('No proxy groups found')}</option>
-              <For each={props.optionsState.options}>{(option) => <option value={option.id}>{option.name}{option.enabled ? '' : ` (${props.tr('disabled')})`}</option>}</For>
-            </select>
+            <SelectOptions class="w-full" display={{ ariaLabel: props.tr('Embedded proxy') }} value={props.endpoint.ref_proxy_id ?? ''} items={[{ value: '', label: props.tr('No proxy groups found') }, ...props.optionsState.options.map((option) => ({ value: option.id, label: option.enabled ? option.name : `${option.name} (${props.tr('disabled')})` }))]} onValueChange={(next) => update({ ref_proxy_id: next || null })} />
           </label>
           <Show when={props.optionsState.hasMore}>
             <button type="button" disabled={props.optionsState.loading} onClick={props.optionsState.onMore}>{props.tr(props.optionsState.loading ? 'Loading…' : 'Load more')}</button>

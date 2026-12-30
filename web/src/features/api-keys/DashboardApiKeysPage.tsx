@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { For, onCleanup, onMount, Show } from 'solid-js';
 import { Eye, Pencil } from 'lucide-solid';
 import ApiKeyDetailPage from './ApiKeyDetailPage';
@@ -72,9 +73,7 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
           <div class="flex flex-wrap items-end justify-between gap-2"><div><h2 class="m-0 text-base font-semibold text-ink" id="api-keys-list-title">{props.tr('API keys')}</h2><p class="mt-0.5 text-xs text-muted">{store.visibleKeys.length} {props.tr('API keys')}</p></div></div>
           <div class="flex min-w-0 flex-col items-stretch gap-2.5 min-[480px]:flex-row min-[480px]:items-end">
             <label class="w-full min-w-0 min-[480px]:min-w-55 min-[480px]:flex-1"><span class="sr-only">{props.tr('Search API keys')}</span><input class="h-[var(--control-height)] w-full min-w-0 rounded-control border border-rule bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-ink-2" type="search" placeholder={props.tr('Search keys…')} value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} /></label>
-            <label class="w-full min-w-0 min-[480px]:min-w-[170px] min-[480px]:flex-[0_1_180px]"><span class="sr-only">{props.tr('Filter keys')}</span><select class="h-[var(--control-height)] w-full rounded-control border border-rule bg-surface px-3.5 text-xs text-ink" value={store.statusFilter} aria-label={props.tr('Filter keys')} onChange={(event) => { store.statusFilter = event.currentTarget.value as typeof store.statusFilter; }}>
-              <option value="all">{props.tr('All statuses')}</option><option value="active">{props.tr('Active')}</option><option value="paused">{props.tr('Paused keys')}</option><option value="expired">{props.tr('Expired')}</option>
-            </select></label>
+            <label class="w-full min-w-0 min-[480px]:min-w-[170px] min-[480px]:flex-[0_1_180px]"><span class="sr-only">{props.tr('Filter keys')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Filter keys') }} value={store.statusFilter} items={[{ value: 'all', label: props.tr('All statuses') }, { value: 'active', label: props.tr('Active') }, { value: 'paused', label: props.tr('Paused keys') }, { value: 'expired', label: props.tr('Expired') }]} onValueChange={(next) => { store.statusFilter = next as typeof store.statusFilter; }} /></label>
             <Show when={store.searchQuery.trim() || store.statusFilter !== 'all' || store.scopeFilter !== 'all'}><button class={`${button} h-[var(--control-height)]`} type="button" onClick={store.clearFilters}>{props.tr('Clear filters')}</button></Show>
           </div>
           <div class="hidden min-w-0 overflow-x-auto min-[721px]:block" aria-live="polite">

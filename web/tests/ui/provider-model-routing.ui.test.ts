@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import ProviderModelRoutingSolid from '../../src/features/providers/ProviderModelRouting';
@@ -31,7 +32,7 @@ describe('Solid provider model routing', () => {
     renderSolid(ProviderModelRoutingSolid, { provider, tr });
 
     const selector = await screen.findByRole('combobox', { name: 'Protocol override for gpt-4.1' });
-    fireEvent.change(selector, { target: { value: 'responses' } });
+    chooseOption(selector, 'Responses');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith('openai-main', 'gpt-4.1', 'responses'));
     expect((await screen.findByRole('status')).textContent).toContain('Protocol override saved.');

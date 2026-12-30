@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack } from 'solid-js';
 import { Copy, Eye, FlaskConical, Pencil, Power, Trash2 } from 'lucide-solid';
 import { formatCount, formatDate, type Translate } from '../../lib/format';
@@ -10,7 +11,7 @@ import { createCombosStore, type ConnectionState } from './combos.store';
 import ComboChainSolid, { badgeBase, badgeNeutral, badgeOk, chipAccent, chipBase } from './ComboChain';
 import ComboEditorDialogSolid from './ComboEditorDialog';
 import { ComboDeleteDialogSolid, ComboDetailsDialogSolid, ComboPreviewDialogSolid } from './ComboDialogs';
-import { comboInputClass, comboSelectClass } from './ComboSelect';
+import { comboInputClass } from './ComboSelect';
 
 export interface DashboardCombosPageSolidProps {
   tr: Translate;
@@ -77,8 +78,8 @@ export default function DashboardCombosPageSolid(props: DashboardCombosPageSolid
           <div class="mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-4 gap-y-2"><div><h2 class="text-[16px] font-semibold" id="combos-title">{props.tr('Combo list')}</h2><p class="mt-0.5 text-[13px] text-muted">{store.loading ? props.tr('Loading') : isFiltered() ? `${store.filteredCombos.length} / ${store.combos.length} ${props.tr('combos')}` : `${store.combos.length} ${props.tr('combos')}`}</p></div></div>
           <div class="mb-3.5 flex flex-wrap gap-2.5">
             <label class="min-w-55 flex-1 basis-60"><span class="sr-only">{props.tr('Search combos')}</span><input class={comboInputClass} type="search" aria-label={props.tr('Search combos')} placeholder={props.tr('Search by name, description or model…')} value={store.search} onInput={(event) => { store.search = event.currentTarget.value; }} /></label>
-            <label class="min-w-40 grow-0 basis-45"><span class="sr-only">{props.tr('Strategy')}</span><select class={comboSelectClass} value={store.strategyFilter} aria-label={props.tr('Filter by strategy')} onChange={(event) => { store.strategyFilter = event.currentTarget.value; }}><option value="all">{props.tr('All strategies')}</option><For each={store.strategyItems}>{(strategy) => <option value={strategy.value}>{strategy.label}</option>}</For></select></label>
-            <label class="min-w-37.5 grow-0 basis-42.5"><span class="sr-only">{props.tr('Status')}</span><select class={comboSelectClass} value={store.statusFilter} aria-label={props.tr('Filter by status')} onChange={(event) => { store.statusFilter = event.currentTarget.value; }}><option value="all">{props.tr('All statuses')}</option><option value="on">{props.tr('Enabled')}</option><option value="off">{props.tr('Disabled')}</option></select></label>
+            <label class="min-w-40 grow-0 basis-45"><span class="sr-only">{props.tr('Strategy')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Filter by strategy') }} value={store.strategyFilter} items={[{ value: 'all', label: props.tr('All strategies') }, ...store.strategyItems]} onValueChange={(next) => { store.strategyFilter = next; }} /></label>
+            <label class="min-w-37.5 grow-0 basis-42.5"><span class="sr-only">{props.tr('Status')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Filter by status') }} value={store.statusFilter} items={[{ value: 'all', label: props.tr('All statuses') }, { value: 'on', label: props.tr('Enabled') }, { value: 'off', label: props.tr('Disabled') }]} onValueChange={(next) => { store.statusFilter = next; }} /></label>
           </div>
           <div aria-live="polite">
             <Show when={!store.loading && store.filteredCombos.length > 0}>

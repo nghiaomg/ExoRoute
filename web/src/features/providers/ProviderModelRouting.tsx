@@ -1,3 +1,4 @@
+import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { ChevronDown, LoaderCircle, RefreshCw, Save, X } from 'lucide-solid';
 import { providerApi } from '../../lib/api';
@@ -12,7 +13,6 @@ const KNOWN_UPSTREAM_PROTOCOLS: UpstreamProtocol[] = ['chat_completions', 'respo
 const compactButton = `${compactTextButton} gap-[7px] text-caption`;
 const tableHead = 'eyebrow border-b border-rule px-3 py-2 text-left';
 const tableCell = 'border-b border-rule px-3 py-2 align-middle text-xs';
-const selectClass = 'box-border min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-control border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-sm text-ink transition-[border-color,outline-color] duration-150 hover:border-text-dim focus:border-ink-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55';
 
 export interface ProviderModelRoutingSolidProps {
   provider: Provider;
@@ -195,9 +195,7 @@ export default function ProviderModelRoutingSolid(props: ProviderModelRoutingSol
                     <div class="grid content-start gap-1.5">
                       <label class="text-xs font-semibold text-ink" for={`provider-routing-${entry.model.replace(/[^a-zA-Z0-9_-]/g, '-')}`}>{props.tr('Protocol override for {model}', { model: entry.model })}</label>
                       <div class="relative flex w-full items-center">
-                        <select id={`provider-routing-${entry.model.replace(/[^a-zA-Z0-9_-]/g, '-')}`} class={selectClass} aria-label={props.tr('Protocol override for {model}', { model: entry.model })} value={draft()} disabled={Boolean(savingModel())} onChange={(event) => changeDraft(entry.model, event.currentTarget.value)}>
-                          <For each={selectorOptions()}>{(option) => <option value={option.value}>{option.label}</option>}</For>
-                        </select>
+                        <SelectOptions id={`provider-routing-${entry.model.replace(/[^a-zA-Z0-9_-]/g, '-')}`} class="w-full" display={{ ariaLabel: props.tr('Protocol override for {model}', { model: entry.model }), disabled: Boolean(savingModel()) }} value={draft()} items={selectorOptions()} onValueChange={(next) => changeDraft(entry.model, next)} />
                         <ChevronDown size={14} class="pointer-events-none absolute right-2.5 text-muted" aria-hidden="true" />
                       </div>
                     </div>

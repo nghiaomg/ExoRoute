@@ -1,3 +1,4 @@
+import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPageSolid from '../../src/features/providers/DashboardProvidersPage';
@@ -58,10 +59,10 @@ describe('Solid providers route', () => {
     await waitFor(() => expect(screen.queryAllByText('Alpha Cloud')).toHaveLength(0));
     expect(screen.getAllByText('Backup Cloud').length).toBeGreaterThan(0);
     fireEvent.input(screen.getByPlaceholderText('Search providers...'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'disabled' } });
+    chooseOption(screen.getByLabelText('Filter by status'), 'Disabled');
     await waitFor(() => expect(screen.queryAllByText('Alpha Cloud')).toHaveLength(0));
     expect(screen.getAllByText('Backup Cloud').length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'all' } });
+    chooseOption(screen.getByLabelText('Filter by status'), 'All statuses');
     fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
     expect(document.querySelectorAll('thead th')).toHaveLength(8);
     expect(document.querySelectorAll('tbody tr')).toHaveLength(2);

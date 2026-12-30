@@ -1,4 +1,5 @@
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import SelectOptions from '../../components/ui/SelectOptions';
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
 import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
@@ -67,10 +68,7 @@ export default function OverviewKeyDialogSolid(props: OverviewKeyDialogSolidProp
                 </label>
                 <label class={FIELD}>
                   <span class={FIELD_LABEL}>{props.tr('Allowed model')}</span>
-                  <select class={INPUT} value={store.keyModels} onChange={(event) => { store.keyModels = event.currentTarget.value; }}>
-                    <option value="all">{props.tr('All models')}</option>
-                    <For each={store.keyModelOptions}>{(model) => <option value={model}>{model}</option>}</For>
-                  </select>
+                  <SelectOptions class="w-full" display={{ ariaLabel: props.tr('Allowed model') }} value={store.keyModels} items={[{ value: 'all', label: props.tr('All models') }, ...store.keyModelOptions.map((model) => ({ value: model, label: model }))]} onValueChange={(next) => { store.keyModels = next; }} />
                 </label>
               </>
             }
