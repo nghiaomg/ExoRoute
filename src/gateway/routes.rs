@@ -61,6 +61,22 @@ pub async fn api_root() -> Json<Value> {
     }))
 }
 
+/// Gives a client request one identity for all of its upstream attempts. A
+/// request without a usable `x-request-id` gets a generated one here, so every
+/// retry and failover round logs under the same id instead of minting its own.
+pub(in crate::gateway) fn ensure_request_id(headers: &mut axum::http::HeaderMap) {
+    let usable = headers
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| !value.trim().is_empty() && value.len() <= 128);
+    if usable {
+        return;
+    }
+    if let Ok(value) = axum::http::HeaderValue::from_str(&uuid::Uuid::new_v4().to_string()) {
+        headers.insert("x-request-id", value);
+    }
+}
+
 pub async fn require_api_key(
     State(state): State<crate::state::GatewayRuntime>,
     mut request: Request<Body>,
@@ -154,6 +170,7 @@ pub async fn require_api_key(
                 };
                 request = Request::from_parts(parts, Body::from_stream(body_stream));
             }
+            ensure_request_id(request.headers_mut());
             let analytics = (request.method() == axum::http::Method::POST
                 && matches!(
                     request.uri().path(),

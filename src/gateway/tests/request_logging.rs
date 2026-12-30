@@ -186,6 +186,54 @@ async fn shutdown_interrupted_stream_records_one_unavailable_request_log() {
     );
 }
 
+#[test]
+fn client_request_without_a_usable_id_receives_one_generated_id() {
+    let mut headers = HeaderMap::new();
+    crate::gateway::routes::ensure_request_id(&mut headers);
+    let generated = headers
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .expect("generated request id")
+        .to_owned();
+    assert_eq!(generated.len(), 36);
+
+    crate::gateway::routes::ensure_request_id(&mut headers);
+    assert_eq!(
+        headers
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok()),
+        Some(generated.as_str()),
+        "a later call must keep the id already assigned to the request"
+    );
+}
+
+#[test]
+fn client_supplied_id_is_kept_and_an_oversized_one_is_replaced() {
+    let mut headers = HeaderMap::new();
+    headers.insert("x-request-id", HeaderValue::from_static("client-trace-7"));
+    crate::gateway::routes::ensure_request_id(&mut headers);
+    assert_eq!(
+        headers
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok()),
+        Some("client-trace-7")
+    );
+
+    let mut oversized = HeaderMap::new();
+    let long = "x".repeat(129);
+    oversized.insert(
+        "x-request-id",
+        HeaderValue::from_str(&long).expect("header value"),
+    );
+    crate::gateway::routes::ensure_request_id(&mut oversized);
+    let replaced = oversized
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .expect("replacement id");
+    assert_ne!(replaced, long);
+    assert_eq!(replaced.len(), 36);
+}
+
 /// The invariant the dashboard depends on: rolled-up totals and the
 /// request-history rows must describe the same requests for the same range.
 #[tokio::test]
