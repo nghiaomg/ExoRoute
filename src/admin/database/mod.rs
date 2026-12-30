@@ -18,6 +18,7 @@ mod export;
 mod import;
 mod preflight;
 mod restore;
+mod retired_providers;
 mod temp_dir;
 mod validate;
 #[cfg(test)]
@@ -50,6 +51,7 @@ pub(super) struct RestoredRuntimeSettings {
     gateway_resource_limits: GatewayResourceLimits,
     operational_settings: OperationalSettingsRecord,
     output_styles: Option<OutputStylesSnapshot>,
+    skipped_providers: usize,
 }
 
 enum BackupExportError {

@@ -18,7 +18,6 @@ use references::{
 pub(super) use storage::route_name_index_key;
 #[cfg(test)]
 pub(super) use storage::route_target_combo_index_key;
-#[cfg(test)]
 pub(super) use storage::route_target_key;
 #[cfg(test)]
 pub(super) use storage::route_target_provider_index_key;

@@ -112,8 +112,8 @@ pub(crate) async fn import_database(
         import_permit,
         cleanup,
     );
-    match import_task.await {
-        Ok(Ok(())) => {}
+    let skipped_providers = match import_task.await {
+        Ok(Ok(skipped_providers)) => skipped_providers,
         Ok(Err((true, message))) => {
             return Err(fail(StatusCode::SERVICE_UNAVAILABLE, message));
         }
@@ -125,8 +125,16 @@ pub(crate) async fn import_database(
                 "Database restore is still being reconciled. Retry login after the operation finishes.",
             ));
         }
+    };
+    if skipped_providers > 0 {
+        tracing::warn!(
+            skipped_providers,
+            "backup import skipped providers whose adapter is not registered"
+        );
     }
-    let mut response = Json(json!({"ok":true,"authentication_reset":true})).into_response();
+    let mut response =
+        Json(json!({"ok":true,"authentication_reset":true,"skipped_providers":skipped_providers}))
+            .into_response();
     super::super::cookie_policy::clear_refresh_cookie_for_scheme(
         &mut response,
         &state,

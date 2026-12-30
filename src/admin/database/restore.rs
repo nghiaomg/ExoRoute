@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) type RestoreTaskResult = Result<(), (bool, &'static str)>;
+pub(crate) type RestoreTaskResult = Result<usize, (bool, &'static str)>;
 
 pub(crate) fn spawn_restore_reconciliation_task(
     state: crate::state::RestoreRuntime,
@@ -17,13 +17,16 @@ pub(crate) fn spawn_restore_reconciliation_task(
         let _cleanup = cleanup;
         let result =
             restore_application_data_with_runtime(&state, &import_path, confirm_unlimited).await;
-        if let Err(message) = result {
-            state
-                .admin
-                .admin_password_change_required
-                .store(previous_required, std::sync::atomic::Ordering::Release);
-            return Err((false, message));
-        }
+        let skipped_providers = match result {
+            Ok(skipped_providers) => skipped_providers,
+            Err(message) => {
+                state
+                    .admin
+                    .admin_password_change_required
+                    .store(previous_required, std::sync::atomic::Ordering::Release);
+                return Err((false, message));
+            }
+        };
 
         // Keep reconciliation in this owned task: dropping the HTTP handler
         // must not leave restored credentials/settings paired with old RAM
@@ -56,7 +59,7 @@ pub(crate) fn spawn_restore_reconciliation_task(
             .admin
             .admin_password_change_required
             .store(requires_change, std::sync::atomic::Ordering::Release);
-        Ok(())
+        Ok(skipped_providers)
     })
 }
 
@@ -74,7 +77,7 @@ pub(crate) async fn restore_application_data_with_runtime(
     state: &crate::state::RestoreRuntime,
     import_path: &Path,
     confirm_unlimited: bool,
-) -> Result<(), &'static str> {
+) -> Result<usize, &'static str> {
     let _limits_guard = state
         .runtime
         .gateway_resource_limits_update_lock
@@ -84,7 +87,7 @@ pub(crate) async fn restore_application_data_with_runtime(
     let _output_styles_guard = state.runtime.output_styles_update_lock.lock().await;
     restore_application_data_inner(state.db(), import_path, Some(state), confirm_unlimited)
         .await
-        .map(|_| ())
+        .map(|restored| restored.skipped_providers)
 }
 
 async fn restore_application_data_inner(
@@ -106,9 +109,12 @@ async fn restore_application_data_inner(
         if file_len > MAX_DATABASE_IMPORT_BYTES {
             return Err("The database file exceeds the 512 MB upload limit.");
         }
-        let payload = decode_backup_file(&path)?;
-        let restored =
+        let mut payload = decode_backup_file(&path)?;
+        let skipped_providers =
+            retired_providers::skip_unregistered_providers(&mut payload.entries)?;
+        let mut restored =
             validate_backup_payload(&payload, allow_private_provider_urls, confirm_unlimited)?;
+        restored.skipped_providers = skipped_providers;
         let mut entries = payload.entries;
         normalize_provider_defaults(&mut entries)?;
         rebuild_backup_secondary_indexes(&mut entries)?;

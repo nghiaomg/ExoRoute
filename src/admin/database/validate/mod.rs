@@ -298,6 +298,7 @@ pub(crate) fn validate_backup_payload(
         gateway_resource_limits,
         operational_settings,
         output_styles: state.output_styles,
+        skipped_providers: 0,
     })
 }
 /// The combo reference graph of a backup, as read by the shared reference walk.
