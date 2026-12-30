@@ -6,7 +6,27 @@ use super::{
     Telemetry, cache_ratio_percent, provider_usage_counts, record_counts, unix_minute,
     valid_provider_credential_id, window_key,
 };
-use crate::infra::storage::{Database, Record, StorageError, Table, validate_key};
+use crate::infra::storage::{Database, ReadTxn, Record, StorageError, Table, validate_key};
+use std::sync::Arc;
+use tokio::sync::Mutex as AsyncMutex;
+
+/// Reads the in-memory drop delta and the persisted statistics state under the
+/// drop-state lock. The persistence path holds that lock across its commit and
+/// its in-memory bookkeeping, so holding it here while the transaction's first
+/// read fixes its snapshot pairs the two values at one point in time. Callers'
+/// later reads share that snapshot and run after the lock is released, so long
+/// scans never stall the telemetry writer.
+fn read_drop_state(
+    transaction: &ReadTxn<'_, '_>,
+    drop_state_lock: &Arc<AsyncMutex<()>>,
+    telemetry: &Telemetry,
+) -> Result<(u64, Option<Record>), StorageError> {
+    let guard = drop_state_lock.clone().blocking_lock_owned();
+    let unpersisted_drops = telemetry.drop_counters().unpersisted_total();
+    let state = transaction.get::<Record>(Table::StatisticsState, "singleton")?;
+    drop(guard);
+    Ok((unpersisted_drops, state))
+}
 
 /// Reads bounded rolling aggregates for one provider credential. This is
 /// intentionally independent from request-history tables so the dashboard
@@ -214,16 +234,10 @@ pub(crate) async fn statistics_snapshot(
 ) -> Result<serde_json::Value, StorageError> {
     let cutoff = history_cutoff(window_minutes);
     let series = series_spec(window_minutes);
-    // Held deliberately across the database read below. The persistence path
-    // (`persist_drop_delta`) and the history clear take this same lock, so a
-    // report can never pair a pending in-memory drop delta with persisted totals
-    // that already include it. Drop counts are therefore consistent rather than
-    // approximately consistent; the cost is that statistics requests serialize
-    // against each other and against the rollup writer, bounded by one scan and
-    // one write because both run on the blocking pool.
-    let _drop_state_guard = telemetry.drop_state_lock.lock().await;
-    let unpersisted_drops = telemetry.drop_counters().unpersisted_total();
+    let drop_state_lock = telemetry.drop_state_lock.clone();
+    let telemetry = telemetry.clone();
     db.read(move |transaction| {
+        let (unpersisted_drops, state) = read_drop_state(transaction, &drop_state_lock, &telemetry)?;
         let summary_key = window_key(window_minutes, 0, "")?;
         let summary = transaction
             .get::<Record>(Table::UsageWindows, &summary_key)?
@@ -233,7 +247,6 @@ pub(crate) async fn statistics_snapshot(
         let (api_keys, api_key_sum) = top_dimensions(transaction, window_minutes, 1, summary.requests)?;
         let (models, model_sum) = top_dimensions(transaction, window_minutes, 2, summary.requests)?;
         let scan = scan_history(transaction, cutoff, None, series)?;
-        let state = transaction.get::<Record>(Table::StatisticsState, "singleton")?;
         let (collection_started_at, persisted_drops, updated_at) = match state {
             Some(record) => (
                 record.optional_text("collection_started_at")?.map(str::to_owned),
@@ -295,16 +308,10 @@ pub(crate) async fn api_key_statistics_snapshot(
     let dimension_id = api_key_id.to_owned();
     let cutoff = history_cutoff(window_minutes);
     let series = series_spec(window_minutes);
-    // Held deliberately across the database read below. The persistence path
-    // (`persist_drop_delta`) and the history clear take this same lock, so a
-    // report can never pair a pending in-memory drop delta with persisted totals
-    // that already include it. Drop counts are therefore consistent rather than
-    // approximately consistent; the cost is that statistics requests serialize
-    // against each other and against the rollup writer, bounded by one scan and
-    // one write because both run on the blocking pool.
-    let _drop_state_guard = telemetry.drop_state_lock.lock().await;
-    let unpersisted_drops = telemetry.drop_counters().unpersisted_total();
+    let drop_state_lock = telemetry.drop_state_lock.clone();
+    let telemetry = telemetry.clone();
     db.read(move |transaction| {
+        let (unpersisted_drops, state) = read_drop_state(transaction, &drop_state_lock, &telemetry)?;
         let summary = transaction
             .get::<Record>(
                 Table::UsageWindows,
@@ -321,7 +328,6 @@ pub(crate) async fn api_key_statistics_snapshot(
             .map(|record| record.text("name").map(str::to_owned))
             .transpose()?
             .unwrap_or_else(|| dimension_id.clone());
-        let state = transaction.get::<Record>(Table::StatisticsState, "singleton")?;
         let (collection_started_at, persisted_drops, updated_at) = match state {
             Some(record) => (
                 record.optional_text("collection_started_at")?.map(str::to_owned),
