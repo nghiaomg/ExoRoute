@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    infra::db::api_keys::{api_key_is_expired, api_key_spent_cost},
+    infra::db::api_keys::{api_key_is_expired, api_key_spent_cost_checked},
     infra::db::stores::ApiKeyStore,
     security::api_key_scope::ApiKeyScope,
 };
@@ -66,13 +66,16 @@ pub(super) async fn authenticate_client(
             "API key expired",
         )));
     }
-    if let Some(cap) = max_cost.filter(|cap| *cap > 0)
-        && api_key_spent_cost(state.db(), &state.telemetry, &key_id).await >= cap
-    {
-        return Err(Box::new(gateway_error(
-            StatusCode::FORBIDDEN,
-            "API key budget exceeded",
-        )));
+    if let Some(cap) = max_cost.filter(|cap| *cap > 0) {
+        let spent = api_key_spent_cost_checked(state.db(), &state.telemetry, &key_id)
+            .await
+            .map_err(gateway_database_error)?;
+        if spent >= cap {
+            return Err(Box::new(gateway_error(
+                StatusCode::FORBIDDEN,
+                "API key budget exceeded",
+            )));
+        }
     }
     // `last_used_at` is an administrative hint; throttle writes so it does not
     // turn every accepted gateway request into a serialized LMDB writer.

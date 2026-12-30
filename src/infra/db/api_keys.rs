@@ -104,29 +104,40 @@ pub fn api_key_spent_cost_cached(record: &Record) -> u64 {
         .max(0) as u64
 }
 
+/// Spend reported for a key's dashboard and exports. A storage failure reads as
+/// zero here, which is acceptable for display only.
 pub async fn api_key_spent_cost(
     db: &crate::infra::storage::Database,
     telemetry: &crate::infra::telemetry::Telemetry,
     key_id: &str,
 ) -> u64 {
-    match crate::infra::telemetry::api_key_statistics_snapshot(
+    api_key_spent_cost_checked(db, telemetry, key_id)
+        .await
+        .unwrap_or(0)
+}
+
+/// Spend used to enforce a key's budget. A storage failure is returned to the
+/// caller so enforcement can fail closed instead of admitting the request.
+pub async fn api_key_spent_cost_checked(
+    db: &crate::infra::storage::Database,
+    telemetry: &crate::infra::telemetry::Telemetry,
+    key_id: &str,
+) -> Result<u64, crate::infra::storage::StorageError> {
+    let snapshot = crate::infra::telemetry::api_key_statistics_snapshot(
         db,
         key_id,
         "30d",
         30 * 24 * 60,
         telemetry,
     )
-    .await
-    {
-        Ok(snapshot) => snapshot
-            .get("cost")
-            .and_then(|c| {
-                c.get("cost_reported_micro_usd")
-                    .or_else(|| c.get("cost_micro_usd"))
-            })
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(0)
-            .max(0) as u64,
-        Err(_) => 0,
-    }
+    .await?;
+    Ok(snapshot
+        .get("cost")
+        .and_then(|c| {
+            c.get("cost_reported_micro_usd")
+                .or_else(|| c.get("cost_micro_usd"))
+        })
+        .and_then(serde_json::Value::as_i64)
+        .unwrap_or(0)
+        .max(0) as u64)
 }
