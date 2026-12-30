@@ -65,7 +65,9 @@ pub(crate) use crud_update::{
     update_provider, update_provider_key_strategy, update_provider_thinking_settings,
 };
 pub(crate) use custom_headers::validate_custom_header_entries;
-pub(crate) use deletion::{delete_provider, provider_deletion_recovery_worker};
+pub(crate) use deletion::{
+    delete_provider, provider_deletion_recovery_worker, retire_unregistered_provider_adapters,
+};
 pub(crate) use keys::{
     add_provider_key_with_id, create_provider_key, delete_provider_key, list_provider_keys,
     swap_provider_key_order, update_provider_key,

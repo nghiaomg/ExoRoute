@@ -1,9 +1,11 @@
 //! Provider model catalog tests: import versus manual model sources.
 
+use super::deletion::{ProviderDeletionStep, provider_deletion_step};
 use super::models_list::{ProviderModelPageQuery, list_provider_models, search_provider_models};
 use super::models_manual::{ManualProviderModelInput, add_manual_provider_model};
 use super::models_store::{ProviderModelSource, prune_stale_models, store_provider_models};
 use super::*;
+use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::storage::{Field, Record, Table};
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider, seed_route};
 
@@ -34,6 +36,7 @@ async fn only_custom_providers_can_be_deleted() {
             StatusCode::FORBIDDEN,
         ),
         (crate::provider_adapters::GENERIC_ADAPTER_ID, StatusCode::OK),
+        ("freebuff", StatusCode::OK),
     ] {
         let database = TestDatabase::open().await;
         let state = seed_test_provider(&database, adapter_id).await;
@@ -48,6 +51,42 @@ async fn only_custom_providers_can_be_deleted() {
             expected
         );
     }
+}
+
+#[tokio::test]
+async fn providers_with_unregistered_adapters_are_retired_and_removed() {
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, "freebuff").await;
+    let retired = retire_unregistered_provider_adapters(&database.db)
+        .await
+        .expect("retire unregistered adapters");
+    assert_eq!(retired, 1);
+    let marked = database
+        .db
+        .read(|transaction| transaction.provider_record("provider"))
+        .await
+        .expect("read provider")
+        .expect("provider row");
+    assert!(matches!(marked.field("deleting"), Some(Field::Bool(true))));
+    assert!(matches!(marked.field("enabled"), Some(Field::Bool(false))));
+    while let ProviderDeletionStep::InProgress =
+        provider_deletion_step(&database.db, "provider".to_owned())
+            .await
+            .expect("drain provider deletion")
+    {}
+    let remaining = database
+        .db
+        .read(|transaction| transaction.provider_record("provider"))
+        .await
+        .expect("read provider after deletion");
+    assert!(remaining.is_none());
+    assert_eq!(
+        retire_unregistered_provider_adapters(&database.db)
+            .await
+            .expect("second sweep"),
+        0
+    );
+    drop(state);
 }
 
 fn model_names(models: &[&str]) -> Vec<String> {

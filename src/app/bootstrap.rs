@@ -162,6 +162,13 @@ pub(crate) async fn async_main(
     apply_operational_settings_to_config(&mut config, loaded.operational_record.settings);
     let has_database_auth = crate::infra::db::has_admin_auth(&db).await?;
     ensure_admin_access(&mut config, has_database_auth, admin_key_was_set_in_process)?;
+    let retired = crate::admin::providers::retire_unregistered_provider_adapters(&db).await?;
+    if retired > 0 {
+        tracing::warn!(
+            retired,
+            "providers with an unregistered adapter were marked for deletion"
+        );
+    }
     let state = build_app_state(config, db, loaded);
     tokio::spawn(request_log_retention_worker(state.clone()));
     tokio::spawn(crate::admin::providers::provider_deletion_recovery_worker(

@@ -51,7 +51,10 @@ async fn mark_provider_deleting(
             return Ok(MarkProviderDeletion::Pending);
         }
 
-        if provider.text("adapter_id")? != crate::provider_adapters::GENERIC_ADAPTER_ID {
+        let adapter_id = provider.text("adapter_id")?;
+        if adapter_id != crate::provider_adapters::GENERIC_ADAPTER_ID
+            && crate::provider_adapters::capabilities(adapter_id).is_some()
+        {
             return Ok(MarkProviderDeletion::Protected);
         }
 
@@ -238,6 +241,41 @@ pub(crate) async fn provider_deletion_step(
         Ok(ProviderDeletionStep::InProgress)
     })
     .await
+}
+
+/// Starts deletion for every provider whose adapter is no longer registered.
+/// Such a provider cannot serve requests, so its routing stops and the recovery
+/// worker removes its rows. Pages through providers so the scan stays bounded.
+pub(crate) async fn retire_unregistered_provider_adapters(
+    db: &crate::infra::storage::Database,
+) -> Result<usize, StorageError> {
+    let mut retired = 0;
+    let mut after: Option<String> = None;
+    loop {
+        let page_after = after.clone();
+        let page = db
+            .read(move |transaction| {
+                transaction.all_providers_after(page_after.as_deref(), PROVIDER_DELETE_BATCH_SIZE)
+            })
+            .await?;
+        let page_len = page.len();
+        let mut stale = Vec::new();
+        for (id, record) in &page {
+            let adapter_id = record.text("adapter_id")?;
+            if crate::provider_adapters::capabilities(adapter_id).is_none() {
+                stale.push(id.clone());
+            }
+        }
+        after = page.last().map(|(id, _)| id.clone());
+        for id in stale {
+            if let MarkProviderDeletion::Pending = mark_provider_deleting(db, id).await? {
+                retired += 1;
+            }
+        }
+        if page_len < PROVIDER_DELETE_BATCH_SIZE {
+            return Ok(retired);
+        }
+    }
 }
 
 pub(crate) async fn next_provider_deletion(
