@@ -77,6 +77,7 @@ impl StreamOutcome {
 pub(super) struct StreamLog {
     pub(super) state: crate::state::GatewayRuntime,
     pub(super) request_id: String,
+    pub(super) row_id: String,
     pub(super) route_alias: String,
     pub(super) route_id: Option<String>,
     pub(super) provider_id: String,

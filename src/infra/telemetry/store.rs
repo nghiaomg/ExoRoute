@@ -65,20 +65,47 @@ pub(super) async fn persist_batch(
     }
 
     db.write(move |transaction| {
+        let mut added = 0_i64;
         for (id, record, index_key, api_key_index) in &logs {
-            transaction.put_if_absent(Table::RequestLogs, id, record)?;
-            transaction.put_if_absent(Table::RequestLogIndex, index_key, id)?;
-            if let Some(api_key_index) = api_key_index {
-                transaction.put_if_absent(Table::RequestLogIndex, api_key_index, id)?;
+            match transaction.get::<Record>(Table::RequestLogs, id)? {
+                Some(existing) => {
+                    // A later attempt of the same client request replaces the
+                    // row's outcome. The row keeps its first attempt's time and
+                    // index entries, so history and counts are unchanged.
+                    // A row written before the field existed made one attempt.
+                    let attempts = match existing.field("attempts") {
+                        Some(Field::I64(value)) => value.saturating_add(1),
+                        None => 2,
+                        Some(_) => {
+                            return Err(StorageError::Invalid(
+                                "request log attempt count is invalid".to_owned(),
+                            ));
+                        }
+                    };
+                    let mut updated = record.clone();
+                    updated.insert(
+                        "created_at",
+                        Field::Text(existing.text("created_at")?.to_owned()),
+                    );
+                    updated.insert("attempts", Field::I64(attempts));
+                    transaction.put(Table::RequestLogs, id, &updated)?;
+                }
+                None => {
+                    transaction.put(Table::RequestLogs, id, record)?;
+                    transaction.put_if_absent(Table::RequestLogIndex, index_key, id)?;
+                    if let Some(api_key_index) = api_key_index {
+                        transaction.put_if_absent(Table::RequestLogIndex, api_key_index, id)?;
+                    }
+                    added = added.saturating_add(1);
+                }
             }
         }
-        if !logs.is_empty() {
+        if added > 0 {
             let current = transaction
                 .get::<i64>(Table::Meta, "request_log_count")?
                 .ok_or_else(|| {
                     StorageError::Invalid("request log counter is missing".to_owned())
                 })?;
-            let added = i64::try_from(logs.len()).unwrap_or(i64::MAX);
             transaction.put(
                 Table::Meta,
                 "request_log_count",
@@ -223,6 +250,7 @@ pub(super) fn request_log_record(
         .with("reasoning_effort", optional_text(&record.reasoning_effort))
         .with("cost_micro_usd", optional_i64(record.cost_micro_usd))
         .with("error", optional_text(&record.error))
+        .with("attempts", Field::I64(1))
         .with("created_at", Field::Text(created_at.to_owned())))
 }
 

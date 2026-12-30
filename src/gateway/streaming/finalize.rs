@@ -80,6 +80,7 @@ fn log_abandoned_stream(log: &StreamLog) {
         GatewayRequestLog {
             api_key_id: log.api_key_id.as_deref(),
             provider_credential_id: log.provider_credential_id.as_deref(),
+            row_id: &log.row_id,
             request_id: &log.request_id,
             route: &log.route_alias,
             route_id: log.route_id.as_deref(),
@@ -133,6 +134,7 @@ pub(crate) async fn log_failed_stream(
         GatewayRequestLog {
             api_key_id: log.api_key_id.as_deref(),
             provider_credential_id: log.provider_credential_id.as_deref(),
+            row_id: &log.row_id,
             request_id: &log.request_id,
             route: &log.route_alias,
             route_id: log.route_id.as_deref(),
@@ -182,6 +184,7 @@ pub(crate) async fn log_completed_stream(
         GatewayRequestLog {
             api_key_id: log.api_key_id.as_deref(),
             provider_credential_id: log.provider_credential_id.as_deref(),
+            row_id: &log.row_id,
             request_id: &log.request_id,
             route: &log.route_alias,
             route_id: log.route_id.as_deref(),

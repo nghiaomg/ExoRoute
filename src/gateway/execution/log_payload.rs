@@ -44,6 +44,7 @@ impl<'a> RequestLogPayload<'a> {
     ) -> GatewayRequestLog<'b> {
         GatewayRequestLog {
             api_key_id: self.api_key_id,
+            row_id: &self.scope.log_row_id,
             request_id: &self.scope.request_id,
             route: self.route_alias,
             route_id: self.route_id.as_deref(),
@@ -81,6 +82,7 @@ impl<'a> RequestLogPayload<'a> {
     ) -> GatewayRequestLog<'b> {
         GatewayRequestLog {
             api_key_id: self.api_key_id,
+            row_id: &self.scope.log_row_id,
             request_id: &self.scope.request_id,
             route: self.route_alias,
             route_id: self.route_id.as_deref(),

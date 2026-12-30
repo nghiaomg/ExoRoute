@@ -135,6 +135,7 @@ pub(super) async fn stream_response(
             log: Some(StreamLog {
                 state: scope.state.clone(),
                 request_id: scope.request_id.clone(),
+                row_id: scope.log_row_id.clone(),
                 route_alias: route_alias.to_owned(),
                 route_id: log.route_id.clone(),
                 provider_id,
@@ -393,6 +394,7 @@ pub(super) async fn final_failure_response(
         Some(&live),
         GatewayRequestLog {
             api_key_id,
+            row_id: &scope.log_row_id,
             request_id: &scope.request_id,
             route: route_alias,
             route_id: None,

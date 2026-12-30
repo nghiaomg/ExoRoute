@@ -34,14 +34,14 @@ The dashboard shows both as "requests", which is why the same traffic reads as 3
 - `ensure_request_id` (`src/gateway/routes.rs`) assigns one id per client request at the gateway entry point, so every round and attempt logs the same `request_id`. Client-supplied ids are kept when usable (1 to 128 characters).
 - Budget enforcement now fails closed: a storage error while reading the 30-day spend returns the storage error response (503 when busy) instead of treating spend as zero. Dashboard and export helpers keep the zero fallback for display.
 
-## 4. Decision needed: one row per client request
+## 4. One row per client request (implemented)
 
-Option A (recommended): a generated client-request key, separate from the client header, names the one row for a request.
+Option A (implemented): the client request's history row id is generated once, when the request's analytics object is created, and shared by every round and attempt of that request.
 
-- Add a table `RequestLogByClientRequest` mapping `client_request_key -> row id` (created with `CREATE TABLE IF NOT EXISTS`, so no migration of existing rows).
-- Each attempt upserts the mapped row; the first attempt creates it and increments `request_log_count`; later attempts replace fields and do not increment.
-- Retention deletes the mapping with the row.
-- Cost: one extra read per attempt, one new table, changes to `persist_batch` and the retention sweep.
+- `RequestAnalytics` owns `row_id` (a UUID). The gateway passes it to every attempt's log payload and to the streaming log, so attempts write the same `RequestLogs` key.
+- `persist_batch` upserts: the first write creates the row, indexes it and increments `request_log_count`; a later write replaces the outcome fields, keeps `created_at` and the index entries, and raises `attempts` without incrementing the counter.
+- No mapping table is needed: the id lives in memory for the life of the client request, and rows are removed by the existing retention sweep.
+- A client header is never used as the key; clients reuse ids, so overwriting by header would merge unrelated requests.
 
 Option B: keep per-attempt rows and change the dashboard to group by `request_id`. Rejected: the history scan and statistics would still disagree with the KPI for every query that does not group, and client-supplied ids can repeat.
 
@@ -73,4 +73,5 @@ Decision needed: approve the rollup change and the rebuild, or keep the scan and
 ## 6. Limits of this proposal
 
 - Nothing here is measured after implementation; the numbers above are from the current build only.
+- Option A keeps only the final attempt's outcome in the request list; `attempts` counts how many attempts the request made.
 - Option A loses per-attempt error detail in the request list. Per-attempt detail stays in the process log (`tracing`) and in provider usage.

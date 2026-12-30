@@ -48,7 +48,10 @@ impl Orchestrator {
         .await
         {
             Ok(prepared) => prepared,
-            Err(error) => return error.into_response(),
+            Err(error) => {
+                log_preparation_rejection(&self, &error, started);
+                return error.into_response();
+            }
         };
         let live = self.state.begin_request_live(
             &request_id,
@@ -57,9 +60,19 @@ impl Orchestrator {
             self.client_protocol.as_str(),
             request_api_key_id.as_deref(),
         );
+        let log_row_id = self
+            .analytics
+            .as_ref()
+            .map(|analytics| analytics.row_id().to_owned())
+            .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+        let client_started = self
+            .analytics
+            .as_ref()
+            .map_or(started, |analytics| analytics.started());
         let scope = RequestScope {
             state: self.state.clone(),
             request_id: request_id.clone(),
+            log_row_id,
             adapter_session_id,
             adapter_base_url_override: self.adapter_base_url_override.clone(),
             operational_settings: self.operational_settings,
@@ -77,7 +90,7 @@ impl Orchestrator {
                 Some(combo_route_id.clone())
             },
             api_key_id: request_api_key_id.as_deref(),
-            started,
+            started: client_started,
             reasoning_effort: None,
             proxy_id: None,
         };
@@ -238,4 +251,62 @@ impl Orchestrator {
         )
         .await
     }
+}
+
+/// Writes the client request's history row when preparation rejects it, so
+/// every request the statistics count has a history row too.
+fn log_preparation_rejection(
+    orchestrator: &Orchestrator,
+    error: &GatewayRequestPreparationError,
+    started: Instant,
+) {
+    let GatewayRequestPreparationError::Client { status, message } = error else {
+        return;
+    };
+    let row_id = orchestrator
+        .analytics
+        .as_ref()
+        .map(|analytics| analytics.row_id().to_owned())
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
+    let request_id = orchestrator
+        .headers
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or(&row_id);
+    let model = orchestrator
+        .body
+        .get("model")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let api_key_id = orchestrator
+        .analytics
+        .as_ref()
+        .map(|analytics| analytics.api_key_id())
+        .or(orchestrator.api_key_id.as_deref());
+    log_request(
+        &orchestrator.state,
+        None,
+        GatewayRequestLog {
+            row_id: &row_id,
+            request_id,
+            route: model,
+            route_id: None,
+            provider: None,
+            provider_credential_id: None,
+            api_key_id,
+            model,
+            client: orchestrator.client_protocol,
+            upstream: None,
+            proxy_id: None,
+            status: *status,
+            duration_ms: started.elapsed().as_millis() as i64,
+            input_tokens: None,
+            output_tokens: None,
+            cached_tokens: None,
+            cache_input_tokens: None,
+            reasoning_effort: None,
+            cost_micro_usd: None,
+            error: Some(message),
+        },
+    );
 }

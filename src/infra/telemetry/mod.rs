@@ -113,6 +113,10 @@ pub struct RequestAnalytics {
 struct RequestAnalyticsInner {
     telemetry: Telemetry,
     api_key_id: String,
+    /// Identifies the client request's single request-history row. Every
+    /// upstream attempt of the request writes to this row, so the history
+    /// holds one row per client request.
+    row_id: String,
     started: Instant,
     requested_model: Mutex<Option<String>>,
     input_tokens: AtomicI64,
@@ -188,6 +192,7 @@ impl Telemetry {
             inner: Arc::new(RequestAnalyticsInner {
                 telemetry: self.clone(),
                 api_key_id,
+                row_id: uuid::Uuid::new_v4().to_string(),
                 started: shared_now_instant(),
                 requested_model: Mutex::new(None),
                 input_tokens: AtomicI64::new(0),

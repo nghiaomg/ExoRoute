@@ -12,6 +12,8 @@ use provider::{Provider, decode_provider};
 pub(super) struct RequestScope {
     pub(super) state: crate::state::GatewayRuntime,
     pub(super) request_id: String,
+    /// The request-history row shared by every attempt of this client request.
+    pub(super) log_row_id: String,
     pub(super) adapter_session_id: String,
     pub(super) adapter_base_url_override: Option<String>,
     pub(super) operational_settings: OperationalSettings,

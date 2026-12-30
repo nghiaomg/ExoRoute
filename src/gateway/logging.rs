@@ -2,6 +2,9 @@ use super::*;
 use crate::state::{TelemetryEvent, TelemetrySink};
 
 pub struct GatewayRequestLog<'a> {
+    /// The client request's history row. Attempts that share it replace its
+    /// outcome instead of adding a row.
+    pub(super) row_id: &'a str,
     pub(super) request_id: &'a str,
     pub(super) route: &'a str,
     pub(super) route_id: Option<&'a str>,
@@ -38,7 +41,7 @@ pub fn log_request(
     record: GatewayRequestLog<'_>,
 ) {
     let request_log = RequestLogRecord {
-        id: uuid::Uuid::new_v4().to_string(),
+        id: record.row_id.to_owned(),
         request_id: record.request_id.chars().take(128).collect(),
         route_alias: record.route.chars().take(256).collect(),
         route_id: record

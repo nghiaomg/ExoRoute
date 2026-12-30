@@ -1745,3 +1745,82 @@ async fn window_rollups_match_minute_buckets_after_expiry() {
     drop(database);
     remove_test_database(&path);
 }
+
+/// Attempts of one client request share one history row: a later attempt
+/// replaces the outcome, the row keeps its first index entry, and the counter
+/// rises once per row, whether the attempts arrive in one batch or several.
+#[tokio::test]
+async fn attempts_of_one_client_request_share_one_history_row() {
+    let (database, path) = test_db().await;
+    let request_count = |database: &Database| {
+        let database = database.clone();
+        async move {
+            database
+                .read(|transaction| transaction.get::<i64>(Table::Meta, "request_log_count"))
+                .await
+                .expect("read request log count")
+                .unwrap_or(0)
+        }
+    };
+    let rows = |database: &Database| {
+        let database = database.clone();
+        async move {
+            database
+                .read(|transaction| transaction.scan_prefix::<Record>(Table::RequestLogs, "", 64))
+                .await
+                .expect("read request logs")
+        }
+    };
+    let indexes = |database: &Database| {
+        let database = database.clone();
+        async move {
+            database
+                .read(|transaction| {
+                    transaction.scan_prefix::<String>(Table::RequestLogIndex, "", 64)
+                })
+                .await
+                .expect("read request log index")
+        }
+    };
+    let before = request_count(&database).await;
+
+    let mut failed = history_row("row-one", "coding", Some("provider-a"), None, 502, 5, None);
+    failed.error = Some("first attempt failed".to_owned());
+    store::persist_batch(&database, &[TelemetryMessage::RequestLog(Box::new(failed))])
+        .await
+        .expect("persist first attempt");
+    let served = history_row("row-one", "coding", Some("provider-b"), None, 200, 40, None);
+    store::persist_batch(&database, &[TelemetryMessage::RequestLog(Box::new(served))])
+        .await
+        .expect("persist second attempt");
+
+    let stored = rows(&database).await;
+    assert_eq!(stored.len(), 1, "two attempts are one history row");
+    assert_eq!(stored[0].1.integer("status").expect("status"), 200);
+    assert_eq!(
+        stored[0].1.optional_text("provider_id").expect("provider"),
+        Some("provider-b"),
+        "the row reports the final attempt"
+    );
+    assert_eq!(stored[0].1.integer("attempts").expect("attempts"), 2);
+    assert_eq!(indexes(&database).await.len(), 1, "one time index entry");
+    assert_eq!(request_count(&database).await, before + 1);
+
+    let third = history_row("row-two", "coding", Some("provider-a"), None, 502, 3, None);
+    let fourth = history_row("row-two", "coding", None, None, 502, 4, None);
+    store::persist_batch(
+        &database,
+        &[
+            TelemetryMessage::RequestLog(Box::new(third)),
+            TelemetryMessage::RequestLog(Box::new(fourth)),
+        ],
+    )
+    .await
+    .expect("persist a batch of attempts");
+
+    assert_eq!(rows(&database).await.len(), 2, "one row per client request");
+    assert_eq!(indexes(&database).await.len(), 2);
+    assert_eq!(request_count(&database).await, before + 2);
+    drop(database);
+    remove_test_database(&path);
+}
