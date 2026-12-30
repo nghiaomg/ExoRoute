@@ -1672,3 +1672,69 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
     drop(database);
     fs::remove_dir_all(path).expect("remove test database");
 }
+
+#[tokio::test]
+async fn window_rollups_match_minute_buckets_after_expiry() {
+    let (database, path) = test_db().await;
+    let current = unix_minute();
+    let events = (0..9_i64).map(|step| StatisticsEvent {
+        api_key_id: "key".to_owned(),
+        requested_model: "model".to_owned(),
+        minute: current - step * 300,
+        succeeded: false,
+        duration_ms: 3,
+        input_tokens: 0,
+        output_tokens: 0,
+        cached_tokens: 0,
+        cache_input_tokens: 0,
+        first_output_ms: None,
+    });
+    database
+        .write(move |transaction| {
+            for (window, _) in STATISTICS_RANGES {
+                transaction.put(
+                    Table::UsageExpiryCursor,
+                    &window.to_string(),
+                    &cursor_record(current.saturating_sub(2_500), 0, ""),
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed expiry cursors");
+    let batch: Vec<TelemetryMessage> = events.map(TelemetryMessage::Statistics).collect();
+    store::persist_batch(&database, &batch)
+        .await
+        .expect("persist statistics");
+
+    let summary = |window: i64| {
+        let key = window_key(window, 0, "").expect("summary key");
+        let database = &database;
+        async move {
+            database
+                .read(move |transaction| transaction.get::<Record>(Table::UsageWindows, &key))
+                .await
+                .expect("read summary")
+                .map(|record| record_counts(&record).expect("valid counts").requests)
+                .unwrap_or(0)
+        }
+    };
+    let before = (
+        summary(24 * 60).await,
+        summary(7 * 24 * 60).await,
+        summary(30 * 24 * 60).await,
+    );
+    expire_statistics(&database, current).await.expect("expire");
+    let after = (
+        summary(24 * 60).await,
+        summary(7 * 24 * 60).await,
+        summary(30 * 24 * 60).await,
+    );
+    assert_eq!(
+        (before, after),
+        ((9, 9, 9), (5, 9, 9)),
+        "(1d, 7d, 30d) before and after expiry"
+    );
+    drop(database);
+    let _ = fs::remove_dir_all(&path);
+}
