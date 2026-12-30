@@ -87,6 +87,9 @@ pub(super) async fn telemetry_writer(
                 if let Err(error) = expire_statistics(&db, unix_minute()).await {
                     tracing::warn!(%error, "could not expire old request statistics buckets");
                 }
+                if let Err(error) = super::rebuild_rollups(&db, unix_minute()).await {
+                    tracing::warn!(%error, "could not rebuild request statistics rollups");
+                }
                 if let Err(error) = expire_provider_usage(&db, unix_minute()).await {
                     tracing::warn!(%error, "could not expire old provider usage meter buckets");
                 }

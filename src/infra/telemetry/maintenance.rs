@@ -23,6 +23,7 @@ pub(crate) async fn clear_history_in_database(db: &Database) -> Result<i64, Stri
         transaction.clear(Table::UsageWindows)?;
         transaction.clear(Table::ProviderUsageMeters)?;
         transaction.clear(Table::StatisticsIndex)?;
+        transaction.clear(Table::UsageSeriesMinutes)?;
         transaction.put(Table::Meta, "request_log_count", &0_i64)?;
         let generation = transaction
             .get::<i64>(Table::Meta, "statistics_generation")?
@@ -38,6 +39,7 @@ pub(crate) async fn clear_history_in_database(db: &Database) -> Result<i64, Stri
             "singleton",
             &Record::new()
                 .with("collection_started_at", Field::Text(now.clone()))
+                .with("rollup_ready", Field::Bool(true))
                 .with("dropped_events", Field::I64(0))
                 .with("provider_usage_dropped_events", Field::I64(0))
                 .with("updated_at", Field::Text(now)),

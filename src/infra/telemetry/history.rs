@@ -12,7 +12,7 @@
 //! surfaces that next to the rollup totals instead of implying the two describe
 //! the same traffic.
 
-use super::{cache_ratio_percent, unix_seconds};
+use super::{aggregate::Counts, cache_ratio_percent, unix_seconds};
 use crate::infra::{
     db,
     storage::{ReadTxn, Record, StorageError, Table},
@@ -71,8 +71,8 @@ pub(crate) fn series_spec(window_minutes: i64) -> SeriesSpec {
 }
 
 #[derive(Default, Clone, Copy)]
-struct GroupCounts {
-    requests: i64,
+pub(super) struct GroupCounts {
+    pub(super) requests: i64,
     successes: i64,
     input_tokens: i64,
     output_tokens: i64,
@@ -84,6 +84,20 @@ struct GroupCounts {
 }
 
 impl GroupCounts {
+    pub(super) fn from_counts(counts: &Counts) -> Self {
+        Self {
+            requests: counts.requests,
+            successes: counts.succeeded,
+            input_tokens: counts.input_tokens,
+            output_tokens: counts.output_tokens,
+            cached_tokens: counts.cached_tokens,
+            cache_input_tokens: counts.cache_input_tokens,
+            duration_ms: counts.duration_ms,
+            cost_micro_usd: counts.cost_micro_usd,
+            cost_events: counts.cost_events,
+        }
+    }
+
     fn add(&mut self, row: &LogRow) {
         self.requests = self.requests.saturating_add(1);
         if row.succeeded {
@@ -112,7 +126,7 @@ impl GroupCounts {
         (self.requests > 0 && self.cost_events == self.requests).then_some(self.cost_micro_usd)
     }
 
-    fn success_rate(&self) -> f64 {
+    pub(super) fn success_rate(&self) -> f64 {
         if self.requests > 0 {
             self.successes as f64 / self.requests as f64 * 100.0
         } else {
@@ -120,7 +134,7 @@ impl GroupCounts {
         }
     }
 
-    fn average_latency_ms(&self) -> f64 {
+    pub(super) fn average_latency_ms(&self) -> f64 {
         if self.requests > 0 {
             self.duration_ms as f64 / self.requests as f64
         } else {
@@ -129,7 +143,7 @@ impl GroupCounts {
     }
 
     /// Cost fields shared by every view that reports spend.
-    fn cost_fields(&self) -> [(&'static str, serde_json::Value); 4] {
+    pub(super) fn cost_fields(&self) -> [(&'static str, serde_json::Value); 4] {
         [
             ("cost_micro_usd", serde_json::json!(self.complete_cost())),
             (
@@ -285,57 +299,19 @@ pub(crate) fn scan_history(
     let routes_incomplete = routes_incomplete || scan_truncated;
     let (models, models_cut) =
         group_rows(models, MAX_HISTORY_MODEL_ROWS, |(model, provider), c| {
-            serde_json::json!({
-                "model": model,
-                "provider": provider,
-                "input_tokens": c.input_tokens,
-                "output_tokens": c.output_tokens,
-                "cache_hit_rate": cache_ratio_percent(c.cached_tokens, c.cache_input_tokens),
-                "requests": c.requests,
-                "successes": c.successes,
-                "success_rate": c.success_rate(),
-                "average_latency_ms": c.average_latency_ms(),
-            })
+            model_row(&model, provider.as_deref(), c)
         });
     let (routes, routes_cut) = group_rows(routes, MAX_HISTORY_ROUTE_ROWS, |group_key, c| {
-        let mut value = serde_json::json!({
-            "route_id": group_key,
-            "route_alias": counts_alias.get(&group_key).cloned().unwrap_or_else(|| group_key.to_owned()),
-            "requests": c.requests,
-            "successes": c.successes,
-            "failures": c.requests.saturating_sub(c.successes),
-            "success_rate": c.success_rate(),
-            "average_latency_ms": c.average_latency_ms(),
-        });
-        for (name, field) in c.cost_fields() {
-            value[name] = field;
-        }
-        value
+        let alias = counts_alias
+            .get(&group_key)
+            .map_or(group_key.as_str(), String::as_str);
+        route_row(&group_key, alias, c)
     });
     let (providers, providers_cut) =
         group_rows(providers, MAX_HISTORY_PROVIDER_ROWS, |provider, c| {
-            let mut value = serde_json::json!({
-                "provider": provider,
-                "requests": c.requests,
-                "successes": c.successes,
-                "success_rate": c.success_rate(),
-                "average_latency_ms": c.average_latency_ms(),
-                "input_tokens": c.input_tokens,
-                "output_tokens": c.output_tokens,
-            });
-            for (name, field) in c.cost_fields() {
-                value[name] = field;
-            }
-            value
+            provider_row(provider.as_deref(), c)
         });
-    let (statuses, statuses_cut) = group_rows(statuses, MAX_HISTORY_STATUS_ROWS, |status, c| {
-        serde_json::json!({
-            "status": status,
-            "requests": c.requests,
-            "successes": c.successes,
-            "average_latency_ms": c.average_latency_ms(),
-        })
-    });
+    let (statuses, statuses_cut) = group_rows(statuses, MAX_HISTORY_STATUS_ROWS, status_row);
     let (dimension_kind, dimension_id) = match api_key_id {
         Some(id) => (1, id),
         None => (0, ""),
@@ -472,7 +448,7 @@ fn group_rows<K: Ord, F: FnMut(K, &GroupCounts) -> serde_json::Value>(
     )
 }
 
-fn latency_bucket(duration_ms: i64) -> usize {
+pub(super) fn latency_bucket(duration_ms: i64) -> usize {
     LATENCY_BUCKET_BOUNDS_MS
         .iter()
         .position(|bound| duration_ms <= *bound)
@@ -483,7 +459,7 @@ fn latency_bucket(duration_ms: i64) -> usize {
 /// bucket's upper bound, so it can only overstate; the open tail reports its
 /// lower bound and carries its own `*_is_floor` flag so the caller renders "or
 /// more" on that value alone instead of on every percentile in the range.
-fn latency_summary(buckets: &[i64], totals: &GroupCounts) -> serde_json::Value {
+pub(super) fn latency_summary(buckets: &[i64], totals: &GroupCounts) -> serde_json::Value {
     let samples = buckets.iter().copied().sum::<i64>();
     let open_floor = LATENCY_BUCKET_BOUNDS_MS[LATENCY_BUCKET_BOUNDS_MS.len() - 1];
     // The rank the percentile has to reach, counting from the fastest sample.
@@ -574,4 +550,83 @@ pub(crate) fn series_index(seconds: i64, spec: SeriesSpec) -> Option<usize> {
     let back = age.saturating_add(spec.bucket_seconds - 1) / spec.bucket_seconds;
     let index = spec.bucket_count as i64 - back;
     (index >= 0).then_some(index as usize)
+}
+
+/// One model row of a history breakdown, grouped by model and serving provider.
+pub(super) fn model_row(model: &str, provider: Option<&str>, c: &GroupCounts) -> serde_json::Value {
+    serde_json::json!({
+        "model": model,
+        "provider": provider,
+        "input_tokens": c.input_tokens,
+        "output_tokens": c.output_tokens,
+        "cache_hit_rate": cache_ratio_percent(c.cached_tokens, c.cache_input_tokens),
+        "requests": c.requests,
+        "successes": c.successes,
+        "success_rate": c.success_rate(),
+        "average_latency_ms": c.average_latency_ms(),
+    })
+}
+
+/// One route row of a history breakdown, keyed by stable route ID.
+pub(super) fn route_row(route_id: &str, route_alias: &str, c: &GroupCounts) -> serde_json::Value {
+    let mut value = serde_json::json!({
+        "route_id": route_id,
+        "route_alias": route_alias,
+        "requests": c.requests,
+        "successes": c.successes,
+        "failures": c.requests.saturating_sub(c.successes),
+        "success_rate": c.success_rate(),
+        "average_latency_ms": c.average_latency_ms(),
+    });
+    for (name, field) in c.cost_fields() {
+        value[name] = field;
+    }
+    value
+}
+
+/// One provider row of a history breakdown. `None` is a request that failed
+/// before a provider was selected.
+pub(super) fn provider_row(provider: Option<&str>, c: &GroupCounts) -> serde_json::Value {
+    let mut value = serde_json::json!({
+        "provider": provider,
+        "requests": c.requests,
+        "successes": c.successes,
+        "success_rate": c.success_rate(),
+        "average_latency_ms": c.average_latency_ms(),
+        "input_tokens": c.input_tokens,
+        "output_tokens": c.output_tokens,
+    });
+    for (name, field) in c.cost_fields() {
+        value[name] = field;
+    }
+    value
+}
+
+/// One HTTP status row of a history breakdown.
+pub(super) fn status_row(status: i64, c: &GroupCounts) -> serde_json::Value {
+    serde_json::json!({
+        "status": status,
+        "requests": c.requests,
+        "successes": c.successes,
+        "average_latency_ms": c.average_latency_ms(),
+    })
+}
+
+/// One bucket of a history series, timestamped by its start.
+pub(super) fn series_point(start: i64, c: &GroupCounts) -> serde_json::Value {
+    let requests = c.requests;
+    let complete_cost = (requests > 0 && c.cost_events == requests).then_some(c.cost_micro_usd);
+    serde_json::json!({
+        "start": db::format_utc_timestamp(start.max(0) as u64),
+        "requests": requests,
+        "successes": c.successes,
+        "failures": requests.saturating_sub(c.successes),
+        "input_tokens": c.input_tokens,
+        "output_tokens": c.output_tokens,
+        "average_latency_ms": c.average_latency_ms(),
+        "cost_micro_usd": complete_cost,
+        "cost_reported_micro_usd": c.cost_micro_usd,
+        "cost_events": c.cost_events,
+        "missing_cost_events": requests.saturating_sub(c.cost_events),
+    })
 }

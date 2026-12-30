@@ -6,6 +6,7 @@ use super::{
     Telemetry, cache_ratio_percent, provider_usage_counts, record_counts, unix_minute,
     valid_provider_credential_id, window_key,
 };
+use super::{Scope, rollup_history_scan, rollups_ready};
 use crate::infra::storage::{Database, ReadTxn, Record, StorageError, Table, validate_key};
 use std::sync::Arc;
 use tokio::sync::Mutex as AsyncMutex;
@@ -246,7 +247,12 @@ pub(crate) async fn statistics_snapshot(
             .unwrap_or_default();
         let (api_keys, api_key_sum) = top_dimensions(transaction, window_minutes, 1, summary.requests)?;
         let (models, model_sum) = top_dimensions(transaction, window_minutes, 2, summary.requests)?;
-        let scan = scan_history(transaction, cutoff, None, series)?;
+        let history_ready = rollups_ready(transaction)?;
+        let scan = if history_ready {
+            rollup_history_scan(transaction, Scope::Global, window_minutes, series)?
+        } else {
+            scan_history(transaction, cutoff, None, series)?
+        };
         let (collection_started_at, persisted_drops, updated_at) = match state {
             Some(record) => (
                 record.optional_text("collection_started_at")?.map(str::to_owned),
@@ -291,6 +297,10 @@ pub(crate) async fn statistics_snapshot(
             "models": { "top": models, "others": summary.requests.saturating_sub(model_sum) },
         });
         if let Some(fields) = payload.as_object_mut() {
+            fields.insert(
+                "history_rollups_ready".to_owned(),
+                serde_json::json!(history_ready),
+            );
             fields.extend(history_fields(scan, series, &summary));
         }
         Ok(payload)
@@ -322,7 +332,12 @@ pub(crate) async fn api_key_statistics_snapshot(
             .unwrap_or_default();
         let (models, model_sum) =
             top_api_key_models(transaction, window_minutes, &dimension_id, summary.requests)?;
-        let scan = scan_history(transaction, cutoff, Some(&dimension_id), series)?;
+        let history_ready = rollups_ready(transaction)?;
+        let scan = if history_ready {
+            rollup_history_scan(transaction, Scope::ApiKey(&dimension_id), window_minutes, series)?
+        } else {
+            scan_history(transaction, cutoff, Some(&dimension_id), series)?
+        };
         let api_key_name = transaction
             .get::<Record>(Table::ApiKeys, &dimension_id)?
             .map(|record| record.text("name").map(str::to_owned))
@@ -376,6 +391,10 @@ pub(crate) async fn api_key_statistics_snapshot(
             "models": { "top": models, "others": summary.requests.saturating_sub(model_sum) },
         });
         if let Some(fields) = payload.as_object_mut() {
+            fields.insert(
+                "history_rollups_ready".to_owned(),
+                serde_json::json!(history_ready),
+            );
             fields.extend(history_fields(scan, series, &summary));
         }
         Ok(payload)

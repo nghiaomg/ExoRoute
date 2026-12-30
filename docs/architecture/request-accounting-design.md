@@ -47,9 +47,9 @@ Option B: keep per-attempt rows and change the dashboard to group by `request_id
 
 A client header is not a safe key: clients reuse ids, so overwriting by header would lose other requests' history.
 
-## 5. Statistics cost (p95 evidence)
+## 5. Statistics cost (rollups, implemented)
 
-Measured on 50,000 request-log rows, 4 cores, release build, N=50 at concurrency 4:
+Before the change, measured on 50,000 request-log rows, 4 cores, release build, N=50 at concurrency 4:
 
 | Endpoint | p95 before | p95 after releasing the drop lock |
 |---|---|---|
@@ -59,19 +59,33 @@ Measured on 50,000 request-log rows, 4 cores, release build, N=50 at concurrency
 | api-keys/{id}/statistics | 2,810 ms | 2,199 ms |
 | api-keys (list) | 1,641 ms (subagent run, not reproduced) | about 2,100 ms |
 
-Single request at concurrency 1 is about 0.9 s for every statistics endpoint. The remaining cost is the history scan: up to 100,000 request-log rows, each decoded in full, with per-row string allocation.
+After the change, same sandbox class, release build, 50,000 requests sent through the gateway, N=50 at concurrency 4:
 
-The structural fix is to store per-window aggregates for provider, status, latency buckets and cost, updated in the persist path like `UsageWindows`, and read them with bounded point reads. Required pieces:
+| Endpoint | p95 after |
+|---|---|
+| statistics?range=1d | 4.1 ms |
+| statistics?range=7d | 3.1 ms |
+| statistics?range=30d | 3.0 ms |
+| api-keys/{id}/statistics | 2.8 ms |
+| api-keys (list, 10 keys) | 3.5 ms |
 
-- new dimension kinds in `UsageWindows` / `UsageMinutes` for provider, status and cost;
-- expiry for them in the existing retention sweep;
-- a rebuild for existing data: the history rows are still present, so a one-time rebuild from `RequestLogs` can fill the aggregates. Until it finishes, the response must carry `history_incomplete`, as it does for truncation today;
-- budget enforcement reads the 30-day cost aggregate with one point read per key, which removes the per-request scan on budgeted keys.
+The "before" figures come from an earlier build; they were not re-measured side by side on the same data. The "after" run finished with zero dropped telemetry events (`complete: true`, 50,001 rows including one smoke request).
 
-Decision needed: approve the rollup change and the rebuild, or keep the scan and accept about 0.9 s per statistics request.
+What the change does:
 
-## 6. Limits of this proposal
+- Each request-history row adds its contribution to rolling aggregates in the same transaction that stores it: row totals, provider, status, latency bucket, model×provider, route, and for API keys the same dimensions plus totals. Statistics and API-key statistics read them with bounded prefix scans, not by decoding request logs.
+- A rewritten row (a later attempt of the same client request) removes its earlier contribution from the minute it was attributed to, so each client request counts once with its final outcome.
+- Contributions are merged per write batch and each aggregate is written once per batch. The first version wrote per row and fell behind the telemetry queue: it dropped 10,436 of 50,000 events at this load, where the previous build dropped none. The merged version drops none.
+- API-key spend (budget checks and the key list) and the key list's per-key metrics read one rollup point per key.
+- Expiry subtracts contributions with the same cursor as the request counters. Series rows are removed with their minute records once the 30-day window passes them.
+- Existing data is attributed by a resumable rebuild: 16 write transactions of 256 rows per maintenance tick, newest first, stopping at the 30-day horizon. Until `history_rollups_ready` is true, statistics and budget checks use the previous bounded scan, so responses stay exact but slow during the rebuild.
 
-- Nothing here is measured after implementation; the numbers above are from the current build only.
+## 6. Limits
+
+- Measured on one sandbox, 4 cores, 50,000 rows, N=50 at concurrency 4. These are latency numbers for those reads, not throughput claims. Write cost was measured only as dropped events at one load (50,000 requests at concurrency 32).
+- Rollups survive request-log pruning. Statistics keep counting requests whose rows were pruned, and `logged_requests` now counts rollup rows rather than retained rows.
+- Route breakdown names come from the current route record; the stored route ID stays the grouping key.
+- Latency percentiles remain histogram-bucket estimates with the existing floor flags.
+- The traffic endpoint still scans request logs and is not converted.
 - Option A keeps only the final attempt's outcome in the request list; `attempts` counts how many attempts the request made.
 - Option A loses per-attempt error detail in the request list. Per-attempt detail stays in the process log (`tracing`) and in provider usage.

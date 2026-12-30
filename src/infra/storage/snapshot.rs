@@ -25,6 +25,7 @@ pub(super) fn excluded_from_snapshot(table: Table, include_request_logs: bool) -
             Table::RequestLogs
                 | Table::RequestLogIndex
                 | Table::UsageMinutes
+                | Table::UsageSeriesMinutes
                 | Table::UsageWindows
                 | Table::StatisticsState
                 | Table::UsageExpiryCursor

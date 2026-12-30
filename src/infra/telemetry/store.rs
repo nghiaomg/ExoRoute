@@ -5,6 +5,7 @@ pub(super) async fn persist_batch(
     batch: &[TelemetryMessage],
 ) -> Result<(), StorageError> {
     let now = db::utc_timestamp_now()?;
+    let current_minute = unix_minute();
     let mut logs = Vec::new();
     let mut api_key_counts = HashMap::<String, i64>::new();
     let mut aggregates = HashMap::<AggregateKey, Counts>::new();
@@ -66,6 +67,8 @@ pub(super) async fn persist_batch(
 
     db.write(move |transaction| {
         let mut added = 0_i64;
+        let cursors = rollup::ExpiryCursors::load(transaction)?;
+        let mut rollups = rollup::RollupBatch::default();
         for (id, record, index_key, api_key_index) in &logs {
             match transaction.get::<Record>(Table::RequestLogs, id)? {
                 Some(existing) => {
@@ -88,10 +91,18 @@ pub(super) async fn persist_batch(
                         Field::Text(existing.text("created_at")?.to_owned()),
                     );
                     updated.insert("attempts", Field::I64(attempts));
+                    let updated = rollup::attribute_row(
+                        &mut rollups,
+                        Some(&existing),
+                        updated,
+                        current_minute,
+                    )?;
                     transaction.put(Table::RequestLogs, id, &updated)?;
                 }
                 None => {
-                    transaction.put(Table::RequestLogs, id, record)?;
+                    let stored =
+                        rollup::attribute_row(&mut rollups, None, record.clone(), current_minute)?;
+                    transaction.put(Table::RequestLogs, id, &stored)?;
                     transaction.put_if_absent(Table::RequestLogIndex, index_key, id)?;
                     if let Some(api_key_index) = api_key_index {
                         transaction.put_if_absent(Table::RequestLogIndex, api_key_index, id)?;
@@ -100,6 +111,7 @@ pub(super) async fn persist_batch(
                 }
             }
         }
+        rollups.flush(transaction, &cursors)?;
         if added > 0 {
             let current = transaction
                 .get::<i64>(Table::Meta, "request_log_count")?

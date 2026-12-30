@@ -16,6 +16,8 @@ pub(crate) fn cursor_record(minute: i64, dimension_kind: i64, dimension_id: &str
         .with("cursor_dimension_id", Field::Text(dimension_id.to_owned()))
 }
 
+use super::rollup::{KIND_API_KEY_ROWS, KIND_ROWS, series_key};
+
 pub(crate) async fn expire_statistics(
     db: &Database,
     current_minute: i64,
@@ -142,11 +144,17 @@ pub(crate) async fn expire_statistics(
             let rows = transaction.scan_prefix(Table::UsageMinutes, "", 2_048)?;
             let mut removed = 0usize;
             for (key, record) in rows {
-                let (minute, _, _) = parse_minute_key(&key)?;
+                let (minute, kind, dimension_id) = parse_minute_key(&key)?;
                 if minute >= cutoff {
                     break;
                 }
                 let _ = record_counts(&record)?;
+                if kind == KIND_ROWS || kind == KIND_API_KEY_ROWS {
+                    transaction.delete(
+                        Table::UsageSeriesMinutes,
+                        &series_key(minute, kind, &dimension_id),
+                    )?;
+                }
                 transaction.delete(Table::UsageMinutes, &key)?;
                 removed += 1;
             }

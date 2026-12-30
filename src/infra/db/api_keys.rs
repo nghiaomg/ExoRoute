@@ -123,6 +123,15 @@ pub async fn api_key_spent_cost_checked(
     telemetry: &crate::infra::telemetry::Telemetry,
     key_id: &str,
 ) -> Result<u64, crate::infra::storage::StorageError> {
+    let rollup_key = key_id.to_owned();
+    if let Some(spent) = db
+        .read(move |transaction| {
+            crate::infra::telemetry::api_key_rollup_spend(transaction, &rollup_key)
+        })
+        .await?
+    {
+        return Ok(spent);
+    }
     let snapshot = crate::infra::telemetry::api_key_statistics_snapshot(
         db,
         key_id,

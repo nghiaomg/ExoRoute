@@ -22,6 +22,7 @@ mod maintenance;
 mod persistence;
 mod queries;
 mod retention;
+mod rollup;
 mod store;
 pub(crate) mod traffic;
 mod windows;
@@ -31,6 +32,9 @@ pub(crate) use queries::{
     statistics_snapshot,
 };
 pub(crate) use retention::{cursor_record, expire_provider_usage, expire_statistics};
+pub(crate) use rollup::{
+    Scope, api_key_rollup_spend, rebuild_rollups, rollup_history_scan, rollups_ready,
+};
 use store::{persist_batch, provider_usage_counts, valid_provider_credential_id};
 pub(crate) use windows::{
     add_aggregate, add_counts, api_key_model_dimension_id, cache_ratio_percent, counts_record,

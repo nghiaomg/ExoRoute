@@ -2,7 +2,8 @@
 
 use super::*;
 
-use crate::infra::storage::Field;
+use super::rollup::{self, KIND_API_KEY_ROWS, KIND_ROWS};
+use crate::infra::storage::{Field, WriteTxn};
 use crate::infra::telemetry::store::provider_usage_key;
 use std::fs;
 
@@ -700,6 +701,8 @@ async fn traffic_time_series_reflects_usage_minutes_when_request_logs_are_pruned
         cache_input_tokens: 50_000,
         first_output_ms: 0,
         first_output_events: 0,
+        cost_micro_usd: 0,
+        cost_events: 0,
     };
     let minutes_and_counts = [
         (current_minute, base),
@@ -710,40 +713,13 @@ async fn traffic_time_series_reflects_usage_minutes_when_request_logs_are_pruned
     database
         .write(move |transaction| {
             for (minute, counts) in minutes_and_counts {
-                let key = minute_key(minute, 0, "")?;
-                transaction.put(Table::UsageMinutes, &key, &counts_record(counts))?;
-                for (window, _) in STATISTICS_RANGES {
-                    let aggregate_key = window_key(window, 0, "")?;
-                    update_window_counts(transaction, &aggregate_key, window, 0, "", counts)?;
-                }
+                seed_global_minute(transaction, minute, counts, current_minute)?;
             }
             Ok(())
         })
         .await
         .expect("seed usage minutes");
 
-    telemetry.enqueue_request_log(RequestLogRecord {
-        id: "log-only-one".to_owned(),
-        request_id: "request-only-one".to_owned(),
-        route_alias: "default".to_owned(),
-        route_id: None,
-        provider_id: Some("provider".to_owned()),
-        provider_credential_id: None,
-        api_key_id: None,
-        model: "provider/model".to_owned(),
-        client_protocol: "chat_completions".to_owned(),
-        upstream_protocol: Some("chat_completions".to_owned()),
-        proxy_id: None,
-        status: 200,
-        duration_ms: 200,
-        input_tokens: Some(10_000),
-        output_tokens: Some(500),
-        cached_tokens: None,
-        cache_input_tokens: None,
-        reasoning_effort: None,
-        cost_micro_usd: None,
-        error: None,
-    });
     telemetry.flush().await.expect("flush telemetry");
 
     let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
@@ -753,7 +729,7 @@ async fn traffic_time_series_reflects_usage_minutes_when_request_logs_are_pruned
     assert_eq!(snapshot["total_requests"], 15);
     assert_eq!(snapshot["input_tokens"], 150_000);
     assert_eq!(snapshot["output_tokens"], 7_500);
-    assert_eq!(snapshot["logged_requests"], 1);
+    assert_eq!(snapshot["logged_requests"], 15);
 
     let points = snapshot["series"]["points"]
         .as_array()
@@ -1301,6 +1277,8 @@ async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
         cache_input_tokens: 1_000_000,
         first_output_ms: 5_000,
         first_output_events: 48,
+        cost_micro_usd: 0,
+        cost_events: 0,
     };
     let counts_2h = Counts {
         requests: 100,
@@ -1313,6 +1291,8 @@ async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
         cache_input_tokens: 2_500_000,
         first_output_ms: 10_000,
         first_output_events: 99,
+        cost_micro_usd: 0,
+        cost_events: 0,
     };
     let counts_now = Counts {
         requests: 1,
@@ -1325,52 +1305,20 @@ async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
         cache_input_tokens: 91_884,
         first_output_ms: 500,
         first_output_events: 1,
+        cost_micro_usd: 0,
+        cost_events: 0,
     };
-
-    let total = counts_5h.add(counts_2h).add(counts_now);
 
     database
         .write(move |transaction| {
-            let k_5h = minute_key(minute_5h_ago, 0, "")?;
-            let k_2h = minute_key(minute_2h_ago, 0, "")?;
-            let k_now = minute_key(minute_now, 0, "")?;
-            transaction.put(Table::UsageMinutes, &k_5h, &counts_record(counts_5h))?;
-            transaction.put(Table::UsageMinutes, &k_2h, &counts_record(counts_2h))?;
-            transaction.put(Table::UsageMinutes, &k_now, &counts_record(counts_now))?;
-
-            for (window, _) in STATISTICS_RANGES {
-                let w_key = window_key(window, 0, "")?;
-                update_window_counts(transaction, &w_key, window, 0, "", total)?;
-            }
-            Ok(())
+            seed_global_minute(transaction, minute_5h_ago, counts_5h, now_minute)?;
+            seed_global_minute(transaction, minute_2h_ago, counts_2h, now_minute)?;
+            seed_global_minute(transaction, minute_now, counts_now, now_minute)
         })
         .await
         .expect("seed usage minutes");
 
     let telemetry = Telemetry::new(database.clone());
-    telemetry.enqueue_request_log(RequestLogRecord {
-        id: "log-retained-recent".to_owned(),
-        request_id: "req-retained".to_owned(),
-        route_alias: "default".to_owned(),
-        route_id: None,
-        provider_id: Some("provider".to_owned()),
-        provider_credential_id: None,
-        api_key_id: None,
-        model: "provider/model".to_owned(),
-        client_protocol: "chat_completions".to_owned(),
-        upstream_protocol: Some("chat_completions".to_owned()),
-        proxy_id: None,
-        status: 200,
-        duration_ms: 4_683,
-        input_tokens: Some(91_884),
-        output_tokens: Some(54),
-        cached_tokens: None,
-        cache_input_tokens: None,
-        reasoning_effort: None,
-        cost_micro_usd: None,
-        error: None,
-    });
-    telemetry.flush().await.expect("flush telemetry");
 
     let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
         .await
@@ -1379,8 +1327,8 @@ async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
     assert_eq!(snapshot["total_requests"], 151);
     assert_eq!(snapshot["input_tokens"], 3_591_884);
     assert_eq!(snapshot["output_tokens"], 70_054);
-    assert_eq!(snapshot["logged_requests"], 1);
-    assert_eq!(snapshot["model_breakdown_incomplete"], true);
+    assert_eq!(snapshot["logged_requests"], 151);
+    assert_eq!(snapshot["model_breakdown_incomplete"], false);
 
     let points = snapshot["series"]["points"]
         .as_array()
@@ -1448,17 +1396,14 @@ async fn api_key_time_series_matches_usage_minutes_for_api_key() {
         cache_input_tokens: 500_000,
         first_output_ms: 2_000,
         first_output_events: 25,
+        cost_micro_usd: 0,
+        cost_events: 0,
     };
 
     database
         .write(move |transaction| {
             transaction.put(Table::ApiKeys, "key-ts", &api_key_record("Key TimeSeries"))?;
-            let k = minute_key(minute_3h_ago, 1, "key-ts")?;
-            transaction.put(Table::UsageMinutes, &k, &counts_record(counts))?;
-            for (window, _) in STATISTICS_RANGES {
-                let w_key = window_key(window, 1, "key-ts")?;
-                update_window_counts(transaction, &w_key, window, 1, "key-ts", counts)?;
-            }
+            seed_api_key_minute(transaction, minute_3h_ago, "key-ts", counts, now_minute)?;
             Ok(())
         })
         .await
@@ -1822,5 +1767,313 @@ async fn attempts_of_one_client_request_share_one_history_row() {
     assert_eq!(indexes(&database).await.len(), 2);
     assert_eq!(request_count(&database).await, before + 2);
     drop(database);
+    remove_test_database(&path);
+}
+
+/// Seeds one minute of global usage the way finished requests write it: the
+/// analytics aggregate and the row-attributed rollup that series read.
+fn seed_global_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    counts: Counts,
+    current_minute: i64,
+) -> Result<(), StorageError> {
+    seed_analytics_minute(transaction, minute, 0, "", counts)?;
+    seed_rollup_minute(transaction, minute, KIND_ROWS, "", counts, current_minute)
+}
+
+/// Seeds one minute of one API key's usage, as `seed_global_minute` does.
+fn seed_api_key_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    api_key_id: &str,
+    counts: Counts,
+    current_minute: i64,
+) -> Result<(), StorageError> {
+    seed_analytics_minute(transaction, minute, 1, api_key_id, counts)?;
+    seed_rollup_minute(
+        transaction,
+        minute,
+        KIND_API_KEY_ROWS,
+        api_key_id,
+        counts,
+        current_minute,
+    )
+}
+
+fn seed_analytics_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    kind: i64,
+    id: &str,
+    counts: Counts,
+) -> Result<(), StorageError> {
+    let key = minute_key(minute, kind, id)?;
+    transaction.put(Table::UsageMinutes, &key, &counts_record(counts))?;
+    for (window, _) in STATISTICS_RANGES {
+        let aggregate_key = window_key(window, kind, id)?;
+        update_window_counts(transaction, &aggregate_key, window, kind, id, counts)?;
+    }
+    Ok(())
+}
+
+fn seed_rollup_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    kind: i64,
+    id: &str,
+    counts: Counts,
+    current_minute: i64,
+) -> Result<(), StorageError> {
+    let cursors = rollup::ExpiryCursors::load(transaction)?;
+    let mut batch = rollup::RollupBatch::default();
+    batch.record(
+        minute,
+        &[rollup::Contribution {
+            kind,
+            id: id.to_owned(),
+            counts,
+            series: true,
+        }],
+        rollup::Direction::Add,
+        current_minute,
+    )?;
+    batch.flush(transaction, &cursors)
+}
+
+fn rollup_record(
+    id: &str,
+    status: i64,
+    api_key_id: Option<&str>,
+    cost: Option<i64>,
+) -> RequestLogRecord {
+    RequestLogRecord {
+        id: id.to_owned(),
+        request_id: format!("request-{id}"),
+        route_alias: "default".to_owned(),
+        route_id: None,
+        provider_id: Some("provider".to_owned()),
+        provider_credential_id: None,
+        api_key_id: api_key_id.map(str::to_owned),
+        model: "provider/model".to_owned(),
+        client_protocol: "chat_completions".to_owned(),
+        upstream_protocol: Some("chat_completions".to_owned()),
+        proxy_id: None,
+        status,
+        duration_ms: 120,
+        input_tokens: Some(1_000),
+        output_tokens: Some(100),
+        cached_tokens: None,
+        cache_input_tokens: None,
+        reasoning_effort: None,
+        cost_micro_usd: cost,
+        error: None,
+    }
+}
+
+#[tokio::test]
+async fn retried_request_counts_once_with_its_final_outcome() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    telemetry.enqueue_request_log(rollup_record("row-retry", 500, None, None));
+    telemetry.enqueue_request_log(rollup_record("row-retry", 200, None, None));
+    telemetry.flush().await.expect("flush telemetry");
+
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+    assert_eq!(snapshot["logged_requests"], 1);
+    let statuses = snapshot["statuses"]["rows"]
+        .as_array()
+        .expect("status rows");
+    assert_eq!(statuses.len(), 1);
+    assert_eq!(statuses[0]["status"], 200);
+    assert_eq!(statuses[0]["requests"], 1);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn rebuild_attributes_rows_without_a_marker_exactly_once() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    for id in ["legacy-a", "legacy-b"] {
+        telemetry.enqueue_request_log(rollup_record(id, 200, Some("key-rebuild"), Some(500)));
+    }
+    telemetry.flush().await.expect("flush telemetry");
+
+    // Rows from before rollups existed: no rollups, no marker, rebuild pending.
+    database
+        .write(|transaction| {
+            for table in [
+                Table::UsageMinutes,
+                Table::UsageWindows,
+                Table::UsageSeriesMinutes,
+                Table::StatisticsIndex,
+            ] {
+                transaction.clear(table)?;
+            }
+            let mut state = transaction
+                .get::<Record>(Table::StatisticsState, "singleton")?
+                .ok_or_else(|| StorageError::Invalid("statistics state missing".to_owned()))?;
+            state.insert("rollup_ready", Field::Bool(false));
+            transaction.put(Table::StatisticsState, "singleton", &state)?;
+            for (id, mut record) in
+                transaction.scan_prefix::<Record>(Table::RequestLogs, "", 100)?
+            {
+                record.fields.remove(rollup::ROW_MINUTE_FIELD);
+                transaction.put(Table::RequestLogs, &id, &record)?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("simulate legacy rows");
+
+    // A row written while the rebuild is pending is attributed when stored.
+    telemetry.enqueue_request_log(rollup_record("fresh", 200, Some("key-rebuild"), Some(500)));
+    telemetry.flush().await.expect("flush telemetry");
+
+    rollup::rebuild_rollups(&database, unix_minute())
+        .await
+        .expect("rebuild rollups");
+    rollup::rebuild_rollups(&database, unix_minute())
+        .await
+        .expect("second rebuild call");
+
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+    assert_eq!(snapshot["history_rollups_ready"], true);
+    assert_eq!(snapshot["logged_requests"], 3);
+
+    let key = api_key_statistics_snapshot(&database, "key-rebuild", "1d", 1440, &telemetry)
+        .await
+        .expect("api key statistics snapshot");
+    assert_eq!(key["logged_requests"], 3);
+    assert_eq!(key["cost"]["cost_reported_micro_usd"], 1_500);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn expiry_drops_a_row_only_from_the_windows_it_passes() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    maintenance::clear_history_in_database(&database)
+        .await
+        .expect("reset statistics cursors");
+    let now = unix_minute();
+    telemetry.enqueue_request_log(rollup_record("expiry-row", 200, None, None));
+    telemetry.flush().await.expect("flush telemetry");
+
+    // One day later the 1d window has passed this minute; 7d and 30d have not.
+    expire_statistics(&database, now + 1_441)
+        .await
+        .expect("expire statistics");
+
+    let daily = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("daily statistics");
+    let weekly = statistics_snapshot(&database, "7d", 10_080, &telemetry)
+        .await
+        .expect("weekly statistics");
+    assert_eq!(daily["logged_requests"], 0);
+    assert_eq!(weekly["logged_requests"], 1);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn budget_spend_point_read_matches_the_history_scan() {
+    use super::history::{history_cutoff, scan_history, series_spec};
+
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    for (id, cost) in [
+        ("spend-a", Some(1_200)),
+        ("spend-b", Some(300)),
+        ("spend-c", None),
+    ] {
+        telemetry.enqueue_request_log(rollup_record(id, 200, Some("key-budget"), cost));
+    }
+    telemetry.flush().await.expect("flush telemetry");
+
+    let spent =
+        crate::infra::db::api_keys::api_key_spent_cost_checked(&database, &telemetry, "key-budget")
+            .await
+            .expect("budget spend");
+    let scan = database
+        .read(|transaction| {
+            scan_history(
+                transaction,
+                history_cutoff(43_200),
+                Some("key-budget"),
+                series_spec(43_200),
+            )
+        })
+        .await
+        .expect("history scan");
+
+    assert_eq!(spent, 1_500);
+    assert_eq!(scan.cost["cost_reported_micro_usd"], 1_500);
+    assert_eq!(scan.logged_requests, 3);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn api_key_list_metrics_from_rollups_match_the_row_scan() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    for (id, status, cost) in [
+        ("m-a", 200, Some(700)),
+        ("m-b", 500, None),
+        ("m-c", 200, Some(100)),
+    ] {
+        telemetry.enqueue_request_log(rollup_record(id, status, Some("key-metrics"), cost));
+    }
+    telemetry.flush().await.expect("flush telemetry");
+    let ids = vec!["key-metrics".to_owned()];
+
+    let from_rollups = api_key_history_metrics(&database, &ids, 1440)
+        .await
+        .expect("rollup metrics");
+    database
+        .write(|transaction| {
+            let mut state = transaction
+                .get::<Record>(Table::StatisticsState, "singleton")?
+                .ok_or_else(|| StorageError::Invalid("statistics state missing".to_owned()))?;
+            state.insert("rollup_ready", Field::Bool(false));
+            transaction.put(Table::StatisticsState, "singleton", &state)
+        })
+        .await
+        .expect("mark rollups pending");
+    let from_scan = api_key_history_metrics(&database, &ids, 1440)
+        .await
+        .expect("scan metrics");
+
+    let rolled = from_rollups["key-metrics"];
+    let scanned = from_scan["key-metrics"];
+    let fields = |m: crate::infra::telemetry::api_key_metrics::ApiKeyHistoryMetrics| {
+        (
+            m.requests,
+            m.successes,
+            m.failures,
+            m.input_tokens,
+            m.output_tokens,
+            m.cached_tokens,
+            m.cache_write_tokens,
+            m.latency_ms,
+            m.known_cost_micro_usd,
+            m.cost_events,
+            m.missing_cost_events,
+        )
+    };
+    assert_eq!(fields(rolled), fields(scanned));
+    assert_eq!(rolled.requests, 3);
+    assert_eq!(rolled.failures, 1);
+    assert_eq!(rolled.known_cost_micro_usd, 800);
+    assert_eq!(rolled.missing_cost_events, 1);
+
     remove_test_database(&path);
 }
