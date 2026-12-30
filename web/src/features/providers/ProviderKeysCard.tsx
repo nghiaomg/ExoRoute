@@ -39,7 +39,6 @@ export default function ProviderKeysCardSolid(props: ProviderKeysCardSolidProps)
   let lastApiKeyCount: number | undefined;
   let layer: ReturnType<typeof modalLayer> | undefined;
 
-  const isFreebuff = () => props.provider.id === 'freebuff' || props.provider.adapter_id === 'freebuff';
   const accounts = () => props.credentialType === 'oauth';
 
   createEffect(() => {
@@ -166,7 +165,6 @@ export default function ProviderKeysCardSolid(props: ProviderKeysCardSolidProps)
           <div class="min-w-0"><h3 class="text-sm font-semibold text-ink">{props.tr(accounts() ? 'Connected accounts' : 'API keys')}</h3><Show when={!accounts()}><p class="mt-0.5 text-xs leading-normal text-muted">{props.tr(props.provider.key_strategy === 'round_robin' ? 'Each request starts at the next enabled key, then falls back to the following keys.' : 'Keys are tried in this order. The first enabled key serves requests and the following keys are fallbacks.')}</p></Show></div>
           <div class="flex flex-wrap items-center gap-2"><Show when={!accounts()}><button class={actionButton} type="button" onClick={props.onAddKey}><KeyRound size={14} />{props.tr('Add API key')}</button></Show><button class={actionButton} type="button" disabled={loading()} onClick={() => void load()}><RefreshCw size={14} />{props.tr(accounts() ? 'Refresh' : 'Refresh keys')}</button></div>
         </div>
-        <Show when={isFreebuff()}><div class="mb-2 flex items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 p-2.5 text-xs leading-normal text-warn" role="alert"><AlertTriangle size={15} class="mt-px shrink-0" /><span>{props.tr('High ban risk: Codebuff accounts may be banned when used with Freebuff. Use a secondary account.')}</span></div></Show>
         <Show when={errorMessage()}><div class="grid justify-items-center gap-2 rounded-lg border border-fail/35 bg-fail/10 p-4 text-center text-xs text-fail" role="alert"><p>{errorMessage()}</p><button class={actionButton} type="button" onClick={() => void load()}><RefreshCw size={14} />{props.tr('Retry')}</button></div></Show>
         <Show when={!errorMessage()}>
           <Show when={!loading()} fallback={<div class="flex items-center gap-2 rounded-lg border border-rule bg-surface-sunken p-4 text-xs text-muted"><LoaderCircle size={15} class="animate-spin" />{props.tr(accounts() ? 'Loading connected accounts…' : 'Loading provider keys…')}</div>}>

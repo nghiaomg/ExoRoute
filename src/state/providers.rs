@@ -1,7 +1,6 @@
-//! Provider runtime slice: usage cache, freebuff sessions, RPM, token cache.
+//! Provider runtime slice: usage cache, RPM, token cache.
 //! Owned by `AppState::providers`; adapters receive it via `AdapterServices`.
 
-use super::freebuff::FreebuffSessionRuntime;
 use super::local_rpm::ProviderRpmTracker;
 use super::provider_usage::ProviderUsageRuntime;
 use std::collections::HashMap;
@@ -63,7 +62,6 @@ impl VertexTokenCache {
 #[derive(Clone)]
 pub(crate) struct ProviderRuntime {
     pub(crate) provider_usage: Arc<ProviderUsageRuntime>,
-    pub(crate) freebuff_sessions: Arc<FreebuffSessionRuntime>,
     pub(crate) local_provider_rpm_tracker: Arc<AsyncMutex<ProviderRpmTracker>>,
     pub(crate) codex_refresh_locks: Arc<AsyncMutex<HashMap<String, Weak<AsyncMutex<()>>>>>,
     pub(crate) codex_refresh_fallback_lock: Arc<AsyncMutex<()>>,
@@ -76,7 +74,6 @@ impl ProviderRuntime {
     pub(crate) fn new(started_at: Instant) -> Self {
         Self {
             provider_usage: Arc::new(ProviderUsageRuntime::new()),
-            freebuff_sessions: Arc::new(FreebuffSessionRuntime::new()),
             local_provider_rpm_tracker: Arc::new(AsyncMutex::new(ProviderRpmTracker::new(
                 started_at,
             ))),

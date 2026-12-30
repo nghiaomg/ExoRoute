@@ -5,7 +5,6 @@ import openCodeLogo from '../../../assets/providers/opencode.webp';
 import openRouterLogo from '../../../assets/providers/openrouter.webp';
 import nvidiaLogo from '../../../assets/providers/nvidia.webp';
 import clineLogo from '../../../assets/providers/cline.webp';
-import freebuffLogo from '../../../assets/providers/freebuff.webp';
 import antigravityLogo from '../../../assets/providers/antigravity.webp';
 import devinLogo from '../../../assets/providers/devinai.webp';
 import kiroLogo from '../../../assets/providers/kiro.webp';
@@ -36,7 +35,6 @@ const adapterLogos: Record<string, string> = {
   nvidia_nim: nvidiaLogo,
   cline: clineLogo,
   clinepass: clineLogo,
-  freebuff: freebuffLogo,
   antigravity: antigravityLogo,
   openai: openaiLogo,
   anthropic: claudeLogo,

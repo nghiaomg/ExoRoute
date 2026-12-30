@@ -252,7 +252,7 @@ impl BodyAdapter for OpenCodeZenAdapter {
             // headers, which is what makes the session canonical.
             let headers = fingerprint_headers(context.auth.session_id, context.request_id);
             apply_fingerprint_tools(body, context.auth.protocol);
-            Ok(AdapterRequestPreparation::new(headers, None, None))
+            Ok(AdapterRequestPreparation::new(headers))
         })
     }
 

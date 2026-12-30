@@ -58,10 +58,8 @@ pub(super) async fn dispatch_target(
             provider_adapters::AdapterRequestContext {
                 services: &attempt.scope.services(),
                 base_url: &attempt.provider.base_url,
-                adapter_base_url_override: attempt.scope.adapter_base_url_override.as_deref(),
                 model: attempt.target_model,
                 request_id: &attempt.scope.request_id,
-                streaming: attempt.scope.canonical_stream,
                 auth: provider_adapters::UpstreamAuthContext {
                     auth_type: &attempt.provider.auth_type,
                     auth_header: attempt.provider.auth_header.as_deref(),

@@ -101,7 +101,7 @@ impl BodyAdapter for PreparingAdapter {
             });
             let mut headers = HeaderMap::new();
             headers.insert("x-prepared-header", HeaderValue::from_static("true"));
-            Ok(AdapterRequestPreparation::new(headers, None, None))
+            Ok(AdapterRequestPreparation::new(headers))
         })
     }
 }

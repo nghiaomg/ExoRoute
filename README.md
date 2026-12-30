@@ -105,7 +105,7 @@ The dashboard is embedded in the binary and served at `http://127.0.0.1:8686`.
 | Category | Count | Highlights |
 | --- | ---: | --- |
 | Cloud APIs | 23 | OpenAI, Anthropic, Gemini, DeepSeek, xAI, Mistral, Groq, Cerebras, Perplexity, DashScope, Together, Fireworks, Moonshot, Zhipu, MiniMax, Azure OpenAI, Vertex AI, GitHub Models |
-| Gateways & Local | 11 | OpenRouter, OpenCode Go/Zen, NVIDIA NIM, Kilo Gateway, Command Code, Freebuff, Ollama, LM Studio, vLLM, Devin CLI |
+| Gateways & Local | 10 | OpenRouter, OpenCode Go/Zen, NVIDIA NIM, Kilo Gateway, Command Code, Ollama, LM Studio, vLLM, Devin CLI |
 | OAuth / Subscription | 9 | OpenAI Codex, Antigravity, Kilo Code, Qoder, Kiro, Cline, ClinePass, Muse |
 | Custom | +∞ | Any OpenAI- or Anthropic-compatible HTTP endpoint |
 

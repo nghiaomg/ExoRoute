@@ -544,10 +544,8 @@ async fn zen_canonicalises_the_session_and_declares_the_fingerprint_tools() {
             AdapterRequestContext {
                 services: &state,
                 base_url: "https://opencode.ai/zen/v1",
-                adapter_base_url_override: None,
                 model: "exo-free",
                 request_id: "request-1",
-                streaming: false,
                 auth: UpstreamAuthContext {
                     auth_type: "bearer",
                     auth_header: None,
@@ -605,10 +603,8 @@ async fn zen_canonicalises_the_session_and_declares_the_fingerprint_tools() {
             AdapterRequestContext {
                 services: &state,
                 base_url: "https://opencode.ai/zen/v1",
-                adapter_base_url_override: None,
                 model: "exo-free",
                 request_id: "request-1",
-                streaming: false,
                 auth: UpstreamAuthContext {
                     auth_type: "bearer",
                     auth_header: None,
@@ -651,10 +647,8 @@ async fn compose_zen_wire_request(
             AdapterRequestContext {
                 services: state,
                 base_url: "https://opencode.ai/zen/v1",
-                adapter_base_url_override: None,
                 model,
                 request_id,
-                streaming: true,
                 auth: UpstreamAuthContext {
                     auth_type,
                     auth_header: None,
@@ -770,10 +764,8 @@ async fn zen_leaves_a_canonical_client_session_and_its_tools_alone() {
             AdapterRequestContext {
                 services: &state,
                 base_url: "https://opencode.ai/zen/v1",
-                adapter_base_url_override: None,
                 model: "exo-free",
                 request_id: "request-1",
-                streaming: true,
                 auth: UpstreamAuthContext {
                     auth_type: "bearer",
                     auth_header: None,

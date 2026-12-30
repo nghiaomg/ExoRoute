@@ -206,9 +206,7 @@ pub struct UpstreamAuthContext<'a> {
 pub struct AdapterRequestContext<'a> {
     pub services: &'a AdapterServices,
     pub base_url: &'a str,
-    pub adapter_base_url_override: Option<&'a str>,
     pub model: &'a str,
     pub request_id: &'a str,
-    pub streaming: bool,
     pub auth: UpstreamAuthContext<'a>,
 }

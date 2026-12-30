@@ -1,6 +1,6 @@
 use super::AppState;
 use super::providers::{MAX_CODEX_REFRESH_LOCKS, ProviderRuntime};
-use crate::state::{FreebuffSessionCacheEntry, ProviderUsageCacheEntry};
+use crate::state::ProviderUsageCacheEntry;
 use std::sync::Arc;
 use std::sync::Weak;
 #[cfg(test)]
@@ -40,10 +40,6 @@ impl ProviderRuntime {
         self.provider_usage.lock(credential_id).await
     }
 
-    pub(crate) async fn freebuff_session_lock(&self, key: [u8; 32]) -> Arc<Mutex<()>> {
-        self.freebuff_sessions.lock(key).await
-    }
-
     pub async fn cached_provider_usage(
         &self,
         credential_id: &str,
@@ -69,22 +65,6 @@ impl ProviderRuntime {
             .await;
     }
 
-    pub(crate) async fn cached_freebuff_session(
-        &self,
-        key: [u8; 32],
-    ) -> Option<FreebuffSessionCacheEntry> {
-        self.freebuff_sessions.cached(key).await
-    }
-    pub(crate) async fn cache_freebuff_session(
-        &self,
-        key: [u8; 32],
-        entry: FreebuffSessionCacheEntry,
-    ) {
-        self.freebuff_sessions.insert(key, entry).await;
-    }
-    pub(crate) async fn invalidate_freebuff_session(&self, key: [u8; 32]) {
-        self.freebuff_sessions.invalidate(key).await;
-    }
     pub(crate) fn provider_usage_cache_epoch(&self) -> Option<u64> {
         self.provider_usage.epoch()
     }

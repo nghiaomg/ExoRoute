@@ -115,26 +115,4 @@ impl AdapterServices {
     pub fn codex_account_save_lock(&self) -> std::sync::Arc<tokio::sync::Mutex<()>> {
         self.providers.codex_account_save_lock()
     }
-    pub async fn freebuff_session_lock(
-        &self,
-        key: [u8; 32],
-    ) -> std::sync::Arc<tokio::sync::Mutex<()>> {
-        self.providers.freebuff_session_lock(key).await
-    }
-    pub async fn cached_freebuff_session(
-        &self,
-        key: [u8; 32],
-    ) -> Option<crate::state::FreebuffSessionCacheEntry> {
-        self.providers.cached_freebuff_session(key).await
-    }
-    pub async fn cache_freebuff_session(
-        &self,
-        key: [u8; 32],
-        entry: crate::state::FreebuffSessionCacheEntry,
-    ) {
-        self.providers.cache_freebuff_session(key, entry).await
-    }
-    pub async fn invalidate_freebuff_session(&self, key: [u8; 32]) {
-        self.providers.invalidate_freebuff_session(key).await
-    }
 }

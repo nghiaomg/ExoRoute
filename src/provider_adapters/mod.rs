@@ -41,7 +41,6 @@ mod command_code;
 mod compat;
 mod devin_cli;
 mod devin_desktop;
-mod freebuff;
 mod generic;
 mod ids;
 mod kilo;
@@ -106,8 +105,6 @@ pub use usage::{
     ProviderUsageCreditBalance, ProviderUsageQuota, ProviderUsageResetPeriod, ProviderUsageSnapshot,
 };
 
-#[cfg(test)]
-pub use dispatch::retry_upstream_response_as_key_rejection;
 pub use dispatch::{
     apply_custom_headers, prepare_provider_images, prepare_request_body, prepare_upstream_request,
 };
@@ -151,21 +148,11 @@ pub(super) const MAX_API_MODELS: usize = 10_000;
 #[derive(Default)]
 pub struct AdapterRequestPreparation {
     pub(crate) headers: HeaderMap,
-    pub(crate) finish_endpoint: Option<reqwest::Url>,
-    pub(crate) finish_run_id: Option<String>,
 }
 
 impl AdapterRequestPreparation {
-    pub(crate) fn new(
-        headers: HeaderMap,
-        finish_endpoint: Option<reqwest::Url>,
-        finish_run_id: Option<String>,
-    ) -> Self {
-        Self {
-            headers,
-            finish_endpoint,
-            finish_run_id,
-        }
+    pub(crate) fn new(headers: HeaderMap) -> Self {
+        Self { headers }
     }
 }
 

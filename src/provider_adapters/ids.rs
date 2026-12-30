@@ -18,7 +18,6 @@ pub const CLINE_ADAPTER_ID: &str = "cline";
 pub const CLINEPASS_ADAPTER_ID: &str = "clinepass";
 pub const NVIDIA_NIM_ADAPTER_ID: &str = "nvidia_nim";
 pub const ANTIGRAVITY_ADAPTER_ID: &str = "antigravity";
-pub const FREEBUFF_ADAPTER_ID: &str = "freebuff";
 pub const MUSE_ADAPTER_ID: &str = "muse";
 pub const QODER_ADAPTER_ID: &str = "qoder";
 pub const QODER_CN_ADAPTER_ID: &str = "qoder-cn";

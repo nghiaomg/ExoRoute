@@ -99,7 +99,7 @@ async fn prepare_qoder_request(
         cosy::build_cosy_headers(&body_bytes, endpoint.as_str(), &cosy_creds, model_key)
             .map_err(|e| AdapterRequestError::new(Some(StatusCode::UNAUTHORIZED), None, e))?;
 
-    Ok(AdapterRequestPreparation::new(cosy_headers, None, None))
+    Ok(AdapterRequestPreparation::new(cosy_headers))
 }
 
 impl ProviderAdapter for QoderAdapter {

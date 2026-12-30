@@ -51,7 +51,6 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   const provider = () => props.provider;
   const isOAuthProvider = createMemo(() => provider().capabilities?.oauth_accounts === true);
   const supportsKeys = createMemo(() => provider().capabilities?.api_keys ?? !isOAuthProvider());
-  const isFreebuff = createMemo(() => provider().id === 'freebuff' || provider().adapter_id === 'freebuff');
   const stats = createMemo<ProviderBreakdown | null>(() => props.health.status === 'ready' ? props.health.stats : null);
   const isDeviceCodeAuthPanel = createMemo(() => ['kilocode', 'muse', 'qoder', 'kiro'].includes(provider().capabilities?.auth_panel ?? ''));
   const isCodexAuthPanel = createMemo(() => ['openai_codex', 'cline'].includes(provider().capabilities?.auth_panel ?? ''));
@@ -73,7 +72,6 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
 
   return (
     <div class="grid min-w-0 max-w-full gap-4.5">
-      <Show when={isFreebuff()}><div class="rounded-xl border border-warn/35 bg-warn/10 p-4" role="alert"><strong class="text-sm font-semibold">{props.tr('Account Ban Risk Warning')}</strong><p class="mt-1 text-body leading-normal text-muted">{props.tr('Using Freebuff with a CodeBuff auth token carries a high risk of upstream account suspension or ban. Session rejections (such as HTTP 409) often indicate provider restrictions. We strongly recommend using secondary or disposable accounts.')}</p></div></Show>
 
       <dl class="grid gap-px overflow-hidden rounded-[var(--radius)] border border-rule bg-line sm:grid-cols-2 xl:grid-cols-4">
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Requests')}</dt><dd class={kpiValue}>{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class={kpiNote}>{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>

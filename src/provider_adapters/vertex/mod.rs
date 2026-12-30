@@ -283,7 +283,7 @@ impl BodyAdapter for VertexAdapter {
                 )
             })?;
             headers.insert(http::header::AUTHORIZATION, value);
-            Ok(AdapterRequestPreparation::new(headers, None, None))
+            Ok(AdapterRequestPreparation::new(headers))
         })
     }
 }

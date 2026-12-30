@@ -10,7 +10,6 @@
 /npm/vendor/
 
 # Local tooling metadata
-/.freebuff/
 /.vite/
 /.zcode/
 .dshwolf/

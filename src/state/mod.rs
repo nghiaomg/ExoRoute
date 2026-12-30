@@ -37,7 +37,6 @@ pub(crate) mod builder;
 mod bundles;
 pub(crate) mod catalog;
 mod extract;
-mod freebuff;
 mod gateway;
 pub(crate) mod key_portal_sessions;
 mod local_rpm;
@@ -58,7 +57,6 @@ pub(crate) use auth::{
     ProviderAuthFlowStatus, admin_token_digest, new_admin_token,
 };
 pub(crate) use bundles::{CallbackRuntime, LimiterSpec, RestoreRuntime};
-pub(crate) use freebuff::FreebuffSessionCacheEntry;
 pub(crate) use gateway::{
     GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord, ProxyCheckSummary,
     ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample, ProxyTrafficTotals,

@@ -33,7 +33,6 @@ use super::super::DEVIN_DESKTOP_ADAPTER_ID;
 #[cfg(test)]
 use super::super::FIREWORKS_ADAPTER_ID;
 #[cfg(test)]
-use super::super::FREEBUFF_ADAPTER_ID;
 #[cfg(test)]
 use super::super::GEMINI_ADAPTER_ID;
 #[cfg(test)]
@@ -82,7 +81,6 @@ use super::super::command_code;
 use super::super::compat;
 use super::super::devin_cli;
 use super::super::devin_desktop;
-use super::super::freebuff;
 use super::super::generic;
 use super::super::kilo;
 use super::super::kilocode;
@@ -104,7 +102,7 @@ use super::super::{
 use serde_json::Value;
 use std::time::Duration;
 
-static ADAPTERS: [&'static dyn ProviderAdapter; 45] = [
+static ADAPTERS: [&'static dyn ProviderAdapter; 44] = [
     &generic::GENERIC_ADAPTER,
     &devin_cli::DEVIN_CLI_ADAPTER,
     &devin_desktop::DEVIN_DESKTOP_ADAPTER,
@@ -131,7 +129,6 @@ static ADAPTERS: [&'static dyn ProviderAdapter; 45] = [
     &opencode::OPENCODE_ZEN_ADAPTER,
     &openrouter::OPENROUTER_ADAPTER,
     &nvidia_nim::NVIDIA_NIM_ADAPTER,
-    &freebuff::FREEBUFF_ADAPTER,
     &antigravity::ANTIGRAVITY_ADAPTER,
     &qoder::QODER_ADAPTER,
     &qoder::QODER_CN_ADAPTER,
@@ -154,7 +151,7 @@ static ADAPTERS: [&'static dyn ProviderAdapter; 45] = [
 
 // Same 45 concrete adapters, widened once to the narrow gateway view;
 // kept beside ADAPTERS so the registry stays the single widening point.
-static ADAPTER_REFS: [&'static dyn GatewayAttemptAdapter; 45] = [
+static ADAPTER_REFS: [&'static dyn GatewayAttemptAdapter; 44] = [
     &generic::GENERIC_ADAPTER,
     &devin_cli::DEVIN_CLI_ADAPTER,
     &devin_desktop::DEVIN_DESKTOP_ADAPTER,
@@ -181,7 +178,6 @@ static ADAPTER_REFS: [&'static dyn GatewayAttemptAdapter; 45] = [
     &opencode::OPENCODE_ZEN_ADAPTER,
     &openrouter::OPENROUTER_ADAPTER,
     &nvidia_nim::NVIDIA_NIM_ADAPTER,
-    &freebuff::FREEBUFF_ADAPTER,
     &antigravity::ANTIGRAVITY_ADAPTER,
     &qoder::QODER_ADAPTER,
     &qoder::QODER_CN_ADAPTER,
@@ -271,7 +267,7 @@ pub struct ProviderDescriptor {
 /// The ids every descriptor is derived for, in registration order. Adding a
 /// provider is one entry here plus one entry in `ADAPTERS` above; the
 /// contract test fails until both tables (and the preset catalog) agree.
-static DESCRIPTOR_ADAPTER_IDS: [&str; 45] = [
+static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
     GENERIC_ADAPTER_ID,
     DEVIN_CLI_ADAPTER_ID,
     DEVIN_DESKTOP_ADAPTER_ID,
@@ -286,7 +282,6 @@ static DESCRIPTOR_ADAPTER_IDS: [&str; 45] = [
     CLINEPASS_ADAPTER_ID,
     NVIDIA_NIM_ADAPTER_ID,
     ANTIGRAVITY_ADAPTER_ID,
-    FREEBUFF_ADAPTER_ID,
     MUSE_ADAPTER_ID,
     QODER_ADAPTER_ID,
     QODER_CN_ADAPTER_ID,

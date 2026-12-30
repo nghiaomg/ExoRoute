@@ -186,7 +186,7 @@ impl BodyAdapter for AntigravityAdapter {
                 "request": request,
             });
             apply_tiered_thinking_config(&mut body["request"], context.model);
-            Ok(AdapterRequestPreparation::new(HeaderMap::new(), None, None))
+            Ok(AdapterRequestPreparation::new(HeaderMap::new()))
         })
     }
 }

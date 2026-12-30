@@ -201,10 +201,8 @@ async fn send_local_workspace_request<A: ProviderAdapter + ?Sized>(
             AdapterRequestContext {
                 services: request.services,
                 base_url: request.base_url,
-                adapter_base_url_override: None,
                 model: request.model,
                 request_id: &request_id,
-                streaming,
                 auth: UpstreamAuthContext {
                     auth_type: request.auth_type,
                     auth_header: request.auth_header,
@@ -257,10 +255,8 @@ async fn send_workspace_request_with_fallbacks<A: ProviderAdapter + ?Sized>(
             AdapterRequestContext {
                 services: request.services,
                 base_url: request.base_url,
-                adapter_base_url_override: None,
                 model: request.model,
                 request_id: &request_id,
-                streaming,
                 auth: UpstreamAuthContext {
                     auth_type: request.auth_type,
                     auth_header: request.auth_header,

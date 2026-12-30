@@ -88,10 +88,8 @@ async fn wraps_google_request_with_cloud_code_envelope() {
             AdapterRequestContext {
                 services: &state,
                 base_url: antigravity_oauth::RUNTIME_BASE_URL,
-                adapter_base_url_override: None,
                 model: "ag/gemini-3.7-flash",
                 request_id: "request-1",
-                streaming: true,
                 auth: UpstreamAuthContext {
                     auth_type: "antigravity_oauth",
                     auth_header: None,
@@ -142,10 +140,8 @@ async fn wraps_google_request_with_cloud_code_envelope() {
             AdapterRequestContext {
                 services: &state,
                 base_url: antigravity_oauth::RUNTIME_BASE_URL,
-                adapter_base_url_override: None,
                 model: "ag/gemini-3.7-flash",
                 request_id: "request-2",
-                streaming: true,
                 auth: UpstreamAuthContext {
                     auth_type: "antigravity_oauth",
                     auth_header: None,

@@ -1,4 +1,3 @@
-use super::support::*;
 use super::*;
 
 #[test]
@@ -71,7 +70,6 @@ fn registry_has_unique_ids_and_valid_metadata() {
     assert!(adapter_ids.contains(OPENCODE_ZEN_ADAPTER_ID));
     assert!(adapter_ids.contains(OPENROUTER_ADAPTER_ID));
     assert!(adapter_ids.contains(NVIDIA_NIM_ADAPTER_ID));
-    assert!(adapter_ids.contains(FREEBUFF_ADAPTER_ID));
     assert!(adapter_ids.contains(ANTIGRAVITY_ADAPTER_ID));
     assert!(adapter_ids.contains(CLINE_ADAPTER_ID));
     assert!(adapter_ids.contains(CLINEPASS_ADAPTER_ID));
@@ -136,7 +134,6 @@ fn registry_has_unique_ids_and_valid_metadata() {
     assert!(preset_ids.contains("opencode_zen"));
     assert!(preset_ids.contains("openrouter"));
     assert!(preset_ids.contains("nvidia_nim"));
-    assert!(preset_ids.contains("freebuff"));
     assert!(preset_ids.contains("subq"));
     assert_eq!(
         capabilities(OPENCODE_GO_ADAPTER_ID)
@@ -185,29 +182,6 @@ fn registry_has_unique_ids_and_valid_metadata() {
     assert_eq!(
         nvidia_capabilities.supported_upstream_protocols,
         ["chat_completions"]
-    );
-    let freebuff_capabilities = capabilities(FREEBUFF_ADAPTER_ID).expect("Freebuff capability");
-    assert!(freebuff_capabilities.api_keys);
-    assert!(freebuff_capabilities.model_discovery);
-    assert!(!freebuff_capabilities.local_usage_meter);
-    assert!(!freebuff_capabilities.local_quota_tracking);
-    assert!(!freebuff_capabilities.usage_limits);
-    assert!(!freebuff_capabilities.api_key_usage);
-    assert_eq!(freebuff_capabilities.api_key_usage_status, "unsupported");
-    assert!(!freebuff_capabilities.model_catalog_authoritative);
-    assert_eq!(
-        freebuff_capabilities.supported_upstream_protocols,
-        ["chat_completions"]
-    );
-    assert!(!retry_upstream_response_as_key_rejection(
-        FREEBUFF_ADAPTER_ID
-    ));
-    assert!(retry_upstream_response_as_key_rejection(GENERIC_ADAPTER_ID));
-    assert_eq!(
-        preset_for_adapter(FREEBUFF_ADAPTER_ID)
-            .expect("Freebuff preset")
-            .default_model_prefix,
-        Some("fb")
     );
     let antigravity_capabilities =
         capabilities(ANTIGRAVITY_ADAPTER_ID).expect("Antigravity capability");
@@ -297,19 +271,6 @@ fn yaml_catalog_preserves_builtin_provider_defaults() {
         assert_eq!(preset.category, category);
         assert!(preset.labels.is_empty());
     }
-    let freebuff = presets
-        .iter()
-        .find(|preset| preset.id == "freebuff")
-        .expect("Freebuff provider preset is embedded from YAML");
-    assert_eq!(freebuff.name, "Freebuff");
-    assert_eq!(
-        freebuff.default_base_url,
-        Some("https://www.codebuff.com/api/v1")
-    );
-    assert_eq!(freebuff.default_model_prefix, Some("fb"));
-    assert_eq!(freebuff.labels, [ProviderLabel::Free]);
-    assert_eq!(freebuff.default_auth_type, "bearer");
-    assert_eq!(freebuff.default_supported_protocols, ["chat_completions"]);
 }
 
 #[test]
@@ -326,41 +287,6 @@ fn provider_categories_and_labels_serialize_as_stable_identifiers() {
         serde_json::to_value(ProviderLabel::FreeTier).expect("serialize label"),
         "free_tier"
     );
-}
-
-#[tokio::test]
-async fn freebuff_static_catalog_does_not_need_a_key_or_upstream_call() {
-    let (_database, state) = test_state().await;
-    let discovery = discover_api_key_models(
-        FREEBUFF_ADAPTER_ID,
-        AdapterApiKeyRequest {
-            services: &state,
-            base_url: "https://www.codebuff.com/api/v1",
-            auth_type: "bearer",
-            auth_header: None,
-            custom_headers: &BTreeMap::new(),
-            preferred_protocol: "chat_completions",
-            credential: "",
-        },
-    )
-    .await
-    .expect("Freebuff static model catalog");
-    assert!(matches!(
-        discovery,
-        ModelDiscoveryResult::Available { ref models, truncated: false, .. }
-            if models == &[
-                "deepseek/deepseek-v4-flash",
-                "deepseek/deepseek-v4-pro",
-                "openai/gpt-5.6-luna",
-                "minimax/minimax-m3",
-                "mimo/mimo-v2.5",
-                "z-ai/glm-5.2",
-                "z-ai/glm-5.3-flash",
-                "crof/kimi-k3-eco",
-                "anthropic/claude-fable-5",
-                "meta/muse-spark-1.2-contributor",
-            ]
-    ));
 }
 
 #[test]

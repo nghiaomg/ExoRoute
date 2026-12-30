@@ -26,8 +26,6 @@ pub struct UpstreamSettings {
     pub opencode_usage_timeout: Duration,
     pub command_code_usage_timeout: Duration,
     pub command_code_optional_usage_timeout: Duration,
-    pub freebuff_auxiliary_timeout: Duration,
-    pub freebuff_auxiliary_response_max_bytes: usize,
     pub remote_image_max_count: usize,
     pub remote_image_max_bytes: usize,
     pub remote_image_total_max_bytes: usize,
@@ -96,8 +94,6 @@ impl UpstreamSettings {
             || !valid_duration_ms(self.command_code_usage_timeout, 100, 300_000)
             || !valid_duration_ms(self.command_code_optional_usage_timeout, 100, 300_000)
             || self.command_code_optional_usage_timeout > self.command_code_usage_timeout
-            || !valid_duration_ms(self.freebuff_auxiliary_timeout, 100, 300_000)
-            || !(4 * KIB..=16 * MIB).contains(&self.freebuff_auxiliary_response_max_bytes)
         {
             return Err("provider discovery and usage settings are invalid");
         }
@@ -154,8 +150,6 @@ impl Default for UpstreamSettings {
             opencode_usage_timeout: Duration::from_secs(8),
             command_code_usage_timeout: Duration::from_secs(10),
             command_code_optional_usage_timeout: Duration::from_secs(3),
-            freebuff_auxiliary_timeout: Duration::from_secs(10),
-            freebuff_auxiliary_response_max_bytes: 64 * KIB,
             remote_image_max_count: 8,
             remote_image_max_bytes: 6 * MIB,
             remote_image_total_max_bytes: 8 * MIB,

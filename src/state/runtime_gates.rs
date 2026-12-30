@@ -123,7 +123,6 @@ impl crate::state::GatewayGates {
             .provider_usage
             .clear_antigravity_quota_provider(provider_id)
             .await;
-        self.providers.freebuff_sessions.clear().await;
     }
 
     /// The fallback position that starts the next round-robin request of a
@@ -394,7 +393,6 @@ impl crate::state::GatewayGates {
         // results described; the results are process-local, so drop them.
         self.proxy_checks.lock().await.entries.clear();
         self.providers.invalidate_provider_usage_cache().await;
-        self.providers.freebuff_sessions.clear().await;
         self.provider_in_flight
             .lock()
             .await

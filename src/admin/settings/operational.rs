@@ -33,8 +33,6 @@ pub(crate) fn operational_settings_response(
         "opencode_usage_timeout_seconds": settings.upstream.opencode_usage_timeout.as_secs(),
         "command_code_usage_timeout_seconds": settings.upstream.command_code_usage_timeout.as_secs(),
         "command_code_optional_usage_timeout_seconds": settings.upstream.command_code_optional_usage_timeout.as_secs(),
-        "freebuff_auxiliary_timeout_seconds": settings.upstream.freebuff_auxiliary_timeout.as_secs(),
-        "freebuff_auxiliary_response_limit_kib": settings.upstream.freebuff_auxiliary_response_max_bytes / 1024,
         "remote_image_max_count": settings.upstream.remote_image_max_count,
         "remote_image_max_mib": settings.upstream.remote_image_max_bytes / (1024 * 1024),
         "remote_image_total_max_mib": settings.upstream.remote_image_total_max_bytes / (1024 * 1024),

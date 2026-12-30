@@ -310,10 +310,8 @@ pub(super) async fn test_api_key_model_impl<A: ProviderAdapter + ?Sized>(
             AdapterRequestContext {
                 services: request.services,
                 base_url: request.base_url,
-                adapter_base_url_override: None,
                 model: request.model,
                 request_id: &request_id,
-                streaming: expects_event_stream,
                 auth: UpstreamAuthContext {
                     auth_type: request.auth_type,
                     auth_header: request.auth_header,

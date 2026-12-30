@@ -262,20 +262,6 @@ pub(crate) fn operational_settings_record(
             )?,
         )
         .with(
-            "upstream_freebuff_auxiliary_timeout_seconds",
-            duration_secs(
-                settings.upstream.freebuff_auxiliary_timeout,
-                "Freebuff auxiliary timeout",
-            )?,
-        )
-        .with(
-            "upstream_freebuff_auxiliary_response_max_bytes",
-            usize_field(
-                settings.upstream.freebuff_auxiliary_response_max_bytes,
-                "Freebuff auxiliary response limit",
-            )?,
-        )
-        .with(
             "upstream_remote_image_max_count",
             usize_field(
                 settings.upstream.remote_image_max_count,
@@ -475,14 +461,6 @@ pub(crate) fn operational_settings_from_record(
         command_code_optional_usage_timeout: optional_duration_secs(
             "upstream_command_code_optional_usage_timeout_seconds",
             defaults.command_code_optional_usage_timeout,
-        )?,
-        freebuff_auxiliary_timeout: optional_duration_secs(
-            "upstream_freebuff_auxiliary_timeout_seconds",
-            defaults.freebuff_auxiliary_timeout,
-        )?,
-        freebuff_auxiliary_response_max_bytes: optional_usize(
-            "upstream_freebuff_auxiliary_response_max_bytes",
-            defaults.freebuff_auxiliary_response_max_bytes,
         )?,
         remote_image_max_count: optional_usize(
             "upstream_remote_image_max_count",

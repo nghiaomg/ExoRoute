@@ -64,8 +64,6 @@ export interface OperationalUpstreamSettingsValues {
   opencode_usage_timeout_seconds: number;
   command_code_usage_timeout_seconds: number;
   command_code_optional_usage_timeout_seconds: number;
-  freebuff_auxiliary_timeout_seconds: number;
-  freebuff_auxiliary_response_limit_kib: number;
   remote_image_max_count: number;
   remote_image_max_mib: number;
   remote_image_total_max_mib: number;
