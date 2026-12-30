@@ -2005,4 +2005,12 @@ export const en = {
   "No combos yet": "No combos yet",
   "Create a combo to send one model name to several providers.": "Create a combo to send one model name to several providers.",
   "No models used in this range.": "No models used in this range.",
+  "Healthy": "Healthy",
+  "Errors elevated": "Errors elevated",
+  "Most requests are failing": "Most requests are failing",
+  "Some providers degraded": "Some providers degraded",
+  "No healthy providers": "No healthy providers",
+  "No traffic in this range": "No traffic in this range",
+  "{active} of {total} providers healthy": "{active} of {total} providers healthy",
+  "No combo traffic in this range": "No combo traffic in this range",
 } as const;

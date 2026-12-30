@@ -2014,4 +2014,12 @@ export const es: Catalog = {
   "No combos yet": "Aún no hay combos",
   "Create a combo to send one model name to several providers.": "Crea un combo para enviar un nombre de modelo a varios proveedores.",
   "No models used in this range.": "No se usaron modelos en este intervalo.",
+  "Healthy": "Correcto",
+  "Errors elevated": "Errores elevados",
+  "Most requests are failing": "La mayoría de las solicitudes fallan",
+  "Some providers degraded": "Algunos proveedores degradados",
+  "No healthy providers": "Ningún proveedor saludable",
+  "No traffic in this range": "Sin tráfico en este intervalo",
+  "{active} of {total} providers healthy": "{active} de {total} proveedores correctos",
+  "No combo traffic in this range": "Sin tráfico de combos en este intervalo",
 };

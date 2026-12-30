@@ -2014,4 +2014,12 @@ export const ko: Catalog = {
   "No combos yet": "아직 콤보가 없습니다",
   "Create a combo to send one model name to several providers.": "하나의 모델 이름을 여러 제공자로 보내는 콤보를 만드세요.",
   "No models used in this range.": "이 기간에 사용된 모델이 없습니다.",
+  "Healthy": "정상",
+  "Errors elevated": "오류 증가",
+  "Most requests are failing": "대부분의 요청이 실패하고 있습니다",
+  "Some providers degraded": "일부 제공자가 저하되었습니다",
+  "No healthy providers": "정상 작동하는 제공자가 없습니다",
+  "No traffic in this range": "이 기간에는 트래픽이 없습니다",
+  "{active} of {total} providers healthy": "{total}개 중 {active}개 제공자 정상",
+  "No combo traffic in this range": "이 기간에는 콤보 트래픽이 없습니다",
 };

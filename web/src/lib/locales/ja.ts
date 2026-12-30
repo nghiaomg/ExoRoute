@@ -2014,4 +2014,12 @@ export const ja: Catalog = {
   "No combos yet": "コンボはまだありません",
   "Create a combo to send one model name to several providers.": "1 つのモデル名を複数のプロバイダーに振り分けるコンボを作成します。",
   "No models used in this range.": "この期間に使用されたモデルはありません。",
+  "Healthy": "正常",
+  "Errors elevated": "エラーが増加",
+  "Most requests are failing": "ほとんどのリクエストが失敗しています",
+  "Some providers degraded": "一部のプロバイダーが低下しています",
+  "No healthy providers": "正常なプロバイダーがありません",
+  "No traffic in this range": "この期間のトラフィックはありません",
+  "{active} of {total} providers healthy": "{total} 件中 {active} 件のプロバイダーが正常",
+  "No combo traffic in this range": "この期間のコンボのトラフィックはありません",
 };

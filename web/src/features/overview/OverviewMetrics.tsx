@@ -25,6 +25,7 @@ export function successRateTone(rate: number | null): string {
 
 export default function OverviewMetricsSolid(props: OverviewMetricsSolidProps) {
   const sampleIsLow = () => props.stats.total_requests > 0 && props.stats.total_requests < LOW_SAMPLE_THRESHOLD;
+  const rate = () => (props.stats.total_requests === 0 ? null : props.successRate);
   return (
     <dl class="metrics">
       <div class="metric">
@@ -34,7 +35,7 @@ export default function OverviewMetricsSolid(props: OverviewMetricsSolidProps) {
       </div>
       <div class="metric">
         <dt>{props.tr('Success Rate')}</dt>
-        <dd class={successRateTone(props.successRate)}>{props.successRate === null ? '—' : `${props.successRate}%`}</dd>
+        <dd class={successRateTone(rate())}>{rate() === null ? '—' : `${rate()}%`}</dd>
         <p class="sub">
           {formatCount(props.stats.failures, props.locale)} {props.tr('Failed requests')} · {formatCount(props.statuses.client, props.locale)} 4xx · {formatCount(props.statuses.server, props.locale)} 5xx
         </p>

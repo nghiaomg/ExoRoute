@@ -2015,4 +2015,12 @@ export const ar: Catalog = {
   "No combos yet": "لا توجد تركيبات بعد",
   "Create a combo to send one model name to several providers.": "أنشئ تركيبة لإرسال اسم نموذج واحد إلى عدة مزوّدين.",
   "No models used in this range.": "لم يُستخدم أي نموذج في هذه الفترة.",
+  "Healthy": "سليم",
+  "Errors elevated": "ارتفاع الأخطاء",
+  "Most requests are failing": "معظم الطلبات تفشل",
+  "Some providers degraded": "بعض المزوّدين متدهورون",
+  "No healthy providers": "لا يوجد مزوّدون سليمون",
+  "No traffic in this range": "لا توجد حركة مرور في هذه الفترة",
+  "{active} of {total} providers healthy": "{active} من {total} مزوّدين سليمين",
+  "No combo traffic in this range": "لا توجد حركة مرور للتركيبات في هذه الفترة",
 };

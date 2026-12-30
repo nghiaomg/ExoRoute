@@ -2015,4 +2015,12 @@ export const hi: Catalog = {
   "No combos yet": "अभी कोई कॉम्बो नहीं है",
   "Create a combo to send one model name to several providers.": "एक मॉडल नाम को कई प्रदाताओं तक भेजने के लिए कॉम्बो बनाएँ।",
   "No models used in this range.": "इस अवधि में कोई मॉडल उपयोग नहीं हुआ।",
+  "Healthy": "स्वस्थ",
+  "Errors elevated": "त्रुटियाँ बढ़ी हैं",
+  "Most requests are failing": "अधिकांश अनुरोध विफल हो रहे हैं",
+  "Some providers degraded": "कुछ प्रदाता धीमे हैं",
+  "No healthy providers": "कोई स्वस्थ प्रदाता नहीं",
+  "No traffic in this range": "इस अवधि में कोई ट्रैफ़िक नहीं",
+  "{active} of {total} providers healthy": "{total} में से {active} प्रदाता स्वस्थ",
+  "No combo traffic in this range": "इस अवधि में कॉम्बो ट्रैफ़िक नहीं है",
 };

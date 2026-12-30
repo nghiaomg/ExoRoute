@@ -2014,4 +2014,12 @@ export const id: Catalog = {
   "No combos yet": "Belum ada combo",
   "Create a combo to send one model name to several providers.": "Buat combo untuk mengirim satu nama model ke beberapa provider.",
   "No models used in this range.": "Tidak ada model yang digunakan pada rentang ini.",
+  "Healthy": "Sehat",
+  "Errors elevated": "Error meningkat",
+  "Most requests are failing": "Sebagian besar request gagal",
+  "Some providers degraded": "Sebagian provider menurun",
+  "No healthy providers": "Tidak ada provider yang sehat",
+  "No traffic in this range": "Belum ada traffic pada rentang ini",
+  "{active} of {total} providers healthy": "{active} dari {total} provider sehat",
+  "No combo traffic in this range": "Belum ada traffic combo pada rentang ini",
 };

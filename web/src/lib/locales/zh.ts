@@ -2013,4 +2013,12 @@ export const zh: Catalog = {
   "No combos yet": "暂无组合",
   "Create a combo to send one model name to several providers.": "创建组合，将一个模型名称分发到多个提供商。",
   "No models used in this range.": "此时间范围内没有使用任何模型。",
+  "Healthy": "运行正常",
+  "Errors elevated": "错误率偏高",
+  "Most requests are failing": "大多数请求失败",
+  "Some providers degraded": "部分提供商状态下降",
+  "No healthy providers": "没有健康的提供商",
+  "No traffic in this range": "此范围内没有流量",
+  "{active} of {total} providers healthy": "{active}/{total} 个提供商运行正常",
+  "No combo traffic in this range": "此范围内没有组合流量",
 };

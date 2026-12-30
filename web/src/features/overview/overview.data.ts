@@ -189,3 +189,23 @@ export function filterRequests(rows: RequestLog[], filter: RequestFilter, model:
     return true;
   });
 }
+
+export type OverviewTone = 'ok' | 'warn' | 'fail' | 'idle';
+
+export interface OverviewStatus {
+  tone: OverviewTone;
+  message: string;
+}
+
+export const ERROR_RATE_WARN = 0.05;
+export const ERROR_RATE_FAIL = 0.5;
+
+export function overviewStatus(input: { total: number; failures: number; health: ProviderHealth }): OverviewStatus {
+  if (input.total === 0) return { tone: 'idle', message: 'No traffic in this range' };
+  if (input.health.total > 0 && input.health.active === 0) return { tone: 'fail', message: 'No healthy providers' };
+  const rate = input.failures / input.total;
+  if (rate >= ERROR_RATE_FAIL) return { tone: 'fail', message: 'Most requests are failing' };
+  if (rate >= ERROR_RATE_WARN) return { tone: 'warn', message: 'Errors elevated' };
+  if (input.health.degraded > 0) return { tone: 'warn', message: 'Some providers degraded' };
+  return { tone: 'ok', message: 'Healthy' };
+}

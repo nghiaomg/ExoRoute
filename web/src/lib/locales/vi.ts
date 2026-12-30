@@ -2009,4 +2009,12 @@ export const vi: Record<TranslationKey, string> = {
   "No combos yet": "Chưa có combo",
   "Create a combo to send one model name to several providers.": "Tạo combo để gửi một tên model tới nhiều provider.",
   "No models used in this range.": "Không có model nào được dùng trong khoảng thời gian này.",
+  "Healthy": "Hoạt động tốt",
+  "Errors elevated": "Lỗi tăng cao",
+  "Most requests are failing": "Phần lớn request đang lỗi",
+  "Some providers degraded": "Một số provider đang suy giảm",
+  "No healthy providers": "Không có provider hoạt động",
+  "No traffic in this range": "Chưa có traffic trong khoảng này",
+  "{active} of {total} providers healthy": "{active} / {total} provider đang hoạt động",
+  "No combo traffic in this range": "Chưa có traffic cho combo trong khoảng này",
 };
