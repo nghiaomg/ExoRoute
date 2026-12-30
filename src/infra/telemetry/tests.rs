@@ -6,12 +6,19 @@ use crate::infra::storage::Field;
 use crate::infra::telemetry::store::provider_usage_key;
 use std::fs;
 
+/// Remove a test database file and its WAL sidecars. The path is a file in the
+/// temporary directory, so only those three files are touched.
+fn remove_test_database(path: &std::path::Path) {
+    for suffix in ["", "-wal", "-shm"] {
+        let mut file = path.as_os_str().to_owned();
+        file.push(suffix);
+        let _ = fs::remove_file(file);
+    }
+}
+
 async fn test_db() -> (Database, std::path::PathBuf) {
-    let path =
-        std::env::temp_dir().join(format!("exoroute-telemetry-lmdb-{}", uuid::Uuid::new_v4()));
-    let database = db::connect(&path)
-        .await
-        .expect("open LMDB test environment");
+    let path = std::env::temp_dir().join(format!("exoroute-telemetry-{}", uuid::Uuid::new_v4()));
+    let database = db::connect(&path).await.expect("open test database");
     (database, path)
 }
 
@@ -51,7 +58,7 @@ async fn shutdown_flush_still_applies_queued_events() {
     assert_eq!(api_key.integer("request_count").unwrap(), 1);
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -59,7 +66,7 @@ async fn shutdown_reports_a_stuck_writer_within_its_budget() {
     let (database, path) = test_db().await;
     let telemetry = Telemetry::new(database.clone());
 
-    // Hold the single LMDB writer so the telemetry writer cannot answer the
+    // Hold the single database writer so the telemetry writer cannot answer the
     // flush. This is exactly the shutdown case the budget exists for: the
     // database is still committing while the process wants to exit.
     let barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
@@ -97,14 +104,14 @@ async fn shutdown_reports_a_stuck_writer_within_its_budget() {
     let release = barrier.clone();
     tokio::task::spawn_blocking(move || release.wait())
         .await
-        .expect("release the held LMDB writer");
+        .expect("release the held database writer");
     blocker
         .await
         .expect("join blocker")
         .expect("write completes");
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -212,7 +219,7 @@ async fn telemetry_persists_log_usage_and_statistics_in_one_backend() {
     assert_eq!(empty_snapshot["models"]["others"], 0);
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -286,7 +293,7 @@ async fn model_breakdown_splits_one_model_by_serving_provider() {
     assert_eq!(unknown["input_tokens"], 2);
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -343,7 +350,7 @@ async fn statistics_flag_history_that_covers_fewer_requests_than_the_totals() {
     );
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 /// Builds a retained request-log row from the fields the history views read, so
@@ -588,7 +595,7 @@ async fn history_views_group_retained_rows_by_provider_status_cost_and_latency()
     assert_eq!(cost["missing_cost_events"], 1);
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -673,7 +680,7 @@ async fn time_to_first_token_average_covers_only_streamed_requests() {
     assert!(cleared["average_time_to_first_token_ms"].is_null());
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -781,7 +788,7 @@ async fn traffic_time_series_reflects_usage_minutes_when_request_logs_are_pruned
 
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -830,7 +837,7 @@ async fn request_logs_survive_telemetry_and_database_restart() {
             Err(_) => tokio::time::sleep(Duration::from_millis(25)).await,
         }
     }
-    let reopened = reopened.expect("reopen LMDB environment");
+    let reopened = reopened.expect("reopen database");
     let log = reopened
         .read(|transaction| {
             let record = transaction.get::<Record>(Table::RequestLogs, "log-restart")?;
@@ -850,7 +857,7 @@ async fn request_logs_survive_telemetry_and_database_restart() {
     assert!(log.1.iter().any(|(_, id)| id == "log-restart"));
 
     drop(reopened);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -890,7 +897,7 @@ async fn provider_usage_meter_persists_cost_and_marks_missing_cost_as_partial() 
 
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -916,7 +923,7 @@ async fn provider_usage_meter_excludes_rows_outside_the_rolling_window() {
     assert!(snapshot["windows"]["5h"]["cost_micro_usd"].is_null());
 
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -995,7 +1002,7 @@ async fn provider_usage_meter_does_not_reappear_after_credential_deletion() {
     );
 
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[test]
@@ -1049,7 +1056,7 @@ async fn clearing_history_uses_generation_to_reset_unbounded_api_key_population(
     assert_eq!(generation, Some(1));
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1153,7 +1160,7 @@ async fn statistics_expiry_subtracts_only_the_expired_bucket() {
         .expect("valid API key model counts");
     assert_eq!(model_counts.requests, 1);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 /// Enqueues one request worth of telemetry the way the gateway's request path
@@ -1272,7 +1279,7 @@ async fn paced_request_traffic_does_not_overflow_the_telemetry_queue() {
     }
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1421,7 +1428,7 @@ async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
 
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1478,7 +1485,7 @@ async fn api_key_time_series_matches_usage_minutes_for_api_key() {
 
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1519,7 +1526,7 @@ async fn api_key_summaries_cover_used_and_unused_keys_in_one_read() {
 
     drop(telemetry);
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1572,7 +1579,7 @@ async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
     assert!(TrafficWindow::new(start, end + 1, end).is_none());
     assert!(TrafficWindow::new(start, start + 91 * 86_400, start + 91 * 86_400).is_none());
     drop(database);
-    fs::remove_dir_all(path).expect("remove test database");
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1620,7 +1627,7 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
     assert_eq!(before["tokens"][0]["points"][11]["tokens"], 11);
     drop(database);
 
-    let database = db::connect(&path).await.expect("reopen LMDB");
+    let database = db::connect(&path).await.expect("reopen test database");
     assert!(
         db::prune_request_logs_batch(&database, 1, 100_000)
             .await
@@ -1670,7 +1677,7 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
         .await
         .expect("only the oldest excess row is pruned");
     drop(database);
-    fs::remove_dir_all(path).expect("remove test database");
+    remove_test_database(&path);
 }
 
 #[tokio::test]
@@ -1736,5 +1743,5 @@ async fn window_rollups_match_minute_buckets_after_expiry() {
         "(1d, 7d, 30d) before and after expiry"
     );
     drop(database);
-    let _ = fs::remove_dir_all(&path);
+    remove_test_database(&path);
 }

@@ -43,7 +43,7 @@ pub(super) async fn settings(
         .database_path
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "exoroute.lmdb".to_owned());
+        .unwrap_or_else(|| "exoroute.sqlite3".to_owned());
     Ok(Json(
         json!({"host":state.config.bind.ip().to_string(),"port":state.config.bind.port(),"database_path":database_file_name,"admin_password_configured":admin_password_configured,"must_change_password":must_change_password,"master_key_configured":state.config.master_key.is_some(),"connect_timeout_ms":operational.connect_timeout.as_millis(),"request_timeout_ms":operational.request_timeout.as_millis(),"circuit_breaker_enabled":operational.circuit_breaker_enabled}),
     ))

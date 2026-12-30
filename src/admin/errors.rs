@@ -68,7 +68,7 @@ pub(crate) fn storage_error_response(
             "database_busy",
             "The database is busy. Retry this request shortly.",
         ),
-        StorageError::MapFull => (
+        StorageError::Full => (
             StatusCode::SERVICE_UNAVAILABLE,
             "database_capacity_exceeded",
             "The database has reached its configured storage capacity.",
@@ -159,7 +159,7 @@ mod tests {
                 StatusCode::SERVICE_UNAVAILABLE,
             ),
             (
-                internal(StorageError::MapFull),
+                internal(StorageError::Full),
                 StatusCode::SERVICE_UNAVAILABLE,
             ),
             (
@@ -178,7 +178,7 @@ mod tests {
                 StatusCode::SERVICE_UNAVAILABLE,
             ),
             (
-                internal_message(StorageError::MapFull),
+                internal_message(StorageError::Full),
                 StatusCode::SERVICE_UNAVAILABLE,
             ),
             (

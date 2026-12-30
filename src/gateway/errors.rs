@@ -29,7 +29,7 @@ pub(in crate::gateway) fn gateway_error_for(
 }
 
 pub(in crate::gateway) fn gateway_database_error(error: StorageError) -> Response {
-    let status = if error.is_busy() || matches!(&error, StorageError::MapFull) {
+    let status = if error.is_busy() || matches!(&error, StorageError::Full) {
         StatusCode::SERVICE_UNAVAILABLE
     } else {
         StatusCode::INTERNAL_SERVER_ERROR

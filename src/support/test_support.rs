@@ -33,11 +33,9 @@ impl Drop for TestDirectory {
 
 impl TestDatabase {
     pub async fn open() -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "exoroute-lmdb-test-{}",
-            uuid::Uuid::new_v4().simple()
-        ));
-        let path = root.join("exoroute.lmdb");
+        let root =
+            std::env::temp_dir().join(format!("exoroute-test-{}", uuid::Uuid::new_v4().simple()));
+        let path = root.join("exoroute.sqlite3");
         let cleanup = TestDirectory { root };
         let lock = db::lock_database(&path).expect("acquire isolated LMDB lock");
         let database = db::connect_for_test(&path)

@@ -26,7 +26,7 @@ fn bind_test_config(bind: std::net::SocketAddr) -> Config {
         circuit_breaker_threshold: 5,
         circuit_breaker_cooldown: std::time::Duration::from_secs(1),
     };
-    config.database_path = std::path::PathBuf::from("test.lmdb");
+    config.database_path = std::path::PathBuf::from("test.sqlite3");
     config
 }
 
@@ -78,7 +78,7 @@ fn service_listener_accepts_only_ipv4_and_ipv6_loopback() {
 }
 
 #[tokio::test]
-async fn health_and_readiness_work_with_initialized_lmdb() {
+async fn health_and_readiness_work_with_initialized_storage() {
     let database = TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
     let app = router(state);
@@ -224,7 +224,7 @@ async fn gateway_accepts_json_above_axum_default_body_limit() {
 }
 
 #[tokio::test]
-async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
+async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_storage() {
     let database = TestDatabase::open().await;
     let token = "rate-limit-test-client-key";
     crate::support::test_support::seed_api_key(
@@ -343,7 +343,7 @@ mod cli {
             "--data-dir",
             "/tmp/exoroute-data",
             "--database",
-            "/tmp/exoroute.lmdb",
+            "/tmp/exoroute.sqlite3",
             "--log-level",
             "debug",
             "--trust-proxy-headers",
@@ -355,7 +355,7 @@ mod cli {
                 ("EXOROUTE_HOST", "127.0.0.2".to_owned()),
                 ("EXOROUTE_PORT", "9000".to_owned()),
                 ("EXOROUTE_DATA_DIR", "/tmp/exoroute-data".to_owned()),
-                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.lmdb".to_owned()),
+                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.sqlite3".to_owned()),
                 ("RUST_LOG", "debug".to_owned()),
                 ("EXOROUTE_TRUST_PROXY_HEADERS", "true".to_owned()),
                 ("EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS", "true".to_owned()),
@@ -372,7 +372,7 @@ mod cli {
             "-D",
             "/tmp/exoroute-data",
             "-b",
-            "/tmp/exoroute.lmdb",
+            "/tmp/exoroute.sqlite3",
             "-l",
             "debug",
             "-t",
@@ -384,7 +384,7 @@ mod cli {
                 ("EXOROUTE_HOST", "127.0.0.2".to_owned()),
                 ("EXOROUTE_PORT", "9000".to_owned()),
                 ("EXOROUTE_DATA_DIR", "/tmp/exoroute-data".to_owned()),
-                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.lmdb".to_owned()),
+                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.sqlite3".to_owned()),
                 ("RUST_LOG", "debug".to_owned()),
                 ("EXOROUTE_TRUST_PROXY_HEADERS", "true".to_owned()),
                 ("EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS", "true".to_owned()),

@@ -1,7 +1,7 @@
 use super::*;
 
 #[tokio::test]
-async fn route_and_provider_model_aliases_read_lmdb_indexes() {
+async fn route_and_provider_model_aliases_read_storage_indexes() {
     let database = TestDatabase::open().await;
     crate::support::test_support::seed_provider(
         &database.db,

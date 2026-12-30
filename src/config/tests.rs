@@ -99,10 +99,22 @@ fn relative_data_paths_are_resolved_from_the_app_directory() {
         resolve_path(&app_dir, "data".to_owned()),
         app_dir.join("data")
     );
-    let absolute_path = env::temp_dir().join("exoroute-override.lmdb");
+    let absolute_path = env::temp_dir().join("exoroute-override.sqlite3");
     assert_eq!(
         resolve_path(&app_dir, absolute_path.to_string_lossy().into_owned()),
         absolute_path
+    );
+}
+
+#[test]
+fn legacy_lmdb_database_paths_map_to_the_sqlite_file_beside_them() {
+    assert_eq!(
+        map_legacy_database_path(PathBuf::from("/data/exoroute.lmdb")),
+        PathBuf::from("/data/exoroute.sqlite3")
+    );
+    assert_eq!(
+        map_legacy_database_path(PathBuf::from("/data/custom.db")),
+        PathBuf::from("/data/custom.db")
     );
 }
 

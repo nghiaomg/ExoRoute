@@ -43,13 +43,13 @@ fn legacy_gateway_limits_without_continuity_capacity_use_the_bounded_default() {
 }
 
 fn temp_db_path() -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("exoroute-lmdb-db-test-{}", uuid::Uuid::new_v4()))
+    std::env::temp_dir().join(format!("exoroute-db-test-{}", uuid::Uuid::new_v4()))
 }
 
 #[tokio::test]
-async fn initializes_lmdb_defaults_idempotently_and_reopens() {
+async fn initializes_storage_defaults_idempotently_and_reopens() {
     let path = temp_db_path();
-    let database = connect(&path).await.expect("open LMDB");
+    let database = connect(&path).await.expect("open database");
     bootstrap::initialize_storage(&database)
         .await
         .expect("repeat initialization");
@@ -66,7 +66,7 @@ async fn initializes_lmdb_defaults_idempotently_and_reopens() {
         OutputStylesSnapshot::default()
     );
     drop(database);
-    let reopened = connect(&path).await.expect("reopen LMDB");
+    let reopened = connect(&path).await.expect("reopen database");
     assert_eq!(
         load_operational_settings(&reopened).await.unwrap().revision,
         0
@@ -82,12 +82,10 @@ async fn initializes_lmdb_defaults_idempotently_and_reopens() {
 #[tokio::test]
 async fn repairs_request_log_indexes_before_the_first_requests_read() {
     let path = temp_db_path();
-    let database = Database::open_for_test(&path, 4 * 1024 * 1024)
-        .await
-        .expect("open LMDB");
+    let database = Database::open(&path).await.expect("open database");
     bootstrap::initialize_storage(&database)
         .await
-        .expect("initialize LMDB");
+        .expect("initialize database");
     database
         .write(|transaction| {
             transaction.put(
@@ -102,7 +100,7 @@ async fn repairs_request_log_indexes_before_the_first_requests_read() {
         .expect("seed legacy request record without indexes");
     drop(database);
 
-    let reopened = connect_for_test(&path).await.expect("reopen LMDB");
+    let reopened = connect_for_test(&path).await.expect("reopen database");
     let indexes = reopened
         .read(|transaction| {
             Ok((
@@ -130,12 +128,10 @@ async fn repairs_request_log_indexes_before_the_first_requests_read() {
 #[tokio::test]
 async fn repairs_missing_request_log_indexes_even_when_format_marker_is_current() {
     let path = temp_db_path();
-    let database = Database::open_for_test(&path, 4 * 1024 * 1024)
-        .await
-        .expect("open LMDB");
+    let database = Database::open(&path).await.expect("open database");
     bootstrap::initialize_storage(&database)
         .await
-        .expect("initialize LMDB");
+        .expect("initialize database");
     database
         .write(|transaction| {
             transaction.put(
@@ -161,7 +157,7 @@ async fn repairs_missing_request_log_indexes_even_when_format_marker_is_current(
         .expect("seed request record with stale index metadata");
     drop(database);
 
-    let reopened = connect_for_test(&path).await.expect("reopen LMDB");
+    let reopened = connect_for_test(&path).await.expect("reopen database");
     let indexes = reopened
         .read(|transaction| {
             Ok((
@@ -187,7 +183,9 @@ async fn repairs_missing_request_log_indexes_even_when_format_marker_is_current(
 #[tokio::test]
 async fn storage_v3_migration_creates_default_output_styles_record() {
     let path = temp_db_path();
-    let database = connect_for_test(&path).await.expect("open initial LMDB");
+    let database = connect_for_test(&path)
+        .await
+        .expect("open initial database");
     database
         .write(|transaction| {
             transaction.delete(Table::OutputStyles, SINGLETON_KEY)?;
@@ -216,7 +214,9 @@ async fn storage_v3_migration_creates_default_output_styles_record() {
 #[tokio::test]
 async fn withdrawn_storage_version_5_is_restamped_instead_of_refused() {
     let path = temp_db_path();
-    let database = connect_for_test(&path).await.expect("open initial LMDB");
+    let database = connect_for_test(&path)
+        .await
+        .expect("open initial database");
     database
         .write(|transaction| transaction.put(Table::Meta, "storage_format_version", &5_u32))
         .await
@@ -258,7 +258,7 @@ async fn withdrawn_storage_version_5_is_restamped_instead_of_refused() {
 #[tokio::test]
 async fn operational_settings_use_revision_compare_and_swap() {
     let path = temp_db_path();
-    let database = connect(&path).await.expect("open LMDB");
+    let database = connect(&path).await.expect("open database");
     let updated = OperationalSettings {
         request_timeout: Duration::from_secs(600),
         ..OperationalSettings::default()
@@ -286,7 +286,7 @@ async fn operational_settings_use_revision_compare_and_swap() {
 #[tokio::test]
 async fn output_styles_persist_and_use_revision_compare_and_swap() {
     let path = temp_db_path();
-    let database = connect_for_test(&path).await.expect("open LMDB");
+    let database = connect_for_test(&path).await.expect("open database");
     let styles = vec![OutputStyleSelection {
         id: output_styles::OutputStyleId::Ponytail,
         level: output_styles::OutputStyleLevel::Ultra,
@@ -321,7 +321,7 @@ async fn output_styles_persist_and_use_revision_compare_and_swap() {
     drop(database);
     let reopened = connect_for_test(&path)
         .await
-        .expect("reopen output styles LMDB");
+        .expect("reopen output styles database");
     assert_eq!(
         load_output_styles(&reopened)
             .await
@@ -335,7 +335,7 @@ async fn output_styles_persist_and_use_revision_compare_and_swap() {
 #[tokio::test]
 async fn corrupt_output_styles_record_fails_closed_on_load() {
     let path = temp_db_path();
-    let database = connect_for_test(&path).await.expect("open LMDB");
+    let database = connect_for_test(&path).await.expect("open database");
     database
         .write(|transaction| {
             transaction.put(
@@ -357,7 +357,7 @@ async fn corrupt_output_styles_record_fails_closed_on_load() {
 #[test]
 fn database_process_lock_excludes_a_second_owner_and_releases_on_drop() {
     let root = temp_db_path();
-    let path = root.join("exoroute.lmdb");
+    let path = root.join("exoroute.sqlite3");
     let first = lock_database(&path).expect("acquire process lock");
     let second = lock_database(&path);
     assert!(matches!(
@@ -377,7 +377,7 @@ fn database_process_lock_rejects_a_symlink_lock_file() {
 
     let root = temp_db_path();
     fs::create_dir_all(&root).expect("create test root");
-    let path = root.join("exoroute.lmdb");
+    let path = root.join("exoroute.sqlite3");
     fs::create_dir_all(&path).expect("create environment directory");
     let target = root.join("target");
     std::fs::File::create(&target).expect("create symlink target");
@@ -401,7 +401,7 @@ fn database_lock_does_not_restrict_custom_path_parent_permissions() {
     fs::create_dir_all(&root).expect("create custom database parent");
     fs::set_permissions(&root, fs::Permissions::from_mode(0o755))
         .expect("make parent intentionally shared");
-    let path = root.join("custom.lmdb");
+    let path = root.join("custom.sqlite3");
 
     let lock = lock_database(&path).expect("acquire custom database process lock");
     let parent_mode = fs::metadata(&root)

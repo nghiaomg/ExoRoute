@@ -70,9 +70,11 @@ impl Config {
         let data_dir = env::var("EXOROUTE_DATA_DIR")
             .map(|value| resolve_path(&app_dir, value))
             .unwrap_or_else(|_| app_dir.clone());
-        let database_path = env::var("EXOROUTE_DATABASE_PATH")
-            .map(|value| resolve_path(&app_dir, value))
-            .unwrap_or_else(|_| data_dir.join("exoroute.lmdb"));
+        let database_path = map_legacy_database_path(
+            env::var("EXOROUTE_DATABASE_PATH")
+                .map(|value| resolve_path(&app_dir, value))
+                .unwrap_or_else(|_| data_dir.join("exoroute.sqlite3")),
+        );
         let master_key = env::var("EXOROUTE_MASTER_KEY").ok().filter(|v| !v.is_empty()).map(|value| {
             let decoded = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &value).unwrap_or_else(|_| value.as_bytes().to_vec());
             decoded.try_into().map_err(|_| "EXOROUTE_MASTER_KEY must be base64 or raw data representing exactly 32 bytes".to_owned())

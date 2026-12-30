@@ -1,3 +1,8 @@
+> **Superseded.** ExoRoute now stores data in SQLite; see
+> [`sqlite-storage-design.md`](sqlite-storage-design.md). This guide describes the LMDB engine
+> that is read only by the one-time import in `src/infra/storage/legacy_lmdb/`. It is kept until
+> the release that removes `heed`, and then it is deleted with that code.
+
 # ExoRoute LMDB Read/Write Engineering Guide
 
 **Status:** normative for all code that touches the embedded database  

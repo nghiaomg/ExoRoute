@@ -4,14 +4,14 @@ Working agreement for agents changing ExoRoute: follow the request and these rul
 
 ## Project at a glance
 
-ExoRoute is a Rust AI protocol gateway (Axum HTTP server, embedded LMDB) with a Svelte 5 / TypeScript dashboard embedded from `web/dist`.
+ExoRoute is a Rust AI protocol gateway (Axum HTTP server, embedded SQLite in WAL mode) with a Svelte 5 / TypeScript dashboard embedded from `web/dist`.
 
 - `src/main.rs`, `src/app/`, `src/config/`, `src/state/`: entry point, bootstrap, router assembly, background workers, env/file configuration, resolved limits, shared runtime state and services.
-- `src/infra/`: `storage/` is the only module that opens LMDB; `db/` owns typed domain operations; `telemetry/` owns rollups.
+- `src/infra/`: `storage/` is the only module that opens the SQLite database (and, until its removal release, the legacy LMDB import source); `db/` owns typed domain operations; `telemetry/` owns rollups.
 - `src/admin/` authenticated dashboard API (split per resource) · `src/gateway/` public model API, routing, retries, streaming, request logs · `src/security/` auth and request safety (`egress/`, `rate_limit/`) · `src/protocol/` conversion · `src/provider_adapters/` one directory per upstream provider · `src/support/` cross-cutting helpers, test fixtures, mock upstreams.
 - `web/src/`: `lib/` is shared (API client, types, i18n, formatting, session), `features/` holds per-feature modules · `scripts/check_source_boundaries.mjs` enforces layout · `.github/workflows/release.yml`, `build.bat` release and Windows builds.
 
-Data lives under `~/.exoroute` (`EXOROUTE_DATABASE_PATH` overrides; environment beats `.env`). The LMDB environment is local-filesystem-only and owned by one process at a time. Old SQLite files are intentionally ignored: never migrate, inspect, delete or repurpose one as part of an LMDB change.
+Data lives under `~/.exoroute` (`EXOROUTE_DATABASE_PATH` overrides; environment beats `.env`). The SQLite database is local-filesystem-only and owned by one process at a time. Legacy LMDB data is read only by the one-time import in `src/infra/storage/legacy_lmdb/`: the import copies and verifies before any write, and never modifies or deletes the source. Outside that import path, never inspect, delete or repurpose a live database file. LMDB is scheduled for removal: do not add new LMDB code, and the removal release deletes `heed` and `legacy_lmdb/` together.
 
 `README.md`, the current code and existing tests are the source of truth; never assume a documented feature is implemented without checking.
 
@@ -45,7 +45,8 @@ For a small localized change the gate stays lightweight, but never skip the work
 - Bound memory and work before allocating: request/response bytes, collections, caches, queues, tasks, retries, fan-out. Paginate; every entity-keyed cache needs cleanup/capacity. A provider may have unlimited API keys: no arbitrary cap, keep routing/admin lazy and paginated.
 - Never block Tokio workers with file/network/CPU/DB work; `spawn_blocking` only for bounded work with a concurrency limit. Avoid `std::sync::Mutex` in contended async paths; never hold a lock across `.await`, DB or network calls unless documented. No unbounded channels or task fan-out.
 - Treat cancellation and backpressure as normal flow: every permit, probe, temp file, queue item and task is released, drained or safely abandoned; prefer RAII; test cancellation of stateful streaming/retry.
-- LMDB access only behind `src/infra/storage/`, domain operations in `src/infra/db/`: typed records, bounded scans/indexes, secondary indexes atomic with primaries, backups validated before replacing live data. Never use a live database as a test fixture.
+- SQLite access only behind `src/infra/storage/`, domain operations in `src/infra/db/`: typed records, bounded scans/indexes, secondary indexes atomic with primaries, backups validated before replacing live data. Never use a live database as a test fixture. Writes go through one writer connection with batched transactions; reads use a bounded read pool; statements are parameterized, never built from user input.
+- Values over the compression threshold are stored as zstd frames with a format prefix; decompressed size is bounded before allocation. Compression happens before encryption, never after.
 - Network calls need explicit connect/request/overall timeouts, bounded responses, safe retries and redacted errors; preserve egress validation, DNS pinning, redirect policy and local-provider exceptions. Never retry inference that may have been accepted or billed unless the protocol makes it safe.
 - Avoid `unsafe`; if unavoidable, isolate it, document invariants at the block and test what can be tested. Add a dependency only when std/existing crates cannot do it cleanly; review features, runtime duplication, license and the lockfile.
 - Keep modules cohesive, with no pass-through/wrapper abstractions. The 800-line budget is enforced by `check_source_boundaries.mjs`: split along real responsibilities or record the reason in its allowlist.
@@ -61,7 +62,7 @@ For a small localized change the gate stays lightweight, but never skip the work
 - Never log, print, return or commit passwords, provider/gateway keys, session tokens, encryption keys or `.env` contents; never inspect a live database unless the task requires it.
 - Provider destinations are untrusted: keep HTTPS, DNS/IP validation and pinning, redirect restrictions and loopback/private/link-local blocking; narrow local-provider overrides only as already implemented.
 - Preserve request size, timeout, concurrency, rate-limit and database bounds; validate before expensive work; no unbounded buffering of bodies or streams.
-- One process owns LMDB: keep its lock, private permissions and symlink checks, never a network filesystem, and never claim process-local sessions or rate limits are shared across replicas.
+- One process owns the database: keep its lock, private permissions (including the `-wal` and `-shm` files) and symlink checks, never a network filesystem, and never claim process-local sessions or rate limits are shared across replicas.
 
 ## Frontend, Svelte & API conventions
 
@@ -71,7 +72,7 @@ For a small localized change the gate stays lightweight, but never skip the work
 - Providers support many API keys; a failed key test may be saved with a warning; preserve rotation/failover and cover all protocols (Chat Completions, Responses, Anthropic Messages) plus streaming when routing/conversion changes.
 - Static browser routes fall back to the dashboard; unknown `/api*` and `/v1*` paths stay API 404s.
 - Component boundaries: a component needs a real responsibility, never a line-count split. LOC is a signal (0–150 normal; 150–250 review; 250–400 likely split; >400 needs a reason); >8 props merits review, >12 warns. Keep state with its owner; pages orchestrate and leaves stay presentational; business logic lives in modules. Co-locate components with their feature, keep only generic primitives in shared UI, and keep import direction pages → features → shared. Modals/complex menus with their own state deserve boundaries; three or more warning signs force an explicit boundary review.
-- Output styles are a global, default-off gateway setting in the `OutputStyles` LMDB table (`terse-prose`, `less-code`, `ponytail`; levels `lite`/`full`/`ultra`). Inject deterministic English instructions exactly once into the canonical system/developer context after decoding; never rewrite responses, alter tools/media/order, add per-request overrides or duplicate on failover. Conservatively bypass when the bounded message tail holds security/vulnerability warnings, irreversible actions, explicit step-by-step requests or ordered backup/migration/deploy/release work (bound scanned bytes). Save/reset/import validates, compares `expected_revision` inside one bounded writer transaction, commits atomically, then publishes the snapshot; a lost response is verified with GET, never an automatic PUT retry. Keep metrics to fixed labels and never log instruction text, request content or secrets.
+- Output styles are a global, default-off gateway setting in the `OutputStyles` table (`terse-prose`, `less-code`, `ponytail`; levels `lite`/`full`/`ultra`). Inject deterministic English instructions exactly once into the canonical system/developer context after decoding; never rewrite responses, alter tools/media/order, add per-request overrides or duplicate on failover. Conservatively bypass when the bounded message tail holds security/vulnerability warnings, irreversible actions, explicit step-by-step requests or ordered backup/migration/deploy/release work (bound scanned bytes). Save/reset/import validates, compares `expected_revision` inside one bounded writer transaction, commits atomically, then publishes the snapshot; a lost response is verified with GET, never an automatic PUT retry. Keep metrics to fixed labels and never log instruction text, request content or secrets.
 
 ## Production code review mode
 
@@ -83,7 +84,7 @@ For a broad Rust change run `cargo fmt --all -- --check`, `cargo clippy --worksp
 
 If a baseline already fails, record it and add no new failures. Never hide warnings with broad `allow` attributes or claim a full pass when only one command passed. Run platform-specific `cfg`/FFI checks, migration checks and integration/cancellation tests when relevant. A benchmark is required before a performance claim, not for routine changes.
 
-For releases inspect `.github/workflows/release.yml` and `build.bat` (dashboard build before the Rust build for every target). LMDB format changes are versioned migrations with atomic, validated import/export; update backup/restore when persisted security or configuration state changes. Keep generated output (`target/`, `node_modules/`, `web/dist`, local databases, `.env`) out of source unless the task asks for an artifact, and never commit secrets or user-specific paths.
+For releases inspect `.github/workflows/release.yml` and `build.bat` (dashboard build before the Rust build for every target). Storage format changes are versioned migrations with atomic, validated import/export, and the legacy LMDB import is verified by checksum and resumable; update backup/restore when persisted security or configuration state changes. Keep generated output (`target/`, `node_modules/`, `web/dist`, local databases, `.env`) out of source unless the task asks for an artifact, and never commit secrets or user-specific paths.
 
 Do not report a check as passing unless it completed successfully; if unavailable, say so and why. Avoid commands that start persistent servers or touch a user's profile or live database unless the task needs it. For dependency changes inspect the feature tree and lockfile and run a vulnerability audit when available, saying clearly if it is not.
 

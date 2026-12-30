@@ -124,22 +124,15 @@ fn read_writable_stream_retained_bytes(
 }
 
 pub async fn connect(path: &Path) -> Result<Database, StorageError> {
-    connect_inner(path, false).await
+    connect_inner(path).await
 }
 
 #[cfg(test)]
 pub async fn connect_for_test(path: &Path) -> Result<Database, StorageError> {
-    connect_inner(path, true).await
+    connect_inner(path).await
 }
 
-async fn connect_inner(path: &Path, _for_test: bool) -> Result<Database, StorageError> {
-    #[cfg(test)]
-    let database = if _for_test {
-        Database::open_for_test(path, 32 * 1024 * 1024).await?
-    } else {
-        Database::open(path).await?
-    };
-    #[cfg(not(test))]
+async fn connect_inner(path: &Path) -> Result<Database, StorageError> {
     let database = Database::open(path).await?;
     // The dictionary is an attribute of Database (storage::dictionary);
     // load it before any step touches the request-log table. Test
@@ -148,8 +141,6 @@ async fn connect_inner(path: &Path, _for_test: bool) -> Result<Database, Storage
     #[cfg(not(test))]
     crate::infra::storage::load_request_log_dictionary(&database).await;
     request_logs::drop_legacy_descending_index(&database).await?;
-    database.migrate_request_packs().await?;
-    let database = database.compact_migrated_request_packs().await?;
     bootstrap::initialize_storage(&database).await?;
     request_logs::repair_request_log_indexes(&database).await?;
     bootstrap::recover_abandoned_stream_runs(&database).await?;

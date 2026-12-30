@@ -257,8 +257,8 @@ fn step_up_required() -> (StatusCode, Json<Value>) {
 }
 
 pub(crate) fn session_database_error(error: StorageError) -> (StatusCode, Json<Value>) {
-    if matches!(error, StorageError::Busy | StorageError::MapFull) {
-        tracing::warn!(%error, "LMDB is busy during admin session state update");
+    if matches!(error, StorageError::Busy | StorageError::Full) {
+        tracing::warn!(%error, "storage is busy during admin session state update");
         fail(
             StatusCode::SERVICE_UNAVAILABLE,
             "admin session storage is busy; retry shortly",

@@ -1,4 +1,4 @@
-//! Typed record primitives for the LMDB store: table identifiers, the
+//! Typed record primitives for the storage layer: table identifiers, the
 //! dynamically typed `Record`/`Field` model, snapshot entries, and the shared
 //! storage error type.
 
@@ -8,14 +8,15 @@ use std::fmt;
 
 /// Errors surfaced by the storage layer. Variants are intentionally coarse so
 /// callers can react to retryable, conflict, and permanent failures without
-/// inspecting LMDB internals.
+/// inspecting engine internals.
 #[derive(Debug)]
 pub enum StorageError {
-    /// The write could not be admitted because another writer holds the
-    /// single-writer gate or the transaction budget is exhausted.
+    /// The operation could not be admitted because the writer or reader gate is
+    /// held, the operation budget is exhausted, or the engine reported a
+    /// transient lock.
     Busy,
-    /// The environment map is full and could not grow further.
-    MapFull,
+    /// The storage volume has no free space left for the write.
+    Full,
     /// A write-if-absent or compare-and-swap expectation did not hold.
     Conflict,
     /// A required record or table is missing.
@@ -28,7 +29,7 @@ pub enum StorageError {
     Task(String),
     /// The storage engine reported an unrecoverable backend error.
     Backend(String),
-    /// An I/O error outside the LMDB environment.
+    /// An I/O error while reading or writing storage files.
     Io(std::io::Error),
 }
 
@@ -46,7 +47,7 @@ impl fmt::Display for StorageError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             StorageError::Busy => write!(formatter, "storage is busy"),
-            StorageError::MapFull => write!(formatter, "storage map is full"),
+            StorageError::Full => write!(formatter, "storage volume is full"),
             StorageError::Conflict => write!(formatter, "conflicting concurrent write"),
             StorageError::NotFound => write!(formatter, "record not found"),
             StorageError::Invalid(message) => write!(formatter, "invalid record: {message}"),
@@ -75,24 +76,24 @@ impl From<std::io::Error> for StorageError {
     }
 }
 
-impl From<heed::Error> for StorageError {
-    fn from(error: heed::Error) -> Self {
-        match error {
-            heed::Error::Mdb(MdbError::MapFull) => StorageError::MapFull,
-            heed::Error::Mdb(MdbError::NotFound) => StorageError::NotFound,
-            // A crashed process can leave reader slots occupied until the
-            // periodic reader check reclaims them. Treat slot exhaustion as
-            // transient backpressure, not a permanent backend failure.
-            heed::Error::Mdb(MdbError::ReadersFull) => StorageError::Busy,
-            heed::Error::Mdb(_) => StorageError::Backend(error.to_string()),
+impl From<rusqlite::Error> for StorageError {
+    fn from(error: rusqlite::Error) -> Self {
+        match &error {
+            rusqlite::Error::QueryReturnedNoRows => StorageError::NotFound,
+            rusqlite::Error::SqliteFailure(failure, _) => match failure.code {
+                // Another connection holds a conflicting lock. The caller can retry.
+                rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked => {
+                    StorageError::Busy
+                }
+                rusqlite::ErrorCode::DiskFull => StorageError::Full,
+                _ => StorageError::Backend(error.to_string()),
+            },
             _ => StorageError::Backend(error.to_string()),
         }
     }
 }
 
-use heed::MdbError;
-
-/// The named LMDB databases backing the gateway. `ALL` is the authoritative
+/// The named tables backing the gateway. `ALL` is the authoritative
 /// order used for environment setup and full-snapshot iteration; index tables
 /// are named with an `Index` suffix by convention.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Serialize, Deserialize)]
@@ -369,21 +370,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn readers_full_is_transient_busy_and_other_codes_keep_their_mapping() {
+    fn engine_errors_map_to_coarse_storage_errors() {
+        let busy = rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+            None,
+        );
+        assert!(matches!(StorageError::from(busy), StorageError::Busy));
         assert!(matches!(
-            StorageError::from(heed::Error::Mdb(MdbError::ReadersFull)),
-            StorageError::Busy
-        ));
-        assert!(matches!(
-            StorageError::from(heed::Error::Mdb(MdbError::MapFull)),
-            StorageError::MapFull
-        ));
-        assert!(matches!(
-            StorageError::from(heed::Error::Mdb(MdbError::NotFound)),
+            StorageError::from(rusqlite::Error::QueryReturnedNoRows),
             StorageError::NotFound
         ));
+        let invalid = rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_MISUSE),
+            None,
+        );
         assert!(matches!(
-            StorageError::from(heed::Error::Mdb(MdbError::Invalid)),
+            StorageError::from(invalid),
             StorageError::Backend(_)
         ));
     }

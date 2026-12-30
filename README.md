@@ -12,7 +12,7 @@ Claude Code / Cursor / OpenAI SDK / Anthropic SDK
                        │
                        ▼  (127.0.0.1:8686)
                ┌───────────────────┐
-               │     ExoRoute      │  ← One Rust binary, embedded LMDB
+               │     ExoRoute      │  ← One Rust binary, embedded SQLite
                │  • Failover       │  ← Dashboard served from the binary
                │  • Key Portal     │  ← Live providers.yaml reload
                └─────────┬─────────┘
@@ -137,7 +137,7 @@ Invalid YAML is rejected safely while the last known-good catalog stays active; 
 | `EXOROUTE_HOST` | `127.0.0.1` | Bind address (non-loopback binds are rejected) |
 | `EXOROUTE_PORT` | `8686` | Listen port |
 | `EXOROUTE_DATA_DIR` | `~/.exoroute` | Data directory for config and database |
-| `EXOROUTE_DATABASE_PATH` | `<data_dir>/exoroute.lmdb` | LMDB environment name/path |
+| `EXOROUTE_DATABASE_PATH` | `<data_dir>/exoroute.sqlite3` | SQLite database file. A path ending in `.lmdb` maps to the `.sqlite3` file with the same name |
 | `EXOROUTE_MASTER_KEY` | (auto-generated) | Master encryption key for stored provider credentials |
 | `EXOROUTE_ADMIN_KEY` | (auto-generated) | Initial admin authentication secret |
 | `EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS` | `false` | Allow routing to localhost/private-IP upstreams |
@@ -152,7 +152,7 @@ Every flag has a short form. Command line values win over environment, `.env`, a
 | `-H` | `--host <ADDR>` | `127.0.0.1` |
 | `-p` | `--port <PORT>` | `8686` |
 | `-D` | `--data-dir <PATH>` | `~/.exoroute` |
-| `-b` | `--database <PATH>` | `<data_dir>/exoroute.lmdb` |
+| `-b` | `--database <PATH>` | `<data_dir>/exoroute.sqlite3` |
 | `-l` | `--log-level <FILTER>` | `RUST_LOG` |
 | `-t` | `--trust-proxy-headers` | `false` |
 | `-a` | `--allow-private-provider-urls` | `false` |
@@ -166,15 +166,19 @@ Every flag has a short form. Command line values win over environment, `.env`, a
 
 ### One instance per port
 
-Each listen port has one owner. Starting ExoRoute on a port already held by an ExoRoute instance stops that recorded process first, then replaces it. The per-port record lives at `~/.exoroute/exoroute-<port>.pid`; a foreign process holding the port is reported and never killed. Use `-p <another port>` with a separate `--data-dir` or `--database` to run independent instances side by side; one process owns each LMDB environment.
+Each listen port has one owner. Starting ExoRoute on a port already held by an ExoRoute instance stops that recorded process first, then replaces it. The per-port record lives at `~/.exoroute/exoroute-<port>.pid`; a foreign process holding the port is reported and never killed. Use `-p <another port>` with a separate `--data-dir` or `--database` to run independent instances side by side; one process owns each database file.
 
 ### Request history storage
 
 The Requests page can jump to a numbered page, and its filters search the retained history. Older requests can be viewed using the **All** time range. The configured request log retention days and row limit still determine which requests remain available.
 
-Request payloads are compressed with Zstandard and stored in pack files in `request-packs/` inside the configured LMDB environment. The main LMDB file stores configuration, encrypted provider credentials, API keys, request indexes and pack references. The existing clear-history operation removes request references and allows unused packs to be reclaimed.
+The database is one SQLite file in WAL mode, owned by one process at a time. It stores configuration, encrypted provider credentials, API keys, request logs and indexes. Request payloads are compressed with Zstandard; once enough requests exist, a compression dictionary is trained from them. Commits use `synchronous=NORMAL`: a power loss can drop the last few committed writes, but cannot corrupt the database. The clear-history operation deletes request rows.
 
-On upgrade, ExoRoute moves existing inline request payloads in bounded batches under the startup database lock and compacts the LMDB file to reclaim their old pages. Migration is resumable. It leaves API keys, providers and the existing master key in place. If compaction cannot complete, the migrated data remains usable and compaction is retried at the next startup.
+Keep the database directory on a local filesystem. ExoRoute refuses symlinked database files and creates `-wal` and `-shm` files with owner-only permissions.
+
+Upgrading from an LMDB installation: when `exoroute.sqlite3` does not exist and a legacy `exoroute.lmdb` directory sits beside it, ExoRoute imports that directory once at startup. The import copies every table into a temporary file, checks each table's row count and SHA-256 digest against the source, then renames the file into place. The import is not resumable: an interrupted import starts again from the beginning. The LMDB directory is only read and is never modified or deleted, so it remains a backup. A legacy store with an unknown storage version is refused, and no database file is published. The master key and provider credentials carry over unchanged.
+
+LMDB import is scheduled for removal in the next release. Upgrade through this release before then, and keep the `exoroute.lmdb` directory until the SQLite database has been verified.
 
 Use the dashboard export/import for a portable backup, or stop ExoRoute before copying the entire database environment directory (including `request-packs/`). Keep the existing master key separately to restore encrypted provider credentials. Older binaries cannot open the new live storage layout. Compression savings depend on the request mix and the size of the indexes.
 
