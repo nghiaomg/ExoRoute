@@ -4,6 +4,7 @@ use super::*;
 use crate::infra::db::ProviderDeletionApiKeyStore;
 use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::Record;
+use crate::infra::storage::WriteTxn;
 
 pub(in crate::provider_adapters) async fn save_account(
     state: &AdapterServices,
@@ -63,45 +64,18 @@ pub(in crate::provider_adapters) async fn save_account(
                 let indexed_ids = transaction.provider_key_ids_by_identity(
                     &provider_id_owned,
                     identity,
-                    usize::MAX,
+                    IDENTITY_MATCH_LIMIT,
                 )?;
-                let has_indexed_rows = !indexed_ids.is_empty();
-                let candidate_ids: Vec<(String, String)> = if has_indexed_rows {
-                    indexed_ids
-                        .into_iter()
-                        .map(|id| (String::new(), id))
-                        .collect()
-                } else {
-                    transaction.provider_keys_after(&provider_id_owned, None, usize::MAX)?
-                };
-                for (_, key_id) in candidate_ids {
+                for key_id in indexed_ids {
                     let Some(existing) = transaction.provider_api_key(&key_id)? else {
                         continue;
                     };
-                    if existing.text("provider_id")? != provider_id_owned
-                        || existing.optional_text("credential_type")? != Some("oauth")
-                        || record_account_identity(&existing)?.is_none_or(|value| value != identity)
-                    {
-                        continue;
-                    }
-                    matching.push(existing);
-                }
-                if matching.is_empty() && has_indexed_rows {
-                    let legacy_rows =
-                        transaction.provider_keys_after(&provider_id_owned, None, usize::MAX)?;
-                    for (_, key_id) in legacy_rows {
-                        let Some(existing) = transaction.provider_api_key(&key_id)? else {
-                            continue;
-                        };
-                        if existing.text("provider_id")? != provider_id_owned
-                            || existing.optional_text("credential_type")? != Some("oauth")
-                            || record_account_identity(&existing)?
-                                .is_none_or(|value| value != identity)
-                        {
-                            continue;
-                        }
+                    if is_identity_match(&existing, &provider_id_owned, identity)? {
                         matching.push(existing);
                     }
+                }
+                if matching.is_empty() {
+                    matching = paged_identity_matches(transaction, &provider_id_owned, identity)?;
                 }
             }
 
@@ -218,6 +192,54 @@ fn normalize_account_identity(value: &str) -> Option<String> {
     } else {
         Some(normalized)
     }
+}
+
+const IDENTITY_MATCH_LIMIT: usize = 64;
+const LEGACY_SCAN_PAGE: usize = 256;
+
+fn is_identity_match(
+    existing: &Record,
+    provider_id: &str,
+    identity: &str,
+) -> Result<bool, StorageError> {
+    Ok(existing.text("provider_id")? == provider_id
+        && existing.optional_text("credential_type")? == Some("oauth")
+        && record_account_identity(existing)?.is_some_and(|value| value == identity))
+}
+
+/// Rows written before the identity index existed are found by a cursor walk
+/// over the provider's created index, one page at a time, and the walk stops
+/// once `IDENTITY_MATCH_LIMIT` matches are collected.
+fn paged_identity_matches(
+    transaction: &WriteTxn<'_, '_>,
+    provider_id: &str,
+    identity: &str,
+) -> Result<Vec<Record>, StorageError> {
+    let mut matches = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let page =
+            transaction.provider_keys_after(provider_id, after.as_deref(), LEGACY_SCAN_PAGE)?;
+        let Some((last_index, _)) = page.last().cloned() else {
+            break;
+        };
+        for (_, key_id) in &page {
+            let Some(existing) = transaction.provider_api_key(key_id)? else {
+                continue;
+            };
+            if is_identity_match(&existing, provider_id, identity)? {
+                matches.push(existing);
+                if matches.len() >= IDENTITY_MATCH_LIMIT {
+                    return Ok(matches);
+                }
+            }
+        }
+        if page.len() < LEGACY_SCAN_PAGE {
+            break;
+        }
+        after = Some(last_index);
+    }
+    Ok(matches)
 }
 
 fn record_account_identity(record: &Record) -> Result<Option<String>, StorageError> {
