@@ -5,6 +5,8 @@ import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
 import type { Locale } from '../../lib/i18n';
 import { formatCount, type Translate } from '../../lib/format';
 import { createQuotaStore, type ConnectionState } from './quota.store';
+import { createQuotaOverviewStore } from './quota-overview.store';
+import QuotaOverviewPanelSolid from './QuotaOverviewPanel';
 import QuotaProviderCardSolid from './QuotaProviderCard';
 import QuotaMeterSolid from './QuotaMeter';
 import './quota.css';
@@ -44,6 +46,7 @@ const FORM_NOTE = 'm-0 text-[12px] leading-[1.5] text-muted';
 
 export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidProps) {
   const store = createQuotaStore(() => props.tr, () => props.locale, props.onConnectionChange);
+  const overview = createQuotaOverviewStore(() => props.tr);
   const [searchInput, setSearchInput] = createSignal<HTMLInputElement>();
   const [detailDialog, setDetailDialog] = createSignal<HTMLDialogElement>();
   const searching = () => Boolean(store.searchQuery.trim());
@@ -55,6 +58,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   const attention = () => !store.loading && store.attentionAccounts.length > 0;
 
   onMount(() => {
+    void overview.load();
     const unmount = store.mount();
     onCleanup(() => {
       unmount();
@@ -132,6 +136,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
           <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
       </Show>
+      <QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} />
       <Show when={!store.errorMessage}>
         <div class="@container/quota-board grid min-w-0 gap-6" aria-busy={store.loading}>
           <Show when={store.loading}>
@@ -160,7 +165,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
             <div class={TOOLBAR}>
               <div>
                 <h2 id="quota-board-title" class={TOOLBAR_TITLE}>{props.tr('Quota by provider')}</h2>
-                <p class={TOOLBAR_SUB}>{props.tr('Quota by account and key. Upstream quotas are informational — they never change provider routing.')}</p>
+                <p class={TOOLBAR_SUB}>{props.tr('Quota by account and key. Upstream quotas are informational, except for providers a Highest Quota combo routes to.')}</p>
               </div>
               <Show when={!store.loading && store.boardViews.length > 0}>
                 <div class={TOOLBAR_ACTIONS}>
@@ -260,7 +265,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                   {store.detailAccount ? store.accountSummary(store.detailAccount) : props.tr('No quota data reported for this provider.')}
                 </p>
               </Show>
-              <p class={FORM_NOTE}>{props.tr('Quota values are informational and never change provider routing.')}</p>
+              <p class={FORM_NOTE}>{props.tr('Quota values are informational unless a Highest Quota combo routes to the provider.')}</p>
             </div>
             <div class="modal-actions">
               <button class={buttonClass()} type="button" onClick={requestClose}>{props.tr('Close')}</button>

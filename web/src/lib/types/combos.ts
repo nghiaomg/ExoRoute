@@ -1,4 +1,4 @@
-import type { Protocol, UpstreamProtocol } from './protocols';
+import type { ComboProtocol, Protocol, UpstreamProtocol } from './protocols';
 
 export interface ComboTarget {
   provider_id: string;
@@ -19,7 +19,7 @@ export interface GatewayCombo {
   strategy: string;
   description?: string | null;
   created_at?: string | null;
-  accepted_protocols: Protocol[];
+  accepted_protocols: ComboProtocol[];
   
   updated_at?: string;
   

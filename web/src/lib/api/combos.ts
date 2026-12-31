@@ -1,14 +1,18 @@
-import type { Collection, ComboPreview, ComboProviderOptionPage, GatewayCombo, Protocol } from '../types';
+import type { Collection, ComboPreview, ComboProviderOptionPage, ComboProtocol, GatewayCombo, Protocol } from '../types';
 import { collection, request } from './core';
 
-export type ComboStrategy = 'priority' | 'weighted' | 'lowest_cost' | 'lowest_latency';
+export type ComboStrategy = 'priority' | 'weighted' | 'lowest_cost' | 'lowest_latency' | 'highest_quota';
 
 export const COMBO_STRATEGIES: Array<{ value: ComboStrategy; label: string }> = [
   { value: 'priority', label: 'Priority' },
   { value: 'weighted', label: 'Weighted' },
   { value: 'lowest_cost', label: 'Lowest Cost' },
   { value: 'lowest_latency', label: 'Lowest Latency' },
+  { value: 'highest_quota', label: 'Highest Quota' },
 ];
+
+export const COMBO_CLIENT_PROTOCOLS: ComboProtocol[] = ['chat_completions', 'responses', 'messages', 'google_generate_content'];
+export const DEFAULT_ACCEPTED_PROTOCOLS: ComboProtocol[] = ['chat_completions', 'responses', 'messages'];
 
 export const WEIGHT_MIN = 1;
 export const WEIGHT_MAX = 1000;

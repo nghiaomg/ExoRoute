@@ -2,6 +2,7 @@ export type {
   Protocol,
   UpstreamProtocol,
   Collection,
+  ComboProtocol,
 } from './protocols';
 export type {
   ProviderCategory,
@@ -36,6 +37,8 @@ export type {
   CodexOAuthStatus,
   ProviderKeyCreateResult,
   ProviderQuotaResult,
+  ProviderQuotaOverviewPage,
+  ProviderQuotaOverviewRow,
 } from './providers';
 export type {
   ComboTarget,

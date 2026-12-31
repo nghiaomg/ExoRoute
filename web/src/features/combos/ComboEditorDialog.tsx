@@ -1,7 +1,8 @@
 import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { LoaderCircle, Play, Trash2 } from 'lucide-solid';
-import { WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
+import { COMBO_CLIENT_PROTOCOLS, WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
+import { labelProtocol } from '../../lib/labels';
 import { modalLayer } from '../../lib/modal-layer';
 import type { Translate } from '../../lib/format';
 import { buttonClass } from '../../components/ui/button-classes';
@@ -100,6 +101,22 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   <input type="checkbox" class="size-4 shrink-0 accent-accent" checked={store.cfRetryUntilSuccess} onChange={(event) => { store.cfRetryUntilSuccess = event.currentTarget.checked; }} />
                   <span class="text-xs font-medium text-ink">{props.tr('Retry until success')}</span>
                 </label>
+                <fieldset class="grid min-w-0 gap-2 text-xs font-medium text-ink">
+                  <legend class="mb-1">{props.tr('Accepted client protocols')}</legend>
+                  <div class="flex flex-wrap gap-x-4 gap-y-2">
+                    <For each={COMBO_CLIENT_PROTOCOLS}>{(protocol) => (
+                      <label class="flex cursor-pointer items-center gap-2 font-normal">
+                        <input type="checkbox" class="size-4 accent-accent" checked={store.cfAcceptedProtocols.includes(protocol)} onChange={(event) => {
+                          const next = event.currentTarget.checked
+                            ? [...store.cfAcceptedProtocols, protocol]
+                            : store.cfAcceptedProtocols.filter((item) => item !== protocol);
+                          store.cfAcceptedProtocols = COMBO_CLIENT_PROTOCOLS.filter((item) => next.includes(item));
+                        }} />
+                        <span>{labelProtocol(protocol, props.tr)}</span>
+                      </label>
+                    )}</For>
+                  </div>
+                </fieldset>
 
                 <section class="grid grid-cols-[minmax(0,1fr)] gap-2.5" aria-labelledby="combo-targets-title">
                   <div class="flex flex-wrap items-center justify-between gap-2">

@@ -1,7 +1,10 @@
-import type { ProviderKeyUsageResult, ProviderQuotaResult, ProviderUsageResult } from '../types';
+import type { ProviderKeyUsageResult, ProviderQuotaOverviewPage, ProviderQuotaResult, ProviderUsageResult } from '../types';
 import { request } from './core';
 
 export const quotaApi = {
+  providerQuotaOverview: (cursor?: string) => request<ProviderQuotaOverviewPage>(
+    `/provider-quotas${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
+  ),
   providerUsage: (id: string, cursor?: string) => request<ProviderUsageResult>(
     `/providers/${encodeURIComponent(id)}/usage${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
   ),

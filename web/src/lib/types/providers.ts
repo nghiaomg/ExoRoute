@@ -276,3 +276,21 @@ export interface ProviderQuotaResult {
   source: 'exoroute_local' | string;
   nvidia_source: 'not_documented' | string;
 }
+
+export interface ProviderQuotaOverviewRow {
+  provider_id: string;
+  name: string;
+  adapter_id: string;
+  status: 'known' | 'unknown' | 'unsupported';
+  known_keys: number;
+  limit_reached_keys: number;
+  best_headroom_percent: number | null;
+  next_reset_at: number | null;
+  fetched_at_ms: number | null;
+}
+
+export interface ProviderQuotaOverviewPage {
+  providers: ProviderQuotaOverviewRow[];
+  next_cursor: string | null;
+}
+

@@ -1,10 +1,10 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
-import { COMBO_STRATEGIES, WEIGHT_DEFAULT, comboApi, modelTestApi, requestApi } from '../../lib/api';
+import { COMBO_STRATEGIES, DEFAULT_ACCEPTED_PROTOCOLS, WEIGHT_DEFAULT, comboApi, modelTestApi, requestApi } from '../../lib/api';
 import { copyText } from '../../lib/clipboard';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
-import type { ComboProviderOption, GatewayCombo, Protocol } from '../../lib/types';
+import type { ComboProtocol, ComboProviderOption, GatewayCombo, Protocol } from '../../lib/types';
 import { duplicatePayload, filteredCombos as filteredCombosFor, flippedCombos, strategyLabel as strategyLabelFor, targetLabel as targetLabelFor } from './combos.catalog';
 import { buildComboTargets, nextTargetAfterSelection, reorderTargets, targetsFromCombo } from './combos.targets';
 import { MAX_COMBO_TARGETS } from './combo.types';
@@ -38,6 +38,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     cfName: '',
     cfStrategy: 'priority',
     cfRetryUntilSuccess: false,
+    cfAcceptedProtocols: [...DEFAULT_ACCEPTED_PROTOCOLS] as ComboProtocol[],
     cfDescription: '',
     cfEnabled: true,
     cfTargets: [] as TargetDraft[],
@@ -76,6 +77,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     if (state.cfStrategy === 'weighted') return translate('Weighted routing picks targets in proportion to their weight.');
     if (state.cfStrategy === 'lowest_cost') return translate('Lowest Cost sends each request to the cheapest healthy target.');
     if (state.cfStrategy === 'lowest_latency') return translate('Lowest Latency sends each request to the fastest healthy target.');
+    if (state.cfStrategy === 'highest_quota') return translate('Highest Quota sends each request to the provider with the most quota left. Targets without a recent usage reading keep their order after the others.');
     if (state.cfStrategy === 'round_robin') return translate('Round robin cycles through healthy targets in order.');
     return translate('Priority tries targets from top to bottom and moves on when one fails.');
   });
@@ -132,6 +134,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       state.cfName = combo.name;
       state.cfStrategy = combo.strategy;
       state.cfRetryUntilSuccess = combo.retry_until_success === true;
+      state.cfAcceptedProtocols = [...combo.accepted_protocols];
       state.cfDescription = combo.description ?? '';
       state.cfEnabled = combo.enabled !== false;
       state.cfTargets = targetsFromCombo(combo.targets, () => state.nextTargetKey++).filter(targetHasInput);
@@ -139,6 +142,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       state.cfName = '';
       state.cfStrategy = 'priority';
       state.cfRetryUntilSuccess = false;
+      state.cfAcceptedProtocols = [...DEFAULT_ACCEPTED_PROTOCOLS];
       state.cfDescription = '';
       state.cfEnabled = true;
       state.cfTargets = [];
@@ -211,6 +215,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       state.cfError = translate('Add at least one target with a provider and model, or a nested combo.');
       return;
     }
+    if (!state.cfAcceptedProtocols.length) { state.cfError = translate('Choose at least one client protocol.'); return; }
     const targets = buildComboTargets(state.cfTargets, state.cfStrategy);
     if (!targets.length) { state.cfError = translate('Add at least one target with a provider and model, or a nested combo.'); return; }
     state.cfBusy = true;
@@ -218,10 +223,10 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     try {
       const editing = state.editingCombo;
       if (editing) {
-        await comboApi.updateCombo(editing.id, { name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, enabled: state.cfEnabled, description: state.cfDescription.trim(), accepted_protocols: editing.accepted_protocols, expected_updated_at: editing.updated_at, targets });
+        await comboApi.updateCombo(editing.id, { name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, enabled: state.cfEnabled, description: state.cfDescription.trim(), accepted_protocols: state.cfAcceptedProtocols, expected_updated_at: editing.updated_at, targets });
         showDashboardToast(translate('Combo "{name}" updated', { name }));
       } else {
-        await comboApi.createCombo({ name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, accepted_protocols: ['chat_completions', 'responses', 'messages'], enabled: state.cfEnabled, description: state.cfDescription.trim(), targets });
+        await comboApi.createCombo({ name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, accepted_protocols: state.cfAcceptedProtocols, enabled: state.cfEnabled, description: state.cfDescription.trim(), targets });
         showDashboardToast(translate('Combo "{name}" created', { name }));
       }
       closeComboDialog();
@@ -330,6 +335,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     get cfRetryUntilSuccess() { return state.cfRetryUntilSuccess; }, set cfRetryUntilSuccess(value: boolean) { state.cfRetryUntilSuccess = value; },
     get cfDescription() { return state.cfDescription; }, set cfDescription(value: string) { state.cfDescription = value; },
     get cfEnabled() { return state.cfEnabled; }, set cfEnabled(value: boolean) { state.cfEnabled = value; },
+    get cfAcceptedProtocols() { return state.cfAcceptedProtocols; }, set cfAcceptedProtocols(value: ComboProtocol[]) { state.cfAcceptedProtocols = value; },
     get duplicateBusy() { return state.duplicateBusy; }, get togglingIds() { return state.togglingIds; },
     get cfTargets() { return state.cfTargets; }, set cfTargets(value: TargetDraft[]) { state.cfTargets = value; },
     get cfBusy() { return state.cfBusy; }, set cfBusy(value: boolean) { state.cfBusy = value; },
