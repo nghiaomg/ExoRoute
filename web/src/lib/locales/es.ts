@@ -2021,4 +2021,5 @@ export const es: Catalog = {
   "Saved": "Guardado",
   "No changes have been recorded yet.": "Aún no se ha registrado ningún cambio.",
   "Could not load change history.": "No se pudo cargar el historial de cambios.",
+  "Choose a model above to start chatting.": "Elige un modelo arriba para empezar a chatear.",
 };

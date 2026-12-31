@@ -2022,4 +2022,5 @@ export const hi: Catalog = {
   "Saved": "सहेजा गया",
   "No changes have been recorded yet.": "अभी तक कोई बदलाव दर्ज नहीं हुआ है।",
   "Could not load change history.": "परिवर्तन इतिहास लोड नहीं हो सका।",
+  "Choose a model above to start chatting.": "चैट शुरू करने के लिए ऊपर एक मॉडल चुनें।",
 };

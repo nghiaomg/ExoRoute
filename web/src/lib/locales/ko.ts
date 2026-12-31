@@ -2021,4 +2021,5 @@ export const ko: Catalog = {
   "Saved": "저장됨",
   "No changes have been recorded yet.": "아직 기록된 변경 사항이 없습니다.",
   "Could not load change history.": "변경 기록을 불러올 수 없습니다.",
+  "Choose a model above to start chatting.": "위에서 모델을 선택하면 대화를 시작할 수 있습니다.",
 };

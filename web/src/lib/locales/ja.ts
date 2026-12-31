@@ -2021,4 +2021,5 @@ export const ja: Catalog = {
   "Saved": "保存しました",
   "No changes have been recorded yet.": "まだ変更は記録されていません。",
   "Could not load change history.": "変更履歴を読み込めませんでした。",
+  "Choose a model above to start chatting.": "上でモデルを選択すると会話を始められます。",
 };

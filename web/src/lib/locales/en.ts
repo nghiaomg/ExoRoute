@@ -2012,4 +2012,5 @@ export const en = {
   "Saved": "Saved",
   "No changes have been recorded yet.": "No changes have been recorded yet.",
   "Could not load change history.": "Could not load change history.",
+  "Choose a model above to start chatting.": "Choose a model above to start chatting.",
 } as const;

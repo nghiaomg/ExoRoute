@@ -2022,4 +2022,5 @@ export const fr: Catalog = {
   "Saved": "Enregistré",
   "No changes have been recorded yet.": "Aucune modification n’a encore été enregistrée.",
   "Could not load change history.": "Impossible de charger l’historique des modifications.",
+  "Choose a model above to start chatting.": "Choisissez un modèle ci-dessus pour commencer à discuter.",
 };

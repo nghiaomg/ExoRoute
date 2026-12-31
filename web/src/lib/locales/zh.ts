@@ -2020,4 +2020,5 @@ export const zh: Catalog = {
   "Saved": "已保存",
   "No changes have been recorded yet.": "尚未记录任何变更。",
   "Could not load change history.": "无法加载变更历史。",
+  "Choose a model above to start chatting.": "请先在上方选择一个模型开始对话。",
 };

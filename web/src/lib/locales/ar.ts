@@ -2022,4 +2022,5 @@ export const ar: Catalog = {
   "Saved": "تم الحفظ",
   "No changes have been recorded yet.": "لم يتم تسجيل أي تغييرات بعد.",
   "Could not load change history.": "تعذر تحميل سجل التغييرات.",
+  "Choose a model above to start chatting.": "اختر نموذجًا من الأعلى لبدء المحادثة.",
 };

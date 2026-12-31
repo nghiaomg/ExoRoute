@@ -2021,4 +2021,5 @@ export const de: Catalog = {
   "Saved": "Gespeichert",
   "No changes have been recorded yet.": "Noch keine Änderungen aufgezeichnet.",
   "Could not load change history.": "Der Änderungsverlauf konnte nicht geladen werden.",
+  "Choose a model above to start chatting.": "Wählen Sie oben ein Modell aus, um zu chatten.",
 };

@@ -2016,4 +2016,5 @@ export const vi: Record<TranslationKey, string> = {
   "Saved": "Đã lưu",
   "No changes have been recorded yet.": "Chưa có thay đổi nào được ghi lại.",
   "Could not load change history.": "Không thể tải lịch sử thay đổi.",
+  "Choose a model above to start chatting.": "Chọn một model ở trên để bắt đầu trò chuyện.",
 };

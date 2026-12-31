@@ -2021,4 +2021,5 @@ export const id: Catalog = {
   "Saved": "Disimpan",
   "No changes have been recorded yet.": "Belum ada perubahan yang tercatat.",
   "Could not load change history.": "Riwayat perubahan tidak dapat dimuat.",
+  "Choose a model above to start chatting.": "Pilih model di atas untuk mulai mengobrol.",
 };
