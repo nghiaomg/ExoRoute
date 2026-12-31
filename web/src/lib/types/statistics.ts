@@ -241,11 +241,18 @@ export interface TrafficSegment {
   points: TrafficPoint[];
 }
 
+export interface TrafficCoverage {
+  source: 'rollups' | 'request_logs';
+  covered_from: number | null;
+  complete: boolean;
+}
+
 export interface TrafficSeries {
   starts: number[];
   requests: TrafficSegment[];
   tokens: TrafficSegment[];
   truncated: boolean;
+  coverage: TrafficCoverage;
 }
 
 export type TrafficRange = { range: '1H' | '24H' | '7D' | '30D' | '90D' } | { start: number; end: number };

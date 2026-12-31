@@ -1,6 +1,6 @@
 # Request accounting: one request, one history row, bounded statistics
 
-Status: implemented, with the limits in section 6. Section 4 (one history row per client request) and section 5 (statistics from minute rollups, `a1c4695`) describe what shipped. Traffic reads windows inside the 31-day minute retention from the same rollups; its 90D window, and any older window, still scans request logs up to the cap.
+Status: implemented, with the limits in section 6. Section 4 (one history row per client request) and section 5 (statistics from minute rollups, `a1c4695`) describe what shipped. Traffic reads windows inside the 31-day minute retention from the same rollups; its 90D window, and any older window, still scans request logs up to the cap, and the response's `coverage` field says whether those logs reach back to the window start.
 
 ## 1. Evidence (reproduced on a fresh instance, release build)
 
@@ -86,7 +86,7 @@ What the change does:
 - Rollups survive request-log pruning. Statistics keep counting requests whose rows were pruned, and `logged_requests` now counts rollup rows rather than retained rows.
 - Route breakdown names come from the current route record; the stored route ID stays the grouping key.
 - Latency percentiles remain histogram-bucket estimates with the existing floor flags.
-- The traffic endpoint reads windows inside the 31-day minute retention from the rollups. Its 90-day window, and any window that starts before the retention, still scans request logs, which are pruned to 30 days and 100,000 rows by default, so a 90-day window can show less than 90 days. "Traffic from rollups" below has the measurement and the details.
+- The traffic endpoint reads windows inside the 31-day minute retention from the rollups. Its 90-day window, and any window that starts before the retention, still scans request logs, which are pruned to 30 days and 100,000 rows by default, so a 90-day window can show less than 90 days. The response's `coverage` field reports this: `complete` is false, and `covered_from` gives the oldest request-log entry kept. "Traffic from rollups" below has the measurement and the details.
 - Option A keeps only the final attempt's outcome in the request list; `attempts` counts how many attempts the request made.
 - Option A loses per-attempt error detail in the request list. Per-attempt detail stays in the process log (`tracing`) and in provider usage.
 
@@ -136,6 +136,8 @@ No change to the statistics code was made from this measurement. The rollup read
 
 Windows that start before the retention, including 90D, keep the request-log scan. Its totals come from the rows that pruning kept.
 
+Every response carries `coverage`. `source` names the path. `covered_from` is the second from which every request is counted: the window start for rollups, and one second after the oldest request-log entry kept for logs (null when the logs are empty). `complete` is true only when every request in the window is known to be counted. Pruning removes the oldest entries first, so a scan window is complete when its start falls after `covered_from`. Logs that do not reach back to the window start report `complete: false` even when nothing was pruned, for example on a server younger than the window. Storing the pruning boundary would make the flag exact. That is a storage change and is not part of this change.
+
 Measurement, run 2026-12-31 UTC, release builds of `b883428` ("before") and of the working tree on top of it ("after"):
 
 - Machine: sandbox container, 4 vCPU, 16 GB RAM. The server and the Node client share the CPUs, and this machine's speed varied by about ±20% between runs.
@@ -176,5 +178,5 @@ Limits:
 - A minute counts whole, so a window that starts or ends inside a minute counts that minute in full. The request-log scan counts each row.
 - The first 256 model-provider groups in newest-first order are admitted, and the rest go to `other`. The scan and the rollups can admit different groups when more than 256 groups exist in one window.
 - Rollup model names are truncated to 200 characters, so a longer name can group differently from the scan.
-- Request logs are pruned to `REQUEST_LOG_RETENTION_DAYS` (default 30) and to 100,000 rows. A window served by the scan sees only the rows that survived, and its response reports `truncated: false` while they stay under the cap. With default settings, the 90-day window shows at most the last 30 days of requests. This gap was already present before this change. Closing it needs either rollups that live longer than 31 days or a coverage field in the response, and neither is part of this change.
+- Request logs are pruned to `REQUEST_LOG_RETENTION_DAYS` (default 30) and to 100,000 rows. A window served by the scan sees only the rows that survived, and its response reports `truncated: false` while they stay under the cap. With default settings, the 90-day window shows at most the last 30 days of requests. This gap was already present before this change. The response's `coverage` field now reports it. Closing it fully needs rollups that live longer than 31 days, which is a storage change and is not part of this change.
 - Each range has a sample of 60 attempts on one sandbox. These are latency figures for these reads, not throughput claims.

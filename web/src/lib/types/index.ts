@@ -85,6 +85,7 @@ export type {
   SeriesView,
   RowsView,
   RequestStatistics,
+  TrafficCoverage,
   TrafficPoint,
   TrafficSeries,
   TrafficRange,

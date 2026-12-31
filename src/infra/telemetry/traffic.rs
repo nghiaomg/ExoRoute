@@ -89,6 +89,49 @@ pub(crate) struct TrafficSeries {
     requests: Vec<Segment>,
     tokens: Vec<Segment>,
     truncated: bool,
+    coverage: TrafficCoverage,
+}
+
+/// Which requests a series counts, and whether the window is counted in full.
+#[derive(Serialize)]
+pub(crate) struct TrafficCoverage {
+    source: CoverageSource,
+    /// Every request from this second on is counted. Null when the request log
+    /// holds no entries.
+    covered_from: Option<i64>,
+    /// Whether the counts are known to include every request in the window. Request
+    /// logs that do not reach back to the window start make this false, even when
+    /// nothing was pruned.
+    complete: bool,
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum CoverageSource {
+    Rollups,
+    RequestLogs,
+}
+
+impl TrafficCoverage {
+    fn rollups(window: TrafficWindow, truncated: bool) -> Self {
+        Self {
+            source: CoverageSource::Rollups,
+            covered_from: Some(window.start),
+            complete: !truncated,
+        }
+    }
+
+    /// Pruning removes the oldest entries first, so every entry newer than the
+    /// oldest one kept is present. That oldest second may be partly removed, so
+    /// coverage starts one second after it.
+    fn request_logs(oldest_kept: Option<i64>, window: TrafficWindow, truncated: bool) -> Self {
+        let covered_from = oldest_kept.map(|second| second.saturating_add(1));
+        Self {
+            source: CoverageSource::RequestLogs,
+            covered_from,
+            complete: covered_from.is_some_and(|from| from <= window.start) && !truncated,
+        }
+    }
 }
 
 /// Traffic for a window. A window inside the minute rollup retention is counted
@@ -161,7 +204,23 @@ pub(crate) fn traffic_series_from_request_logs(
             Ok(())
         },
     )?;
-    Ok(finish(window, groups, other, truncated))
+    let oldest_kept = oldest_request_log_second(transaction)?;
+    let coverage = TrafficCoverage::request_logs(oldest_kept, window, truncated);
+    Ok(finish(window, groups, other, truncated, coverage))
+}
+
+/// The second of the oldest request-log entry kept, from the first key of the
+/// time index. Reads in the same snapshot as the scan it qualifies.
+fn oldest_request_log_second(transaction: &ReadTxn<'_, '_>) -> Result<Option<i64>, StorageError> {
+    let oldest = transaction.scan_prefix::<String>(
+        Table::RequestLogIndex,
+        db::REQUEST_LOG_INDEX_PREFIX,
+        1,
+    )?;
+    oldest
+        .first()
+        .map(|(index_key, _)| request_log_created_at(index_key))
+        .transpose()
 }
 
 /// Limits on one rollup read. A read that reaches a limit drops its oldest rows
@@ -253,7 +312,8 @@ pub(crate) fn traffic_series_from_rollups_within(
             other[index].subtract(volume);
         }
     }
-    Ok(finish(window, groups, other, truncated))
+    let coverage = TrafficCoverage::rollups(window, truncated);
+    Ok(finish(window, groups, other, truncated, coverage))
 }
 
 /// The kind of a minute key, read from its second field without allocating.
@@ -289,6 +349,7 @@ fn finish(
     groups: Groups,
     other: Vec<Volume>,
     truncated: bool,
+    coverage: TrafficCoverage,
 ) -> TrafficSeries {
     let mut groups: Vec<_> = groups
         .into_iter()
@@ -339,5 +400,6 @@ fn finish(
         requests: select(|volume| volume.requests),
         tokens: select(|volume| volume.tokens),
         truncated,
+        coverage,
     }
 }

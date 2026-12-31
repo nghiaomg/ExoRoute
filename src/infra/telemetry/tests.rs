@@ -1591,10 +1591,16 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
         })
         .await
         .expect("read traffic after restart");
+    let after = serde_json::to_value(after).expect("serialize traffic");
     assert_eq!(
-        serde_json::to_value(after).expect("serialize traffic"),
-        before
+        without_coverage(after.clone()),
+        without_coverage(before.clone())
     );
+    assert_eq!(before["coverage"]["complete"], true);
+    // The expired entry is gone, so the oldest kept entry, ten minutes old, starts
+    // after the hour-long window, which can no longer be shown complete.
+    assert_eq!(after["coverage"]["covered_from"], now - 600 + 1);
+    assert_eq!(after["coverage"]["complete"], false);
 
     assert!(
         db::prune_request_logs_batch(&database, 1, 1)
@@ -1703,6 +1709,14 @@ async fn backfill_request_logs(database: &Database, rows: Vec<TimedRow>) {
     panic!("rollups did not become ready");
 }
 
+/// A traffic series without its coverage, which depends on the path that counted it.
+fn without_coverage(mut series: serde_json::Value) -> serde_json::Value {
+    if let Some(object) = series.as_object_mut() {
+        object.remove("coverage");
+    }
+    series
+}
+
 /// Sum of the request counts across every segment of one traffic array.
 fn traffic_request_total(series: &serde_json::Value) -> i64 {
     series["requests"]
@@ -1761,7 +1775,12 @@ async fn traffic_rollups_match_the_request_log_scan_for_aligned_windows() {
             .expect("read traffic on both paths");
         let scan = serde_json::to_value(scan).expect("serialize scan");
         let rolled = serde_json::to_value(rolled).expect("serialize rollups");
-        assert_eq!(rolled, scan, "window of {span} seconds");
+        assert_eq!(
+            without_coverage(rolled.clone()),
+            without_coverage(scan),
+            "window of {span} seconds"
+        );
+        assert_eq!(rolled["coverage"]["source"], "rollups");
         assert_eq!(traffic_request_total(&rolled), expected, "span {span}");
         assert_eq!(rolled["truncated"], false);
     }
@@ -1804,7 +1823,7 @@ async fn traffic_group_cap_admits_the_same_groups_on_both_paths() {
         .expect("read traffic on both paths");
     let scan = serde_json::to_value(scan).expect("serialize scan");
     let rolled = serde_json::to_value(rolled).expect("serialize rollups");
-    assert_eq!(rolled, scan);
+    assert_eq!(without_coverage(rolled.clone()), without_coverage(scan));
     assert_eq!(traffic_request_total(&rolled), 300);
     // Eight visible groups plus the tail that holds every other group.
     assert_eq!(rolled["requests"].as_array().map(Vec::len), Some(9));
@@ -1993,6 +2012,110 @@ async fn traffic_older_than_rollup_retention_reads_the_request_log() {
         .filter_map(|point| point["requests"].as_i64())
         .sum();
     assert_eq!(old_model_requests, 1);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_coverage_starts_one_second_after_the_oldest_request_log_entry() {
+    use super::traffic::{TrafficWindow, traffic_series_from_request_logs};
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    // Only request logs from the last ten days remain, so the oldest kept entry is ten days old.
+    let oldest = end - 10 * 86_400;
+    backfill_request_logs(
+        &database,
+        vec![
+            timed_row(0, oldest, "model", "p1"),
+            timed_row(1, end - 3_600, "model", "p1"),
+        ],
+    )
+    .await;
+
+    let ninety_days = TrafficWindow::new(end - 90 * 86_400, end, now).expect("ninety-day window");
+    let series = database
+        .read(move |txn| traffic_series_from_request_logs(txn, ninety_days))
+        .await
+        .expect("read ninety-day traffic");
+    let series = serde_json::to_value(series).expect("serialize traffic");
+    assert_eq!(series["coverage"]["source"], "request_logs");
+    assert_eq!(series["coverage"]["covered_from"], oldest + 1);
+    assert_eq!(series["coverage"]["complete"], false);
+
+    let two_days = TrafficWindow::new(end - 2 * 86_400, end, now).expect("two-day window");
+    let series = database
+        .read(move |txn| traffic_series_from_request_logs(txn, two_days))
+        .await
+        .expect("read two-day traffic");
+    let series = serde_json::to_value(series).expect("serialize traffic");
+    assert_eq!(series["coverage"]["covered_from"], oldest + 1);
+    assert_eq!(series["coverage"]["complete"], true);
+    assert_eq!(traffic_request_total(&series), 1);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_coverage_is_null_when_the_request_log_is_empty() {
+    use super::traffic::{TrafficWindow, traffic_series_from_request_logs};
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    let window = TrafficWindow::new(end - 7 * 86_400, end, now).expect("seven-day window");
+    let series = database
+        .read(move |txn| traffic_series_from_request_logs(txn, window))
+        .await
+        .expect("read traffic of an empty request log");
+    let series = serde_json::to_value(series).expect("serialize traffic");
+    assert!(series["coverage"]["covered_from"].is_null());
+    assert_eq!(series["coverage"]["complete"], false);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_coverage_from_rollups_is_complete_unless_a_budget_cuts_rows() {
+    use super::traffic::{
+        RollupBudget, TrafficWindow, traffic_series_from_rollups,
+        traffic_series_from_rollups_within,
+    };
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    backfill_request_logs(
+        &database,
+        vec![
+            timed_row(0, end - 600, "model", "p1"),
+            timed_row(1, end - 1_200, "model", "p1"),
+        ],
+    )
+    .await;
+    let window = TrafficWindow::new(end - 3_600, end, now).expect("one-hour window");
+
+    let whole = database
+        .read(move |txn| traffic_series_from_rollups(txn, window))
+        .await
+        .expect("read rollup traffic");
+    let whole = serde_json::to_value(whole).expect("serialize traffic");
+    assert_eq!(whole["coverage"]["source"], "rollups");
+    assert_eq!(whole["coverage"]["covered_from"], end - 3_600);
+    assert_eq!(whole["coverage"]["complete"], true);
+
+    let budget = RollupBudget {
+        rows: 1,
+        decodes: 1,
+    };
+    let cut = database
+        .read(move |txn| traffic_series_from_rollups_within(txn, window, budget))
+        .await
+        .expect("read budgeted rollup traffic");
+    let cut = serde_json::to_value(cut).expect("serialize traffic");
+    assert_eq!(cut["truncated"], true);
+    assert_eq!(cut["coverage"]["complete"], false);
 
     remove_test_database(&path);
 }
