@@ -11,7 +11,6 @@ pub use crate::provider_adapters::traits::{LocalTransportRequest, TestOutcomeKin
 #[cfg(test)]
 pub use catalog::provider_descriptor;
 #[cfg(test)]
-#[cfg(test)]
 pub use catalog::provider_descriptors;
 pub(crate) use catalog::{adapter, adapters, gateway_attempt_adapter, local_transport_client};
 pub use catalog::{send_local_upstream_request, uses_local_transport};

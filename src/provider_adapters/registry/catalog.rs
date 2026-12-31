@@ -318,7 +318,6 @@ static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
 
 #[cfg(test)]
 /// Descriptors derived once from the adapter and preset tables.
-#[cfg(test)]
 fn descriptors() -> &'static [ProviderDescriptor] {
     static DESCRIPTORS: std::sync::OnceLock<Vec<ProviderDescriptor>> = std::sync::OnceLock::new();
     DESCRIPTORS.get_or_init(|| {
