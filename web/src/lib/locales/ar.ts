@@ -2014,4 +2014,12 @@ export const ar: Catalog = {
   "No usage reading yet": "لا توجد قراءة استخدام بعد",
   "No providers to show.": "لا توجد مزودات لعرضها.",
   "Could not load provider quotas.": "تعذّر تحميل حصص المزودين.",
+  "Change history": "سجل التغييرات",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "التغييرات على إعدادات التشغيل وأنماط الإخراج وحدود الموارد، الأحدث أولاً. الأوقات بالتوقيت العالمي المنسق.",
+  "Field": "الحقل",
+  "Before": "قبل",
+  "After": "بعد",
+  "Saved": "تم الحفظ",
+  "No changes have been recorded yet.": "لم يتم تسجيل أي تغييرات بعد.",
+  "Could not load change history.": "تعذر تحميل سجل التغييرات.",
 };

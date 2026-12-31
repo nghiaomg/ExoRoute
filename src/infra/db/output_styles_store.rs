@@ -66,7 +66,20 @@ pub async fn save_output_styles(
                 overridden,
             };
             let updated = super::settings_records::output_styles_record(&snapshot)?;
+            let changes = super::settings_audit::changed_fields(&current, &updated);
+            let action = if overridden {
+                super::settings_audit::SettingsAction::Save
+            } else {
+                super::settings_audit::SettingsAction::Reset
+            };
             transaction.put(Table::OutputStyles, SINGLETON_KEY, &updated)?;
+            super::settings_audit::append_entry(
+                transaction,
+                super::settings_audit::SettingsScope::OutputStyles,
+                action,
+                Some(next_revision),
+                &changes,
+            )?;
             Ok(Some(snapshot))
         })
         .await

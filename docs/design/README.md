@@ -15,6 +15,7 @@ open one, and lets a decision that had a documented reason be silently reversed.
 |---|---|
 | [`muse-integration-report.md`](muse-integration-report.md) | The Meta Muse (`muse-code`) provider integration: reference evidence with line citations, the design decisions, and the reasons `muse-spark-web` was not built. |
 | [`adr-0002-statistics-coverage-and-admin-mcp.md`](adr-0002-statistics-coverage-and-admin-mcp.md) | Decided, not yet implemented: the dashboard's 90-day traffic chart, exact `coverage.complete` by recording the pruning boundary, and no admin MCP tier for now. |
+| [`settings-change-history.md`](settings-change-history.md) | Implemented: settings audit table, history endpoint and dry-run validation, with the limits that remain. |
 | [`mcp-a2a-needs-assessment.md`](mcp-a2a-needs-assessment.md) | Whether ExoRoute should expose MCP or A2A: what is verified in the code, which specification claims are still unverified, the options with their risks, and the decisions taken and still open. Option 1, a read-only MCP endpoint scoped to each gateway key, is implemented and off by default. A2A is not implemented. |
 
 ## Reference revisions

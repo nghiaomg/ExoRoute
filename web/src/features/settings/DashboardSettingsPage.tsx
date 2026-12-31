@@ -8,6 +8,7 @@ import DatabaseBackupPanel from './DatabaseBackupPanel';
 import OperationalSettingsPanel from './OperationalSettingsPanel';
 import OutputStylesPanel from './OutputStylesPanel';
 import SettingsGeneralPanel from './SettingsGeneralPanel';
+import SettingsHistoryPanel from './SettingsHistoryPanel';
 import { createSettingsStore, SETTINGS_TABS, type SettingsTab } from './settings.store';
 
 export interface DashboardSettingsPageProps {
@@ -24,7 +25,7 @@ export interface DashboardSettingsPageProps {
   onAuthenticationReset: () => void;
 }
 
-const TAB_LABELS: Record<SettingsTab, string> = { general: 'General', limits: 'Resource limits', styles: 'Output styles', appearance: 'Appearance', database: 'Database' };
+const TAB_LABELS: Record<SettingsTab, string> = { general: 'General', limits: 'Resource limits', styles: 'Output styles', appearance: 'Appearance', database: 'Database', history: 'Change history' };
 
 export default function DashboardSettingsPage(props: DashboardSettingsPageProps) {
   const store = createSettingsStore(() => props.tr);
@@ -50,6 +51,7 @@ export default function DashboardSettingsPage(props: DashboardSettingsPageProps)
         <Switch>
           <Match when={store.activeTab === 'general'}><SettingsGeneralPanel tr={props.tr} /></Match>
           <Match when={store.activeTab === 'limits'}><OperationalSettingsPanel tr={props.tr} refreshToken={store.panelRefreshToken} /></Match>
+          <Match when={store.activeTab === 'history'}><SettingsHistoryPanel tr={props.tr} /></Match>
           <Match when={store.activeTab === 'styles'}><OutputStylesPanel tr={props.tr} refreshToken={store.panelRefreshToken} /></Match>
           <Match when={store.activeTab === 'appearance'}><AppearancePanel tr={props.tr} locale={props.locale} theme={props.theme} themePreference={props.themePreference} density={props.density} onThemePreferenceChange={props.onThemePreferenceChange} onLocaleChange={props.onLocaleChange} onDensityChange={props.onDensityChange} /></Match>
           <Match when={store.activeTab === 'database'}><DatabaseBackupPanel tr={props.tr} dbPath={store.dbPath} onAuthenticationReset={props.onAuthenticationReset} onImported={store.databaseImported} /></Match>

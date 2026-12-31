@@ -2013,4 +2013,12 @@ export const id: Catalog = {
   "No usage reading yet": "Belum ada pembacaan penggunaan",
   "No providers to show.": "Tidak ada penyedia untuk ditampilkan.",
   "Could not load provider quotas.": "Tidak dapat memuat kuota penyedia.",
+  "Change history": "Riwayat perubahan",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "Perubahan pada pengaturan operasional, gaya output, dan batas sumber daya, terbaru di atas. Waktu dalam UTC.",
+  "Field": "Kolom",
+  "Before": "Sebelum",
+  "After": "Sesudah",
+  "Saved": "Disimpan",
+  "No changes have been recorded yet.": "Belum ada perubahan yang tercatat.",
+  "Could not load change history.": "Riwayat perubahan tidak dapat dimuat.",
 };

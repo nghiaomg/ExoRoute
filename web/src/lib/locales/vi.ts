@@ -2008,4 +2008,12 @@ export const vi: Record<TranslationKey, string> = {
   "No usage reading yet": "Chưa có số liệu sử dụng",
   "No providers to show.": "Không có nhà cung cấp để hiển thị.",
   "Could not load provider quotas.": "Không thể tải hạn mức nhà cung cấp.",
+  "Change history": "Lịch sử thay đổi",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "Các thay đổi của cấu hình vận hành, kiểu đầu ra và giới hạn tài nguyên, mới nhất trước. Thời gian theo UTC.",
+  "Field": "Trường",
+  "Before": "Trước",
+  "After": "Sau",
+  "Saved": "Đã lưu",
+  "No changes have been recorded yet.": "Chưa có thay đổi nào được ghi lại.",
+  "Could not load change history.": "Không thể tải lịch sử thay đổi.",
 };

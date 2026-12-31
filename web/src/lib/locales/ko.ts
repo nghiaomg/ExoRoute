@@ -2013,4 +2013,12 @@ export const ko: Catalog = {
   "No usage reading yet": "아직 사용량 측정값이 없습니다",
   "No providers to show.": "표시할 제공자가 없습니다.",
   "Could not load provider quotas.": "제공자 할당량을 불러올 수 없습니다.",
+  "Change history": "변경 기록",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "운영 설정, 출력 스타일, 리소스 제한의 변경 사항을 최신순으로 표시합니다. 시간은 UTC입니다.",
+  "Field": "항목",
+  "Before": "변경 전",
+  "After": "변경 후",
+  "Saved": "저장됨",
+  "No changes have been recorded yet.": "아직 기록된 변경 사항이 없습니다.",
+  "Could not load change history.": "변경 기록을 불러올 수 없습니다.",
 };

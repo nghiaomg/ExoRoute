@@ -29,6 +29,7 @@ pub mod provider_deletion;
 pub mod providers;
 pub mod proxies;
 pub(crate) mod rebuild;
+pub(crate) mod settings_audit;
 mod settings_records;
 pub(crate) mod settings_service;
 pub mod stores;

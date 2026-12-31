@@ -3,7 +3,7 @@
 //! Concurrent dashboard writers pass the revision they read; a mismatch
 //! returns `None` so the caller can reload instead of silently overwriting.
 
-use super::SINGLETON_KEY;
+use super::{SINGLETON_KEY, settings_audit};
 use crate::{
     config::OperationalSettings,
     infra::{
@@ -51,7 +51,20 @@ pub async fn save_operational_settings(
             })?;
             let mut updated = settings_record.clone();
             updated.insert("revision", Field::I64(next_revision));
+            let changes = settings_audit::changed_fields(&current, &updated);
+            let action = if overridden {
+                settings_audit::SettingsAction::Save
+            } else {
+                settings_audit::SettingsAction::Reset
+            };
             transaction.put(Table::OperationalSettings, SINGLETON_KEY, &updated)?;
+            settings_audit::append_entry(
+                transaction,
+                settings_audit::SettingsScope::Operational,
+                action,
+                Some(next_revision),
+                &changes,
+            )?;
             Ok(Some(next_revision))
         })
         .await

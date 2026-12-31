@@ -132,3 +132,26 @@ pub(crate) async fn reset_operational_settings(
         })?;
     Ok(Json(operational_settings_response(record)))
 }
+
+/// Checks an operational settings save without writing anything. It applies the
+/// same parsing, bounds and unlimited-concurrency confirmation as the save.
+pub(crate) async fn validate_operational_settings(
+    State(state): State<crate::state::SettingsService>,
+    Json(input): Json<OperationalSettingsInput>,
+) -> ApiResult {
+    let current_upstream = state.runtime.operational_settings().settings.upstream;
+    let (settings, _expected_revision, confirm_unlimited) =
+        input
+            .into_settings(current_upstream)
+            .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
+    settings
+        .validate()
+        .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
+    if settings.gateway_max_in_flight == 0 && !confirm_unlimited {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "Confirm unlimited gateway concurrency before saving.",
+        ));
+    }
+    Ok(Json(json!({ "valid": true })))
+}

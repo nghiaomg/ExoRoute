@@ -98,3 +98,23 @@ export interface OutputStylesSnapshot {
 }
 
 export type PublicSettings = Record<string, string | number | boolean | null>;
+
+export interface SettingsAuditChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface SettingsAuditEntry {
+  sequence: number;
+  at: string;
+  scope: 'operational' | 'output_styles' | 'gateway_resource_limits';
+  action: 'save' | 'reset';
+  revision: number | null;
+  changes: SettingsAuditChange[];
+}
+
+export interface SettingsAuditPage {
+  entries: SettingsAuditEntry[];
+  next_before: number | null;
+}

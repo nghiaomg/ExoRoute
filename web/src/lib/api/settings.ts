@@ -1,4 +1,4 @@
-import type { GatewayResourceLimitValues, GatewayResourceLimits, OperationalSettingsSnapshot, OperationalSettingsValues, OutputStyleSelection, OutputStylesSnapshot, PublicSettings, UpdateCheckResult } from '../types';
+import type { SettingsAuditPage, GatewayResourceLimitValues, GatewayResourceLimits, OperationalSettingsSnapshot, OperationalSettingsValues, OutputStyleSelection, OutputStylesSnapshot, PublicSettings, UpdateCheckResult } from '../types';
 import { ApiError, TRANSFER_API_REQUEST_TIMEOUT_MS, announceMustChangePassword, authorizedRequest, request, readErrorPayload, type AdminAccessResult } from './core';
 import { getStoredLocale, t } from '../i18n';
 
@@ -17,6 +17,11 @@ updateGatewayResourceLimits: (limits: GatewayResourceLimitValues, expectedSaved:
 operationalSettings: () => request<OperationalSettingsSnapshot>('/settings/operational'),
 updateOperationalSettings: (settings: OperationalSettingsValues, expectedRevision: number, confirmUnlimited: boolean) => request<OperationalSettingsSnapshot>('/settings/operational', {
   method: 'PUT',
+  body: JSON.stringify({ ...settings, expected_revision: expectedRevision, confirm_unlimited: confirmUnlimited }),
+}),
+settingsAudit: (before?: number) => request<SettingsAuditPage>(`/settings/audit${before === undefined ? '' : `?before=${before}`}`),
+validateOperationalSettings: (settings: OperationalSettingsValues, expectedRevision: number, confirmUnlimited: boolean) => request<{ valid: boolean }>('/settings/operational/validate', {
+  method: 'POST',
   body: JSON.stringify({ ...settings, expected_revision: expectedRevision, confirm_unlimited: confirmUnlimited }),
 }),
 resetOperationalSettings: (expectedRevision: number) => request<OperationalSettingsSnapshot>('/settings/operational/reset', {

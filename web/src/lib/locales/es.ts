@@ -2013,4 +2013,12 @@ export const es: Catalog = {
   "No usage reading yet": "Sin lectura de uso todavía",
   "No providers to show.": "No hay proveedores que mostrar.",
   "Could not load provider quotas.": "No se pudieron cargar las cuotas de los proveedores.",
+  "Change history": "Historial de cambios",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "Cambios en los ajustes operativos, estilos de salida y límites de recursos, del más reciente al más antiguo. Las horas están en UTC.",
+  "Field": "Campo",
+  "Before": "Antes",
+  "After": "Después",
+  "Saved": "Guardado",
+  "No changes have been recorded yet.": "Aún no se ha registrado ningún cambio.",
+  "Could not load change history.": "No se pudo cargar el historial de cambios.",
 };

@@ -6,10 +6,14 @@ use crate::support::output_styles::{
     self as output_style_support, OutputStyleLevel, OutputStyleSelection,
 };
 
+mod audit;
 mod models;
 mod operational;
 mod output_styles;
 mod resource_limits;
+#[cfg(test)]
+mod tests;
+pub(super) use audit::get_settings_audit;
 #[cfg(test)]
 use models::OutputStyleInputEntry;
 use models::{
@@ -18,6 +22,7 @@ use models::{
 };
 pub(super) use operational::{
     get_operational_settings, reset_operational_settings, update_operational_settings,
+    validate_operational_settings,
 };
 pub(super) use output_styles::{get_output_styles, reset_output_styles, update_output_styles};
 pub(super) use resource_limits::{get_gateway_resource_limits, update_gateway_resource_limits};

@@ -2014,4 +2014,12 @@ export const fr: Catalog = {
   "No usage reading yet": "Aucun relevé d'usage pour le moment",
   "No providers to show.": "Aucun fournisseur à afficher.",
   "Could not load provider quotas.": "Impossible de charger les quotas des fournisseurs.",
+  "Change history": "Historique des modifications",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "Modifications des réglages opérationnels, des styles de sortie et des limites de ressources, les plus récentes en premier. Heures en UTC.",
+  "Field": "Champ",
+  "Before": "Avant",
+  "After": "Après",
+  "Saved": "Enregistré",
+  "No changes have been recorded yet.": "Aucune modification n’a encore été enregistrée.",
+  "Could not load change history.": "Impossible de charger l’historique des modifications.",
 };

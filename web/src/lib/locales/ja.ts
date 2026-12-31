@@ -2013,4 +2013,12 @@ export const ja: Catalog = {
   "No usage reading yet": "使用量データはまだありません",
   "No providers to show.": "表示するプロバイダーがありません。",
   "Could not load provider quotas.": "プロバイダーのクォータを読み込めませんでした。",
+  "Change history": "変更履歴",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "運用設定、出力スタイル、リソース制限への変更を新しい順に表示します。時刻は UTC です。",
+  "Field": "項目",
+  "Before": "変更前",
+  "After": "変更後",
+  "Saved": "保存しました",
+  "No changes have been recorded yet.": "まだ変更は記録されていません。",
+  "Could not load change history.": "変更履歴を読み込めませんでした。",
 };

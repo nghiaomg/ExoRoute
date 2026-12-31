@@ -2014,4 +2014,12 @@ export const hi: Catalog = {
   "No usage reading yet": "अभी उपयोग मान नहीं है",
   "No providers to show.": "दिखाने के लिए कोई प्रदाता नहीं।",
   "Could not load provider quotas.": "प्रदाता कोटा लोड नहीं हो सका।",
+  "Change history": "परिवर्तन इतिहास",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "ऑपरेशनल सेटिंग्स, आउटपुट स्टाइल और संसाधन सीमाओं में बदलाव, नवीनतम पहले। समय UTC में है।",
+  "Field": "फ़ील्ड",
+  "Before": "पहले",
+  "After": "बाद में",
+  "Saved": "सहेजा गया",
+  "No changes have been recorded yet.": "अभी तक कोई बदलाव दर्ज नहीं हुआ है।",
+  "Could not load change history.": "परिवर्तन इतिहास लोड नहीं हो सका।",
 };

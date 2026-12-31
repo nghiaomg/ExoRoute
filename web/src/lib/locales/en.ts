@@ -2004,4 +2004,12 @@ export const en = {
   "No usage reading yet": "No usage reading yet",
   "No providers to show.": "No providers to show.",
   "Could not load provider quotas.": "Could not load provider quotas.",
+  "Change history": "Change history",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.",
+  "Field": "Field",
+  "Before": "Before",
+  "After": "After",
+  "Saved": "Saved",
+  "No changes have been recorded yet.": "No changes have been recorded yet.",
+  "Could not load change history.": "Could not load change history.",
 } as const;

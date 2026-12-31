@@ -2012,4 +2012,12 @@ export const zh: Catalog = {
   "No usage reading yet": "暂无用量读数",
   "No providers to show.": "没有可显示的提供商。",
   "Could not load provider quotas.": "无法加载提供商配额。",
+  "Change history": "变更历史",
+  "Changes to operational settings, output styles and resource limits, newest first. Times are UTC.": "运行设置、输出风格和资源限制的变更，最新的在前。时间为 UTC。",
+  "Field": "字段",
+  "Before": "变更前",
+  "After": "变更后",
+  "Saved": "已保存",
+  "No changes have been recorded yet.": "尚未记录任何变更。",
+  "Could not load change history.": "无法加载变更历史。",
 };

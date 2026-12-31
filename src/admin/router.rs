@@ -246,8 +246,16 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
             get(settings::get_operational_settings).put(settings::update_operational_settings),
         )
         .route(
+            "/api/v1/admin/settings/operational/validate",
+            post(settings::validate_operational_settings),
+        )
+        .route(
             "/api/v1/admin/settings/operational/reset",
             post(settings::reset_operational_settings),
+        )
+        .route(
+            "/api/v1/admin/settings/audit",
+            get(settings::get_settings_audit),
         )
         .route(
             "/api/v1/admin/settings/output-styles",

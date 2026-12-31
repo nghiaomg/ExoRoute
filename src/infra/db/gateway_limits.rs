@@ -31,7 +31,18 @@ pub async fn save_gateway_resource_limits(
     let record = super::settings_records::gateway_limits_record(limits)?;
     database
         .write(move |transaction| {
-            transaction.put(Table::GatewayResourceLimits, SINGLETON_KEY, &record)
+            let current = transaction
+                .get::<Record>(Table::GatewayResourceLimits, SINGLETON_KEY)?
+                .unwrap_or_default();
+            transaction.put(Table::GatewayResourceLimits, SINGLETON_KEY, &record)?;
+            let changes = super::settings_audit::changed_fields(&current, &record);
+            super::settings_audit::append_entry(
+                transaction,
+                super::settings_audit::SettingsScope::GatewayResourceLimits,
+                super::settings_audit::SettingsAction::Save,
+                None,
+                &changes,
+            )
         })
         .await
 }
