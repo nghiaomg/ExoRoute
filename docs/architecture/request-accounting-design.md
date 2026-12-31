@@ -136,7 +136,7 @@ No change to the statistics code was made from this measurement. The rollup read
 
 Windows that start before the retention, including 90D, keep the request-log scan. Its totals come from the rows that pruning kept.
 
-Every response carries `coverage`. `source` names the path. `covered_from` is the second from which every request is counted: the window start for rollups, and one second after the oldest request-log entry kept for logs (null when the logs are empty). `complete` is true only when every request in the window is known to be counted. Pruning removes the oldest entries first, so a scan window is complete when its start falls after `covered_from`. Logs that do not reach back to the window start report `complete: false` even when nothing was pruned, for example on a server younger than the window. Storing the pruning boundary would make the flag exact. That is a storage change and is not part of this change.
+Every response carries `coverage`. `source` names the path. `covered_from` is the second from which every request is counted: the window start for rollups, and one second after the oldest request-log entry kept for logs (null when the logs are empty). `complete` is true only when every request in the window is known to be counted. Pruning removes the oldest entries first, so a scan window is complete when its start is at or after `covered_from`. Logs that do not reach back to the window start report `complete: false` even when nothing was pruned, for example on a server younger than the window. Storing the pruning boundary would make the flag exact. That is a storage change and is not part of this change.
 
 Measurement, run 2026-12-31 UTC, release builds of `b883428` ("before") and of the working tree on top of it ("after"):
 
