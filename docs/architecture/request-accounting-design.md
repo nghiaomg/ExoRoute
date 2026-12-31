@@ -89,3 +89,43 @@ What the change does:
 - The traffic endpoint still scans request logs and is not converted.
 - Option A keeps only the final attempt's outcome in the request list; `attempts` counts how many attempts the request made.
 - Option A loses per-attempt error detail in the request list. Per-attempt detail stays in the process log (`tracing`) and in provider usage.
+
+## Full-population re-measurement
+
+The p95 figures above were taken without recording each request's status. This section repeats the read paths and counts every attempt.
+
+- Run: 2026-12-31, commit `a67ff71` (code identical to `6f6ec97`), release build.
+- Machine: sandbox container, 4 vCPU, 16 GB RAM. The server, a Node load client and a Node mock upstream share those CPUs, so latencies include client and mock cost.
+- Data: a fresh database with 52,480 request-log rows in the 30-day window: 50,000 gateway requests seeded through the gateway, plus 2,480 from this run's gateway probes.
+- Workload: per endpoint, 10 warmup attempts (excluded from the sample, statuses reported separately), then 300 attempts at concurrency 4. Gateway attempts rotate over 50 gateway keys, so no key approaches its 5,000-token bucket.
+- Admin limit: raised for this run with `ADMIN_API_RATE_LIMIT_REQUESTS=1000000`. At the default of 300 requests per 60 seconds, the first probe recorded 289 successes and 11 `429`s for `statistics?range=1d`, and every later admin request got `429`.
+
+Latencies in ms for successful attempts. Every row below had 300 of 300 attempts return 200.
+
+| Endpoint | p50 | p95 | p99 | attempts/s |
+|---|---|---|---|---|
+| GET statistics?range=1d | 2.0 | 3.6 | 6.3 | 1,843 |
+| GET statistics?range=7d | 1.7 | 3.3 | 4.0 | 2,098 |
+| GET statistics?range=30d | 1.7 | 3.0 | 5.8 | 2,114 |
+| GET api-keys/{id}/statistics?range=7d | 1.5 | 4.5 | 6.6 | 2,192 |
+| GET api-keys/statistics | 0.6 | 1.2 | 3.2 | 5,784 |
+| GET api-keys (50 keys) | 2.0 | 3.1 | 4.4 | 1,902 |
+| GET overview?range=7d | 1.2 | 2.7 | 3.9 | 2,950 |
+| GET statistics/traffic?range=7D | 891.8 | 2,385 | 2,525.9 | 4.1 |
+| GET requests?page=1 | 2.7 | 5.4 | 8.2 | 1,273 |
+| GET requests?page=500 | 173.2 | 194.3 | 203.6 | 22.9 |
+| POST /v1/chat/completions | 2.4 | 6.9 | 15.8 | 1,282 |
+| POST /v1/chat/completions (stream, first chunk) | 2.2 | 7.0 | 8.3 | 1,362 |
+| POST /v1/responses | 2.1 | 5.6 | 7.0 | 1,562 |
+| POST /v1/messages | 2.1 | 6.2 | 7.3 | 1,536 |
+| GET /v1/models | 0.4 | 1.5 | 3.0 | 6,812 |
+
+Findings:
+
+- Four of the five earlier p95 values reproduce within 0.5 ms. `api-keys/{id}/statistics` measured 4.5 ms here against 2.8 ms earlier, and this run did not explain the gap.
+- `statistics/traffic` was not measured in the earlier record. Its request used lowercase `7d`, which the endpoint rejects with `400`, so that rejection would have looked like a fast response. With the correct `7D` range, p95 is 2.4 s. `traffic_series` reads request-log rows one at a time from `RequestLogIndex`, so its cost grows with the rows in the window. The scan cap is 100,000 rows (`MAX_HISTORY_SCAN_ROWS`); this run stayed below it (`truncated: false`), and latency at the cap was not measured.
+- `requests?page=500` costs 194 ms at p95 because deep offset pagination reads past the earlier pages.
+- Three of 52,480 logged requests failed, all with status `499` and the message `client disconnected before the stream completed`. The probe reads the first stream chunk and then cancels, so these three are client-side disconnects that the statistics count as failures.
+- Telemetry: `exoroute_dropped_request_logs_total 0` and `exoroute_dropped_api_key_usage_total 0`. The counters cover the process lifetime, which includes this run.
+
+No change to the statistics code was made from this measurement. The rollup reads sit about 1 ms above the cheapest route (`GET /v1/models`, p50 0.4 ms), and run-to-run variation is of the same size. A change there needs a profile first.
