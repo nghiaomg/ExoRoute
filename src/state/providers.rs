@@ -34,14 +34,14 @@ impl VertexTokenCache {
         let now = crate::state::clock::now_instant();
         cache.retain(|_, t| t.expires_at > now);
         const MAX_CACHED_TOKENS: usize = 256;
-        if cache.len() >= MAX_CACHED_TOKENS && !cache.contains_key(credential_id) {
-            if let Some(oldest) = cache
+        if cache.len() >= MAX_CACHED_TOKENS
+            && !cache.contains_key(credential_id)
+            && let Some(oldest) = cache
                 .iter()
                 .min_by_key(|(_, t)| t.expires_at)
                 .map(|(k, _)| k.clone())
-            {
-                cache.remove(&oldest);
-            }
+        {
+            cache.remove(&oldest);
         }
         const MARGIN: Duration = Duration::from_secs(300);
         const MAX_LIFETIME: Duration = Duration::from_secs(3600);

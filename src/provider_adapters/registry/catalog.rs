@@ -33,7 +33,6 @@ use super::super::DEVIN_DESKTOP_ADAPTER_ID;
 #[cfg(test)]
 use super::super::FIREWORKS_ADAPTER_ID;
 #[cfg(test)]
-#[cfg(test)]
 use super::super::GEMINI_ADAPTER_ID;
 #[cfg(test)]
 use super::super::GENERIC_ADAPTER_ID;
@@ -225,6 +224,7 @@ pub(crate) fn gateway_attempt_adapter(
 /// Descriptor flags for one registered adapter. Every field is derived —
 /// see the module doc — so registering a provider never requires keeping a
 /// second hand-written flag set in sync.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProviderCapabilities {
     /// The provider tracks local usage quotas (`local_quota_tracking`).
@@ -242,6 +242,7 @@ pub struct ProviderCapabilities {
     pub event_stream_response: bool,
 }
 
+#[cfg(test)]
 impl ProviderCapabilities {
     #[cfg(test)]
     fn derive(adapter: &'static dyn ProviderAdapter) -> Self {
@@ -257,6 +258,7 @@ impl ProviderCapabilities {
     }
 }
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProviderDescriptor {
     pub id: &'static str,
@@ -316,6 +318,7 @@ static DESCRIPTOR_ADAPTER_IDS: [&str; 44] = [
 
 #[cfg(test)]
 /// Descriptors derived once from the adapter and preset tables.
+#[cfg(test)]
 fn descriptors() -> &'static [ProviderDescriptor] {
     static DESCRIPTORS: std::sync::OnceLock<Vec<ProviderDescriptor>> = std::sync::OnceLock::new();
     DESCRIPTORS.get_or_init(|| {
