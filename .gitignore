@@ -100,3 +100,6 @@ docs/*
 # Locally built release binary dropped at the repo root
 /exoroute
 /exoroute.exe
+
+# Local screenshot captures: not source, not tracked.
+migration-screenshots/
