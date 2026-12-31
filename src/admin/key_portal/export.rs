@@ -12,10 +12,6 @@ use serde_json::{Value, json};
 pub(crate) const MAX_EXPORT_ROWS: usize = 200;
 /// Index entries examined per page while paging one key's export.
 pub(crate) const MAX_EXPORT_SCAN: usize = 512;
-/// Newest requests surfaced on the portal stats view.
-pub(crate) const MAX_RECENT_REQUESTS: usize = 64;
-/// Index entries examined for the portal stats recent-requests scan.
-pub(crate) const MAX_LOG_SCAN: usize = 512;
 
 /// Bounded, key-scoped request rows for CSV/JSON export. Reads through the
 /// per-key secondary index created in the same write transaction as each
@@ -135,46 +131,4 @@ pub(crate) fn usage_csv(requests: &[Value]) -> String {
         out.push('\n');
     }
     out
-}
-
-pub(crate) async fn recent_requests(
-    state: &crate::state::AdminRuntime,
-    key_id: &str,
-) -> Result<Vec<Value>, StorageError> {
-    let key_id = key_id.to_owned();
-    state
-        .db
-        .read(move |transaction| {
-            let prefix = crate::infra::db::request_log_api_key_index_prefix(&key_id)?;
-            let mut requests = Vec::new();
-            // Newest first: walk the per-key index in reverse. The primary
-            // row stays authoritative, so a stale index entry is skipped
-            // rather than trusted.
-            let page = transaction.request_log_index_reverse_page(&prefix, None, MAX_LOG_SCAN)?;
-            for (_, id) in page {
-                let record = transaction.request_log_record(&id)?.ok_or_else(|| {
-                    StorageError::Invalid("request log index points to a missing record".to_owned())
-                })?;
-                if record.optional_text("api_key_id")? != Some(key_id.as_str()) {
-                    continue;
-                }
-                requests.push(json!({
-                    "id": record.text("id")?,
-                    "timestamp": record.text("created_at")?,
-                    "model": record.text("model")?,
-                    "provider": record.optional_text("provider_id")?,
-                    "status_code": record.integer("status")?,
-                    "input_tokens": record.optional_integer("input_tokens")?.unwrap_or(0),
-                    "output_tokens": record.optional_integer("output_tokens")?.unwrap_or(0),
-                    "cached_tokens": record.optional_integer("cached_tokens")?.unwrap_or(0),
-                    "latency_ms": record.integer("duration_ms")?,
-                    "cost_micro_usd": record.optional_integer("cost_micro_usd")?,
-                }));
-                if requests.len() >= MAX_RECENT_REQUESTS {
-                    break;
-                }
-            }
-            Ok(requests)
-        })
-        .await
 }

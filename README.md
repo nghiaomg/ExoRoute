@@ -142,6 +142,7 @@ Invalid YAML is rejected safely while the last known-good catalog stays active; 
 | `EXOROUTE_ADMIN_KEY` | (auto-generated) | Initial admin authentication secret |
 | `EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS` | `false` | Allow routing to localhost/private-IP upstreams |
 | `EXOROUTE_TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For` from a loopback reverse proxy |
+| `EXOROUTE_MCP_ENABLED` | `false` | Serve the read-only MCP endpoint at `/mcp`, scoped to each gateway key |
 
 ### CLI flags
 
@@ -182,6 +183,29 @@ LMDB import is scheduled for removal in the next release. Upgrade through this r
 
 Use the dashboard export/import for a portable backup, or stop ExoRoute before copying the entire database environment directory (including `request-packs/`). Keep the existing master key separately to restore encrypted provider credentials. Older binaries cannot open the new live storage layout. Compression savings depend on the request mix and the size of the indexes.
 
+
+### MCP endpoint
+
+With `EXOROUTE_MCP_ENABLED=true`, ExoRoute serves a read-only [Model Context Protocol](https://modelcontextprotocol.io) endpoint at `POST /mcp`. Each client authenticates with one of its own gateway API keys and sees only that key's data. The tools are:
+
+- `get_usage`: request, token, spend and model totals for the last `24h`, `7d` or `30d`.
+- `list_recent_requests`: up to 64 recent requests with metadata only. Prompts and responses are never returned.
+
+The endpoint speaks Streamable HTTP with JSON responses and supports protocol revisions `2025-11-25` and `2025-06-18`. It refuses any request that carries an `Origin` header, so browsers cannot call it. Batch requests and the GET and DELETE methods are refused. The newest protocol revision has not been checked against its official text.
+
+Example client configuration, with a placeholder key:
+
+```json
+{
+  "mcpServers": {
+    "exoroute": {
+      "type": "http",
+      "url": "http://127.0.0.1:8686/mcp",
+      "headers": { "Authorization": "Bearer exo_replace_with_your_gateway_key" }
+    }
+  }
+}
+```
 
 ### Reverse Proxy Note (A14-10)
 

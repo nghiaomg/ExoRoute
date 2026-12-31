@@ -9,10 +9,13 @@
 use super::api_keys::{ExportQuery, build_usage_export};
 use super::cookie_policy::cookie_is_secure;
 use super::errors::admin_rate_limited_response;
-use super::export::recent_requests;
 use super::session::*;
 use super::*;
+use crate::infra::db::api_key_holder::{
+    active_api_key_record, api_key_holder_json, recent_api_key_requests,
+};
 use crate::infra::db::stores::ApiKeyStore;
+use crate::infra::telemetry::{key_statistics_models, key_statistics_summary};
 use axum::{
     body::Body,
     extract::{Query, Request, State},
@@ -20,7 +23,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 #[cfg(test)]
-use serde_json::{Value, json};
+use serde_json::json;
 pub(crate) async fn login(
     State(state): State<crate::state::AdminRuntime>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,
@@ -69,13 +72,13 @@ pub(crate) async fn login(
         Ok(None) => return unauthorized().into_response(),
         Err(error) => return internal(error).into_response(),
     };
-    let record = match key_record(&state, &key_id).await {
+    let record = match active_api_key_record(&state.db, &key_id).await {
         Ok(Some(record)) => record,
         Ok(None) => return unauthorized().into_response(),
         Err(error) => return internal(error).into_response(),
     };
     let spent = api_key_spent_cost(&state.db, &telemetry, &key_id).await;
-    let key = match key_json(&record, spent) {
+    let key = match api_key_holder_json(&record, spent) {
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
@@ -148,7 +151,7 @@ pub(crate) async fn session(
         Some(payload) => payload,
         None => return unauthorized().into_response(),
     };
-    let record = match key_record(&state, &payload.k).await {
+    let record = match active_api_key_record(&state.db, &payload.k).await {
         Ok(Some(record)) => record,
         Ok(None) => return unauthorized().into_response(),
         Err(error) => return internal(error).into_response(),
@@ -161,7 +164,7 @@ pub(crate) async fn session(
         return unauthorized().into_response();
     }
     let spent = api_key_spent_cost(&state.db, &telemetry, &payload.k).await;
-    let key = match key_json(&record, spent) {
+    let key = match api_key_holder_json(&record, spent) {
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
@@ -184,7 +187,7 @@ pub(crate) async fn stats(
         Some(payload) => payload,
         None => return unauthorized().into_response(),
     };
-    let record = match key_record(&state, &payload.k).await {
+    let record = match active_api_key_record(&state.db, &payload.k).await {
         Ok(Some(record)) => record,
         Ok(None) => return unauthorized().into_response(),
         Err(error) => return internal(error).into_response(),
@@ -197,7 +200,7 @@ pub(crate) async fn stats(
         return unauthorized().into_response();
     }
     let spent = api_key_spent_cost(&state.db, &telemetry, &payload.k).await;
-    let key = match key_json(&record, spent) {
+    let key = match api_key_holder_json(&record, spent) {
         Ok(key) => key,
         Err(error) => return internal(error).into_response(),
     };
@@ -210,36 +213,7 @@ pub(crate) async fn stats(
         Ok(snapshot) => snapshot,
         Err(error) => return internal(error).into_response(),
     };
-    let number = |field: &str| -> i64 { snapshot.get(field).and_then(Value::as_i64).unwrap_or(0) };
-    let input_tokens = number("input_tokens");
-    let output_tokens = number("output_tokens");
-    let cached_tokens = number("cached_tokens");
-    let models = snapshot
-        .get("model_breakdown")
-        .and_then(Value::as_array)
-        .map(|rows| {
-            rows.iter()
-                .map(|row| {
-                    let average_latency_ms = row
-                        .get("average_latency_ms")
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0);
-                    json!({
-                        "model": row.get("model").and_then(Value::as_str).unwrap_or(""),
-                        "provider": row.get("provider").and_then(Value::as_str).unwrap_or(""),
-                        "requests": row.get("requests").and_then(Value::as_i64).unwrap_or(0),
-                        "failed": row.get("failures").and_then(Value::as_i64).unwrap_or(0),
-                        "total_tokens": row.get("input_tokens").and_then(Value::as_i64).unwrap_or(0)
-                            + row.get("output_tokens").and_then(Value::as_i64).unwrap_or(0)
-                            + row.get("cached_tokens").and_then(Value::as_i64).unwrap_or(0),
-                        "cost_micro_usd": row.get("cost_micro_usd").and_then(Value::as_i64).unwrap_or(0),
-                        "avg_latency_ms": average_latency_ms,
-                    })
-                })
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    let recent = match recent_requests(&state, &payload.k).await {
+    let recent = match recent_api_key_requests(&state.db, &payload.k).await {
         Ok(recent) => recent,
         Err(error) => return internal(error).into_response(),
     };
@@ -247,23 +221,8 @@ pub(crate) async fn stats(
         StatusCode::OK,
         Json(json!({
             "key": key,
-            "summary": {
-                "total_requests": number("total_requests"),
-                "success_requests": number("successes"),
-                "failed_requests": number("failures"),
-                "success_rate": snapshot.get("success_rate").and_then(Value::as_f64).unwrap_or(0.0),
-                "input_tokens": input_tokens,
-                "output_tokens": output_tokens,
-                "cached_tokens": cached_tokens,
-                "total_tokens": input_tokens.saturating_add(output_tokens).saturating_add(cached_tokens),
-                "total_cost_micro_usd": snapshot
-                    .get("cost")
-                    .and_then(|cost| cost.get("cost_micro_usd"))
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0),
-                "avg_latency_ms": snapshot.get("average_latency_ms").and_then(Value::as_f64).unwrap_or(0.0),
-            },
-            "models": models,
+            "summary": key_statistics_summary(&snapshot),
+            "models": key_statistics_models(&snapshot),
             "recent_requests": recent,
         })),
     )
@@ -287,7 +246,7 @@ pub(crate) async fn export(
     // shared builder used by the admin export intentionally does not apply
     // this check (admin export of a disabled key is legitimate), so the
     // check lives only in this portal handler.
-    let record = match key_record(&state, &payload.k).await {
+    let record = match active_api_key_record(&state.db, &payload.k).await {
         Ok(Some(record)) => record,
         Ok(None) => return unauthorized().into_response(),
         Err(error) => return internal(error).into_response(),

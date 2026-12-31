@@ -21,6 +21,7 @@ pub(crate) mod route_plan;
 #[cfg(test)]
 mod tests;
 
+pub(crate) mod api_key_holder;
 pub(crate) mod api_keys;
 pub mod fields;
 pub(crate) mod keys;

@@ -98,6 +98,7 @@ pub(crate) fn router(state: AppState) -> Router {
         .merge(gateway)
         .merge(crate::admin::key_portal::router())
         .merge(admin)
+        .merge(crate::mcp::router(&state))
         .fallback(axum::routing::get(crate::static_assets::serve))
         .layer(TraceLayer::new_for_http().make_span_with(
             |request: &axum::http::Request<axum::body::Body>| {

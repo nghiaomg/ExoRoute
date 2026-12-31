@@ -45,6 +45,8 @@ pub struct Config {
     pub master_key: Option<[u8; 32]>,
     pub allow_private_provider_urls: bool,
     pub trust_proxy_headers: bool,
+    /// Serves the read-only MCP endpoint at `/mcp`. Off unless `EXOROUTE_MCP_ENABLED=true`.
+    pub mcp_enabled: bool,
     pub connect_timeout: Duration,
     pub request_timeout: Duration,
     pub stream_idle_timeout: Duration,
@@ -97,6 +99,9 @@ impl Config {
                 .map(|value| value.eq_ignore_ascii_case("true"))
                 .unwrap_or(false),
             trust_proxy_headers: env::var("EXOROUTE_TRUST_PROXY_HEADERS")
+                .map(|value| value.eq_ignore_ascii_case("true"))
+                .unwrap_or(false),
+            mcp_enabled: env::var("EXOROUTE_MCP_ENABLED")
                 .map(|value| value.eq_ignore_ascii_case("true"))
                 .unwrap_or(false),
             connect_timeout: operational.connect_timeout,

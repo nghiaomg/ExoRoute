@@ -19,6 +19,7 @@ fn bind_test_config(bind: std::net::SocketAddr) -> Config {
         master_key: None,
         allow_private_provider_urls: false,
         trust_proxy_headers: false,
+        mcp_enabled: false,
         connect_timeout: std::time::Duration::from_secs(1),
         request_timeout: std::time::Duration::from_secs(1),
         stream_idle_timeout: std::time::Duration::from_secs(1),

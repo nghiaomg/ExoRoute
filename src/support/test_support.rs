@@ -64,6 +64,7 @@ impl TestDatabase {
             master_key: None,
             allow_private_provider_urls: false,
             trust_proxy_headers: false,
+            mcp_enabled: false,
             connect_timeout: Duration::from_secs(1),
             request_timeout: Duration::from_secs(2),
             stream_idle_timeout: Duration::from_secs(1),

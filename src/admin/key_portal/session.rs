@@ -8,14 +8,13 @@
 
 use super::*;
 use crate::infra::storage::StorageError;
-use crate::security::api_key_scope::ApiKeyScope;
 use axum::{
     http::{HeaderMap, StatusCode},
     response::Response,
 };
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -290,60 +289,6 @@ pub(super) fn clear_cookie(response: &mut Response, secure: bool) {
     let value =
         format!("{COOKIE_NAME}=; Path={COOKIE_PATH}; Max-Age=0; HttpOnly; SameSite=Lax{suffix}");
     append_cookie_header(response, &value);
-}
-
-pub(super) async fn key_record(
-    state: &crate::state::AdminRuntime,
-    key_id: &str,
-) -> Result<Option<crate::infra::storage::Record>, StorageError> {
-    let key_id = key_id.to_owned();
-    state
-        .db
-        .read(move |transaction| {
-            let Some(record) = transaction.get::<crate::infra::storage::Record>(
-                crate::infra::storage::Table::ApiKeys,
-                &key_id,
-            )?
-            else {
-                return Ok(None);
-            };
-            if record.boolean("enabled")? && !api_key_is_expired(&record) {
-                Ok(Some(record))
-            } else {
-                Ok(None)
-            }
-        })
-        .await
-}
-
-pub(super) fn key_json(
-    record: &crate::infra::storage::Record,
-    spent_cost_micro_usd: u64,
-) -> Result<Value, StorageError> {
-    let id = record.text("id")?;
-    let scope = ApiKeyScope::from_record(record);
-    let (allowed_providers, allowed_models) = match &scope {
-        Ok(scope) => (
-            json!(scope.allowed_provider_ids()),
-            json!(scope.stored_model_rules()),
-        ),
-        Err(_) => (Value::Null, Value::Null),
-    };
-    Ok(json!({
-        "id": id,
-        "name": record.text("name")?,
-        "prefix": format!("exo_{}", id.chars().take(8).collect::<String>()),
-        "enabled": record.boolean("enabled")?,
-        "allowed_providers": allowed_providers,
-        "allowed_models": allowed_models,
-        "created_at": record.text("created_at")?,
-        "last_used_at": record.optional_text("last_used_at")?,
-        "max_cost_micro_usd": record
-            .optional_integer("max_cost_micro_usd")?
-            .and_then(|value| u64::try_from(value).ok()),
-        "spent_cost_micro_usd": spent_cost_micro_usd,
-        "expires_at": record.optional_text("expires_at")?,
-    }))
 }
 
 pub(super) fn unauthorized() -> (StatusCode, Json<Value>) {

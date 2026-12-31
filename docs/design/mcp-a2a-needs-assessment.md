@@ -1,8 +1,8 @@
 # MCP and A2A: needs assessment
 
-Status: assessment only. Nothing here is implemented. Building either protocol waits for the decisions in [Decisions to confirm](#decisions-to-confirm).
+Status: Option 1 is implemented as a read-only MCP endpoint, scoped to each gateway key and off by default (`EXOROUTE_MCP_ENABLED=true`). A2A is not implemented. The answers taken and the questions still open are in [Decisions](#decisions).
 
-Assessed at `6f6ec97` on `develop`, 2026-12-31.
+Assessed at `6f6ec97` on `develop`, 2026-12-31. The implementation is described in [What was built](#what-was-built).
 
 ## Verification state
 
@@ -70,12 +70,24 @@ Out of scope for a gateway.
 
 The only JSON-RPC implementation is the Devin ACP client inside `src/provider_adapters/devin_cli/`. Feature boundaries forbid an MCP module from importing it. Sharing requires moving the framing into `src/support/` first, which changes Devin code and needs its own review.
 
-## Decisions to confirm
+## What was built
 
-1. **Scope.** Build Option 1 only, with A2A deferred?
-2. **Authorization.** Scoped gateway API key on the MCP endpoint, or admin session only?
-3. **Default state.** Off until enabled in settings?
-4. **Verification.** Should the environment allow `modelcontextprotocol.io` and `a2a-protocol.org`, so the specification can be read before implementation? Only the owner can change the environment.
+- **Endpoint.** `POST /mcp` only. Every other method returns 405. The server issues no `Mcp-Session-Id`: each request stands alone, so no session table exists.
+- **Authentication.** `Authorization: Bearer <gateway key>` (or `x-api-key`, `x-goog-api-key`), through the gateway key middleware. That middleware supplies the per-key rate limit and the in-flight bound, so the endpoint shares both with `/v1`.
+- **Origin.** A request that carries any `Origin` header gets 403 before authentication. The allowlist is empty, so browsers cannot reach the endpoint. The check lives in `src/mcp/`, not `src/gateway/`, so the feature boundary holds.
+- **Protocol.** Revisions `2025-11-25` and `2025-06-18` are supported. An unsupported `MCP-Protocol-Version` header returns 400. Batches return `-32600`. The body is capped at 64 KiB (413). Content type must be `application/json` (415).
+- **Tools.** `get_usage` takes `range` of `24h`, `7d` or `30d`, and returns the key's request, token, spend and model totals. `list_recent_requests` takes `limit` from 1 to 64 and returns metadata rows only, with no request or response content. Both tools are annotated read-only and reject unknown fields.
+- **Data scope.** Results come from the caller's key only. The key ID is taken from the authenticated context, never from arguments. A disabled or expired key gets an error result.
+- **Shared reads.** The key-holder reads moved to `src/infra/db/api_key_holder.rs` and `src/infra/telemetry/key_statistics.rs`. The key portal and MCP both import them, so MCP does not import from the admin feature.
+- **Tests.** Thirteen HTTP-level tests in `src/mcp/tests.rs` cover authentication, Origin refusal, version negotiation, the tool schemas, scoping, bounds and JSON-RPC errors.
+- **Not verified.** No real MCP client has connected to the endpoint, and the `2026-07-28` revision has not been checked against the official text (see the table above).
+
+## Decisions
+
+1. **Scope.** Taken: Option 1 only. A2A stays deferred, and its blockers above are unchanged.
+2. **Authorization.** Taken: a gateway API key, and only that key's data. The admin-wide candidates (quota overview, provider list, global statistics) are not exposed. No admin credential fits an MCP client, and a static admin key would be a long-lived admin credential. **Open:** whether an admin-scoped tier should exist, and which credential it would use.
+3. **Default state.** Taken: off unless `EXOROUTE_MCP_ENABLED=true`. **Open:** a dashboard toggle, which would need strings in all 12 locales.
+4. **Verification.** **Open.** The specification hosts are still unreachable from the sandbox. Allowing them is the owner's environment decision.
 
 ## Outstanding verification
 

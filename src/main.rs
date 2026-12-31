@@ -3,6 +3,7 @@ mod app;
 mod config;
 mod gateway;
 mod infra;
+mod mcp;
 mod protocol;
 mod provider_adapters;
 mod security;

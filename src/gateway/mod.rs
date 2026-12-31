@@ -68,7 +68,7 @@ const MAX_REQUEST_LOG_ERROR_CHARS: usize = 8 * 1024;
 pub(crate) struct GatewayRequestContext {
     resource_limits: GatewayResourceLimits,
     operational_settings: OperationalSettings,
-    api_key_id: String,
+    pub(crate) api_key_id: String,
     /// Authorization snapshot taken when the key was authenticated. It travels
     /// with the request so scoped keys stay scoped through continuity work.
     api_key_scope: Arc<ApiKeyScope>,
