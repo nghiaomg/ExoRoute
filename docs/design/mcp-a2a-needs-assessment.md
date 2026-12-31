@@ -85,7 +85,7 @@ The only JSON-RPC implementation is the Devin ACP client inside `src/provider_ad
 ## Decisions
 
 1. **Scope.** Taken: Option 1 only. A2A stays deferred, and its blockers above are unchanged.
-2. **Authorization.** Taken: a gateway API key, and only that key's data. The admin-wide candidates (quota overview, provider list, global statistics) are not exposed. No admin credential fits an MCP client, and a static admin key would be a long-lived admin credential. **Open:** whether an admin-scoped tier should exist, and which credential it would use.
+2. **Authorization.** Taken: a gateway API key, and only that key's data. The admin-wide candidates (quota overview, provider list, global statistics) are not exposed. No admin credential fits an MCP client, and a static admin key would be a long-lived admin credential. **Decided in [ADR 0002](adr-0002-statistics-coverage-and-admin-mcp.md):** no admin-scoped tier for now. When it is revisited, it uses a separate, revocable, read-only `mcp_admin` credential.
 3. **Default state.** Taken: off unless `EXOROUTE_MCP_ENABLED=true`. **Open:** a dashboard toggle, which would need strings in all 12 locales.
 4. **Verification.** **Open.** The specification hosts are still unreachable from the sandbox. Allowing them is the owner's environment decision.
 
