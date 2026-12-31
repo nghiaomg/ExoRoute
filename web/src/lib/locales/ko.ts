@@ -2022,4 +2022,12 @@ export const ko: Catalog = {
   "No changes have been recorded yet.": "아직 기록된 변경 사항이 없습니다.",
   "Could not load change history.": "변경 기록을 불러올 수 없습니다.",
   "Choose a model above to start chatting.": "위에서 모델을 선택하면 대화를 시작할 수 있습니다.",
+  "Call the gateway with this key as a Bearer token": "이 키를 Bearer 토큰으로 사용해 게이트웨이를 호출하세요",
+  "Never": "없음",
+  "No requests in the last {range}": "최근 {range} 동안 요청이 없습니다",
+  "Send a request with this key and it will appear here within a few seconds.": "이 키로 요청을 보내면 몇 초 안에 여기에 표시됩니다.",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "최근 요청 {total}건 중 최신 {shown}건을 표시합니다. 전체 기간은 JSON을 내보내세요.",
+  "Spend {spent} of {cap} cap": "한도 {cap} 중 {spent} 사용",
+  "{input} in · {output} out": "입력 {input} · 출력 {output}",
+  "{ok} succeeded · {failed} failed": "성공 {ok} · 실패 {failed}",
 };

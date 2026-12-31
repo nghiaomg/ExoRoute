@@ -2017,4 +2017,12 @@ export const vi: Record<TranslationKey, string> = {
   "No changes have been recorded yet.": "Chưa có thay đổi nào được ghi lại.",
   "Could not load change history.": "Không thể tải lịch sử thay đổi.",
   "Choose a model above to start chatting.": "Chọn một model ở trên để bắt đầu trò chuyện.",
+  "Call the gateway with this key as a Bearer token": "Gọi gateway với key này làm Bearer token",
+  "Never": "Chưa bao giờ",
+  "No requests in the last {range}": "Chưa có yêu cầu nào trong {range} qua",
+  "Send a request with this key and it will appear here within a few seconds.": "Gửi một yêu cầu bằng key này, kết quả sẽ hiện ở đây trong vài giây.",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "Hiển thị {shown} yêu cầu gần nhất trên tổng {total}. Xuất JSON để xem toàn bộ khoảng thời gian.",
+  "Spend {spent} of {cap} cap": "Đã chi {spent} trên hạn mức {cap}",
+  "{input} in · {output} out": "{input} vào · {output} ra",
+  "{ok} succeeded · {failed} failed": "{ok} thành công · {failed} thất bại",
 };

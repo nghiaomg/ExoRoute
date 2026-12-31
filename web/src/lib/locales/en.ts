@@ -2013,4 +2013,12 @@ export const en = {
   "No changes have been recorded yet.": "No changes have been recorded yet.",
   "Could not load change history.": "Could not load change history.",
   "Choose a model above to start chatting.": "Choose a model above to start chatting.",
+  "Call the gateway with this key as a Bearer token": "Call the gateway with this key as a Bearer token",
+  "Never": "Never",
+  "No requests in the last {range}": "No requests in the last {range}",
+  "Send a request with this key and it will appear here within a few seconds.": "Send a request with this key and it will appear here within a few seconds.",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.",
+  "Spend {spent} of {cap} cap": "Spend {spent} of {cap} cap",
+  "{input} in · {output} out": "{input} in · {output} out",
+  "{ok} succeeded · {failed} failed": "{ok} succeeded · {failed} failed",
 } as const;

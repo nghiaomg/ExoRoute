@@ -2023,4 +2023,12 @@ export const hi: Catalog = {
   "No changes have been recorded yet.": "अभी तक कोई बदलाव दर्ज नहीं हुआ है।",
   "Could not load change history.": "परिवर्तन इतिहास लोड नहीं हो सका।",
   "Choose a model above to start chatting.": "चैट शुरू करने के लिए ऊपर एक मॉडल चुनें।",
+  "Call the gateway with this key as a Bearer token": "इस कुंजी को Bearer टोकन के रूप में उपयोग करके गेटवे को कॉल करें",
+  "Never": "कभी नहीं",
+  "No requests in the last {range}": "पिछले {range} में कोई अनुरोध नहीं",
+  "Send a request with this key and it will appear here within a few seconds.": "इस कुंजी से एक अनुरोध भेजें, वह कुछ सेकंड में यहाँ दिखाई देगा।",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "हाल के {total} अनुरोधों में से नवीनतम {shown} दिखाए जा रहे हैं। पूरी अवधि के लिए JSON निर्यात करें।",
+  "Spend {spent} of {cap} cap": "{cap} की सीमा में से {spent} खर्च",
+  "{input} in · {output} out": "इनपुट {input} · आउटपुट {output}",
+  "{ok} succeeded · {failed} failed": "{ok} सफल · {failed} विफल",
 };

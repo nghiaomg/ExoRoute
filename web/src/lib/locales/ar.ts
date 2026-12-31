@@ -2023,4 +2023,12 @@ export const ar: Catalog = {
   "No changes have been recorded yet.": "لم يتم تسجيل أي تغييرات بعد.",
   "Could not load change history.": "تعذر تحميل سجل التغييرات.",
   "Choose a model above to start chatting.": "اختر نموذجًا من الأعلى لبدء المحادثة.",
+  "Call the gateway with this key as a Bearer token": "استدعِ البوابة بهذا المفتاح كرمز Bearer",
+  "Never": "أبدًا",
+  "No requests in the last {range}": "لا توجد طلبات خلال آخر {range}",
+  "Send a request with this key and it will appear here within a few seconds.": "أرسل طلبًا بهذا المفتاح وسيظهر هنا خلال ثوانٍ.",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "عرض أحدث {shown} من أصل {total} طلبًا حديثًا. صدّر JSON للاطلاع على الفترة كاملة.",
+  "Spend {spent} of {cap} cap": "أُنفق {spent} من حد {cap}",
+  "{input} in · {output} out": "إدخال {input} · إخراج {output}",
+  "{ok} succeeded · {failed} failed": "{ok} ناجح · {failed} فاشل",
 };

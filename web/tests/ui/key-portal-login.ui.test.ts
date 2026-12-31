@@ -114,12 +114,12 @@ describe('API key login and read-only key portal', () => {
     const load = vi.spyOn(keyPortalApi, 'stats').mockResolvedValue(stats);
     const onSignOut = vi.fn();
     renderSolid(KeyPortalPageSolid, { tr, locale: 'en', session, onSignOut });
-    expect(await screen.findByText('128')).toBeTruthy();
+    expect((await screen.findAllByText('128')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Time range')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Model breakdown' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Recent requests' })).toBeTruthy();
     expect(screen.getAllByText('gpt-4o').length).toBeGreaterThan(0);
-    expect(screen.getByText('200')).toBeTruthy();
+    expect(screen.getAllByText('200').length).toBeGreaterThan(0);
     await fireEvent.click(screen.getByRole('button', { name: '7d' }));
     await waitFor(() => expect(load).toHaveBeenCalledWith('7d'));
     await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));

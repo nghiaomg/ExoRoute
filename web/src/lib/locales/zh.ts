@@ -2021,4 +2021,12 @@ export const zh: Catalog = {
   "No changes have been recorded yet.": "尚未记录任何变更。",
   "Could not load change history.": "无法加载变更历史。",
   "Choose a model above to start chatting.": "请先在上方选择一个模型开始对话。",
+  "Call the gateway with this key as a Bearer token": "使用此密钥作为 Bearer 令牌调用网关",
+  "Never": "从未",
+  "No requests in the last {range}": "最近 {range} 内没有请求",
+  "Send a request with this key and it will appear here within a few seconds.": "使用此密钥发送一次请求，几秒钟内即可在此处看到。",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "显示最近 {total} 个请求中的最新 {shown} 个。导出 JSON 可查看完整时间范围。",
+  "Spend {spent} of {cap} cap": "已花费 {spent}，上限 {cap}",
+  "{input} in · {output} out": "输入 {input} · 输出 {output}",
+  "{ok} succeeded · {failed} failed": "{ok} 成功 · {failed} 失败",
 };

@@ -2022,4 +2022,12 @@ export const id: Catalog = {
   "No changes have been recorded yet.": "Belum ada perubahan yang tercatat.",
   "Could not load change history.": "Riwayat perubahan tidak dapat dimuat.",
   "Choose a model above to start chatting.": "Pilih model di atas untuk mulai mengobrol.",
+  "Call the gateway with this key as a Bearer token": "Panggil gateway dengan kunci ini sebagai Bearer token",
+  "Never": "Tidak pernah",
+  "No requests in the last {range}": "Tidak ada permintaan dalam {range} terakhir",
+  "Send a request with this key and it will appear here within a few seconds.": "Kirim permintaan dengan kunci ini, hasilnya akan muncul di sini dalam beberapa detik.",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "Menampilkan {shown} permintaan terbaru dari {total}. Ekspor JSON untuk seluruh rentang waktu.",
+  "Spend {spent} of {cap} cap": "Pengeluaran {spent} dari batas {cap}",
+  "{input} in · {output} out": "{input} masuk · {output} keluar",
+  "{ok} succeeded · {failed} failed": "{ok} berhasil · {failed} gagal",
 };

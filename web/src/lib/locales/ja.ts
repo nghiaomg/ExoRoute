@@ -2022,4 +2022,12 @@ export const ja: Catalog = {
   "No changes have been recorded yet.": "まだ変更は記録されていません。",
   "Could not load change history.": "変更履歴を読み込めませんでした。",
   "Choose a model above to start chatting.": "上でモデルを選択すると会話を始められます。",
+  "Call the gateway with this key as a Bearer token": "このキーを Bearer トークンとしてゲートウェイを呼び出す",
+  "Never": "なし",
+  "No requests in the last {range}": "直近 {range} にリクエストはありません",
+  "Send a request with this key and it will appear here within a few seconds.": "このキーでリクエストを送信すると、数秒以内にここに表示されます。",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "最新の {shown} 件を表示しています（直近のリクエスト全 {total} 件中）。全期間は JSON をエクスポートしてください。",
+  "Spend {spent} of {cap} cap": "{cap} の上限のうち {spent} を使用",
+  "{input} in · {output} out": "入力 {input} · 出力 {output}",
+  "{ok} succeeded · {failed} failed": "成功 {ok} · 失敗 {failed}",
 };

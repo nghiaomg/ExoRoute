@@ -2022,4 +2022,12 @@ export const de: Catalog = {
   "No changes have been recorded yet.": "Noch keine Änderungen aufgezeichnet.",
   "Could not load change history.": "Der Änderungsverlauf konnte nicht geladen werden.",
   "Choose a model above to start chatting.": "Wählen Sie oben ein Modell aus, um zu chatten.",
+  "Call the gateway with this key as a Bearer token": "Rufe das Gateway mit diesem Schlüssel als Bearer-Token auf",
+  "Never": "Nie",
+  "No requests in the last {range}": "Keine Anfragen in den letzten {range}",
+  "Send a request with this key and it will appear here within a few seconds.": "Sende eine Anfrage mit diesem Schlüssel, sie erscheint hier innerhalb weniger Sekunden.",
+  "Showing the latest {shown} of {total} recent requests. Export JSON for the full range.": "Es werden die neuesten {shown} von {total} Anfragen angezeigt. Exportiere JSON für den vollständigen Zeitraum.",
+  "Spend {spent} of {cap} cap": "Ausgaben {spent} von {cap} Limit",
+  "{input} in · {output} out": "{input} ein · {output} aus",
+  "{ok} succeeded · {failed} failed": "{ok} erfolgreich · {failed} fehlgeschlagen",
 };
