@@ -122,7 +122,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
                   <strong class="text-lg font-semibold text-chat-ink">{props.tr('Start chatting with AI')}</strong>
                   <p class="m-0 text-sm text-chat-muted">{props.tr('Experiment with AI models through the ExoRoute Gateway.')}</p>
                   <Show when={!store.selectedModel}>
-                    <p class="m-0 text-sm font-medium text-chat-accent">{props.tr('Choose a model above to start chatting.')}</p>
+                    <p class="m-0 text-sm font-medium text-chat-ink">{props.tr('Choose a model above to start chatting.')}</p>
                   </Show>
                   <div class="chat-suggestions mt-2 flex flex-wrap justify-center gap-2">
                     <button type="button" class="chat-suggestion rounded-lg border border-chat-line bg-chat-panel px-3 py-2 text-sm text-chat-ink transition-colors hover:border-chat-accent hover:text-chat-accent disabled:cursor-not-allowed disabled:opacity-50" disabled={!store.selectedModel || store.streaming} onClick={() => void store.send('Summarize this text in 3 bullet points: ExoRoute is a protocol gateway that normalizes client and provider formats, adds retries, combos, quota tracking, and per-key scoping.')}>{props.tr('Summarize text into 3 bullet points')}</button>
