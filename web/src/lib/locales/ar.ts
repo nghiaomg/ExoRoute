@@ -2044,4 +2044,7 @@ export const ar: Catalog = {
   "Total tokens per model in the selected range.": "إجمالي الرموز لكل نموذج في الفترة المحددة.",
   "Views": "العروض",
   "p95": "p95",
+  "Copy model ID": "نسخ معرّف النموذج",
+  "Cache hit rate": "معدل إصابة الذاكرة المؤقتة",
+  "{cached} cached · {rate} cache hit": "{cached} مخزّنة مؤقتًا · {rate} إصابة للذاكرة المؤقتة",
 };

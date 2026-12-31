@@ -40,6 +40,9 @@ export interface KeyPortalModelRow {
   provider: string;
   requests: number;
   failed: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_tokens: number;
   total_tokens: number;
   cost_micro_usd: number;
   avg_latency_ms: number;

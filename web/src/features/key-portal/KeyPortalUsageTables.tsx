@@ -1,9 +1,11 @@
-import { For, Show } from 'solid-js';
+import { For, Show, createSignal } from 'solid-js';
 import { formatCostMicroUsd, formatCount, formatRequestTime, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/keyPortal';
 
 export const RECENT_REQUESTS_SHOWN = 20;
+
+const textAction = 'border-0 bg-transparent p-0 text-xs text-muted underline-offset-4 hover:text-ink hover:underline';
 
 export interface KeyPortalUsageTablesProps {
   tr: Translate;
@@ -27,6 +29,16 @@ function statusTone(status: number): string {
 
 export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
   const shown = () => props.recent.slice(0, RECENT_REQUESTS_SHOWN);
+  const [copiedModel, setCopiedModel] = createSignal<string | null>(null);
+  const copyModel = async (model: string) => {
+    try {
+      await navigator.clipboard.writeText(model);
+      setCopiedModel(model);
+      setTimeout(() => setCopiedModel((current) => (current === model ? null : current)), 1500);
+    } catch {
+      setCopiedModel(null);
+    }
+  };
   return <div class="grid gap-8">
     <Show when={props.view === 'models'}>
     <section class="grid gap-3" aria-labelledby="key-portal-models-title">
@@ -39,9 +51,12 @@ export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
               <th class={th}>{props.tr('Provider')}</th>
               <th class={thNum}>{props.tr('Requests')}</th>
               <th class={thNum}>{props.tr('Failed')}</th>
-              <th class={thNum}>{props.tr('Tokens')}</th>
+              <th class={thNum}>{props.tr('Input tokens')}</th>
+              <th class={thNum}>{props.tr('Output tokens')}</th>
+              <th class={thNum}>{props.tr('Cached tokens')}</th>
               <th class={thNum}>{props.tr('Average Latency')}</th>
               <th class={thNum}>{props.tr('Cost')}</th>
+              <th class={thNum}><span class="sr-only">{props.tr('Actions')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -50,9 +65,16 @@ export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
               <td class={`${td} text-muted`}>{row.provider || '—'}</td>
               <td class={tdNum}>{formatCount(row.requests, props.locale)}</td>
               <td class={`${tdNum} ${row.failed > 0 ? 'text-fail' : 'text-muted'}`}>{formatCount(row.failed, props.locale)}</td>
-              <td class={tdNum}>{formatCount(row.total_tokens, props.locale)}</td>
+              <td class={tdNum}>{formatCount(row.input_tokens, props.locale)}</td>
+              <td class={tdNum}>{formatCount(row.output_tokens, props.locale)}</td>
+              <td class={tdNum}>{formatCount(row.cached_tokens, props.locale)}</td>
               <td class={tdNum}>{Math.round(row.avg_latency_ms)} ms</td>
               <td class={tdNum}>{formatCostMicroUsd(row.cost_micro_usd, props.locale)}</td>
+              <td class={`${tdNum} pr-0`}>
+                <button type="button" class={textAction} aria-label={`${props.tr('Copy model ID')}: ${row.model}`} onClick={() => void copyModel(row.model)}>
+                  {copiedModel() === row.model ? props.tr('Copied') : props.tr('Copy')}
+                </button>
+              </td>
             </tr>}</For>
           </tbody>
         </table>

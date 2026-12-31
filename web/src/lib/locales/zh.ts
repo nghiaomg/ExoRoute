@@ -2042,4 +2042,7 @@ export const zh: Catalog = {
   "Total tokens per model in the selected range.": "所选时间范围内每个模型的令牌总数。",
   "Views": "视图",
   "p95": "p95",
+  "Copy model ID": "复制模型 ID",
+  "Cache hit rate": "缓存命中率",
+  "{cached} cached · {rate} cache hit": "{cached} 缓存 · {rate} 缓存命中",
 };

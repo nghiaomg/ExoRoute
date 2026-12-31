@@ -43,6 +43,15 @@ export function latencySummary(rows: Pick<KeyPortalRequestRow, 'latency_ms'>[]):
   };
 }
 
+/// Share of input tokens served from cache, as a percentage (0-100). Cached tokens are
+/// reported separately from input tokens, so the denominator is input plus cached.
+/// Returns null when no input was recorded.
+export function cacheHitRate(cachedTokens: number, inputTokens: number): number | null {
+  const total = inputTokens + cachedTokens;
+  if (total <= 0) return null;
+  return (cachedTokens / total) * 100;
+}
+
 /// Micro-USD per 1,000 tokens, or null when no tokens or cost were recorded.
 export function costPerThousandTokens(costMicroUsd: number, tokens: number): number | null {
   if (tokens <= 0 || costMicroUsd <= 0) return null;

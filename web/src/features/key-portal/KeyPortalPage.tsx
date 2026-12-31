@@ -6,6 +6,7 @@ import KeyPortalEmptyState from './KeyPortalEmptyState';
 import KeyPortalOverview from './KeyPortalOverview';
 import KeyPortalUsageTables from './KeyPortalUsageTables';
 import { createKeyPortalStore, KEY_PORTAL_RANGES } from './key-portal.store';
+import { cacheHitRate } from './key-portal.stats';
 
 const textAction = 'border-0 bg-transparent p-0 text-sm text-muted underline-offset-4 hover:text-ink hover:underline';
 const viewTab = 'border-0 border-b-2 border-transparent bg-transparent px-0 pb-2 text-sm text-muted aria-selected:border-ink aria-selected:font-semibold aria-selected:text-ink';
@@ -29,6 +30,7 @@ export default function KeyPortalPageSolid(props: Props) {
   const locale = () => props.locale ?? 'en';
   const key = () => props.session.key;
   const cost = (micro: number | null | undefined) => formatCostMicroUsd(micro, locale());
+  const hitRate = () => (store.stats ? cacheHitRate(store.stats.summary.cached_tokens, store.stats.summary.input_tokens) : null);
   const [view, setView] = createSignal<KeyPortalView>('overview');
   const viewLabel = (option: KeyPortalView) => props.tr(option === 'overview' ? 'Overview' : option === 'models' ? 'Models' : 'Requests');
   onMount(() => { store.mount(); });
@@ -108,6 +110,7 @@ export default function KeyPortalPageSolid(props: Props) {
               <dt class={figureLabel}>{props.tr('Tokens')}</dt>
               <dd class={figureValue}>{formatCount(stats().summary.total_tokens, locale())}</dd>
               <dd class={figureSub}>{props.tr('{input} in · {output} out', { input: formatCount(stats().summary.input_tokens, locale()), output: formatCount(stats().summary.output_tokens, locale()) })}</dd>
+              <dd class={figureSub}>{props.tr('{cached} cached · {rate} cache hit', { cached: formatCount(stats().summary.cached_tokens, locale()), rate: hitRate() === null ? '—' : `${hitRate()!.toFixed(1)}%` })}</dd>
             </div>
             <div class="grid content-start gap-1.5 border-rule px-5 py-5 max-md:border-t md:border-r">
               <dt class={figureLabel}>{props.tr('Average Latency')}</dt>

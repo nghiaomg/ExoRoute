@@ -2043,4 +2043,7 @@ export const id: Catalog = {
   "Total tokens per model in the selected range.": "Total token per model dalam rentang yang dipilih.",
   "Views": "Tampilan",
   "p95": "p95",
+  "Copy model ID": "Salin ID model",
+  "Cache hit rate": "Rasio cache hit",
+  "{cached} cached · {rate} cache hit": "{cached} di-cache · {rate} cache hit",
 };

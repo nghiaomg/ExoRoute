@@ -2034,4 +2034,7 @@ export const en = {
   "Total tokens per model in the selected range.": "Total tokens per model in the selected range.",
   "Views": "Views",
   "p95": "p95",
+  "Copy model ID": "Copy model ID",
+  "Cache hit rate": "Cache hit rate",
+  "{cached} cached · {rate} cache hit": "{cached} cached · {rate} cache hit",
 } as const;

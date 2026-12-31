@@ -2038,4 +2038,7 @@ export const vi: Record<TranslationKey, string> = {
   "Total tokens per model in the selected range.": "Tổng token của từng model trong khoảng thời gian đã chọn.",
   "Views": "Chế độ xem",
   "p95": "p95",
+  "Copy model ID": "Sao chép mã model",
+  "Cache hit rate": "Tỷ lệ cache hit",
+  "{cached} cached · {rate} cache hit": "{cached} cached · {rate} cache hit",
 };

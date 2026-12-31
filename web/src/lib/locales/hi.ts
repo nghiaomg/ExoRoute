@@ -2044,4 +2044,7 @@ export const hi: Catalog = {
   "Total tokens per model in the selected range.": "चयनित अवधि में प्रति मॉडल कुल टोकन।",
   "Views": "दृश्य",
   "p95": "p95",
+  "Copy model ID": "मॉडल ID कॉपी करें",
+  "Cache hit rate": "कैश हिट दर",
+  "{cached} cached · {rate} cache hit": "कैश्ड {cached} · कैश हिट {rate}",
 };

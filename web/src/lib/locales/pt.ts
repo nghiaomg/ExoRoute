@@ -2043,4 +2043,7 @@ export const pt: Catalog = {
   "Total tokens per model in the selected range.": "Total de tokens por modelo no período selecionado.",
   "Views": "Visualizações",
   "p95": "p95",
+  "Copy model ID": "Copiar ID do modelo",
+  "Cache hit rate": "Taxa de acerto de cache",
+  "{cached} cached · {rate} cache hit": "{cached} em cache · {rate} de acerto de cache",
 };

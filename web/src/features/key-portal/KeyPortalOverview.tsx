@@ -3,7 +3,7 @@ import { formatCostMicroUsd, formatCount, type Translate } from '../../lib/forma
 import type { Locale } from '../../lib/i18n';
 import type { KeyPortalModelRow, KeyPortalRequestRow, KeyPortalSummary } from '../../lib/api/keyPortal';
 import KeyPortalStackedBars, { type StackedBarRow } from './KeyPortalStackedBars';
-import { costPerThousandTokens, latencySummary, modelRequestShares, statusClassCounts } from './key-portal.stats';
+import { cacheHitRate, costPerThousandTokens, latencySummary, modelRequestShares, statusClassCounts } from './key-portal.stats';
 
 export interface KeyPortalOverviewProps {
   tr: Translate;
@@ -40,8 +40,13 @@ export default function KeyPortalOverview(props: KeyPortalOverviewProps) {
   const latency = () => latencySummary(props.recent);
   const tokenRows = (): StackedBarRow[] => props.models.map((row) => ({
     label: row.model,
-    segments: [{ tone: 'ink', label: props.tr('Tokens'), value: row.total_tokens }],
+    segments: [
+      { tone: 'ink', label: props.tr('Input tokens'), value: row.input_tokens },
+      { tone: 'ok', label: props.tr('Output tokens'), value: row.output_tokens },
+      { tone: 'warn', label: props.tr('Cached tokens'), value: row.cached_tokens },
+    ],
   }));
+  const cacheHit = () => cacheHitRate(props.summary.cached_tokens, props.summary.input_tokens);
   const costPer1k = () => costPerThousandTokens(props.summary.total_cost_micro_usd, props.summary.total_tokens);
 
   return <div class="grid gap-10">
@@ -66,7 +71,13 @@ export default function KeyPortalOverview(props: KeyPortalOverviewProps) {
         <p class={sectionHint}>{props.tr('Total tokens per model in the selected range.')}</p>
       </div>
       <Show when={props.models.length > 0} fallback={<p class="m-0 text-sm text-muted">{props.tr('No usage recorded yet.')}</p>}>
-        <KeyPortalStackedBars rows={tokenRows()} formatValue={number} legendLabel={props.tr('Token share by model')} legend={[{ tone: 'ink', label: props.tr('Tokens') }]} />
+        <KeyPortalStackedBars
+          rows={tokenRows()}
+          formatValue={number}
+          legendLabel={props.tr('Token share by model')}
+          legend={[{ tone: 'ink', label: props.tr('Input tokens') }, { tone: 'ok', label: props.tr('Output tokens') }, { tone: 'warn', label: props.tr('Cached tokens') }]}
+        />
+        <p class={sectionHint}>{props.tr('Cache hit rate')}: {cacheHit() === null ? '—' : `${cacheHit()!.toFixed(1)}%`}</p>
       </Show>
     </section>
 

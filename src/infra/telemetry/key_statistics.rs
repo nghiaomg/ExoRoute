@@ -41,14 +41,20 @@ pub(crate) fn key_statistics_models(snapshot: &Value) -> Vec<Value> {
                         .get("average_latency_ms")
                         .and_then(Value::as_f64)
                         .unwrap_or(0.0);
+                    let input_tokens = row.get("input_tokens").and_then(Value::as_i64).unwrap_or(0);
+                    let output_tokens = row.get("output_tokens").and_then(Value::as_i64).unwrap_or(0);
+                    let cached_tokens = row.get("cached_tokens").and_then(Value::as_i64).unwrap_or(0);
                     json!({
                         "model": row.get("model").and_then(Value::as_str).unwrap_or(""),
                         "provider": row.get("provider").and_then(Value::as_str).unwrap_or(""),
                         "requests": row.get("requests").and_then(Value::as_i64).unwrap_or(0),
                         "failed": row.get("failures").and_then(Value::as_i64).unwrap_or(0),
-                        "total_tokens": row.get("input_tokens").and_then(Value::as_i64).unwrap_or(0)
-                            + row.get("output_tokens").and_then(Value::as_i64).unwrap_or(0)
-                            + row.get("cached_tokens").and_then(Value::as_i64).unwrap_or(0),
+                        "input_tokens": input_tokens,
+                        "output_tokens": output_tokens,
+                        "cached_tokens": cached_tokens,
+                        "total_tokens": input_tokens
+                            .saturating_add(output_tokens)
+                            .saturating_add(cached_tokens),
                         "cost_micro_usd": row.get("cost_micro_usd").and_then(Value::as_i64).unwrap_or(0),
                         "avg_latency_ms": average_latency_ms,
                     })

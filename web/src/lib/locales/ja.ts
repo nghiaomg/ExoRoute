@@ -2043,4 +2043,7 @@ export const ja: Catalog = {
   "Total tokens per model in the selected range.": "選択した期間におけるモデル別のトークン合計。",
   "Views": "表示",
   "p95": "p95",
+  "Copy model ID": "モデル ID をコピー",
+  "Cache hit rate": "キャッシュヒット率",
+  "{cached} cached · {rate} cache hit": "キャッシュ {cached} · ヒット率 {rate}",
 };

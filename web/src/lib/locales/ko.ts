@@ -2043,4 +2043,7 @@ export const ko: Catalog = {
   "Total tokens per model in the selected range.": "선택한 기간의 모델별 토큰 합계입니다.",
   "Views": "보기",
   "p95": "p95",
+  "Copy model ID": "모델 ID 복사",
+  "Cache hit rate": "캐시 적중률",
+  "{cached} cached · {rate} cache hit": "캐시 {cached} · 적중률 {rate}",
 };
