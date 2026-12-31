@@ -116,7 +116,11 @@ describe('API key login and read-only key portal', () => {
     renderSolid(KeyPortalPageSolid, { tr, locale: 'en', session, onSignOut });
     expect((await screen.findAllByText('128')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Time range')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Requests by model' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: 'Models' }));
     expect(screen.getByRole('heading', { name: 'Model breakdown' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: 'Requests' }));
     expect(screen.getByRole('heading', { name: 'Recent requests' })).toBeTruthy();
     expect(screen.getAllByText('gpt-4o').length).toBeGreaterThan(0);
     expect(screen.getAllByText('200').length).toBeGreaterThan(0);

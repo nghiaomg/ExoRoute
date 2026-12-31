@@ -8,6 +8,7 @@ export const RECENT_REQUESTS_SHOWN = 20;
 export interface KeyPortalUsageTablesProps {
   tr: Translate;
   locale: Locale;
+  view: 'models' | 'requests';
   models: KeyPortalModelRow[];
   recent: KeyPortalRequestRow[];
 }
@@ -27,6 +28,7 @@ function statusTone(status: number): string {
 export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
   const shown = () => props.recent.slice(0, RECENT_REQUESTS_SHOWN);
   return <div class="grid gap-8">
+    <Show when={props.view === 'models'}>
     <section class="grid gap-3" aria-labelledby="key-portal-models-title">
       <h2 id="key-portal-models-title" class="m-0 text-base font-semibold text-ink">{props.tr('Model breakdown')}</h2>
       <div class="overflow-x-auto">
@@ -59,7 +61,9 @@ export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
         <p class="m-0 text-sm text-muted">{props.tr('No usage recorded yet.')}</p>
       </Show>
     </section>
+    </Show>
 
+    <Show when={props.view === 'requests'}>
     <section class="grid gap-3" aria-labelledby="key-portal-recent-title">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="key-portal-recent-title" class="m-0 text-base font-semibold text-ink">{props.tr('Recent requests')}</h2>
@@ -95,5 +99,6 @@ export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
         <p class="m-0 text-sm text-muted">{props.tr('No requests yet.')}</p>
       </Show>
     </section>
+    </Show>
   </div>;
 }

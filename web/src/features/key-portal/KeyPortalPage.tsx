@@ -1,16 +1,21 @@
-import { For, Show, onMount } from 'solid-js';
+import { For, Show, createSignal, onMount } from 'solid-js';
 import type { KeyPortalSession } from '../../lib/api/keyPortal';
 import { formatCostMicroUsd, formatCount, formatDate, formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import KeyPortalEmptyState from './KeyPortalEmptyState';
+import KeyPortalOverview from './KeyPortalOverview';
 import KeyPortalUsageTables from './KeyPortalUsageTables';
 import { createKeyPortalStore, KEY_PORTAL_RANGES } from './key-portal.store';
 
 const textAction = 'border-0 bg-transparent p-0 text-sm text-muted underline-offset-4 hover:text-ink hover:underline';
+const viewTab = 'border-0 border-b-2 border-transparent bg-transparent px-0 pb-2 text-sm text-muted aria-selected:border-ink aria-selected:font-semibold aria-selected:text-ink';
 const rangeTab = 'border-0 border-b-2 border-transparent bg-transparent px-0 pb-1 text-sm text-muted aria-pressed:border-ink aria-pressed:font-semibold aria-pressed:text-ink';
 const figureValue = 'm-0 text-3xl font-semibold tabular-nums tracking-tight text-ink';
 const figureLabel = 'm-0 text-xs text-muted';
 const figureSub = 'm-0 text-xs text-muted';
+
+export type KeyPortalView = 'overview' | 'models' | 'requests';
+const VIEWS: KeyPortalView[] = ['overview', 'models', 'requests'];
 
 export interface Props {
   tr: Translate;
@@ -24,6 +29,8 @@ export default function KeyPortalPageSolid(props: Props) {
   const locale = () => props.locale ?? 'en';
   const key = () => props.session.key;
   const cost = (micro: number | null | undefined) => formatCostMicroUsd(micro, locale());
+  const [view, setView] = createSignal<KeyPortalView>('overview');
+  const viewLabel = (option: KeyPortalView) => props.tr(option === 'overview' ? 'Overview' : option === 'models' ? 'Models' : 'Requests');
   onMount(() => { store.mount(); });
 
   return (
@@ -112,12 +119,24 @@ export default function KeyPortalPageSolid(props: Props) {
             </div>
           </dl>
 
-          <Show
-            when={stats().summary.total_requests > 0}
-            fallback={<KeyPortalEmptyState tr={props.tr} rangeLabel={props.tr(store.range)} />}
-          >
-            <KeyPortalUsageTables tr={props.tr} locale={locale()} models={stats().models} recent={stats().recent_requests} />
-          </Show>
+          <div class="grid gap-8">
+            <div class="flex flex-wrap gap-x-6 gap-y-2 border-b border-rule" role="tablist" aria-label={props.tr('Views')}>
+              <For each={VIEWS}>{(option) => <button type="button" role="tab" id={`key-portal-tab-${option}`} aria-controls="key-portal-view" aria-selected={view() === option} class={viewTab} onClick={() => setView(option)}>{viewLabel(option)}</button>}</For>
+            </div>
+            <div id="key-portal-view" role="tabpanel" aria-labelledby={`key-portal-tab-${view()}`}>
+              <Show
+                when={stats().summary.total_requests > 0}
+                fallback={<KeyPortalEmptyState tr={props.tr} rangeLabel={props.tr(store.range)} />}
+              >
+                <Show when={view() === 'overview'}>
+                  <KeyPortalOverview tr={props.tr} locale={locale()} models={stats().models} recent={stats().recent_requests} summary={stats().summary} />
+                </Show>
+                <Show when={view() !== 'overview'}>
+                  <KeyPortalUsageTables tr={props.tr} locale={locale()} view={view() === 'models' ? 'models' : 'requests'} models={stats().models} recent={stats().recent_requests} />
+                </Show>
+              </Show>
+            </div>
+          </div>
         </>}</Show>
       </main>
     </div>
