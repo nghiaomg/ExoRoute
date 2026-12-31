@@ -1,3 +1,4 @@
+use super::openrouter_routing::OpenRouterRouting;
 use super::{
     fields::{provider_model_fields as pmf, route_fields as rf, route_target_fields as rtf},
     stores::{ProviderModelStore, RouteStore},
@@ -19,6 +20,9 @@ pub(crate) struct Target {
     pub(crate) model: String,
     pub(crate) protocol: Option<UpstreamProtocol>,
     pub(crate) model_protocol: Option<UpstreamProtocol>,
+    /// OpenRouter provider preferences saved on this provider model. Applied
+    /// only when the target's adapter is OpenRouter.
+    pub(crate) openrouter: Option<OpenRouterRouting>,
     pub(crate) enabled: bool,
     /// Reasoning effort parsed from a `-{effort}` suffix on a
     /// provider-prefixed model alias (`cx/gpt-6-luna-max`). `None` for route
@@ -239,9 +243,9 @@ fn build_target(transaction: &ReadTxn<'_, '_>, target: &Record) -> Result<Target
         .transpose()?;
     let provider_id = target.text(rtf::PROVIDER_ID)?.to_owned();
     let model = target.text(rtf::MODEL)?.to_owned();
-    let model_protocol =
+    let (model_protocol, openrouter) =
         if let Some(model_record) = transaction.provider_model_record(&provider_id, &model)? {
-            model_record
+            let model_protocol = model_record
                 .optional_text(pmf::UPSTREAM_PROTOCOL)?
                 .map(|value| {
                     value.parse::<UpstreamProtocol>().map_err(|error| {
@@ -250,15 +254,20 @@ fn build_target(transaction: &ReadTxn<'_, '_>, target: &Record) -> Result<Target
                         ))
                     })
                 })
-                .transpose()?
+                .transpose()?;
+            (
+                model_protocol,
+                OpenRouterRouting::from_record(&model_record)?,
+            )
         } else {
-            None
+            (None, None)
         };
     Ok(Target {
         provider_id,
         model,
         protocol,
         model_protocol,
+        openrouter,
         enabled: target.boolean(rtf::ENABLED)?,
         effort: None,
     })

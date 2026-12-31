@@ -412,6 +412,7 @@ mod tests {
             model: model.to_owned(),
             protocol: None,
             model_protocol: None,
+            openrouter: None,
             enabled: true,
             effort: None,
         }
@@ -466,6 +467,7 @@ mod tests {
             model: model.to_owned(),
             protocol: None,
             model_protocol: None,
+            openrouter: None,
             enabled: true,
             effort: None,
         }

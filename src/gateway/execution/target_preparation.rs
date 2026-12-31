@@ -219,6 +219,11 @@ pub(super) async fn prepare_target<'a>(
             upstream_protocol.as_str()
         )));
     }
+    if provider.adapter_id == provider_adapters::OPENROUTER_ADAPTER_ID
+        && let Some(routing) = target.openrouter.as_ref()
+    {
+        routing.apply_to_body(&mut upstream_body);
+    }
     if let Err(error) = provider_adapters::prepare_request_body(
         &provider.adapter_id,
         &mut upstream_body,

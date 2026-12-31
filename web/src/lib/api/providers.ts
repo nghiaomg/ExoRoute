@@ -56,6 +56,10 @@ updateProviderModelRouting: (id: string, model: string, upstreamProtocol: Upstre
   `/providers/${encodeURIComponent(id)}/models/routing`,
   { method: 'PUT', body: JSON.stringify({ model, upstream_protocol: upstreamProtocol }) },
 ),
+updateOpenRouterRouting: (id: string, model: string, only: string[], allowFallbacks: boolean | null) => request<{ model: string; only: string[]; allow_fallbacks: boolean | null }>(
+  `/providers/${encodeURIComponent(id)}/models/openrouter-routing`,
+  { method: 'PUT', body: JSON.stringify({ model, only, allow_fallbacks: allowFallbacks }) },
+),
 searchProviderModels: (id: string, options: { q?: string; limit?: number; cursor?: string; signal?: AbortSignal } = {}) => {
   const params = new URLSearchParams();
   if (options.limit !== undefined) params.set('limit', String(options.limit));

@@ -25,6 +25,7 @@ pub(crate) mod api_key_holder;
 pub(crate) mod api_keys;
 pub mod fields;
 pub(crate) mod keys;
+pub(crate) mod openrouter_routing;
 pub mod provider_deletion;
 pub mod providers;
 pub mod proxies;

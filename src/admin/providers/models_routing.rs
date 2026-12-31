@@ -5,6 +5,7 @@
 
 use super::models_list::{decode_provider_model_cursor, encode_provider_model_cursor};
 use super::*;
+use crate::infra::db::openrouter_routing::OpenRouterRouting;
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::db::stores::ProviderStoreMut;
@@ -17,6 +18,8 @@ struct ProviderModelRoutingView {
     override_protocol: Option<String>,
     effective_upstream_protocol: Option<String>,
     routing_configured: bool,
+    openrouter_only: Option<Vec<String>>,
+    openrouter_allow_fallbacks: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -91,12 +94,14 @@ pub(crate) async fn list_provider_model_routing(
                         "provider model record does not match its index".to_owned(),
                     ));
                 }
+                let openrouter = OpenRouterRouting::from_record(&record)?;
                 models.push((
                     index_key,
                     model,
                     record
                         .optional_text("upstream_protocol")?
                         .map(str::to_owned),
+                    openrouter,
                 ));
             }
             Ok((Some(adapter_id), models))
@@ -111,13 +116,13 @@ pub(crate) async fn list_provider_model_routing(
     let next_cursor = if has_more {
         page_rows
             .last()
-            .map(|(index_key, _, _)| encode_provider_model_cursor(index_key))
+            .map(|(index_key, _, _, _)| encode_provider_model_cursor(index_key))
     } else {
         None
     };
     let models = page_rows
         .into_iter()
-        .map(|(_, model, saved_override)| {
+        .map(|(_, model, saved_override, openrouter)| {
             let saved_protocol = saved_override
                 .as_deref()
                 .map(parse_upstream_protocol)
@@ -141,6 +146,10 @@ pub(crate) async fn list_provider_model_routing(
                 override_protocol: saved_protocol,
                 effective_upstream_protocol: effective.map(|protocol| protocol.as_str().to_owned()),
                 routing_configured: effective.is_some(),
+                openrouter_only: openrouter.as_ref().map(|routing| routing.only.clone()),
+                openrouter_allow_fallbacks: openrouter
+                    .as_ref()
+                    .and_then(|routing| routing.allow_fallbacks),
             })
         })
         .collect::<Result<Vec<_>, (StatusCode, Json<Value>)>>()?;

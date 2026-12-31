@@ -84,6 +84,10 @@ fn provider_routes() -> Router<AppState> {
                 .put(providers::update_provider_model_routing),
         )
         .route(
+            "/api/v1/admin/providers/{id}/models/openrouter-routing",
+            put(providers::update_openrouter_routing),
+        )
+        .route(
             "/api/v1/admin/providers/{id}/models/import",
             post(providers::import_provider_models),
         )

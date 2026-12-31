@@ -14,6 +14,7 @@ import ProviderConfigDialogSolid from './ProviderConfigDialog';
 import ProviderKeysCardSolid from './ProviderKeysCard';
 import ProviderModelCatalogSolid from './ProviderModelCatalog';
 import ProviderModelRoutingSolid from './ProviderModelRouting';
+import ProviderOpenRouterRoutingSolid from './ProviderOpenRouterRouting';
 import DeviceCodeOAuthPanelSolid from './DeviceCodeOAuthPanel';
 import '../../styles/dialog.css';
 
@@ -120,7 +121,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
           </section>
         </Show>
         <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={refreshProvider} /></div></Show>
-        <Show when={activeTab() === 'routing'}><div class={panelClass}><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /></div></Show>
+        <Show when={activeTab() === 'routing'}><div class={`${panelClass} grid gap-6`}><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /><ProviderOpenRouterRoutingSolid provider={provider()} tr={props.tr} /></div></Show>
         <Show when={activeTab() === 'test'}><div class={panelClass}><h2 class="text-base font-semibold">{props.tr('Test model')}</h2><p class="mt-2 text-xs leading-normal text-muted">{props.tr('No requests recorded yet')}</p></div></Show>
         <Show when={activeTab() === 'settings'}>
           <section class={panelClass}>

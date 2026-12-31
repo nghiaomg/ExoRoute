@@ -14,6 +14,7 @@ pub(crate) mod models_manual;
 pub(crate) mod models_quota;
 pub(crate) mod models_routing;
 pub(crate) mod models_store;
+pub(crate) mod openrouter_routing;
 pub(crate) mod overview;
 pub(crate) mod probes;
 pub(crate) mod provider_keys;
@@ -82,6 +83,7 @@ pub(crate) use models_list::{parse_provider_model_page, provider_models_url};
 pub(crate) use models_manual::{add_manual_provider_model, delete_provider_model};
 pub(crate) use models_quota::{provider_quota, update_provider_quota_target};
 pub(crate) use models_routing::{list_provider_model_routing, update_provider_model_routing};
+pub(crate) use openrouter_routing::update_openrouter_routing;
 pub(crate) use overview::{
     list_providers, notify_enabled_provider_count_changed, refresh_enabled_provider_count,
     upstream_events,

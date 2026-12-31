@@ -57,6 +57,8 @@ pub mod provider_model_fields {
     pub const PROVIDER_ID: &str = "provider_id";
     pub const MODEL: &str = "model";
     pub const UPSTREAM_PROTOCOL: &str = "upstream_protocol";
+    pub const OPENROUTER_ONLY: &str = "openrouter_only";
+    pub const OPENROUTER_ALLOW_FALLBACKS: &str = "openrouter_allow_fallbacks";
 }
 
 pub mod route_fields {

@@ -70,6 +70,8 @@ export interface ProviderModelRoutingEntry {
   effective_upstream_protocol: UpstreamProtocol | null;
   override_protocol: UpstreamProtocol | null;
   routing_configured: boolean;
+  openrouter_only?: string[] | null;
+  openrouter_allow_fallbacks?: boolean | null;
 }
 
 export interface ProviderModelRoutingPage {

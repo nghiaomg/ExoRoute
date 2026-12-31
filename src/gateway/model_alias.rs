@@ -4,6 +4,7 @@
 //! growing the request pipeline past the production file budget.
 
 use super::request_preparation::Target;
+use crate::infra::db::openrouter_routing::OpenRouterRouting;
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
 use crate::{
     infra::db::fields::{provider_fields as pf, provider_model_fields as pmf},
@@ -41,6 +42,7 @@ fn catalog_passthrough_target(
         model: model.to_owned(),
         protocol: None,
         model_protocol: None,
+        openrouter: None,
         enabled: true,
         effort: None,
     }))
@@ -130,6 +132,7 @@ fn provider_model_alias_target(
         model: saved_model,
         protocol: None,
         model_protocol,
+        openrouter: OpenRouterRouting::from_record(&model_record)?,
         enabled: true,
         effort: None,
     }))
@@ -324,6 +327,7 @@ mod routing_tests {
             model: model.to_owned(),
             protocol: None,
             model_protocol: None,
+            openrouter: None,
             enabled: true,
             effort: None,
         }
