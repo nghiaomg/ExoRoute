@@ -136,6 +136,58 @@ async fn reverse_prefix_scan_returns_newest_entries_and_resumes_after_cursor() {
 }
 
 #[tokio::test]
+async fn reverse_range_accept_leaves_rejected_rows_undecoded() {
+    let root = test_root("reverse-range-accept");
+    let database = Database::open(&database_path(&root))
+        .await
+        .expect("open database");
+    database
+        .write(|transaction| {
+            // A `u64` of 7 decodes as a `String` only if seven payload bytes follow it.
+            transaction.put(Table::Routes, "range/a-skipped", &7_u64)?;
+            transaction.put(Table::Routes, "range/b-kept", &"kept".to_owned())
+        })
+        .await
+        .expect("seed rows");
+    let unfiltered = database
+        .read(|transaction| {
+            transaction.for_each_reverse_range::<String, _>(
+                Table::Routes,
+                "range/",
+                "range0",
+                10,
+                |_, _| Ok(()),
+            )
+        })
+        .await;
+    assert!(
+        unfiltered.is_err(),
+        "the skipped row must fail to decode as a String"
+    );
+    let kept = database
+        .read(|transaction| {
+            let mut kept = Vec::new();
+            transaction.for_each_reverse_range_where::<String, _, _>(
+                Table::Routes,
+                "range/",
+                "range0",
+                10,
+                |key| Ok(key.ends_with("kept")),
+                |key, value| {
+                    kept.push((key.to_owned(), value));
+                    Ok(())
+                },
+            )?;
+            Ok::<_, StorageError>(kept)
+        })
+        .await
+        .expect("reverse range with an accept filter");
+    assert_eq!(kept, vec![("range/b-kept".to_owned(), "kept".to_owned())]);
+    drop(database);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
 async fn unbounded_scan_limit_is_accepted_and_reads_every_row() {
     let root = test_root("unbounded-limit");
     let database = Database::open(&database_path(&root))

@@ -1,6 +1,6 @@
 # Request accounting: one request, one history row, bounded statistics
 
-Status: proposal, not implemented. Needs a decision on the storage change in section 4 before code changes.
+Status: implemented, with the limits in section 6. Section 4 (one history row per client request) and section 5 (statistics from minute rollups, `a1c4695`) describe what shipped. Traffic reads windows inside the 31-day minute retention from the same rollups; its 90D window, and any older window, still scans request logs up to the cap.
 
 ## 1. Evidence (reproduced on a fresh instance, release build)
 
@@ -86,7 +86,7 @@ What the change does:
 - Rollups survive request-log pruning. Statistics keep counting requests whose rows were pruned, and `logged_requests` now counts rollup rows rather than retained rows.
 - Route breakdown names come from the current route record; the stored route ID stays the grouping key.
 - Latency percentiles remain histogram-bucket estimates with the existing floor flags.
-- The traffic endpoint still scans request logs and is not converted.
+- The traffic endpoint reads windows inside the 31-day minute retention from the rollups. Its 90-day window, and any window that starts before the retention, still scans request logs, which are pruned to 30 days and 100,000 rows by default, so a 90-day window can show less than 90 days. "Traffic from rollups" below has the measurement and the details.
 - Option A keeps only the final attempt's outcome in the request list; `attempts` counts how many attempts the request made.
 - Option A loses per-attempt error detail in the request list. Per-attempt detail stays in the process log (`tracing`) and in provider usage.
 
@@ -129,3 +129,52 @@ Findings:
 - Telemetry: `exoroute_dropped_request_logs_total 0` and `exoroute_dropped_api_key_usage_total 0`. The counters cover the process lifetime, which includes this run.
 
 No change to the statistics code was made from this measurement. The rollup reads sit about 1 ms above the cheapest route (`GET /v1/models`, p50 0.4 ms), and run-to-run variation is of the same size. A change there needs a profile first.
+
+## Traffic from rollups
+
+`statistics/traffic` answers a window inside the 31-day minute retention with one reverse range read over `usage_minutes`. The read decodes only each minute's totals row (kind 05) and model-provider rows (kind 09), and it filters by key before decoding. Its cost follows the rows the window holds, so a minute without traffic costs nothing. An earlier version read two key prefixes per minute, about 170 µs per minute of window, and was slower than the request-log scan at 7D and 30D on the spread database, so it was not kept. This section supersedes the `statistics/traffic` finding in the re-measurement above for windows inside the retention.
+
+Windows that start before the retention, including 90D, keep the request-log scan. Its totals come from the rows that pruning kept.
+
+Measurement, run 2026-12-31 UTC, release builds of `b883428` ("before") and of the working tree on top of it ("after"):
+
+- Machine: sandbox container, 4 vCPU, 16 GB RAM. The server and the Node client share the CPUs, and this machine's speed varied by about ±20% between runs.
+- Workload: per range, 5 warmup attempts, then 60 attempts at concurrency 4. Every attempt returned 200. Before and after ran in one session, interleaved per database.
+- Databases: each has about 24-field request records with UUID-length IDs, 4 providers and 6 models, and rollups built from its request logs.
+  - spread: 52,480 rows over 30 days.
+  - burst: 52,480 rows within 600 seconds.
+  - dense: 150,000 rows over 7 days. Starting the server prunes the request log to 100,000 rows (`prune_request_logs_batch` clamps `max_rows` to 100,000), so the scan sees 100,000 rows while the rollups keep all 150,000.
+
+Latency in ms, p50 / p95 over successful attempts. The requests column is the total the response reports. The data does not move, but each window is relative to the time of the request, so the dense counts drift during a run.
+
+| Database | Range | Scan (before) | Rollup read (after) | Requests, before → after |
+|---|---|---|---|---|
+| spread | 1H | 2.9 / 5.1 | 1.6 / 3.5 | 21 → 20 |
+| spread | 24H | 57.8 / 103.4 | 29.7 / 35.9 | 1,698 → 1,696 |
+| spread | 7D | 347.7 / 709.9 | 214.6 / 244.3 | 12,193 → 12,192 |
+| spread | 30D | 1,405.6 / 1,456.7 | 919.3 / 972.3 | 52,428 → 52,427 |
+| burst | 1H | 1,726 / 3,152.4 | 6.2 / 9.4 | 52,480 → 52,480 |
+| burst | 24H | 1,715.7 / 3,190.3 | 6.5 / 8.2 | 52,480 → 52,480 |
+| burst | 7D | 1,738.6 / 3,229.3 | 5.9 / 8.9 | 52,480 → 52,480 |
+| burst | 30D | 1,684 / 3,126.2 | 6.6 / 9.6 | 52,480 → 52,480 |
+| dense | 1H | 7.8 / 14.3 | 3.5 / 6.7 | 183 → 149 |
+| dense | 24H | 542.9 / 563.5 | 253.4 / 332.7 | 20,718 → 20,685 |
+| dense | 7D | 2,584.8 / 2,674.9 | 1,638 / 1,720.4 | 100,000 → 149,256 |
+| dense | 30D | 2,640.3 / 2,724 | 1,645.2 / 1,710.5 | 100,000 → 150,000 |
+
+90D is the scan on both sides. Two interleaved runs per side show no difference beyond the noise: spread p50 1,629 and 1,587 ms before, 1,510 and 1,600 ms after; dense p50 3,153 and 2,633 ms before, 3,271 and 2,586 ms after.
+
+What the numbers show:
+
+- Burst data is the case the scan handles worst, about 1.7 s p50 at every range before. The rollup read answers 1H to 30D in 6 to 7 ms, because it touches only the minutes that hold rows.
+- Spread data is faster at every range from 1H to 30D, by about 1.6 to 1.9 times at p50.
+- Dense data: the rollup totals are complete. The scan saw 100,000 of the 150,000 rows, and its `truncated` flag stayed `false`.
+
+Limits:
+
+- A rollup read stops at 2,097,152 rows of any kind, or at 262,144 decoded totals and model-provider rows. It keeps the newest minutes and sets `truncated`. The measured databases stay below both limits. A unit test covers the truncation path with small budgets; no load test reached the limits.
+- A minute counts whole, so a window that starts or ends inside a minute counts that minute in full. The request-log scan counts each row.
+- The first 256 model-provider groups in newest-first order are admitted, and the rest go to `other`. The scan and the rollups can admit different groups when more than 256 groups exist in one window.
+- Rollup model names are truncated to 200 characters, so a longer name can group differently from the scan.
+- Request logs are pruned to `REQUEST_LOG_RETENTION_DAYS` (default 30) and to 100,000 rows. A window served by the scan sees only the rows that survived, and its response reports `truncated: false` while they stay under the cap. With default settings, the 90-day window shows at most the last 30 days of requests. This gap was already present before this change. Closing it needs either rollups that live longer than 31 days or a coverage field in the response, and neither is part of this change.
+- Each range has a sample of 60 attempts on one sandbox. These are latency figures for these reads, not throughput claims.

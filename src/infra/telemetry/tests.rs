@@ -1476,7 +1476,7 @@ async fn api_key_summaries_cover_used_and_unused_keys_in_one_read() {
 
 #[tokio::test]
 async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
-    use super::traffic::{TrafficWindow, traffic_series};
+    use super::traffic::{TrafficWindow, traffic_series_from_request_logs};
 
     let (database, path) = test_db().await;
     let start = 1_800_000_000;
@@ -1510,7 +1510,7 @@ async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
         .expect("seed time-indexed requests");
     let window = TrafficWindow::new(start, end, end).expect("valid hour");
     let series = database
-        .read(move |txn| traffic_series(txn, window))
+        .read(move |txn| traffic_series_from_request_logs(txn, window))
         .await
         .expect("traffic buckets");
     let value = serde_json::to_value(series).expect("serialize traffic");
@@ -1529,7 +1529,7 @@ async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
 
 #[tokio::test]
 async fn traffic_series_survives_reopen_and_startup_retention() {
-    use super::traffic::{TrafficWindow, traffic_series};
+    use super::traffic::{TrafficWindow, traffic_series_from_request_logs};
 
     let (database, path) = test_db().await;
     let now = unix_seconds();
@@ -1564,7 +1564,7 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
         .await
         .expect("seed retained and expired request logs");
     let before = database
-        .read(move |txn| traffic_series(txn, window))
+        .read(move |txn| traffic_series_from_request_logs(txn, window))
         .await
         .expect("read traffic before restart");
     let before = serde_json::to_value(before).expect("serialize traffic");
@@ -1587,7 +1587,7 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
         .read(move |txn| {
             assert!(txn.get::<Record>(Table::RequestLogs, "expired")?.is_none());
             assert_eq!(txn.get::<i64>(Table::Meta, "request_log_count")?, Some(2));
-            traffic_series(txn, window)
+            traffic_series_from_request_logs(txn, window)
         })
         .await
         .expect("read traffic after restart");
@@ -1622,6 +1622,378 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
         .await
         .expect("only the oldest excess row is pruned");
     drop(database);
+    remove_test_database(&path);
+}
+
+/// One request-log row with an explicit timestamp, for traffic tests.
+struct TimedRow {
+    id: String,
+    at: i64,
+    model: String,
+    provider: String,
+    input: i64,
+    output: i64,
+    cached: i64,
+    cache_input: i64,
+}
+
+fn timed_row(index: usize, at: i64, model: &str, provider: &str) -> TimedRow {
+    TimedRow {
+        id: format!("traffic-{index}"),
+        at,
+        model: model.to_owned(),
+        provider: provider.to_owned(),
+        input: 100,
+        output: 20,
+        cached: 30,
+        cache_input: 100,
+    }
+}
+
+/// Writes request-log rows with their timestamps, as rows stood before rollups
+/// existed, then attributes them through the rebuild that fills the minute rollups.
+async fn backfill_request_logs(database: &Database, rows: Vec<TimedRow>) {
+    database
+        .write(move |transaction| {
+            let mut state = transaction
+                .get::<Record>(Table::StatisticsState, "singleton")?
+                .ok_or_else(|| StorageError::Invalid("statistics state missing".to_owned()))?;
+            state.insert("rollup_ready", Field::Bool(false));
+            transaction.put(Table::StatisticsState, "singleton", &state)?;
+            for row in &rows {
+                let timestamp = db::format_utc_timestamp(row.at as u64);
+                let record = Record::new()
+                    .with("created_at", Field::Text(timestamp.clone()))
+                    .with("model", Field::Text(row.model.clone()))
+                    .with("provider_id", Field::Text(row.provider.clone()))
+                    .with("status", Field::I64(200))
+                    .with("duration_ms", Field::I64(10))
+                    .with("input_tokens", Field::I64(row.input))
+                    .with("output_tokens", Field::I64(row.output))
+                    .with("cached_tokens", Field::I64(row.cached))
+                    .with("cache_input_tokens", Field::I64(row.cache_input));
+                transaction.put(Table::RequestLogs, &row.id, &record)?;
+                transaction.put(
+                    Table::RequestLogIndex,
+                    &db::request_log_index_key(&timestamp, &row.id)?,
+                    &row.id,
+                )?;
+                transaction.put(
+                    Table::RequestLogIndex,
+                    &db::request_log_desc_index_key(&timestamp, &row.id)?,
+                    &row.id,
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed timed request logs");
+    for _ in 0..64 {
+        rollup::rebuild_rollups(database, unix_minute())
+            .await
+            .expect("rebuild rollups");
+        let ready = database
+            .read(super::rollup::rollups_ready)
+            .await
+            .expect("read rollup readiness");
+        if ready {
+            return;
+        }
+    }
+    panic!("rollups did not become ready");
+}
+
+/// Sum of the request counts across every segment of one traffic array.
+fn traffic_request_total(series: &serde_json::Value) -> i64 {
+    series["requests"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|segment| segment["points"].as_array().into_iter().flatten())
+        .filter_map(|point| point["requests"].as_i64())
+        .sum()
+}
+
+#[tokio::test]
+async fn traffic_rollups_match_the_request_log_scan_for_aligned_windows() {
+    use super::traffic::{
+        TrafficWindow, traffic_series_from_request_logs, traffic_series_from_rollups,
+    };
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    let models = ["alpha", "beta", "gamma", ""];
+    let providers = ["p1", "p2", ""];
+    let mut rows = Vec::new();
+    for index in 0..240_usize {
+        let mut row = timed_row(
+            index,
+            end - (61 * index as i64 + 7),
+            models[index % models.len()],
+            providers[index % providers.len()],
+        );
+        row.input = 100 + index as i64 % 7;
+        row.output = index as i64 % 5;
+        row.cached = (index as i64 % 3) * 10;
+        rows.push(row);
+    }
+    // Cached tokens above the cache-input figure are bounded to it on both paths.
+    rows[17].cached = 500;
+    let rows_within = |span: i64| {
+        rows.iter()
+            .filter(|row| row.at >= end - span && row.at < end)
+            .count() as i64
+    };
+    let expected = [3600, 4 * 3600, 24 * 3600].map(rows_within);
+    backfill_request_logs(&database, rows).await;
+
+    for (span, expected) in [3600, 4 * 3600, 24 * 3600].into_iter().zip(expected) {
+        let window = TrafficWindow::new(end - span, end, now).expect("aligned window");
+        let (scan, rolled) = database
+            .read(move |txn| {
+                Ok::<_, StorageError>((
+                    traffic_series_from_request_logs(txn, window)?,
+                    traffic_series_from_rollups(txn, window)?,
+                ))
+            })
+            .await
+            .expect("read traffic on both paths");
+        let scan = serde_json::to_value(scan).expect("serialize scan");
+        let rolled = serde_json::to_value(rolled).expect("serialize rollups");
+        assert_eq!(rolled, scan, "window of {span} seconds");
+        assert_eq!(traffic_request_total(&rolled), expected, "span {span}");
+        assert_eq!(rolled["truncated"], false);
+    }
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_group_cap_admits_the_same_groups_on_both_paths() {
+    use super::traffic::{
+        TrafficWindow, traffic_series_from_request_logs, traffic_series_from_rollups,
+    };
+
+    // 300 models, one request per minute: each minute admits one group, so both
+    // paths admit newest-first in the same order and send the oldest 44 to `other`.
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    let rows = (0..300_usize)
+        .map(|index| {
+            timed_row(
+                index,
+                end - 60 * index as i64 - 5,
+                &format!("model-{index:03}"),
+                "p1",
+            )
+        })
+        .collect::<Vec<_>>();
+    backfill_request_logs(&database, rows).await;
+
+    let window = TrafficWindow::new(end - 24 * 3600, end, now).expect("day window");
+    let (scan, rolled) = database
+        .read(move |txn| {
+            Ok::<_, StorageError>((
+                traffic_series_from_request_logs(txn, window)?,
+                traffic_series_from_rollups(txn, window)?,
+            ))
+        })
+        .await
+        .expect("read traffic on both paths");
+    let scan = serde_json::to_value(scan).expect("serialize scan");
+    let rolled = serde_json::to_value(rolled).expect("serialize rollups");
+    assert_eq!(rolled, scan);
+    assert_eq!(traffic_request_total(&rolled), 300);
+    // Eight visible groups plus the tail that holds every other group.
+    assert_eq!(rolled["requests"].as_array().map(Vec::len), Some(9));
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_inside_rollup_retention_outlives_request_log_pruning() {
+    use super::traffic::{TrafficWindow, traffic_series};
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    let rows = (0..40_usize)
+        .map(|index| timed_row(index, end - 300 * index as i64 - 9, "alpha", "p1"))
+        .collect::<Vec<_>>();
+    backfill_request_logs(&database, rows).await;
+
+    let window = TrafficWindow::new(end - 24 * 3600, end, now).expect("day window");
+    let before = database
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .expect("read traffic before pruning");
+    let before = serde_json::to_value(before).expect("serialize traffic");
+    database
+        .write(|transaction| {
+            transaction.clear(Table::RequestLogs)?;
+            transaction.clear(Table::RequestLogIndex)
+        })
+        .await
+        .expect("prune request logs");
+    let after = database
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .expect("read traffic after pruning");
+    let after = serde_json::to_value(after).expect("serialize traffic");
+
+    assert_eq!(traffic_request_total(&before), 40);
+    assert_eq!(after, before);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_window_edges_come_from_the_rollups_inside_retention() {
+    use super::traffic::{
+        TrafficWindow, traffic_series, traffic_series_from_request_logs,
+        traffic_series_from_rollups,
+    };
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    let start = end - 3600;
+    // The first row falls ten seconds into the minute the window starts in, before
+    // the window itself starts: the request log excludes it, the rollups do not.
+    let rows = vec![
+        timed_row(0, start + 10, "alpha", "p1"),
+        timed_row(1, start + 100, "alpha", "p1"),
+        timed_row(2, start + 1000, "beta", "p2"),
+    ];
+    backfill_request_logs(&database, rows).await;
+
+    let window = TrafficWindow::new(start + 30, end, now).expect("window starting mid-minute");
+    let exact = database
+        .read(move |txn| traffic_series_from_request_logs(txn, window))
+        .await
+        .expect("scan traffic");
+    let exact = traffic_request_total(&serde_json::to_value(exact).expect("serialize traffic"));
+    let whole_minutes = database
+        .read(move |txn| traffic_series_from_rollups(txn, window))
+        .await
+        .expect("read rollups");
+    let whole_minutes =
+        traffic_request_total(&serde_json::to_value(whole_minutes).expect("serialize traffic"));
+    let served = database
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .expect("read traffic");
+    let served = traffic_request_total(&serde_json::to_value(served).expect("serialize traffic"));
+
+    assert_eq!(exact, 2);
+    assert_eq!(whole_minutes, 3);
+    assert_eq!(served, whole_minutes);
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_rollup_budget_marks_the_oldest_rows_truncated() {
+    use super::traffic::{RollupBudget, TrafficWindow, traffic_series_from_rollups_within};
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    // Five minutes with two requests each, all for one model and provider.
+    let mut rows = Vec::new();
+    for minute in 0..5_usize {
+        for slot in 0..2_usize {
+            rows.push(timed_row(
+                minute * 2 + slot,
+                end - 60 * minute as i64 - 7 - slot as i64,
+                "alpha",
+                "p1",
+            ));
+        }
+    }
+    backfill_request_logs(&database, rows).await;
+    let window = TrafficWindow::new(end - 3600, end, now).expect("window");
+
+    for (budget, expected_total, expected_truncated) in [
+        (
+            RollupBudget {
+                rows: 1_000,
+                decodes: 1_000,
+            },
+            Some(10),
+            false,
+        ),
+        (
+            // Two minutes of totals and model rows fill the decode budget; the
+            // older minutes are the ones dropped.
+            RollupBudget {
+                rows: 1_000,
+                decodes: 4,
+            },
+            Some(4),
+            true,
+        ),
+        (
+            // The row budget cuts the newest minute's rows, whose kinds decide
+            // how many of them are counted, so only the cut is asserted.
+            RollupBudget {
+                rows: 1,
+                decodes: 1_000,
+            },
+            None,
+            true,
+        ),
+    ] {
+        let series = database
+            .read(move |txn| traffic_series_from_rollups_within(txn, window, budget))
+            .await
+            .expect("read traffic under a budget");
+        let series = serde_json::to_value(series).expect("serialize traffic");
+        assert_eq!(series["truncated"], expected_truncated, "budget {budget:?}");
+        let total = traffic_request_total(&series);
+        assert!(total <= 10, "budget {budget:?} counted {total}");
+        if let Some(expected_total) = expected_total {
+            assert_eq!(total, expected_total, "budget {budget:?}");
+        }
+    }
+
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_older_than_rollup_retention_reads_the_request_log() {
+    use super::traffic::{TrafficWindow, traffic_series};
+
+    let (database, path) = test_db().await;
+    let now = unix_seconds();
+    let end = now.div_euclid(60) * 60 - 60;
+    // The 40-day row is past the 31-day minute retention, so only the request log holds it.
+    let mut rows = vec![timed_row(0, end - 40 * 86_400, "old-model", "p1")];
+    rows.extend(
+        (1..4_usize).map(|index| timed_row(index, end - 600 * index as i64, "new-model", "p1")),
+    );
+    backfill_request_logs(&database, rows).await;
+
+    let window = TrafficWindow::new(end - 60 * 86_400, end, now).expect("sixty-day window");
+    let series = database
+        .read(move |txn| traffic_series(txn, window))
+        .await
+        .expect("read sixty-day traffic");
+    let series = serde_json::to_value(series).expect("serialize traffic");
+
+    assert_eq!(traffic_request_total(&series), 4);
+    let old_model_requests: i64 = series["requests"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|segment| segment["model"] == "old-model")
+        .flat_map(|segment| segment["points"].as_array().into_iter().flatten())
+        .filter_map(|point| point["requests"].as_i64())
+        .sum();
+    assert_eq!(old_model_requests, 1);
+
     remove_test_database(&path);
 }
 

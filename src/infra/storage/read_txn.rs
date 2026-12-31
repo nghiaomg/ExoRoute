@@ -191,6 +191,40 @@ impl ReadTxn<'_, '_> {
         )
     }
 
+    /// Like [`ReadTxn::for_each_reverse_range`], but `accept` decides each row from
+    /// its key before the value is decoded, so a rejected row costs no decode.
+    /// `accept` runs for every row the bounded range returns, in the same order.
+    pub fn for_each_reverse_range_where<T, A, F>(
+        &self,
+        table: Table,
+        start: &str,
+        end: &str,
+        limit: usize,
+        mut accept: A,
+        mut visit: F,
+    ) -> Result<(), StorageError>
+    where
+        T: DeserializeOwned,
+        A: FnMut(&str) -> Result<bool, StorageError>,
+        F: FnMut(&str, T) -> Result<(), StorageError>,
+    {
+        keys::validate_key(start)?;
+        keys::validate_key(end)?;
+        sql::visit_reverse_range(
+            self.transaction,
+            table,
+            start,
+            end,
+            limit,
+            |key, encoding, bytes| {
+                if accept(key)? {
+                    visit(key, sql::decode_value(encoding, bytes)?)?;
+                }
+                Ok(())
+            },
+        )
+    }
+
     pub fn scan_prefix_reverse_after<T: DeserializeOwned>(
         &self,
         table: Table,

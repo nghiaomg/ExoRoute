@@ -91,11 +91,39 @@ pub(crate) struct Contribution {
     pub(crate) series: bool,
 }
 
+/// Token figures of one request as rollups and traffic count them. Cached
+/// tokens are bounded by the cache-input figure, which is never below the input.
+#[derive(Clone, Copy)]
+pub(crate) struct TokenFigures {
+    pub(crate) input: i64,
+    pub(crate) output: i64,
+    pub(crate) cached: i64,
+    pub(crate) cache_input: i64,
+}
+
+impl TokenFigures {
+    pub(crate) fn read(record: &Record) -> Result<Self, StorageError> {
+        let input = non_negative_log_value(record, "input_tokens")?;
+        let cache_input = non_negative_log_value(record, "cache_input_tokens")?.max(input);
+        Ok(Self {
+            input,
+            output: non_negative_log_value(record, "output_tokens")?,
+            cached: non_negative_log_value(record, "cached_tokens")?.min(cache_input),
+            cache_input,
+        })
+    }
+
+    /// Input, output and cached tokens together, the total traffic charts show.
+    pub(crate) fn total(self) -> i64 {
+        self.input
+            .saturating_add(self.output)
+            .saturating_add(self.cached)
+    }
+}
+
 impl RowFacts {
     pub(crate) fn from_record(record: &Record) -> Result<Self, StorageError> {
-        let input_tokens = non_negative_log_value(record, "input_tokens")?;
-        let cache_input_tokens =
-            non_negative_log_value(record, "cache_input_tokens")?.max(input_tokens);
+        let tokens = TokenFigures::read(record)?;
         let provider_id = record.optional_text("provider_id")?.unwrap_or_default();
         if provider_id.len() > MAX_PROVIDER_ID_BYTES || provider_id.contains('/') {
             return Err(StorageError::Invalid(
@@ -120,10 +148,10 @@ impl RowFacts {
             route,
             status: record.integer("status")?,
             duration_ms: non_negative_log_value(record, "duration_ms")?,
-            input_tokens,
-            output_tokens: non_negative_log_value(record, "output_tokens")?,
-            cached_tokens: non_negative_log_value(record, "cached_tokens")?.min(cache_input_tokens),
-            cache_input_tokens,
+            input_tokens: tokens.input,
+            output_tokens: tokens.output,
+            cached_tokens: tokens.cached,
+            cache_input_tokens: tokens.cache_input,
             cost_micro_usd: record
                 .optional_integer("cost_micro_usd")?
                 .filter(|value| *value >= 0),
