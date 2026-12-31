@@ -34,14 +34,16 @@ export default function KeyPortalPageSolid(props: Props) {
 
   return (
     <div class="min-h-dvh text-ink">
-      <header class="flex h-14 items-center gap-3 border-b border-rule bg-surface px-6">
-        <span class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight">
+      <header class="border-b border-rule bg-surface">
+        <div class="mx-auto flex h-14 max-w-5xl items-center gap-3 px-6">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span class="grid size-7 place-items-center rounded-lg bg-solid text-[11px] font-bold text-[var(--solid-ink)]">EX</span>
           ExoRoute
           <span class="font-normal text-muted">{props.tr('Key portal')}</span>
         </span>
         <span class="flex-1" />
-        <button class={smButton} type="button" onClick={props.onSignOut}>{props.tr('Sign out')}</button>
+          <button class={smButton} type="button" onClick={props.onSignOut}>{props.tr('Sign out')}</button>
+        </div>
       </header>
 
       <main class="mx-auto grid max-w-5xl gap-6 px-6 py-8">
