@@ -35,7 +35,7 @@ export default function KeyPortalPageSolid(props: Props) {
   return (
     <div class="min-h-dvh text-ink">
       <header class="border-b border-rule bg-surface">
-        <div class="mx-auto flex h-14 max-w-5xl items-center gap-3 px-6">
+        <div class="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-6">
           <span class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight">
           <span class="grid size-7 place-items-center rounded-lg bg-solid text-[11px] font-bold text-[var(--solid-ink)]">EX</span>
           ExoRoute
@@ -46,7 +46,7 @@ export default function KeyPortalPageSolid(props: Props) {
         </div>
       </header>
 
-      <main class="mx-auto grid max-w-5xl gap-6 px-6 py-8">
+      <main class="mx-auto grid max-w-[1440px] gap-6 px-6 py-8">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="grid min-w-0 gap-2">
             <h1 class="m-0 text-2xl font-semibold tracking-tight">{key().name}</h1>
