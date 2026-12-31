@@ -4,6 +4,8 @@ use crate::infra::db::fields::{
     route_target_fields as rtf,
 };
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use axum::extract::Query;
+use serde::Deserialize;
 
 const MODEL_SNAPSHOT_EPOCH: u64 = 1;
 fn model_scope_key(scope: Option<&ApiKeyScope>) -> String {
@@ -345,30 +347,130 @@ pub async fn models(
     State(gates): State<crate::state::GatewayGates>,
     request: Request<Body>,
 ) -> Response {
-    let state = &gates;
-    // The key scope is an authorization snapshot taken during authentication;
-    // a scoped key only discovers models it may actually call.
-    let scope = request
+    match cached_public_models(&gates, request_key_scope(&request)).await {
+        Ok(models) => Json(json!({"object":"list","data":models.as_ref()})).into_response(),
+        Err(error) => gateway_database_error(error),
+    }
+}
+
+/// The model list is shared by the OpenAI-shaped and Gemini-shaped discovery
+/// routes. The key scope is an authorization snapshot taken during
+/// authentication; a scoped key only discovers models it may actually call.
+fn request_key_scope(request: &Request<Body>) -> Option<Arc<ApiKeyScope>> {
+    request
         .extensions()
         .get::<GatewayRequestContext>()
-        .map(|context| context.api_key_scope.clone());
+        .map(|context| context.api_key_scope.clone())
+}
+
+async fn cached_public_models(
+    gates: &crate::state::GatewayGates,
+    scope: Option<Arc<ApiKeyScope>>,
+) -> Result<Arc<Vec<Value>>, StorageError> {
     let epoch = MODEL_SNAPSHOT_EPOCH;
     let key = format!("{}|{epoch}:{}", "db", model_scope_key(scope.as_deref()));
-    if let Some(snapshot) = state.model_snapshots.get(&key, epoch).await {
-        return Json(json!({"object":"list","data":snapshot.as_ref()})).into_response();
+    if let Some(snapshot) = gates.model_snapshots.get(&key, epoch).await {
+        return Ok(snapshot);
     }
-    let models = build_public_models(&state.db, scope).await;
-    match models {
+    let models = Arc::new(build_public_models(&gates.db, scope).await?);
+    gates
+        .model_snapshots
+        .insert(key, epoch, Arc::clone(&models))
+        .await;
+    Ok(models)
+}
+
+pub async fn gemini_models(
+    State(gates): State<crate::state::GatewayGates>,
+    request: Request<Body>,
+) -> Response {
+    match cached_public_models(&gates, request_key_scope(&request)).await {
         Ok(models) => {
-            let models = Arc::new(models);
-            state
-                .model_snapshots
-                .insert(key, epoch, Arc::clone(&models))
-                .await;
-            Json(json!({"object":"list","data":models.as_ref()})).into_response()
+            let models = models
+                .iter()
+                .filter_map(|model| model.get("id").and_then(Value::as_str))
+                .map(|id| {
+                    json!({
+                        "name": format!("models/{id}"),
+                        "displayName": id,
+                        "supportedGenerationMethods": ["generateContent", "streamGenerateContent"],
+                    })
+                })
+                .collect::<Vec<Value>>();
+            Json(json!({"models": models})).into_response()
         }
         Err(error) => gateway_database_error(error),
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GeminiQuery {
+    alt: Option<String>,
+}
+
+/// Gemini puts the method after the model in the final path segment, as
+/// `{model}:{method}`. Only the two generation methods are routed.
+pub(in crate::gateway) fn parse_gemini_model_action(
+    model_action: &str,
+) -> Result<(&str, bool), String> {
+    let (model, method) = model_action
+        .rsplit_once(':')
+        .filter(|(model, _)| !model.is_empty())
+        .ok_or_else(|| format!("unsupported Gemini method '{model_action}'"))?;
+    match method {
+        "generateContent" => Ok((model, false)),
+        "streamGenerateContent" => Ok((model, true)),
+        other => Err(format!("unsupported Gemini method '{other}'")),
+    }
+}
+
+pub async fn gemini_generate_content(
+    State(state): State<crate::state::GatewayRuntime>,
+    Path(model_action): Path<String>,
+    Query(query): Query<GeminiQuery>,
+    request: Request<Body>,
+) -> Response {
+    let (model, stream) = match parse_gemini_model_action(&model_action) {
+        Ok(parsed) => parsed,
+        Err(message) => {
+            return gateway_error_for(
+                Protocol::GoogleGenerateContent,
+                StatusCode::NOT_FOUND,
+                &message,
+            );
+        }
+    };
+    // Gemini clients read streams as server-sent events. The JSON-array framing
+    // of the default streamGenerateContent response is not implemented, so it is
+    // refused explicitly rather than answered with a different framing.
+    if stream && query.alt.as_deref() != Some("sse") {
+        return gateway_error_for(
+            Protocol::GoogleGenerateContent,
+            StatusCode::BAD_REQUEST,
+            "streamGenerateContent requires alt=sse; JSON-array streaming is not supported",
+        );
+    }
+    let (headers, mut body, execution_settings) = match gateway_json_request(request).await {
+        Ok(request) => request,
+        Err(response) => return *response,
+    };
+    let Some(fields) = body.as_object_mut() else {
+        return gateway_error_for(
+            Protocol::GoogleGenerateContent,
+            StatusCode::BAD_REQUEST,
+            "request body must be a JSON object",
+        );
+    };
+    fields.insert("model".to_owned(), Value::String(model.to_owned()));
+    fields.insert("stream".to_owned(), Value::Bool(stream));
+    handle_request_with_limits_and_owner(
+        state,
+        headers,
+        body,
+        Protocol::GoogleGenerateContent,
+        execution_settings,
+    )
+    .await
 }
 
 pub async fn chat_completions(

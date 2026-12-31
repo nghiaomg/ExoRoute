@@ -47,6 +47,11 @@ pub(crate) fn model_probe_body(model: &str, protocol: Protocol) -> Value {
             "max_tokens": 1,
             "stream": false,
         }),
+        Protocol::GoogleGenerateContent => json!({
+            "model": model,
+            "contents": [{"role": "user", "parts": [{"text": "Reply with OK."}]}],
+            "generationConfig": {"maxOutputTokens": 1},
+        }),
         Protocol::Responses => json!({
             "model": model,
             "input": [{

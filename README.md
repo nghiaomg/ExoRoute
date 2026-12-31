@@ -27,7 +27,7 @@ Claude Code / Cursor / OpenAI SDK / Anthropic SDK
 
 ## Why ExoRoute?
 
-- **One endpoint, three API formats:** `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` with automatic protocol and SSE translation.
+- **One gateway, four client API formats:** `/v1/chat/completions`, `/v1/responses`, `/v1/messages`, and the Gemini `/v1beta/models/{model}:generateContent` (streaming with `alt=sse`) with automatic protocol and SSE translation.
 - **Failure-aware routing:** Combine providers into model aliases (combos) with automatic failover and unlimited API keys per provider; rate-limited or failing keys are rotated out without manual intervention.
 - **Live model control:** Edit `~/.exoroute/providers.yaml` for zero-restart model and pricing changes; OpenCode Go/Zen models are auto-discovered upstream.
 - **Long-session stability:** Protocol-aware SSE keep-alive (`event: ping` for Claude Code), token/cache accounting, cost estimates, and optional stream continuity across client disconnects.
@@ -78,7 +78,7 @@ curl http://127.0.0.1:8686/v1/chat/completions \
   -d '{"model":"coding-model","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Supported endpoints: `POST /v1/chat/completions` · `POST /v1/responses` · `POST /v1/messages` · `GET /v1/models`. Local API documentation is served at `/docs`.
+Supported endpoints: `POST /v1/chat/completions` · `POST /v1/responses` · `POST /v1/messages` · `GET /v1/models` · `POST /v1beta/models/{model}:generateContent` · `POST /v1beta/models/{model}:streamGenerateContent?alt=sse` · `GET /v1beta/models`. Gemini clients authenticate with `x-goog-api-key`; a route must list `google_generate_content` in its accepted protocols. Local API documentation is served at `/docs`.
 
 ---
 

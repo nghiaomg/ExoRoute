@@ -63,6 +63,11 @@ pub(crate) fn router(state: AppState) -> Router {
             get(crate::gateway::resume_stream).delete(crate::gateway::cancel_stream),
         )
         .route("/v1/models", get(crate::gateway::models))
+        .route("/v1beta/models", get(crate::gateway::gemini_models))
+        .route(
+            "/v1beta/models/{model_action}",
+            post(crate::gateway::gemini_generate_content),
+        )
         .route(
             "/api/v1/chat/completions",
             post(crate::gateway::chat_completions),
@@ -74,6 +79,11 @@ pub(crate) fn router(state: AppState) -> Router {
             get(crate::gateway::resume_stream).delete(crate::gateway::cancel_stream),
         )
         .route("/api/v1/models", get(crate::gateway::models))
+        .route("/api/v1beta/models", get(crate::gateway::gemini_models))
+        .route(
+            "/api/v1beta/models/{model_action}",
+            post(crate::gateway::gemini_generate_content),
+        )
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             crate::gateway::require_api_key,

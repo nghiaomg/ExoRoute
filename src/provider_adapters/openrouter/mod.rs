@@ -53,6 +53,11 @@ impl EndpointAdapter for OpenRouterAdapter {
             Protocol::ChatCompletions => "chat/completions",
             Protocol::Responses => "responses",
             Protocol::Messages => "messages",
+            Protocol::GoogleGenerateContent => {
+                return Err(
+                    "OpenRouter does not serve the Gemini generateContent protocol".to_owned(),
+                );
+            }
         };
         openrouter_api_url(base_url, path)
     }

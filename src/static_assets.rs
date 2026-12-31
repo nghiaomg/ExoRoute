@@ -16,6 +16,8 @@ pub async fn serve(uri: Uri) -> Response {
     let requested = uri.path().trim_start_matches('/');
     if requested == "v1"
         || requested.starts_with("v1/")
+        || requested == "v1beta"
+        || requested.starts_with("v1beta/")
         || requested == "api"
         || requested.starts_with("api/")
     {

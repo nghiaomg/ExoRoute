@@ -22,6 +22,11 @@ impl EndpointAdapter for OpenAiAdapter {
             Protocol::Messages => {
                 return Err("OpenAI does not support the Anthropic Messages protocol".to_owned());
             }
+            Protocol::GoogleGenerateContent => {
+                return Err(
+                    "OpenAI does not support the Gemini generateContent protocol".to_owned(),
+                );
+            }
         };
         cloud_api_endpoint(base_url, suffix)
     }

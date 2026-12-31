@@ -1,3 +1,4 @@
+use super::gemini_client::GeminiStreamEncoder;
 use super::*;
 
 /// Client-protocol stream encoding behind a static registry. Each client
@@ -508,6 +509,7 @@ static CLIENT_STREAM_ENCODERS: &[(Protocol, &dyn ClientStreamEncoder)] = &[
     (Protocol::ChatCompletions, &ChatStreamEncoder),
     (Protocol::Responses, &ResponsesStreamEncoder),
     (Protocol::Messages, &MessagesStreamEncoder),
+    (Protocol::GoogleGenerateContent, &GeminiStreamEncoder),
 ];
 
 pub(crate) fn client_stream_encoder(

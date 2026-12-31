@@ -21,6 +21,7 @@ mod combo_fallback;
 mod cost_fallback;
 mod fallback_chat;
 mod fallback_messages;
+mod gemini_client;
 mod key_rotation;
 mod model_effort;
 mod nested_combo;

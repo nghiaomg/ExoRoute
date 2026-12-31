@@ -23,6 +23,11 @@ impl EndpointAdapter for CommandCodeAdapter {
             Protocol::Responses => {
                 return Err("Command Code does not provide a native Responses endpoint".to_owned());
             }
+            Protocol::GoogleGenerateContent => {
+                return Err(
+                    "Command Code does not serve the Gemini generateContent protocol".to_owned(),
+                );
+            }
         };
         command_code_url(base_url, "provider/v1", path)
     }

@@ -25,7 +25,29 @@ pub(in crate::gateway) fn gateway_error_for(
         )
             .into_response();
     }
+    if protocol == Protocol::GoogleGenerateContent {
+        return (
+            status,
+            Json(json!({"error":{"code":status.as_u16(),"message":message,"status":google_error_status(status)}})),
+        )
+            .into_response();
+    }
     gateway_error(status, message)
+}
+
+/// Google's status names for the HTTP codes the gateway returns.
+fn google_error_status(status: StatusCode) -> &'static str {
+    match status {
+        StatusCode::BAD_REQUEST | StatusCode::PAYLOAD_TOO_LARGE => "INVALID_ARGUMENT",
+        StatusCode::UNAUTHORIZED => "UNAUTHENTICATED",
+        StatusCode::FORBIDDEN => "PERMISSION_DENIED",
+        StatusCode::NOT_FOUND => "NOT_FOUND",
+        StatusCode::TOO_MANY_REQUESTS => "RESOURCE_EXHAUSTED",
+        StatusCode::REQUEST_TIMEOUT | StatusCode::GATEWAY_TIMEOUT => "DEADLINE_EXCEEDED",
+        StatusCode::SERVICE_UNAVAILABLE => "UNAVAILABLE",
+        _ if status.is_server_error() => "INTERNAL",
+        _ => "UNKNOWN",
+    }
 }
 
 pub(in crate::gateway) fn gateway_database_error(error: StorageError) -> Response {

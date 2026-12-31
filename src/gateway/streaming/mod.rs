@@ -29,6 +29,7 @@ mod encode;
 mod errors;
 mod extract;
 mod finalize;
+mod gemini_client;
 mod google;
 mod messages;
 mod preflight;

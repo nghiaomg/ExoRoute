@@ -33,6 +33,12 @@ impl EndpointAdapter for CompatAdapter {
             Protocol::ChatCompletions => "chat/completions",
             Protocol::Responses => "responses",
             Protocol::Messages => "messages",
+            Protocol::GoogleGenerateContent => {
+                return Err(
+                    "compatible providers do not serve the Gemini generateContent protocol"
+                        .to_owned(),
+                );
+            }
         };
         cloud_api::cloud_api_endpoint(base_url, suffix)
     }

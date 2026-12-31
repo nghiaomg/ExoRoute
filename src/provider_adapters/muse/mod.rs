@@ -85,6 +85,9 @@ impl EndpointAdapter for MuseAdapter {
             Protocol::Messages => {
                 return Err("Muse requires the Responses or Chat Completions protocol".to_owned());
             }
+            Protocol::GoogleGenerateContent => {
+                return Err("Muse does not serve the Gemini generateContent protocol".to_owned());
+            }
         };
         muse_url(base_url, suffix)
     }

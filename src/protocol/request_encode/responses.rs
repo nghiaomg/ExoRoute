@@ -104,7 +104,7 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
             }
             normalized
         }
-        Protocol::Messages => request
+        Protocol::Messages | Protocol::GoogleGenerateContent => request
             .metadata
             .iter()
             .filter(|(key, _)| {

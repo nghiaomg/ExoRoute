@@ -23,6 +23,11 @@ impl EndpointAdapter for GenericProviderAdapter {
             Protocol::ChatCompletions => "chat/completions",
             Protocol::Responses => "responses",
             Protocol::Messages => "messages",
+            Protocol::GoogleGenerateContent => {
+                return Err(
+                    "generic providers do not serve the Gemini generateContent protocol".to_owned(),
+                );
+            }
         };
         let current = url.path().trim_end_matches('/');
         let full = if current.ends_with(suffix) {

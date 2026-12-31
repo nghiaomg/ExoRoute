@@ -9,6 +9,7 @@ pub enum Protocol {
     ChatCompletions,
     Responses,
     Messages,
+    GoogleGenerateContent,
 }
 
 impl Protocol {
@@ -17,6 +18,7 @@ impl Protocol {
             Self::ChatCompletions => "chat_completions",
             Self::Responses => "responses",
             Self::Messages => "messages",
+            Self::GoogleGenerateContent => "google_generate_content",
         }
     }
 }
@@ -28,6 +30,7 @@ impl std::str::FromStr for Protocol {
             "chat" | "chat_completions" => Ok(Self::ChatCompletions),
             "responses" => Ok(Self::Responses),
             "messages" | "anthropic_messages" => Ok(Self::Messages),
+            "google_generate_content" => Ok(Self::GoogleGenerateContent),
             _ => Err(format!("unsupported protocol: {value}")),
         }
     }
@@ -98,6 +101,7 @@ impl From<Protocol> for UpstreamProtocol {
             Protocol::ChatCompletions => Self::ChatCompletions,
             Protocol::Responses => Self::Responses,
             Protocol::Messages => Self::Messages,
+            Protocol::GoogleGenerateContent => Self::GoogleGenerateContent,
         }
     }
 }

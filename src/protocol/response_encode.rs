@@ -52,6 +52,18 @@ pub(crate) trait ClientResponseEncoder: Sync {
 struct ChatResponseEncoder;
 struct ResponsesResponseEncoder;
 struct MessagesResponseEncoder;
+struct GoogleResponseEncoder;
+
+impl ClientResponseEncoder for GoogleResponseEncoder {
+    fn encode_response(
+        &self,
+        response: &CanonicalResponse,
+        _text: &str,
+        _reasoning_content: &str,
+    ) -> Value {
+        super::google::encode_google_response(response)
+    }
+}
 
 impl ClientResponseEncoder for ChatResponseEncoder {
     fn encode_response(
@@ -90,6 +102,7 @@ static CLIENT_RESPONSE_ENCODERS: &[(Protocol, &dyn ClientResponseEncoder)] = &[
     (Protocol::ChatCompletions, &ChatResponseEncoder),
     (Protocol::Responses, &ResponsesResponseEncoder),
     (Protocol::Messages, &MessagesResponseEncoder),
+    (Protocol::GoogleGenerateContent, &GoogleResponseEncoder),
 ];
 
 fn client_response_encoder(protocol: Protocol) -> Option<&'static dyn ClientResponseEncoder> {

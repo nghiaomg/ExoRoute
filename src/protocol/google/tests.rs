@@ -452,3 +452,267 @@ fn translates_json_schema_response_format() {
     );
     assert!(gen_config.get("responseSchema").is_some());
 }
+
+fn client_request(body: Value) -> Result<CanonicalRequest, String> {
+    decode_google_request(&body)
+}
+
+#[test]
+fn gemini_client_request_decodes_turns_system_and_generation_config() {
+    let request = client_request(json!({
+        "model": "gemini-2.5-flash",
+        "stream": true,
+        "systemInstruction": {"parts": [{"text": "be brief"}]},
+        "contents": [
+            {"role": "user", "parts": [{"text": "hi"}]},
+            {"role": "model", "parts": [{"text": "hello"}]}
+        ],
+        "generationConfig": {
+            "temperature": 0.5,
+            "topP": 0.9,
+            "maxOutputTokens": 64,
+            "stopSequences": ["END"],
+            "candidateCount": 1
+        },
+        "safetySettings": [{"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"}]
+    }))
+    .expect("valid Gemini request");
+    assert_eq!(request.source_protocol, Protocol::GoogleGenerateContent);
+    assert_eq!(request.model, "gemini-2.5-flash");
+    assert!(request.stream);
+    assert_eq!(request.messages.len(), 3);
+    assert!(matches!(request.messages[0].role, Role::System));
+    assert!(matches!(request.messages[1].role, Role::User));
+    assert!(matches!(request.messages[2].role, Role::Assistant));
+    assert_eq!(request.temperature, Some(0.5));
+    assert_eq!(request.top_p, Some(0.9));
+    assert_eq!(request.max_tokens, Some(64));
+    assert_eq!(request.stop, vec!["END".to_owned()]);
+    assert!(request.metadata.contains_key("safetySettings"));
+    assert!(!request.metadata.contains_key("model"));
+    assert!(!request.metadata.contains_key("stream"));
+}
+
+#[test]
+fn gemini_function_calls_pair_responses_by_name_and_map_tool_choice() {
+    let request = client_request(json!({
+        "model": "m",
+        "contents": [
+            {"role": "user", "parts": [{"text": "weather?"}]},
+            {"role": "model", "parts": [{"functionCall": {"name": "get_weather", "args": {"city": "Hanoi"}}}]},
+            {"role": "user", "parts": [{"functionResponse": {"name": "get_weather", "response": {"temp": 30}}}]}
+        ],
+        "tools": [{"functionDeclarations": [{
+            "name": "get_weather",
+            "description": "weather lookup",
+            "parameters": {"type": "OBJECT", "properties": {"city": {"type": "STRING"}}}
+        }]}],
+        "toolConfig": {"functionCallingConfig": {"mode": "ANY", "allowedFunctionNames": ["get_weather"]}}
+    }))
+    .expect("valid Gemini tool request");
+    let ContentBlock::ToolCall {
+        id: call_id,
+        name,
+        arguments,
+    } = &request.messages[1].content[0]
+    else {
+        panic!("functionCall must decode to a tool call");
+    };
+    assert_eq!(call_id, "gemini_call_1");
+    assert_eq!(name, "get_weather");
+    assert_eq!(arguments["city"], "Hanoi");
+    let ContentBlock::ToolResult {
+        tool_call_id,
+        content,
+    } = &request.messages[2].content[0]
+    else {
+        panic!("functionResponse must decode to a tool result");
+    };
+    assert_eq!(tool_call_id, "gemini_call_1");
+    assert!(matches!(&content[0], ContentBlock::Text { text } if text.contains("\"temp\":30")));
+    assert_eq!(request.tools[0].parameters["type"], "object");
+    assert_eq!(
+        request.tools[0].parameters["properties"]["city"]["type"],
+        "string"
+    );
+    assert_eq!(
+        request.tool_choice,
+        Some(json!({"type": "function", "function": {"name": "get_weather"}}))
+    );
+}
+
+#[test]
+fn gemini_inline_data_and_file_data_map_to_image_and_document_blocks() {
+    let request = client_request(json!({
+        "model": "m",
+        "contents": [{"role": "user", "parts": [
+            {"inlineData": {"mimeType": "image/png", "data": "iVBORw0KGgo="}},
+            {"inlineData": {"mimeType": "application/pdf", "data": "JVBERi0="}},
+            {"fileData": {"mimeType": "application/pdf", "fileUri": "https://example.com/a.pdf"}}
+        ]}]
+    }))
+    .expect("valid media request");
+    let content = &request.messages[0].content;
+    assert!(
+        matches!(&content[0], ContentBlock::Image { url, .. } if url == "data:image/png;base64,iVBORw0KGgo=")
+    );
+    assert!(matches!(
+        &content[1],
+        ContentBlock::Document { source: DocumentSource::Base64 { media_type, .. }, .. }
+            if media_type == "application/pdf"
+    ));
+    assert!(matches!(
+        &content[2],
+        ContentBlock::Document { source: DocumentSource::Url { url }, .. }
+            if url == "https://example.com/a.pdf"
+    ));
+}
+
+#[test]
+fn gemini_rejects_content_it_cannot_represent() {
+    let cases = [
+        (
+            json!([{"role": "user", "parts": [{"executableCode": {"language": "PYTHON", "code": "1"}}]}]),
+            "unsupported Gemini content part field 'executableCode'",
+        ),
+        (
+            json!([{"role": "user", "parts": [{"text": "a", "inlineData": {"mimeType": "image/png", "data": "AAAA"}}]}]),
+            "exactly one payload",
+        ),
+        (
+            json!([{"role": "user", "parts": [{"functionResponse": {"name": "lookup", "response": {}}}]}]),
+            "has no preceding functionCall",
+        ),
+        (
+            json!([
+                {"role": "model", "parts": [{"functionCall": {"name": "lookup", "args": {}}}]},
+                {"role": "user", "parts": [{"functionResponse": {"name": "other", "response": {}}}]}
+            ]),
+            "has no preceding functionCall",
+        ),
+        (
+            json!([{"role": "user", "parts": [{"inlineData": {"mimeType": "image/png", "data": "not base64!"}}]}]),
+            "must be base64",
+        ),
+        (
+            json!([{"role": "user", "parts": [{"text": "hi", "thought": true}]}]),
+            "only valid in model turns",
+        ),
+        (
+            json!([{"role": "user", "parts": [{"text": "hi"}]}, {"role": "tool", "parts": []}]),
+            "unsupported Gemini content role 'tool'",
+        ),
+    ];
+    for (contents, expected) in cases {
+        let error = client_request(json!({"model": "m", "contents": contents}))
+            .expect_err("unrepresentable Gemini content must be rejected");
+        assert!(
+            error.contains(expected),
+            "expected '{expected}' in '{error}'"
+        );
+    }
+}
+
+#[test]
+fn gemini_rejects_unsupported_tools_and_generation_options() {
+    let cases = [
+        (
+            json!({"tools": [{"googleSearch": {}}]}),
+            "unsupported Gemini tool 'googleSearch'",
+        ),
+        (
+            json!({"generationConfig": {"candidateCount": 2}}),
+            "only candidateCount 1 is supported",
+        ),
+        (
+            json!({"generationConfig": {"responseMimeType": "application/json"}}),
+            "unsupported generationConfig field 'responseMimeType'",
+        ),
+        (
+            json!({"toolConfig": {"functionCallingConfig": {"mode": "VALIDATED"}}}),
+            "unsupported functionCallingConfig mode 'VALIDATED'",
+        ),
+        (
+            json!({"toolConfig": {"functionCallingConfig": {"mode": "ANY", "allowedFunctionNames": ["a", "b"]}}}),
+            "more than one allowedFunctionNames",
+        ),
+        (
+            json!({"tools": [{"functionDeclarations": [{"name": "lookup", "response": {}}]}]}),
+            "unsupported function declaration field 'response'",
+        ),
+    ];
+    for (extra, expected) in cases {
+        let mut body =
+            json!({"model": "m", "contents": [{"role": "user", "parts": [{"text": "hi"}]}]});
+        for (key, value) in extra.as_object().expect("extra fields are an object") {
+            body[key.as_str()] = value.clone();
+        }
+        let error = client_request(body).expect_err("unsupported option must be rejected");
+        assert!(
+            error.contains(expected),
+            "expected '{expected}' in '{error}'"
+        );
+    }
+}
+
+#[test]
+fn gemini_response_encodes_parts_finish_reason_and_usage() {
+    let response = CanonicalResponse {
+        id: "resp-1".to_owned(),
+        model: "gemini-2.5-flash".to_owned(),
+        message: Message {
+            role: Role::Assistant,
+            content: vec![
+                ContentBlock::Text {
+                    text: "checking".to_owned(),
+                },
+                ContentBlock::ToolCall {
+                    id: "call-1".to_owned(),
+                    name: "get_weather".to_owned(),
+                    arguments: json!({"city": "Hanoi"}),
+                },
+            ],
+            name: None,
+        },
+        finish_reason: "tool_calls".to_owned(),
+        usage: Some(Usage {
+            input_tokens: 120,
+            output_tokens: 7,
+            cached_tokens: 100,
+            cost_micro_usd: None,
+            cache_input_tokens: 0,
+        }),
+    };
+    let body = encode_google_response(&response);
+    let candidate = &body["candidates"][0];
+    assert_eq!(candidate["content"]["role"], "model");
+    assert_eq!(candidate["content"]["parts"][0]["text"], "checking");
+    assert_eq!(
+        candidate["content"]["parts"][1]["functionCall"]["id"],
+        "call-1"
+    );
+    assert_eq!(
+        candidate["content"]["parts"][1]["functionCall"]["name"],
+        "get_weather"
+    );
+    assert_eq!(
+        candidate["content"]["parts"][1]["functionCall"]["args"]["city"],
+        "Hanoi"
+    );
+    assert_eq!(candidate["finishReason"], "STOP");
+    assert_eq!(body["modelVersion"], "gemini-2.5-flash");
+    assert_eq!(body["responseId"], "resp-1");
+    assert_eq!(body["usageMetadata"]["promptTokenCount"], 120);
+    assert_eq!(body["usageMetadata"]["cachedContentTokenCount"], 100);
+    assert_eq!(body["usageMetadata"]["candidatesTokenCount"], 7);
+    assert_eq!(body["usageMetadata"]["totalTokenCount"], 127);
+}
+
+#[test]
+fn gemini_finish_reasons_map_to_google_names() {
+    assert_eq!(gemini_finish_reason("stop"), "STOP");
+    assert_eq!(gemini_finish_reason("tool_calls"), "STOP");
+    assert_eq!(gemini_finish_reason("length"), "MAX_TOKENS");
+    assert_eq!(gemini_finish_reason("content_filter"), "SAFETY");
+    assert_eq!(gemini_finish_reason("anything_else"), "OTHER");
+}

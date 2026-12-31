@@ -37,6 +37,7 @@ pub use model::{
 // live in the submodules above and stay crate-visible here so the gateway, the
 // decoders, and the tests all resolve them through one path.
 pub(crate) use effort::{apply_model_effort, effective_effort, split_model_effort_suffix};
+pub(crate) use google::{gemini_finish_reason, gemini_usage_metadata};
 pub(crate) use parse::parse_cost_micro_usd;
 pub(crate) use parse::{
     cache_input_token_total, inclusive_input_tokens, optional_bool, optional_f32, optional_u32,

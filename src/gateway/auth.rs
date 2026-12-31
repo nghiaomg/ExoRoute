@@ -21,7 +21,8 @@ pub(super) async fn authenticate_client(
         .get(header::AUTHORIZATION)
         .and_then(|h| h.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
-        .or_else(|| headers.get("x-api-key").and_then(|h| h.to_str().ok()));
+        .or_else(|| headers.get("x-api-key").and_then(|h| h.to_str().ok()))
+        .or_else(|| headers.get("x-goog-api-key").and_then(|h| h.to_str().ok()));
     let Some(token) = token else {
         return Err(Box::new(gateway_error(
             StatusCode::UNAUTHORIZED,
