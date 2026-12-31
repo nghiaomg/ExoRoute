@@ -66,7 +66,7 @@ use local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;
 #[cfg(test)]
 pub(crate) use local_rpm::ProviderRpmTracker;
 pub(crate) use local_rpm::{LocalQuotaSnapshot, LocalQuotaTrackingStatus};
-pub(crate) use provider_usage::ProviderUsageCacheEntry;
+pub(crate) use provider_usage::{ProviderQuotaSummary, ProviderUsageCacheEntry};
 pub(crate) use providers::{ProviderRuntime, VertexTokenCache};
 pub(crate) use request_live::{
     RequestLiveEvent, RequestLiveGuard, RequestLiveRegistry, RequestLiveRow, RequestLiveSnapshot,

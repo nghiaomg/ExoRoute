@@ -109,7 +109,7 @@ pub(super) fn validate_combo(
             "route ID contains unsupported control characters",
         ));
     }
-    // The gateway routes all five strategies (see apply_combo_routing);
+    // The gateway routes every strategy listed here (see apply_combo_routing);
     // the admin API must accept exactly the set it can route.
     if ![
         "priority",
@@ -117,12 +117,13 @@ pub(super) fn validate_combo(
         "weighted",
         "lowest_cost",
         "lowest_latency",
+        "highest_quota",
     ]
     .contains(&input.strategy.trim())
     {
         return Err(fail(
             StatusCode::BAD_REQUEST,
-            "strategy must be priority, round_robin, weighted, lowest_cost or lowest_latency",
+            "strategy must be priority, round_robin, weighted, lowest_cost, lowest_latency or highest_quota",
         ));
     }
     if input.targets.is_empty() {

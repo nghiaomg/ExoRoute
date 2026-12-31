@@ -23,6 +23,7 @@ const SWEEP_BUDGET: usize = 32;
 
 #[derive(Clone)]
 pub struct ProviderUsageCacheEntry {
+    pub provider_id: String,
     pub snapshot: Option<Value>,
     pub fetched_at_ms: Option<i64>,
     pub fetched_at: Option<Instant>,
@@ -36,6 +37,48 @@ struct AntigravityQuotaBreakerEntry {
     last_seen: Instant,
     strikes: u8,
     blocked_until: Option<Instant>,
+}
+
+/// Quota state of one provider, derived only from fresh cached snapshots.
+/// Reading it never calls an upstream usage endpoint.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct ProviderQuotaSummary {
+    pub known_keys: usize,
+    pub limit_reached_keys: usize,
+    /// Best key's binding headroom: its most depleted capped quota, 0 when
+    /// exhausted. `None` when no fresh key reports a capped quota.
+    pub best_headroom_percent: Option<f64>,
+    pub next_reset_at: Option<i64>,
+    pub fetched_at_ms: Option<i64>,
+}
+
+/// The headroom of a key is its most depleted capped quota. A snapshot that
+/// reports `limit_reached` has none, whatever its quota rows say.
+fn binding_headroom(snapshot: &Value) -> Option<f64> {
+    if snapshot.get("limit_reached").and_then(Value::as_bool) == Some(true) {
+        return Some(0.0);
+    }
+    snapshot
+        .get("quotas")?
+        .as_array()?
+        .iter()
+        .filter(|quota| quota.get("uncapped").and_then(Value::as_bool) != Some(true))
+        .filter_map(|quota| quota.get("remaining_percent").and_then(Value::as_f64))
+        .filter(|percent| percent.is_finite())
+        .map(|percent| percent.clamp(0.0, 100.0))
+        .reduce(f64::min)
+}
+
+/// Earliest capped quota reset that is still in the future, in unix seconds.
+fn next_reset_after(snapshot: &Value, now_unix_seconds: i64) -> Option<i64> {
+    snapshot
+        .get("quotas")?
+        .as_array()?
+        .iter()
+        .filter(|quota| quota.get("uncapped").and_then(Value::as_bool) != Some(true))
+        .filter_map(|quota| quota.get("reset_at").and_then(Value::as_i64))
+        .filter(|reset_at| *reset_at > now_unix_seconds)
+        .min()
 }
 
 pub(crate) struct ProviderUsageRuntime {
@@ -258,6 +301,61 @@ impl ProviderUsageRuntime {
             .remove(&antigravity_quota_key(provider_id, credential_id, model));
     }
 
+    /// Summaries for the requested providers, computed in one bounded pass over
+    /// the cache. Providers with no fresh snapshot are absent from the map.
+    pub(crate) async fn quota_summaries(
+        &self,
+        provider_ids: &[String],
+        now_unix_seconds: i64,
+    ) -> HashMap<String, ProviderQuotaSummary> {
+        let mut summaries: HashMap<String, ProviderQuotaSummary> = HashMap::new();
+        if provider_ids.is_empty() {
+            return summaries;
+        }
+        let now = crate::state::clock::now_instant();
+        let cache = self.cache.lock().await;
+        for entry in cache.values() {
+            if !provider_ids.iter().any(|id| id == &entry.provider_id) {
+                continue;
+            }
+            let Some(fetched_at) = entry.fetched_at else {
+                continue;
+            };
+            if now.saturating_duration_since(fetched_at) > PROVIDER_USAGE_CACHE_MAX_AGE {
+                continue;
+            }
+            let Some(snapshot) = entry.snapshot.as_ref() else {
+                continue;
+            };
+            if !summaries.contains_key(&entry.provider_id) {
+                summaries.insert(entry.provider_id.clone(), ProviderQuotaSummary::default());
+            }
+            let Some(summary) = summaries.get_mut(&entry.provider_id) else {
+                continue;
+            };
+            summary.known_keys += 1;
+            if snapshot.get("limit_reached").and_then(Value::as_bool) == Some(true) {
+                summary.limit_reached_keys += 1;
+            }
+            summary.fetched_at_ms = summary.fetched_at_ms.max(entry.fetched_at_ms);
+            if let Some(headroom) = binding_headroom(snapshot) {
+                summary.best_headroom_percent = Some(
+                    summary
+                        .best_headroom_percent
+                        .map_or(headroom, |best| best.max(headroom)),
+                );
+            }
+            if let Some(reset_at) = next_reset_after(snapshot, now_unix_seconds) {
+                summary.next_reset_at = Some(
+                    summary
+                        .next_reset_at
+                        .map_or(reset_at, |current| current.min(reset_at)),
+                );
+            }
+        }
+        summaries
+    }
+
     pub(crate) async fn insert(
         &self,
         credential_id: String,
@@ -297,6 +395,9 @@ impl ProviderUsageRuntime {
         cache.insert(credential_id, entry);
     }
 }
+
+#[cfg(test)]
+mod tests;
 
 fn antigravity_quota_key(provider_id: &str, credential_id: &str, model: &str) -> String {
     let mut key = String::with_capacity(provider_id.len() + credential_id.len() + model.len() + 2);

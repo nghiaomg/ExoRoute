@@ -18,6 +18,8 @@ pub(crate) mod overview;
 pub(crate) mod probes;
 pub(crate) mod provider_keys;
 pub(crate) mod provider_view;
+pub(crate) mod quota_overview;
+pub(crate) mod quota_refresh;
 #[cfg(test)]
 mod tests;
 pub(crate) mod usage;
@@ -86,6 +88,8 @@ pub(crate) use overview::{
 };
 pub(crate) use probes::test_provider_credential;
 pub(crate) use provider_view::ProviderInput;
+pub(crate) use quota_overview::provider_quota_overview;
+pub(crate) use quota_refresh::quota_refresh_loop;
 // The gateway reads the stored key strategy while decoding a provider record.
 #[cfg(test)]
 pub(crate) use crate::infra::db::providers::normalized_provider_model_prefix;

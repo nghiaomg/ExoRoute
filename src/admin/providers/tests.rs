@@ -540,3 +540,78 @@ async fn provider_credentials_filter_preserves_order_and_omits_secrets() {
     let Json(all) = list_page(None, None, 50).await.expect("unfiltered page");
     assert_eq!(all["keys"].as_array().expect("credentials").len(), 3);
 }
+
+#[tokio::test]
+async fn quota_overview_reports_cached_headroom_and_next_reset_without_upstream_calls() {
+    use crate::state::{AdminRuntime, GatewayGates};
+    use axum::extract::FromRef;
+    use serde_json::json;
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, "openai_codex").await;
+    let reset_at = crate::state::clock::unix_seconds() + 900;
+    let now = crate::state::clock::now_instant();
+    let snapshot = json!({
+        "plan": null,
+        "limit_reached": false,
+        "reset_credits_available": null,
+        "quotas": [{
+            "id": "five_hour",
+            "label": "5h",
+            "used_percent": 75.0,
+            "remaining_percent": 25.0,
+            "reset_at": reset_at,
+            "window_seconds": 18000,
+            "uncapped": false
+        }],
+        "credit_balance": null
+    });
+    state
+        .cache_provider_usage(
+            "key-1".to_owned(),
+            crate::state::ProviderUsageCacheEntry {
+                provider_id: "provider".to_owned(),
+                snapshot: Some(snapshot),
+                fetched_at_ms: Some(crate::state::clock::unix_millis()),
+                fetched_at: Some(now),
+                last_attempt_at: now,
+                last_error: None,
+            },
+            state.provider_usage_cache_epoch(),
+        )
+        .await;
+
+    let Json(payload) = provider_quota_overview(
+        State(<AdminRuntime as FromRef<AppState>>::from_ref(&state)),
+        State(<GatewayGates as FromRef<AppState>>::from_ref(&state)),
+        Query(super::quota_overview::ProviderQuotaQuery { cursor: None }),
+    )
+    .await
+    .expect("quota overview");
+    let provider = &payload["providers"][0];
+    assert_eq!(provider["provider_id"], "provider");
+    assert_eq!(provider["status"], "known");
+    assert_eq!(provider["known_keys"], 1);
+    assert_eq!(provider["best_headroom_percent"], 25.0);
+    assert_eq!(provider["next_reset_at"], reset_at);
+    assert!(payload["next_cursor"].is_null());
+}
+
+#[tokio::test]
+async fn quota_overview_marks_adapters_without_usage_reporting_as_unsupported() {
+    use crate::state::{AdminRuntime, GatewayGates};
+    use axum::extract::FromRef;
+    let database = TestDatabase::open().await;
+    let state = seed_test_provider(&database, "generic").await;
+
+    let Json(payload) = provider_quota_overview(
+        State(<AdminRuntime as FromRef<AppState>>::from_ref(&state)),
+        State(<GatewayGates as FromRef<AppState>>::from_ref(&state)),
+        Query(super::quota_overview::ProviderQuotaQuery { cursor: None }),
+    )
+    .await
+    .expect("quota overview");
+    let provider = &payload["providers"][0];
+    assert_eq!(provider["status"], "unsupported");
+    assert_eq!(provider["known_keys"], 0);
+    assert!(provider["best_headroom_percent"].is_null());
+}

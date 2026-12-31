@@ -169,14 +169,16 @@ fn configured_cost(
 }
 
 /// Applies the stored combo strategy to already-filtered targets. `priority`
-/// and `round_robin` are unchanged (the preparation stage owns their order);
-/// the three new strategies are deterministic for a given request id.
+/// and `round_robin` are unchanged (the preparation stage owns their order).
+/// `weighted` is deterministic for a given request id; the other strategies
+/// read an in-memory signal (`quota` is filled only for `highest_quota`).
 pub(super) fn apply_combo_routing(
     state: &crate::state::GatewayRuntime,
     strategy: &str,
     weights: &std::collections::HashMap<String, u32>,
     targets: &mut [Target],
     request_id: &str,
+    quota: &std::collections::HashMap<String, crate::state::ProviderQuotaSummary>,
 ) -> Result<(), StorageError> {
     if targets.len() < 2 {
         return Ok(());
@@ -249,14 +251,72 @@ pub(super) fn apply_combo_routing(
                 }
             });
         }
+        "highest_quota" => order_by_quota(targets, quota),
         _ => {}
     }
     Ok(())
 }
 
+/// Orders targets by their provider's best fresh quota headroom, most headroom
+/// first. Targets without a fresh snapshot keep their configured order after
+/// every known target, as unknown latency samples do.
+fn order_by_quota(
+    targets: &mut [Target],
+    quota: &std::collections::HashMap<String, crate::state::ProviderQuotaSummary>,
+) {
+    let headroom = |target: &Target| {
+        quota
+            .get(&target.provider_id)
+            .and_then(|summary| summary.best_headroom_percent)
+    };
+    targets.sort_by(|a, b| match (headroom(a), headroom(b)) {
+        (Some(a_headroom), Some(b_headroom)) => b_headroom.total_cmp(&a_headroom),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    });
+}
+
 #[cfg(test)]
 mod routing_tests {
     use super::*;
+
+    #[test]
+    fn highest_quota_puts_known_headroom_first_and_keeps_unknown_in_configured_order() {
+        use crate::state::ProviderQuotaSummary;
+        let mut targets = vec![
+            target("unknown-a", "m"),
+            target("exhausted", "m"),
+            target("unknown-b", "m"),
+            target("roomy", "m"),
+            target("tight", "m"),
+            target("uncapped-only", "m"),
+        ];
+        let summary = |headroom| ProviderQuotaSummary {
+            known_keys: 1,
+            best_headroom_percent: headroom,
+            ..ProviderQuotaSummary::default()
+        };
+        let quota = std::collections::HashMap::from([
+            ("exhausted".to_owned(), summary(Some(0.0))),
+            ("roomy".to_owned(), summary(Some(80.0))),
+            ("tight".to_owned(), summary(Some(12.5))),
+            ("uncapped-only".to_owned(), summary(None)),
+        ]);
+        order_by_quota(&mut targets, &quota);
+        let order: Vec<&str> = targets.iter().map(|t| t.provider_id.as_str()).collect();
+        assert_eq!(
+            order,
+            [
+                "roomy",
+                "tight",
+                "exhausted",
+                "unknown-a",
+                "unknown-b",
+                "uncapped-only",
+            ]
+        );
+    }
 
     fn target(provider_id: &str, model: &str) -> Target {
         Target {

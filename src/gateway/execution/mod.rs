@@ -16,12 +16,27 @@ pub(super) async fn prepare_gateway_request(
     let key_id = prepared.request_api_key_id.clone();
     // Strategy and weights come from the same flattened route read that
     // produced the targets, so duplicate combo names cannot cross-apply.
+    let quota = if prepared.combo_strategy == "highest_quota" {
+        let provider_ids: Vec<String> = prepared
+            .targets
+            .iter()
+            .map(|target| target.provider_id.clone())
+            .collect();
+        state
+            .gates
+            .providers
+            .quota_summaries(&provider_ids, crate::state::clock::unix_seconds())
+            .await
+    } else {
+        std::collections::HashMap::new()
+    };
     if let Err(error) = apply_combo_routing(
         &state,
         &prepared.combo_strategy.clone(),
         &prepared.combo_weights.clone(),
         &mut prepared.targets,
         &request_id,
+        &quota,
     ) {
         tracing::warn!(%error, route = %alias, "could not apply combo routing strategy");
     }

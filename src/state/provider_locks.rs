@@ -65,6 +65,16 @@ impl ProviderRuntime {
             .await;
     }
 
+    pub(crate) async fn quota_summaries(
+        &self,
+        provider_ids: &[String],
+        now_unix_seconds: i64,
+    ) -> std::collections::HashMap<String, super::provider_usage::ProviderQuotaSummary> {
+        self.provider_usage
+            .quota_summaries(provider_ids, now_unix_seconds)
+            .await
+    }
+
     pub(crate) fn provider_usage_cache_epoch(&self) -> Option<u64> {
         self.provider_usage.epoch()
     }

@@ -139,6 +139,7 @@ pub(super) async fn provider_api_key_usage_for_key(
                 Err(error) => {
                     let message = format!("provider usage snapshot could not be encoded: {error}");
                     let entry = crate::state::ProviderUsageCacheEntry {
+                        provider_id: key.provider_id.clone(),
                         snapshot: previous.as_ref().and_then(|entry| entry.snapshot.clone()),
                         fetched_at_ms: previous.as_ref().and_then(|entry| entry.fetched_at_ms),
                         fetched_at: previous.as_ref().and_then(|entry| entry.fetched_at),
@@ -168,6 +169,7 @@ pub(super) async fn provider_api_key_usage_for_key(
                 }
             };
             let entry = crate::state::ProviderUsageCacheEntry {
+                provider_id: key.provider_id.clone(),
                 snapshot,
                 fetched_at_ms: Some(fetched_at_ms),
                 fetched_at: Some(attempted_at),
@@ -188,6 +190,7 @@ pub(super) async fn provider_api_key_usage_for_key(
         Err(error) => {
             let needs_reauth = error.contains("rejected this API key");
             let entry = crate::state::ProviderUsageCacheEntry {
+                provider_id: key.provider_id.clone(),
                 snapshot: previous.as_ref().and_then(|entry| entry.snapshot.clone()),
                 fetched_at_ms: previous.as_ref().and_then(|entry| entry.fetched_at_ms),
                 fetched_at: previous.as_ref().and_then(|entry| entry.fetched_at),
@@ -330,6 +333,7 @@ pub(super) async fn provider_usage_for_key(
                 Err(error) => {
                     let message = format!("provider usage snapshot could not be encoded: {error}");
                     let entry = crate::state::ProviderUsageCacheEntry {
+                        provider_id: key.provider_id.clone(),
                         snapshot: previous.as_ref().and_then(|entry| entry.snapshot.clone()),
                         fetched_at_ms: previous.as_ref().and_then(|entry| entry.fetched_at_ms),
                         fetched_at: previous.as_ref().and_then(|entry| entry.fetched_at),
@@ -359,6 +363,7 @@ pub(super) async fn provider_usage_for_key(
                 }
             };
             let entry = crate::state::ProviderUsageCacheEntry {
+                provider_id: key.provider_id.clone(),
                 snapshot,
                 fetched_at_ms: Some(fetched_at_ms),
                 fetched_at: Some(attempted_at),
@@ -380,6 +385,7 @@ pub(super) async fn provider_usage_for_key(
             let needs_reauth =
                 error.contains("reconnected") || error.contains("reconnect the account");
             let entry = crate::state::ProviderUsageCacheEntry {
+                provider_id: key.provider_id.clone(),
                 snapshot: previous.as_ref().and_then(|entry| entry.snapshot.clone()),
                 fetched_at_ms: previous.as_ref().and_then(|entry| entry.fetched_at_ms),
                 fetched_at: previous.as_ref().and_then(|entry| entry.fetched_at),

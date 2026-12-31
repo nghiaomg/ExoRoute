@@ -171,6 +171,7 @@ pub(crate) async fn async_main(
     }
     let state = build_app_state(config, db, loaded);
     tokio::spawn(request_log_retention_worker(state.clone()));
+    tokio::spawn(crate::admin::providers::quota_refresh_loop(state.clone()));
     tokio::spawn(crate::admin::providers::provider_deletion_recovery_worker(
         <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
     ));
