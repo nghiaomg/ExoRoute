@@ -1,11 +1,13 @@
 use super::*;
 use crate::{
-    admin::router as admin_router,
+    admin::{api_keys::rotate_api_key, router as admin_router},
+    app::router::router as app_router,
     state::RequestLogRecord,
     support::test_support::{TestDatabase, seed_api_key},
 };
 use axum::{
     body::to_bytes,
+    extract::{Path, State},
     http::{Request as HttpRequest, header},
 };
 use serde_json::Value;
@@ -88,6 +90,7 @@ fn log(id: &str, key_id: &str, model: &str, status: i64) -> RequestLogRecord {
         id: id.to_owned(),
         request_id: id.to_owned(),
         route_alias: "coding".to_owned(),
+        route_id: None,
         provider_id: Some("provider".to_owned()),
         provider_credential_id: None,
         api_key_id: Some(key_id.to_owned()),
@@ -108,11 +111,11 @@ fn log(id: &str, key_id: &str, model: &str, status: i64) -> RequestLogRecord {
 }
 
 fn emit_usage(state: &AppState, key_id: &str, model: &str, succeeded: bool) {
-    let analytics = state.telemetry.start_request(key_id.to_owned());
+    let analytics = state.telemetry().start_request(key_id.to_owned());
     analytics.set_requested_model(Some(model));
     analytics.set_token_usage(Some(100), Some(20));
     analytics.finish(succeeded);
-    state.telemetry.record_api_key_request(key_id.to_owned());
+    state.telemetry().record_api_key_usage(key_id.to_owned());
 }
 
 #[tokio::test]
@@ -121,7 +124,7 @@ async fn valid_key_login_session_and_stats_are_scoped() {
     emit_usage(&state, "key-a", "model-a", true);
     state.enqueue_request_log(log("log-a", "key-a", "model-a", 200));
     state
-        .telemetry
+        .telemetry()
         .flush()
         .await
         .expect("flush telemetry before stats");
@@ -161,7 +164,7 @@ async fn invalid_revoked_and_disabled_keys_are_rejected() {
 
     let key_id = "key-a".to_owned();
     state
-        .db
+        .db()
         .write(move |transaction| {
             let mut record = transaction
                 .get::<crate::infra::storage::Record>(
@@ -222,7 +225,7 @@ async fn stats_never_leak_another_keys_requests() {
     emit_usage(&state, "key-b", "secret-model-b", false);
     state.enqueue_request_log(log("log-b1", "key-b", "secret-model-b", 500));
     state
-        .telemetry
+        .telemetry()
         .flush()
         .await
         .expect("flush telemetry before stats");
@@ -251,7 +254,7 @@ async fn disabling_after_login_immediately_invalidates_session() {
     );
     let key_id = "key-a".to_owned();
     state
-        .db
+        .db()
         .write(move |transaction| {
             let mut record = transaction
                 .get::<crate::infra::storage::Record>(
@@ -288,6 +291,8 @@ async fn logout_clears_the_portal_cookie() {
         HttpRequest::builder()
             .method("POST")
             .uri("/api/v1/key-portal/logout")
+            .header(header::HOST, "localhost")
+            .header(header::ORIGIN, "http://localhost")
             .body(Body::empty())
             .expect("logout request"),
     )
@@ -344,6 +349,8 @@ async fn logout_revokes_a_copied_cookie() {
         HttpRequest::builder()
             .method("POST")
             .uri("/api/v1/key-portal/logout")
+            .header(header::HOST, "localhost")
+            .header(header::ORIGIN, "http://localhost")
             .header(header::COOKIE, format!("exoroute_key_session={cookie}"))
             .body(Body::empty())
             .expect("logout request"),
@@ -422,6 +429,8 @@ async fn authenticated_responses_have_no_store_and_scoped_cookie_path() {
         HttpRequest::builder()
             .method("POST")
             .uri("/api/v1/key-portal/logout")
+            .header(header::HOST, "localhost")
+            .header(header::ORIGIN, "http://localhost")
             .header(header::COOKIE, format!("exoroute_key_session={cookie}"))
             .body(Body::empty())
             .expect("logout request"),
@@ -440,4 +449,338 @@ async fn authenticated_responses_have_no_store_and_scoped_cookie_path() {
         .and_then(|value| value.to_str().ok())
         .expect("clear cookie");
     assert!(clear.contains("Path=/api/v1/key-portal"));
+}
+
+#[tokio::test]
+async fn rotating_an_api_key_invalidates_old_tokens_and_existing_sessions() {
+    let (_database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let old_session = session_cookie(&login(&portal, TOKEN_A).await);
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/session", &old_session)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+
+    let Json(body) = rotate_api_key(
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
+        Path("key-a".to_owned()),
+    )
+    .await
+    .expect("rotate key");
+    let new_token = body["token"].as_str().expect("new token").to_owned();
+    assert_eq!(body["id"], "key-a");
+    assert_eq!(body["name"], "Key A");
+    assert_ne!(new_token, TOKEN_A);
+    assert_eq!(body["key"], new_token);
+    assert!(
+        body["prefix"]
+            .as_str()
+            .is_some_and(|prefix| prefix.starts_with("exo_"))
+    );
+
+    assert_eq!(
+        login(&portal, TOKEN_A).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(login(&portal, &new_token).await.status(), StatusCode::OK);
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/session", &old_session)
+            .await
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    // The gateway authenticates the same rotated token through the public API.
+    let app = app_router(state.clone());
+    for (token, expected) in [
+        (TOKEN_A, StatusCode::UNAUTHORIZED),
+        (new_token.as_str(), StatusCode::OK),
+    ] {
+        let response = call(
+            app.clone(),
+            HttpRequest::builder()
+                .uri("/v1/models")
+                .header(header::AUTHORIZATION, format!("Bearer {token}"))
+                .body(Body::empty())
+                .expect("gateway request"),
+        )
+        .await;
+        assert_eq!(response.status(), expected, "gateway token {token}");
+    }
+}
+
+#[tokio::test]
+async fn invalid_or_unknown_stats_range_is_rejected() {
+    let (_database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    for path in [
+        "/api/v1/key-portal/stats?range=1h",
+        "/api/v1/key-portal/stats?bogus=1",
+    ] {
+        assert_eq!(
+            get(&portal, path, &cookie).await.status(),
+            StatusCode::BAD_REQUEST
+        );
+    }
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/stats?range=30d", &cookie)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+}
+
+#[tokio::test]
+async fn missing_and_disabled_keys_return_the_same_unauthorized_response() {
+    let (database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let missing = json_body(login(&portal, "exo_missing").await).await;
+    let key_id = "key-a".to_owned();
+    state
+        .db()
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert("enabled", crate::infra::storage::Field::Bool(false));
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("disable key");
+    let disabled = json_body(login(&portal, TOKEN_A).await).await;
+    assert_eq!(missing, disabled);
+    drop(database);
+}
+
+#[tokio::test]
+async fn expired_key_is_rejected_and_export_ignores_client_id() {
+    let (_database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let key_id = "key-a".to_owned();
+    state
+        .db()
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert(
+                "expires_at",
+                crate::infra::storage::Field::Text("2020-01-01T00:00:00Z".to_owned()),
+            );
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("expire key");
+    assert_eq!(
+        login(&portal, TOKEN_A).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    // Restore a live key and prove the portal export never trusts `?id=`.
+    let key_id = "key-a".to_owned();
+    state
+        .db()
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert("expires_at", crate::infra::storage::Field::Null);
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("restore key");
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    let session = json_body(get(&portal, "/api/v1/key-portal/session", &cookie).await).await;
+    assert!(session["key"]["max_cost_micro_usd"].is_null());
+    assert_eq!(session["key"]["spent_cost_micro_usd"], json!(0));
+
+    let response = get(
+        &portal,
+        "/api/v1/key-portal/export?format=json&range=7d&id=key-b",
+        &cookie,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = json_body(response).await;
+    assert_eq!(body["key"]["id"], json!("key-a"));
+}
+
+#[tokio::test]
+async fn disabled_or_rotated_key_cannot_export_usage_after_login() {
+    let (database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    assert_eq!(
+        get(
+            &portal,
+            "/api/v1/key-portal/export?format=json&range=7d",
+            &cookie
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+
+    // Disabling the key after login must revoke export immediately, exactly
+    // like session/stats.
+    let key_id = "key-a".to_owned();
+    state
+        .db()
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert("enabled", crate::infra::storage::Field::Bool(false));
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("disable key");
+    assert_eq!(
+        get(
+            &portal,
+            "/api/v1/key-portal/export?format=json&range=7d",
+            &cookie
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    // Re-enable, then rotation must also invalidate the old session token.
+    let key_id = "key-a".to_owned();
+    state
+        .db()
+        .write(move |transaction| {
+            let mut record = transaction
+                .get::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ApiKeys,
+                    &key_id,
+                )?
+                .expect("key exists");
+            record.insert("enabled", crate::infra::storage::Field::Bool(true));
+            transaction.put(crate::infra::storage::Table::ApiKeys, &key_id, &record)
+        })
+        .await
+        .expect("re-enable key");
+    let Json(_) = rotate_api_key(
+        State(state.admin.clone()),
+        State(state.telemetry_handle()),
+        Path("key-a".to_owned()),
+    )
+    .await
+    .expect("rotate key");
+    assert_eq!(
+        get(
+            &portal,
+            "/api/v1/key-portal/export?format=json&range=7d",
+            &cookie
+        )
+        .await
+        .status(),
+        StatusCode::UNAUTHORIZED
+    );
+    drop(database);
+}
+
+#[test]
+fn csv_cells_neutralize_formula_injection() {
+    for raw in [
+        "=2+5+cmd|' /C calc'!A0",
+        "+2+5+cmd|' /C calc'!A0",
+        "-2+5+cmd|' /C calc'!A0",
+        "@2+5+cmd|' /C calc'!A0",
+        "|2+5",
+        "%2+5",
+        "  =SUM(A1:A9)",
+        "\t=SUM(A1:A9)",
+        "\r=SUM(A1:A9)",
+        "=with,comma",
+    ] {
+        let cell = super::export::csv_cell(raw);
+        assert!(
+            cell.starts_with('\'') || cell.starts_with("\"'"),
+            "formula-like cell {raw:?} was not neutralized: {cell:?}"
+        );
+    }
+    assert_eq!(super::export::csv_cell("plain-model"), "plain-model");
+    assert_eq!(super::export::csv_cell("has,comma"), "\"has,comma\"");
+    assert_eq!(super::export::csv_cell("say \"hi\""), "\"say \"\"hi\"\"\"");
+}
+
+#[tokio::test]
+async fn export_and_recent_requests_find_rows_beyond_the_first_table_page() {
+    let (database, state) = fixture().await;
+    // 600 rows for another key crowd key-a's rows out of the first 512
+    // primary-table keys; the per-key index must still find key-a's rows.
+    for index in 0..600 {
+        state.enqueue_request_log(log(&format!("log-b{index:04}"), "key-b", "model-b", 200));
+    }
+    state.enqueue_request_log(log("log-a-late", "key-a", "model-a-late", 200));
+    state.telemetry().flush().await.expect("flush telemetry");
+    let rows = export_rows(&state.admin, "key-a")
+        .await
+        .expect("export rows for key-a");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["model"], "model-a-late");
+
+    let portal = super::router().with_state(state.clone());
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    let stats = json_body(get(&portal, "/api/v1/key-portal/stats", &cookie).await).await;
+    let recent = stats["recent_requests"].as_array().expect("recent array");
+    assert_eq!(recent.len(), 1);
+    assert_eq!(recent[0]["model"], "model-a-late");
+    drop(database);
+}
+
+#[tokio::test]
+async fn logged_out_cookie_stays_revoked_across_restart() {
+    let (database, state) = fixture().await;
+    let portal = super::router().with_state(state.clone());
+    let cookie = session_cookie(&login(&portal, TOKEN_A).await);
+    assert_eq!(
+        get(&portal, "/api/v1/key-portal/session", &cookie)
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    let logout = call(
+        portal.clone(),
+        HttpRequest::builder()
+            .method("POST")
+            .uri("/api/v1/key-portal/logout")
+            .header(header::HOST, "localhost")
+            .header(header::ORIGIN, "http://localhost")
+            .header(header::COOKIE, format!("exoroute_key_session={cookie}"))
+            .body(Body::empty())
+            .expect("logout request"),
+    )
+    .await;
+    assert_eq!(logout.status(), StatusCode::OK);
+
+    // A fresh runtime over the same database (restart) must still reject
+    // the copied cookie: the revocation is durable now.
+    let restarted = AppState::new(database.config(), database.db.clone());
+    let portal_after_restart = super::router().with_state(restarted);
+    assert_eq!(
+        get(&portal_after_restart, "/api/v1/key-portal/session", &cookie)
+            .await
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
 }

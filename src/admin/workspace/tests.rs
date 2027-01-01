@@ -21,9 +21,13 @@ fn workspace_input() -> Value {
 }
 
 async fn chat(state: AppState, body: Value) -> axum::response::Response {
-    send_workspace_chat(AxumState(state), Json(body))
-        .await
-        .into_response()
+    send_workspace_chat(
+        AxumState(state.admin.clone()),
+        AxumState(state.gates.clone()),
+        Json(body),
+    )
+    .await
+    .into_response()
 }
 
 fn upstream_ok(model: &str) -> String {
@@ -184,7 +188,7 @@ async fn workspace_chat_relays_a_completion_without_persisting_anything() {
         request_logs.is_empty(),
         "workspace chat must not create request log records"
     );
-    let counters = state.telemetry.drop_counters();
+    let counters = state.telemetry().drop_counters();
     assert_eq!(
         counters.total(),
         0,
@@ -323,7 +327,8 @@ async fn workspace_chat_models_lists_prefix_model_ids_and_skips_disabled() {
         .expect("disable provider");
     let _ = disabled_prefix;
 
-    let ApiResult::Ok(Json(value)) = workspace_chat_models(AxumState(state)).await else {
+    let ApiResult::Ok(Json(value)) = workspace_chat_models(AxumState(state.admin.clone())).await
+    else {
         panic!("model picker request should succeed");
     };
     let models = value["models"].as_array().expect("models array");
@@ -499,7 +504,13 @@ fn sse_frames(body: &str) -> Vec<(String, Value)> {
 }
 
 async fn stream_chat(state: AppState, body: Value) -> axum::response::Response {
-    match super::stream::stream_workspace_chat(AxumState(state), Json(body)).await {
+    match super::stream::stream_workspace_chat(
+        AxumState(state.admin.clone()),
+        AxumState(state.gates.clone()),
+        Json(body),
+    )
+    .await
+    {
         Ok(response) => response.into_response(),
         Err((status, payload)) => (status, payload).into_response(),
     }
@@ -584,7 +595,7 @@ async fn workspace_chat_stream_relays_deltas_and_done_without_persisting() {
         .await
         .expect("request logs scan");
     assert!(request_logs.is_empty());
-    let counters = state.telemetry.drop_counters();
+    let counters = state.telemetry().drop_counters();
     assert_eq!(counters.total(), 0);
 }
 
@@ -749,7 +760,8 @@ async fn workspace_chat_prepares_google_generate_content_turns_for_antigravity()
         max_tokens: None,
     };
     let turn = prepare_chat_turn(
-        &state,
+        &state.admin,
+        &state.gates,
         "antigravity",
         "gemini-3.8-flash-tiered",
         &text,

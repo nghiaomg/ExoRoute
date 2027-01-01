@@ -46,9 +46,13 @@ fn record_proxy_traffic(log: &StreamLog) {
         .load(std::sync::atomic::Ordering::Relaxed);
     let sent = sample.sent_bytes;
     let elapsed = sample.started.elapsed().as_millis() as u64;
-    let _ = log
+    if !log
         .state
-        .try_record_proxy_traffic(proxy_id, received, sent, elapsed);
+        .gates
+        .try_record_proxy_traffic(proxy_id, received, sent, elapsed)
+    {
+        tracing::warn!(%proxy_id, "could not record proxy traffic for abandoned stream; meter mutex was contended");
+    }
 }
 
 fn log_abandoned_stream(log: &StreamLog) {
@@ -76,8 +80,10 @@ fn log_abandoned_stream(log: &StreamLog) {
         GatewayRequestLog {
             api_key_id: log.api_key_id.as_deref(),
             provider_credential_id: log.provider_credential_id.as_deref(),
+            row_id: &log.row_id,
             request_id: &log.request_id,
             route: &log.route_alias,
+            route_id: log.route_id.as_deref(),
             provider: Some(&log.provider_id),
             model: &log.model,
             client: log.client_protocol,
@@ -113,7 +119,7 @@ pub(crate) async fn log_failed_stream(
     log.circuit_probe.failed();
     if let Some(run_id) = log.run_id.as_deref()
         && let Err(journal_error) = crate::gateway::continuity::finish_run(
-            &log.state.db,
+            log.state.db(),
             run_id,
             "failed",
             Some("upstream stream failed"),
@@ -128,8 +134,10 @@ pub(crate) async fn log_failed_stream(
         GatewayRequestLog {
             api_key_id: log.api_key_id.as_deref(),
             provider_credential_id: log.provider_credential_id.as_deref(),
+            row_id: &log.row_id,
             request_id: &log.request_id,
             route: &log.route_alias,
+            route_id: log.route_id.as_deref(),
             provider: Some(&log.provider_id),
             model: &log.model,
             client: log.client_protocol,
@@ -166,7 +174,7 @@ pub(crate) async fn log_completed_stream(
     log.circuit_probe.succeeded();
     if let Some(run_id) = log.run_id.as_deref()
         && let Err(journal_error) =
-            crate::gateway::continuity::finish_run(&log.state.db, run_id, "completed", None).await
+            crate::gateway::continuity::finish_run(log.state.db(), run_id, "completed", None).await
     {
         tracing::warn!(%journal_error, %run_id, "could not save completed stream status");
     }
@@ -176,8 +184,10 @@ pub(crate) async fn log_completed_stream(
         GatewayRequestLog {
             api_key_id: log.api_key_id.as_deref(),
             provider_credential_id: log.provider_credential_id.as_deref(),
+            row_id: &log.row_id,
             request_id: &log.request_id,
             route: &log.route_alias,
+            route_id: log.route_id.as_deref(),
             provider: Some(&log.provider_id),
             model: &log.model,
             client: log.client_protocol,

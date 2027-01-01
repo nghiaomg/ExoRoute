@@ -1,20 +1,31 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import App from '../../src/App.svelte';
-import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage.svelte';
-import DashboardChatPage from '../../src/features/chat/DashboardChatPage.svelte';
-import HelpPage from '../../src/features/help/DashboardHelpPage.svelte';
-import SettingsPage from '../../src/features/settings/DashboardSettingsPage.svelte';
-import { api, setAdminAccessToken } from '../../src/lib/api';
+import App from '../../src/App';
+import ApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
+import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
+import HelpPage from '../../src/features/help/DashboardHelpPage';
+import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';
+import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPage';
+import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
+import SettingsPage from '../../src/features/settings/DashboardSettingsPage';
+import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
+import { setAdminAccessToken, apiKeyApi, comboApi, overviewApi, providerApi, requestApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
+import { proxyApi } from '../../src/lib/api/proxies';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
+import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 // The route bundles are code-split dynamic imports, so a missing or unrunnable
 // chunk is a normal production failure. Mock the registry to drive it.
 const { loadFeature } = vi.hoisted(() => ({ loadFeature: vi.fn() }));
 
-vi.mock('../../src/lib/feature-registry', () => ({
-  featureComponentLoader: (page: string) => () => loadFeature(page),
-}));
+vi.mock('../../src/app/feature-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/app/feature-registry')>();
+  return {
+    ...actual,
+    featureComponentLoader: (page: string) => () => loadFeature(page),
+  };
+});
 
 vi.mock('../../src/lib/auth-flow', () => ({
   restoreSessionOnce: async () => ({ kind: 'ready', authenticated: true, mustChangePassword: false }),
@@ -29,6 +40,7 @@ const modelsResult: WorkspaceChatModelsResult = {
 let chunkAvailable = true;
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
   setAdminAccessToken('');
   window.history.pushState(null, '', '/');
@@ -40,12 +52,12 @@ describe('dashboard feature loading', () => {
     loadFeature.mockImplementation(async (page: string) => ({
       default: page === 'help' ? HelpPage : SettingsPage,
     }));
-    vi.spyOn(api, 'settings').mockRejectedValue(new Error('offline'));
-    vi.spyOn(api, 'operationalSettings').mockRejectedValue(new Error('offline'));
-    vi.spyOn(api, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
+    vi.spyOn(settingsApi, 'settings').mockRejectedValue(new Error('offline'));
+    vi.spyOn(settingsApi, 'operationalSettings').mockRejectedValue(new Error('offline'));
+    vi.spyOn(settingsApi, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/settings');
-    render(App, {});
+    renderSolid(App, {});
 
     await waitFor(() => expect(document.title).toBe('Settings · ExoRoute'));
 
@@ -62,21 +74,21 @@ describe('dashboard feature loading', () => {
     loadFeature.mockResolvedValue({ default: component });
 
     if (page === 'api-keys') {
-      vi.spyOn(api, 'apiKeys').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'statistics').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'providers').mockRejectedValue(new Error('offline'));
+      vi.spyOn(apiKeyApi, 'allApiKeys').mockRejectedValue(new Error('offline'));
+      vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
+      vi.spyOn(providerApi, 'providers').mockRejectedValue(new Error('offline'));
     } else if (page === 'settings') {
-      vi.spyOn(api, 'settings').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'operationalSettings').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
+      vi.spyOn(settingsApi, 'settings').mockRejectedValue(new Error('offline'));
+      vi.spyOn(settingsApi, 'operationalSettings').mockRejectedValue(new Error('offline'));
+      vi.spyOn(settingsApi, 'gatewayResourceLimits').mockRejectedValue(new Error('offline'));
     } else {
-      vi.spyOn(api, 'overview').mockRejectedValue(new Error('offline'));
-      vi.spyOn(api, 'statistics').mockRejectedValue(new Error('offline'));
+      vi.spyOn(overviewApi, 'overview').mockRejectedValue(new Error('offline'));
+      vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
     }
 
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', path);
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: heading })).toBeTruthy();
   });
@@ -88,11 +100,11 @@ describe('dashboard feature loading', () => {
         ? Promise.resolve({ default: DashboardChatPage })
         : Promise.reject(new Error('Failed to fetch dynamically imported module')),
     );
-    vi.spyOn(api, 'chatModels').mockResolvedValue(modelsResult);
+    vi.spyOn(workspaceChatApi, 'chatModels').mockResolvedValue(modelsResult);
     setAdminAccessToken('test-token');
     window.history.pushState(null, '', '/chat');
 
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
     // A page the browser memoized as a failed chunk needs a document reload.
@@ -105,5 +117,78 @@ describe('dashboard feature loading', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     await waitFor(() => expect(screen.getByText('Test models through the gateway before wiring them into production.')).toBeTruthy());
+  });
+
+  test('quota renders through its Solid route chunk', async () => {
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({ accounts: [], next_cursor: null });
+    loadFeature.mockImplementation(async (page: string) => ({
+      default: page === 'quota' ? DashboardQuotaPageSolid : SettingsPage,
+    }));
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/quota');
+    renderSolid(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Quota' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('No providers configured.')).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('quota');
+  });
+
+  test('proxies renders through its Solid route chunk', async () => {
+    vi.spyOn(proxyApi, 'proxies').mockResolvedValue([]);
+    vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
+    loadFeature.mockResolvedValue({ default: DashboardProxiesPageSolid });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/proxies');
+    renderSolid(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Proxies', level: 1 })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('No proxies configured yet.')).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('proxies');
+  });
+
+  test('overview renders through its Solid route chunk', async () => {
+    vi.spyOn(overviewApi, 'overview').mockResolvedValue({ provider_count: 1, api_key_count: 1, enabled_api_key_count: 1, combo_count: 0, route_count: 1, request_count: 1, dropped_request_logs: 0, uptime_seconds: 100 });
+    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture());
+    vi.spyOn(statisticsApi, 'traffic').mockResolvedValue({ starts: [], requests: [], tokens: [], truncated: false });
+    vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
+    vi.spyOn(settingsApi, 'settings').mockResolvedValue({ host: '127.0.0.1', port: 8686 });
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([]);
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+    vi.spyOn(proxyApi, 'proxies').mockResolvedValue([]);
+    loadFeature.mockResolvedValue({ default: DashboardOverviewPageSolid });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/');
+    renderSolid(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Overview', level: 1 })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Recent requests')).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('overview');
+  });
+
+  test('combos renders through its Solid route chunk', async () => {
+    vi.spyOn(comboApi, 'combos').mockResolvedValue([]);
+    vi.spyOn(comboApi, 'comboProviderOptions').mockResolvedValue({ providers: [], next_cursor: null });
+    loadFeature.mockResolvedValue({ default: DashboardCombosPageSolid });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/combos');
+    renderSolid(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Combos', level: 1 })).toBeTruthy();
+    expect(await screen.findByText('No combos yet')).toBeTruthy();
+    expect(loadFeature).toHaveBeenCalledWith('combos');
+  });
+
+  test('help renders through its Solid route chunk', async () => {
+    vi.spyOn(overviewApi, 'overview').mockRejectedValue(new Error('offline'));
+    vi.spyOn(statisticsApi, 'statistics').mockRejectedValue(new Error('offline'));
+    loadFeature.mockResolvedValue({ default: HelpPage });
+    setAdminAccessToken('test-token');
+    window.history.pushState(null, '', '/help');
+    renderSolid(App, {});
+
+    expect(await screen.findByRole('heading', { name: 'Help Center' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Gateway endpoint' })).toBeTruthy());
+    expect(loadFeature).toHaveBeenCalledWith('help');
   });
 });

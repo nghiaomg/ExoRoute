@@ -1,0 +1,21 @@
+@layer components {
+html, body, #app { max-width: 100%; }
+.app { min-width: 0; max-width: 100%; }
+.main-col { min-width: 0; max-width: 100%; }
+.sidebar { max-width: 100%; }
+.topbar, .top-actions, .actions, .panel, .filters { min-width: 0; max-width: 100%; }
+.filters > * { min-width: 0; max-width: 100%; }
+.field--inline { max-width: 100%; }
+.table-wrap { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+.metrics { min-width: 0; max-width: 100%; }
+.metrics > * { min-width: 0; }
+pre { max-width: 100%; overflow-x: auto; }
+.docs-workspace { min-width: 0; max-width: 100%; }
+
+.req-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: 10px; }
+@media (max-width: 1180px) { .req-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .req-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .req-filters { grid-template-columns: 1fr; } }
+
+.min-w-0 { min-width: 0; }
+}

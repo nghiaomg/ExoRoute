@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardProxiesPage from '../../src/features/proxies/DashboardProxiesPage.svelte';
+import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
 import { proxyApi } from '../../src/lib/api/proxies';
 import { en } from '../../src/lib/locales/en';
 import type { GatewayProxy, Translate } from '../../src/lib/types';
 import type { ProxyCheckResponse } from '../../src/lib/types/proxies';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 // Resolves through the real English dictionary so the assertions cover the
 // strings the dashboard actually renders.
@@ -37,7 +38,7 @@ const checkResponse: ProxyCheckResponse = {
   die_count: 1,
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('proxy live check', () => {
   test('hides the chips until a check runs, then renders live and die counts', async () => {
@@ -45,11 +46,11 @@ describe('proxy live check', () => {
     vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
     const checkProxy = vi.spyOn(proxyApi, 'checkProxy');
 
-    render(DashboardProxiesPage, { props: { tr, locale: 'en' } });
+    renderSolid(DashboardProxiesPageSolid, { tr });
     await screen.findByText('Residential');
 
-    expect(screen.queryByText('Live: 2')).toBeNull();
-    expect(screen.queryByText('Die: 1')).toBeNull();
+    expect(screen.queryByText('Live · 2')).toBeNull();
+    expect(screen.queryByText('Proxy unavailable: 1')).toBeNull();
 
     let resolveCheck: ((response: ProxyCheckResponse) => void) | undefined;
     checkProxy.mockImplementationOnce(
@@ -63,8 +64,8 @@ describe('proxy live check', () => {
     expect(checkProxy).toHaveBeenCalledWith('proxy-check');
 
     resolveCheck?.(checkResponse);
-    expect(await screen.findByText('Live: 2')).toBeTruthy();
-    expect(screen.getByText('Die: 1')).toBeTruthy();
+    expect(await screen.findByText('Live · 2')).toBeTruthy();
+    expect(screen.getByText('Proxy unavailable: 1')).toBeTruthy();
 
     const idle = screen.getByRole('button', { name: 'Check live' }) as HTMLButtonElement;
     expect(idle.disabled).toBe(false);
@@ -75,12 +76,12 @@ describe('proxy live check', () => {
     vi.spyOn(proxyApi, 'proxyOptions').mockResolvedValue({ proxies: [], next_cursor: null });
     vi.spyOn(proxyApi, 'checkProxy').mockRejectedValueOnce(new Error('conflict'));
 
-    render(DashboardProxiesPage, { props: { tr, locale: 'en' } });
+    renderSolid(DashboardProxiesPageSolid, { tr });
     await screen.findByText('Residential');
 
     fireEvent.click(screen.getByRole('button', { name: 'Check live' }));
     expect(await screen.findByRole('button', { name: 'Check live' })).toBeTruthy();
-    expect(screen.queryByText('Live: 2')).toBeNull();
-    expect(screen.queryByText('Die: 1')).toBeNull();
+    expect(screen.queryByText('Live · 2')).toBeNull();
+    expect(screen.queryByText('Proxy unavailable: 1')).toBeNull();
   });
 });

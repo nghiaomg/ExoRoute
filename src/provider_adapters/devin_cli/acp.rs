@@ -106,11 +106,10 @@ pub(super) enum TurnEvent {
 /// Each CLI session is a local agent process, so the gateway caps concurrent
 /// sessions well below the HTTP fan-out; excess attempts fail with a clear
 /// message instead of queueing unboundedly.
-static ACP_SESSION_PERMITS: std::sync::LazyLock<std::sync::Arc<tokio::sync::Semaphore>> =
-    std::sync::LazyLock::new(|| std::sync::Arc::new(tokio::sync::Semaphore::new(4)));
-
-pub(super) fn acquire_session_permit() -> Result<tokio::sync::OwnedSemaphorePermit, String> {
-    std::sync::Arc::clone(&ACP_SESSION_PERMITS)
+pub(super) fn acquire_session_permit(
+    permits: &std::sync::Arc<tokio::sync::Semaphore>,
+) -> Result<tokio::sync::OwnedSemaphorePermit, String> {
+    std::sync::Arc::clone(permits)
         .try_acquire_owned()
         .map_err(|_| {
             "the Devin CLI transport is already running its maximum number of concurrent sessions"
@@ -435,8 +434,11 @@ fn compact_error_text(error: &Value) -> String {
 }
 
 /// Credential probe: spawn plus a full ACP handshake, then drop the session.
-pub(super) async fn handshake_probe(timeout: Duration) -> Result<(), String> {
-    let _permit = acquire_session_permit()?;
+pub(super) async fn handshake_probe(
+    permits: &std::sync::Arc<tokio::sync::Semaphore>,
+    timeout: Duration,
+) -> Result<(), String> {
+    let _permit = acquire_session_permit(permits)?;
     let SpawnedCli { mut session, child } = spawn_session().await?;
     let _keep_alive = child;
     tokio::time::timeout(timeout, session.start_session(None))
@@ -447,14 +449,15 @@ pub(super) async fn handshake_probe(timeout: Duration) -> Result<(), String> {
 
 /// Model probe: one minimal prompt turn against the requested model.
 pub(super) async fn model_probe(
+    permits: &std::sync::Arc<tokio::sync::Semaphore>,
     model: &str,
     prompt: &str,
     timeout: Duration,
 ) -> Result<String, String> {
-    let _permit = acquire_session_permit()?;
+    let _permit = acquire_session_permit(permits)?;
     let SpawnedCli { mut session, child } = spawn_session().await?;
     let _keep_alive = child;
-    let deadline = tokio::time::Instant::now() + timeout;
+    let deadline = crate::state::clock::shared_tokio_deadline_after(timeout);
     let session_id = tokio::time::timeout_at(deadline, session.start_session(Some(model)))
         .await
         .map_err(|_| "the Devin CLI did not complete its ACP handshake in time".to_owned())??;

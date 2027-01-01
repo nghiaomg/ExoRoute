@@ -15,6 +15,7 @@ pub(super) fn excluded_from_snapshot(table: Table, include_request_logs: bool) -
         Table::AdminSessionFamilies
             | Table::AdminRefreshTokens
             | Table::SessionIndex
+            | Table::KeyPortalRevokedSessions
             | Table::StreamRuns
             | Table::StreamEvents
             | Table::StreamRunApiKeyIndex
@@ -24,6 +25,7 @@ pub(super) fn excluded_from_snapshot(table: Table, include_request_logs: bool) -
             Table::RequestLogs
                 | Table::RequestLogIndex
                 | Table::UsageMinutes
+                | Table::UsageSeriesMinutes
                 | Table::UsageWindows
                 | Table::StatisticsState
                 | Table::UsageExpiryCursor
@@ -128,7 +130,9 @@ pub fn validate_snapshot_entries(entries: &[SnapshotEntry]) -> Result<(), Storag
     }
     let dictionary = dictionary::request_log_dictionary_from_entries(entries);
     for entry in entries {
-        if excluded_from_snapshot(entry.table, true) {
+        if excluded_from_snapshot(entry.table, true)
+            || entry.table == Table::Meta && super::legacy_lmdb::is_internal_meta_key(&entry.key)
+        {
             return Err(StorageError::Invalid(format!(
                 "snapshot contains runtime-only table '{}' entries",
                 entry.table.name()

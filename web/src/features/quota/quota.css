@@ -1,0 +1,42 @@
+@layer components {
+/* Container queries need the `quota-board` container name set by DashboardQuotaPage. */
+.quota-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+@container quota-board (min-width: 440px) {
+  .quota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container quota-board (min-width: 680px) {
+  .quota-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container quota-board (min-width: 920px) {
+  .quota-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.quota-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px; }
+
+.quota-ring { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(var(--quota-ring) var(--quota-remaining), var(--track) 0); }
+.quota-ring > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink); font: 600 var(--text-micro) var(--mono); }
+
+.quota-attention-banner { display: inline-flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%; padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--rule)); border-radius: 6px; color: var(--warn); background: var(--warn-bg); font-size: var(--text-micro); line-height: 1.3; }
+.quota-attention-banner svg { flex: none; }
+
+.account-row { display: grid; gap: 10px; min-width: 0; padding: 11px 12px; border-top: 1px solid var(--rule); }
+
+.account-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.account-badges .badge { white-space: normal; }
+
+.quota-grid .quota-skeleton { min-height: 126px; align-content: center; gap: 12px; padding: 14px; }
+.quota-skeleton > span { height: 10px; border-radius: 6px; background: var(--track); }
+.quota-skeleton > span:nth-child(1) { width: 42%; }
+.quota-skeleton > span:nth-child(2) { width: 78%; }
+.quota-skeleton > span:nth-child(3) { width: 60%; }
+@media (prefers-reduced-motion: no-preference) {
+  .quota-skeleton > span { animation: quota-skeleton-pulse 1.2s ease-in-out infinite; }
+}
+@keyframes quota-skeleton-pulse { 50% { opacity: 0.5; } }
+}

@@ -6,13 +6,9 @@
     <meta name="theme-color" content="#f6f7fb" />
     <script>
       (() => {
-        const themeIds = ['light', 'dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon', 'minimal-light'];
-        const darkIds = new Set(['dark', 'tokyo-night', 'catppuccin', 'linear', 'cyber-neon']);
-        const themeColors = {
-          light: '#f6f7fb', dark: '#11121b', 'tokyo-night': '#1a1b26',
-          catppuccin: '#1e1e2e', linear: '#111111', 'cyber-neon': '#0a0a0f',
-          'minimal-light': '#f8fafc',
-        };
+        const themeIds = ['light', 'dark'];
+        const darkIds = new Set(['dark']);
+        const themeColors = { light: '#f6f7fb', dark: '#0f1115' };
         let saved = null;
         try { saved = localStorage.getItem('exoroute.theme'); } catch {}
         const id = themeIds.includes(saved) ? saved : 'system';
@@ -43,9 +39,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet" />
+    <!-- Fonts are self-hosted (web/public/fonts via styles/fonts.css); no third-party requests. -->
   </head>
   <body>
     <div id="app"></div>

@@ -1,101 +1,141 @@
-/* Tailwind v4 entry for the dashboard shell migration.
-   Preflight is deliberately NOT imported: the legacy global stylesheets
-   (src/styles/*.css via styles.css) and the theme layer rely on the current
-   cascade, and a global reset would restyle every non-migrated surface.
-   Import partials explicitly instead of `@import "tailwindcss"`. */
-@layer theme, base, components, utilities;
-@import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities);
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
-/*
-  Token bridge: every utility references the existing theme custom properties
-  instead of copying values, so the seven palettes keep flipping through
-  html[data-theme] / html[data-palette] (tokens.css + palettes.css) with no
-  `dark:` variants and no per-theme rules here. Dashboard-local aliases
-  (--db-*) are defined on .dashboard-app by the generated shell CSS; colors
-  that resolve through color-mix() track the active theme automatically.
-*/
 @theme {
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-text-dim: var(--text-dim);
-  --color-line: var(--line);
-  --color-paper: var(--paper);
-  --color-canvas: var(--canvas);
-
+  --color-line: var(--rule);
+  --color-line-strong: var(--rule-strong);
   --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-surface-sunken: var(--surface-sunken);
-  --color-surface-shell: var(--surface-shell);
-  --color-surface-popover: var(--surface-popover);
-  --color-surface-modal: var(--surface-modal);
-  --color-surface-backdrop: var(--surface-backdrop);
-
+  --color-surface-sunken: var(--surface-2);
+  --color-surface-popover: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-2);
+  --color-text-dim: var(--ink-2);
+  --color-dash-body: var(--ink);
   --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-accent-deep: var(--accent-deep);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-glow: var(--accent-glow);
-  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-text: var(--accent);
+  --color-accent-deep: var(--accent);
+  --color-accent-strong: var(--accent);
+  --color-db-tint: var(--hover);
+  --color-db-tint-strong: var(--hover);
+  --color-db-accent-tint: var(--accent-tint);
+  --color-db-danger: var(--fail);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-fail: var(--fail);
+  --color-paper: var(--paper);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-track: var(--track);
+  --color-hover: var(--hover);
+  --color-surface-2: var(--surface-2);
+  --color-accent-tint: var(--accent-tint);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-focus-ring: var(--focus-ring);
+  --color-danger-line: color-mix(in srgb, var(--fail) 34%, var(--rule));
+  --color-danger-hover: color-mix(in srgb, var(--fail) 14%, var(--surface));
+  --color-solid: var(--solid);
+  --color-accent-contrast: var(--accent-ink);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn-bg: var(--warn-bg);
+  --color-fail-bg: var(--fail-bg);
+  --height-control: var(--control-height);
+  --text-micro: 11px;
+  --text-caption: 11.5px;
+  --text-body: 13px;
+  --color-chat-surface: #f7f9fa;
+  --color-chat-panel: #ffffff;
+  --color-chat-model-bar: #eef2f4;
+  --color-chat-scrollbar: #c9d2d8;
+  --color-chat-soft: #fbfcfc;
+  --color-chat-hover: #f5f8f9;
+  --color-chat-active: #fff4ee;
+  --color-chat-active-line: #f3d9cc;
+  --color-chat-line: #e5eaec;
+  --color-chat-ink: #37424e;
+  --color-chat-muted: #59646e;
+  --color-chat-dark: #293341;
+  --color-chat-accent: #ed674d;
+  --color-chat-danger: #b84935;
+  --radius-control: 8px;
+  --control-height: 34px;
+  --control-height-compact: 28px;
+  --control-height-touch: 40px;
+  --focus-ring: var(--focus);
+  --radius-modal: var(--radius-lg);
 
-  --color-db-tint: var(--db-tint);
-  --color-db-tint-strong: var(--db-tint-strong);
-  --color-db-accent-tint: var(--db-accent-tint);
-  --color-db-accent-line: var(--db-accent-line);
-  --color-db-accent-ring: var(--db-accent-ring);
-  --color-db-accent-glow: var(--db-accent-glow);
-  --color-db-danger: var(--db-danger);
-  --color-db-danger-tint: var(--db-danger-tint);
-  --color-db-success: var(--db-success);
-  --color-db-success-tint: var(--db-success-tint);
-
-  --color-info: var(--info);
-  --color-info-soft: var(--info-soft);
-  --color-violet: var(--violet);
-  --color-mint: var(--mint);
-  --color-brand-orange: var(--brand-orange);
-  --color-chart-good: var(--chart-good);
-  --color-chart-critical: var(--chart-critical);
-
-  --font-sans: var(--font-sans);
-  --font-heading: var(--font-heading);
-  --font-mono: var(--font-mono);
-
-  /* Dashboard type scale (clamp-based, defined on .dashboard-app). */
-  --text-page-title: var(--type-page-title);
-  --text-section-title: var(--type-section-title);
-  --text-kpi: var(--type-kpi);
-  --text-label: var(--type-label);
-  --text-dash-body: var(--type-body);
-  --text-meta: var(--type-meta);
-  --text-caption: var(--type-caption);
-
-  /* Shell breakpoints: 681px is the existing mobile/expanded boundary. */
   --breakpoint-nav: 681px;
+}
 
-  --animate-req-pulse: req-pulse 1.2s ease-in-out infinite;
-  --animate-chat-blink: chat-blink 0.9s steps(2) infinite;
-  --animate-help-pulse: help-pulse 2.2s ease-in-out infinite;
+@utility eyebrow {
+  font-size: var(--text-micro);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
 
-  @keyframes req-pulse {
-    50% {
-      opacity: 0.35;
-    }
-  }
+@utility metric-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
 
-  @keyframes chat-blink {
-    50% {
-      opacity: 0;
-    }
-  }
+@utility surface-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  padding: 0.75rem 0.875rem;
+}
 
-  @keyframes help-pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.35;
-    }
-  }
+@utility chip-tag {
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  padding: 0.125rem 0.375rem;
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+@utility filter-chip-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@utility action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.75rem;
+}
+
+@utility notice-fail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--fail) 30%, transparent);
+  background: color-mix(in srgb, var(--fail) 10%, transparent);
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--fail);
 }

@@ -1,0 +1,15 @@
+export const CARD = 'min-w-0 max-w-full rounded-xl border border-rule bg-surface p-5';
+export const INPUT = 'h-[34px] w-full min-w-0 rounded-[8px] border border-rule bg-surface px-2.5 py-0 text-ink outline-0 transition-[border-color] duration-[120ms] ease-[ease] focus:border-ink placeholder:text-ink-3';
+export const FIELD = 'grid min-w-0 gap-1.5';
+export const FIELD_LABEL = 'text-[12px] text-muted';
+export const SEG = 'inline-flex max-w-full flex-wrap overflow-hidden rounded-[8px] border border-rule bg-paper';
+export const SEG_BUTTON = 'h-[30px] border-0 bg-transparent px-3 text-body text-muted hover:text-ink [&+button]:border-l [&+button]:border-rule aria-pressed:bg-solid aria-pressed:text-[var(--solid-ink)]';
+export const SUB_TEXT = 'text-[12px] text-muted';
+export const FORM_ERROR = 'm-0 rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[11px] py-[9px] text-[12px] leading-[1.45] text-fail';
+export const BANNER = 'flex items-start gap-2.5 rounded-[9px] border px-[13px] py-[11px] text-[12.5px] leading-[1.5]';
+export const SEC_HEAD = 'mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-4 gap-y-2';
+export const SEC_TITLE = 'text-[16px] font-semibold';
+export const SEC_SUB = 'mt-0.5 text-body text-muted';
+export const TEXT_LINK = 'border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
+export const TABLE_WRAP = 'w-full min-w-0 max-w-full overflow-x-auto';
+export const MONO = 'font-[family-name:var(--mono)] text-[13px]';

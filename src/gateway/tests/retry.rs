@@ -45,7 +45,7 @@ async fn server_failure_is_retried_before_returning_to_the_client() {
     .expect("seed route");
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -122,7 +122,7 @@ async fn empty_upstream_completion_is_retried_before_returning_to_the_client() {
     .expect("seed route");
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -199,7 +199,7 @@ async fn empty_upstream_stream_is_retried_before_returning_to_the_client() {
     .expect("seed route");
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",

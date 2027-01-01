@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { providerHealth } from '../src/features/overview/overview.data';
 import { formatIdleLabel } from '../src/features/api-keys/api-keys.data';
-import { catalogs, t } from '../src/lib/i18n';
+import { ensureLocale, getCatalog, t } from '../src/lib/i18n';
+import { before } from 'node:test';
+
+before(async () => {
+  await Promise.all((['vi','zh','es','pt','ja','id','ko','de','fr','hi','ar'] as const).map((l) => ensureLocale(l)));
+});
 import type { GatewayApiKey, Provider, ProviderQuotaResult } from '../src/lib/types';
 
 const provider = (id: string, enabled: boolean, invalid = 0): Provider => ({
@@ -87,7 +92,7 @@ test('F-02/F-03: relative labels have exactly one suffix in en and vi', () => {
 test('F-03: minute, hour and day unit keys resolve in all twelve catalogs', () => {
   for (const locale of ['en','vi','zh','es','pt','ja','id','ko','de','fr','hi','ar'] as const) {
     for (const key of ['minutes', 'hours', 'days'] as const) {
-      const catalog = catalogs[locale] as Record<string, string>;
+      const catalog = getCatalog(locale) as Record<string, string>;
       assert.ok(Object.hasOwn(catalog, key), locale + ' missing key ' + key);
       const value = t(locale, key);
       assert.ok(value.trim().length > 0);
@@ -95,8 +100,11 @@ test('F-03: minute, hour and day unit keys resolve in all twelve catalogs', () =
   }
 });
 
-test('F-04: key counts use localized parameterized keys for 0, 1 and N keys', () => {
-  const fmt = (locale: 'en' | 'vi', n: number) => t(locale, n === 1 ? '{count} key' : '{count} keys', { count: n });
+test('F-04: key counts use localized parameterized keys for 0, 1 and N keys', async () => {
+  const { ensureLocale } = await import('../src/lib/i18n');
+  await Promise.all([ensureLocale('en'), ensureLocale('vi')]);
+  // Plural forms are selected by Intl.PluralRules from a single base key.
+  const fmt = (locale: 'en' | 'vi', n: number) => t(locale, '{count} key', { count: n });
   assert.equal(fmt('en', 0), '0 keys');
   assert.equal(fmt('en', 1), '1 key');
   assert.equal(fmt('en', 2), '2 keys');
@@ -104,8 +112,9 @@ test('F-04: key counts use localized parameterized keys for 0, 1 and N keys', ()
   assert.equal(fmt('vi', 1), '1 key');
   assert.equal(fmt('vi', 2), '2 key');
   for (const locale of ['zh','es','pt','ja','id','ko','de','fr','hi','ar'] as const) {
+    await ensureLocale(locale);
     const singular = t(locale, '{count} key', { count: 1 });
-    const plural = t(locale, '{count} keys', { count: 2 });
+    const plural = t(locale, '{count} key', { count: 2 });
     assert.ok(!singular.includes('{count}') && !plural.includes('{count}'), locale);
     assert.ok(singular.includes('1') && plural.includes('2'), locale);
   }

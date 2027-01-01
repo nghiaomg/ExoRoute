@@ -1,11 +1,33 @@
 use super::aggregate::{Counts, ProviderUsageBucketCounts};
+use super::api_key_metrics::validate_api_key_dimension_id;
 use super::history::{HistoryScan, SeriesSpec, history_cutoff, scan_history, series_spec};
 use super::{
     MAX_PROVIDER_METER_READ_ROWS, PROVIDER_METER_RETENTION_MINUTES, STATISTICS_TOP_PREFIX,
     Telemetry, cache_ratio_percent, provider_usage_counts, record_counts, unix_minute,
     valid_provider_credential_id, window_key,
 };
-use crate::infra::storage::{Database, Record, StorageError, Table, validate_key};
+use super::{Scope, rollup_history_scan, rollups_ready};
+use crate::infra::storage::{Database, ReadTxn, Record, StorageError, Table, validate_key};
+use std::sync::Arc;
+use tokio::sync::Mutex as AsyncMutex;
+
+/// Reads the in-memory drop delta and the persisted statistics state under the
+/// drop-state lock. The persistence path holds that lock across its commit and
+/// its in-memory bookkeeping, so holding it here while the transaction's first
+/// read fixes its snapshot pairs the two values at one point in time. Callers'
+/// later reads share that snapshot and run after the lock is released, so long
+/// scans never stall the telemetry writer.
+fn read_drop_state(
+    transaction: &ReadTxn<'_, '_>,
+    drop_state_lock: &Arc<AsyncMutex<()>>,
+    telemetry: &Telemetry,
+) -> Result<(u64, Option<Record>), StorageError> {
+    let guard = drop_state_lock.clone().blocking_lock_owned();
+    let unpersisted_drops = telemetry.drop_counters().unpersisted_total();
+    let state = transaction.get::<Record>(Table::StatisticsState, "singleton")?;
+    drop(guard);
+    Ok((unpersisted_drops, state))
+}
 
 /// Reads bounded rolling aggregates for one provider credential. This is
 /// intentionally independent from request-history tables so the dashboard
@@ -23,24 +45,38 @@ pub(crate) async fn provider_usage_meter_snapshot(
     validate_prefix_for_meter(&prefix)?;
     let current_minute = unix_minute();
     let cutoff = current_minute.saturating_sub(PROVIDER_METER_RETENTION_MINUTES);
-    let rows = db
+    // Start after the minute immediately before the window: expired rows are
+    // never materialized, and the scan stays bounded to the retention window.
+    let after = format!("{credential_id}/{:020}", cutoff.saturating_sub(1));
+    validate_key(&after)?;
+    let (partial_rows, buckets) = db
         .read(move |transaction| {
-            transaction.scan_prefix::<Record>(
+            let mut seen = 0usize;
+            transaction.fold_prefix::<Record, (bool, Vec<(i64, ProviderUsageBucketCounts)>), _, _>(
                 Table::ProviderUsageMeters,
                 &prefix,
                 MAX_PROVIDER_METER_READ_ROWS.saturating_add(1),
+                (false, Vec::with_capacity(MAX_PROVIDER_METER_READ_ROWS)),
+                |(partial, mut buckets), key, record| -> Result<(bool, Vec<(i64, ProviderUsageBucketCounts)>), StorageError> {
+                    seen += 1;
+                    if seen > MAX_PROVIDER_METER_READ_ROWS {
+                        return Ok((true, buckets));
+                    }
+                    // Skip rows older than the retention cutoff without
+                    // materializing them into the bucket vector.
+                    if key <= after.as_str() {
+                        return Ok((partial, buckets));
+                    }
+                    let minute = record.integer("minute")?;
+                    if minute < cutoff || minute > current_minute {
+                        return Ok((partial, buckets));
+                    }
+                    buckets.push((minute, provider_usage_counts(record)?));
+                    Ok((partial, buckets))
+                },
             )
         })
         .await?;
-    let partial_rows = rows.len() > MAX_PROVIDER_METER_READ_ROWS;
-    let mut buckets = Vec::with_capacity(rows.len().min(MAX_PROVIDER_METER_READ_ROWS));
-    for (_key, record) in rows.into_iter().take(MAX_PROVIDER_METER_READ_ROWS) {
-        let minute = record.integer("minute")?;
-        if minute < cutoff || minute > current_minute {
-            continue;
-        }
-        buckets.push((minute, provider_usage_counts(record)?));
-    }
     let dropped_events = db
         .read(|transaction| {
             Ok(transaction
@@ -199,16 +235,10 @@ pub(crate) async fn statistics_snapshot(
 ) -> Result<serde_json::Value, StorageError> {
     let cutoff = history_cutoff(window_minutes);
     let series = series_spec(window_minutes);
-    // Held deliberately across the database read below. The persistence path
-    // (`persist_drop_delta`) and the history clear take this same lock, so a
-    // report can never pair a pending in-memory drop delta with persisted totals
-    // that already include it. Drop counts are therefore consistent rather than
-    // approximately consistent; the cost is that statistics requests serialize
-    // against each other and against the rollup writer, bounded by one scan and
-    // one write because both run on the blocking pool.
-    let _drop_state_guard = telemetry.drop_state_lock.lock().await;
-    let unpersisted_drops = telemetry.drop_counters().unpersisted_total();
+    let drop_state_lock = telemetry.drop_state_lock.clone();
+    let telemetry = telemetry.clone();
     db.read(move |transaction| {
+        let (unpersisted_drops, state) = read_drop_state(transaction, &drop_state_lock, &telemetry)?;
         let summary_key = window_key(window_minutes, 0, "")?;
         let summary = transaction
             .get::<Record>(Table::UsageWindows, &summary_key)?
@@ -217,8 +247,12 @@ pub(crate) async fn statistics_snapshot(
             .unwrap_or_default();
         let (api_keys, api_key_sum) = top_dimensions(transaction, window_minutes, 1, summary.requests)?;
         let (models, model_sum) = top_dimensions(transaction, window_minutes, 2, summary.requests)?;
-        let scan = scan_history(transaction, cutoff, None, series)?;
-        let state = transaction.get::<Record>(Table::StatisticsState, "singleton")?;
+        let history_ready = rollups_ready(transaction)?;
+        let scan = if history_ready {
+            rollup_history_scan(transaction, Scope::Global, window_minutes, series)?
+        } else {
+            scan_history(transaction, cutoff, None, series)?
+        };
         let (collection_started_at, persisted_drops, updated_at) = match state {
             Some(record) => (
                 record.optional_text("collection_started_at")?.map(str::to_owned),
@@ -263,6 +297,10 @@ pub(crate) async fn statistics_snapshot(
             "models": { "top": models, "others": summary.requests.saturating_sub(model_sum) },
         });
         if let Some(fields) = payload.as_object_mut() {
+            fields.insert(
+                "history_rollups_ready".to_owned(),
+                serde_json::json!(history_ready),
+            );
             fields.extend(history_fields(scan, series, &summary));
         }
         Ok(payload)
@@ -280,16 +318,10 @@ pub(crate) async fn api_key_statistics_snapshot(
     let dimension_id = api_key_id.to_owned();
     let cutoff = history_cutoff(window_minutes);
     let series = series_spec(window_minutes);
-    // Held deliberately across the database read below. The persistence path
-    // (`persist_drop_delta`) and the history clear take this same lock, so a
-    // report can never pair a pending in-memory drop delta with persisted totals
-    // that already include it. Drop counts are therefore consistent rather than
-    // approximately consistent; the cost is that statistics requests serialize
-    // against each other and against the rollup writer, bounded by one scan and
-    // one write because both run on the blocking pool.
-    let _drop_state_guard = telemetry.drop_state_lock.lock().await;
-    let unpersisted_drops = telemetry.drop_counters().unpersisted_total();
+    let drop_state_lock = telemetry.drop_state_lock.clone();
+    let telemetry = telemetry.clone();
     db.read(move |transaction| {
+        let (unpersisted_drops, state) = read_drop_state(transaction, &drop_state_lock, &telemetry)?;
         let summary = transaction
             .get::<Record>(
                 Table::UsageWindows,
@@ -300,13 +332,17 @@ pub(crate) async fn api_key_statistics_snapshot(
             .unwrap_or_default();
         let (models, model_sum) =
             top_api_key_models(transaction, window_minutes, &dimension_id, summary.requests)?;
-        let scan = scan_history(transaction, cutoff, Some(&dimension_id), series)?;
+        let history_ready = rollups_ready(transaction)?;
+        let scan = if history_ready {
+            rollup_history_scan(transaction, Scope::ApiKey(&dimension_id), window_minutes, series)?
+        } else {
+            scan_history(transaction, cutoff, Some(&dimension_id), series)?
+        };
         let api_key_name = transaction
             .get::<Record>(Table::ApiKeys, &dimension_id)?
             .map(|record| record.text("name").map(str::to_owned))
             .transpose()?
             .unwrap_or_else(|| dimension_id.clone());
-        let state = transaction.get::<Record>(Table::StatisticsState, "singleton")?;
         let (collection_started_at, persisted_drops, updated_at) = match state {
             Some(record) => (
                 record.optional_text("collection_started_at")?.map(str::to_owned),
@@ -355,6 +391,10 @@ pub(crate) async fn api_key_statistics_snapshot(
             "models": { "top": models, "others": summary.requests.saturating_sub(model_sum) },
         });
         if let Some(fields) = payload.as_object_mut() {
+            fields.insert(
+                "history_rollups_ready".to_owned(),
+                serde_json::json!(history_ready),
+            );
             fields.extend(history_fields(scan, series, &summary));
         }
         Ok(payload)
@@ -362,18 +402,45 @@ pub(crate) async fn api_key_statistics_snapshot(
     .await
 }
 
-fn validate_api_key_dimension_id(api_key_id: &str) -> Result<(), StorageError> {
-    if api_key_id.is_empty()
-        || api_key_id.len() > 128
-        || api_key_id
-            .bytes()
-            .any(|byte| byte == 0 || byte.is_ascii_control() || byte == b'/')
-    {
-        return Err(StorageError::Invalid(
-            "API key ID is invalid or too long".to_owned(),
-        ));
-    }
-    validate_key(api_key_id)
+/// Per-key window summaries for the loaded API-key page, in one read txn.
+///
+/// Reads each key's pre-aggregated usage window directly, so cost is one point
+/// get per key on the loaded page — never a history scan and never the
+/// breakdown, and no per-key request fan-out. Callers bound the id list to the
+/// page they already loaded.
+pub(crate) async fn api_key_summaries_snapshot(
+    db: &Database,
+    api_key_ids: &[String],
+    range: &'static str,
+    window_minutes: i64,
+) -> Result<serde_json::Value, StorageError> {
+    let ids = api_key_ids.to_vec();
+    db.read(move |transaction| {
+        let mut keys = Vec::with_capacity(ids.len());
+        for dimension_id in &ids {
+            validate_api_key_dimension_id(dimension_id)?;
+            let summary = transaction
+                .get::<Record>(
+                    Table::UsageWindows,
+                    &window_key(window_minutes, 1, dimension_id)?,
+                )?
+                .map(|record| record_counts(&record))
+                .transpose()?
+                .unwrap_or_default();
+            keys.push(serde_json::json!({
+                "api_key_id": dimension_id,
+                "total_requests": summary.requests,
+                "successes": summary.succeeded,
+                "failures": summary.failed,
+                "success_rate": if summary.requests > 0 { (summary.succeeded as f64 / summary.requests as f64) * 100.0 } else { 0.0 },
+                "input_tokens": summary.input_tokens,
+                "output_tokens": summary.output_tokens,
+                "cached_tokens": summary.cached_tokens,
+            }));
+        }
+        Ok(serde_json::json!({"range": range, "keys": keys}))
+    })
+    .await
 }
 
 fn top_api_key_models(

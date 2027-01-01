@@ -28,10 +28,23 @@ export function formatDate(value: string, locale: Locale): string {
   const dateLocale = getIntlLocale(locale);
   let formatter = dateFormatters.get(dateLocale);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(dateLocale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    formatter = new Intl.DateTimeFormat(dateLocale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     dateFormatters.set(dateLocale, formatter);
   }
   return formatter.format(date);
+}
+
+// The dashboard is served by the gateway itself, so the page origin is the gateway
+// origin. This is the real scheme, host and port, including a domain behind a reverse proxy.
+export function gatewayOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
+    return window.location.origin;
+  }
+  return 'http://127.0.0.1:8686';
+}
+
+export function gatewayBaseUrl(): string {
+  return `${gatewayOrigin()}/v1`;
 }
 
 export function formatGatewayEndpoint(
@@ -61,38 +74,40 @@ function numberFormatter(locale: Locale): Intl.NumberFormat {
   return formatter;
 }
 
-/// Timestamp a request row shows, ISO-encoded so `formatDate` can parse it.
-export function requestCreatedAt(request: RequestLog | RequestLiveRow): string {
-  return isLiveRequest(request) ? new Date(request.started_at_ms).toISOString() : request.created_at;
+export function parseUtcTimestamp(value: string): Date {
+  const trimmed = value.trim();
+  if (!trimmed) return new Date(Number.NaN);
+  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+    return new Date(trimmed.replace(' ', 'T'));
+  }
+  return new Date(`${trimmed.replace(' ', 'T')}Z`);
 }
 
-/// Numeric elapsed time for a row: live rows measure against the ticking clock,
-/// a finished row uses the duration the gateway recorded. `null` means the row
-/// does not report a duration (yet).
+export function formatRequestTime(value: string, locale: Locale): string {
+  const date = parseUtcTimestamp(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(getIntlLocale(locale), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(date);
+}
+
 export function requestDurationMs(request: RequestLog | RequestLiveRow, liveClockMs: number): number | null {
   if (isLiveRequest(request)) return Math.max(0, liveClockMs - request.started_at_ms);
   return request.duration_ms != null && Number.isFinite(request.duration_ms) ? request.duration_ms : null;
 }
 
-/// Elapsed time for a row, or an em dash when the row has no duration.
-export function requestDuration(request: RequestLog | RequestLiveRow, liveClockMs: number): string {
+export function requestDuration(request: RequestLog | RequestLiveRow, liveClockMs: number, locale: Locale = 'en'): string {
   const ms = requestDurationMs(request, liveClockMs);
-  return ms == null ? '—' : `${ms} ms`;
+  if (ms == null) return '—';
+  return new Intl.NumberFormat(getIntlLocale(locale), { style: 'unit', unit: 'millisecond', unitDisplay: 'narrow', maximumFractionDigits: 0 }).format(ms);
 }
 
-/// Grouped digits for a dashboard counter, or an em dash when it is missing.
 export function formatCount(value: number | null | undefined, locale: Locale): string {
   return value == null || !Number.isFinite(value) ? '—' : numberFormatter(locale).format(value);
 }
 
-/// Grouped digits for a token count, or an em dash when the gateway omitted it.
 export function formatTokenCount(value: number | undefined, locale: Locale): string {
   return formatCount(value, locale);
 }
 
-/// Compact K/M/B/T notation for large dashboard token totals, e.g. 1460000000 -> "1.46B".
-/// Values below 1000 keep grouped digits; decimals are capped at two and trailing
-/// zeros are dropped ("1B", not "1.00B").
 export function formatCompactTokenTotal(value: number | null | undefined, locale: Locale): string {
   if (value == null || !Number.isFinite(value)) return '—';
   const abs = Math.abs(value);
@@ -106,7 +121,7 @@ export function formatCompactTokenTotal(value: number | null | undefined, locale
   for (const [divisor, suffix] of units) {
     if (abs >= divisor) {
       const scaled = value / divisor;
-      const text = parseFloat(scaled.toFixed(2)).toString();
+      const text = new Intl.NumberFormat(getIntlLocale(locale), { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(scaled);
       return `${text}${suffix}`;
     }
   }
@@ -115,21 +130,24 @@ export function formatCompactTokenTotal(value: number | null | undefined, locale
 
 const percentFormatters = new Map<string, Intl.NumberFormat>();
 
-/// Whole-percent rendering of a 0–100 rate, or an em dash when it is unknown.
+export function formatHttpStatus(status: number, tr: Translate): string {
+  return tr('HTTP {status}', { status });
+}
+
 export function formatPercent(value: number | null | undefined, locale: Locale): string {
   if (value == null || !Number.isFinite(value)) return '—';
   const key = getIntlLocale(locale);
   let formatter = percentFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(key, { style: 'percent', maximumFractionDigits: 0 });
+    formatter = new Intl.NumberFormat(key, { style: 'percent', minimumFractionDigits: 0, maximumFractionDigits: 1 });
     percentFormatters.set(key, formatter);
   }
   return formatter.format(value / 100);
 }
 
-/// Micro-USD cost as a dollar string, or an em dash when the gateway omitted it.
-export function formatCostMicroUsd(value: number | null | undefined): string {
+export function formatCostMicroUsd(value: number | null | undefined, locale?: Locale): string {
   if (value == null || !Number.isFinite(value)) return '—';
-  if (value <= 0) return '$0.00';
-  return `$${(value / 1_000_000).toFixed(6)}`;
+  const intl = getIntlLocale(locale ?? 'en');
+  if (value <= 0) return new Intl.NumberFormat(intl, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(0);
+  return new Intl.NumberFormat(intl, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(value / 1_000_000);
 }

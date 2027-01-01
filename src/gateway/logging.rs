@@ -1,8 +1,13 @@
 use super::*;
+use crate::state::{TelemetryEvent, TelemetrySink};
 
 pub struct GatewayRequestLog<'a> {
+    /// The client request's history row. Attempts that share it replace its
+    /// outcome instead of adding a row.
+    pub(super) row_id: &'a str,
     pub(super) request_id: &'a str,
     pub(super) route: &'a str,
+    pub(super) route_id: Option<&'a str>,
     pub(super) provider: Option<&'a str>,
     pub(super) provider_credential_id: Option<&'a str>,
     pub(super) api_key_id: Option<&'a str>,
@@ -31,14 +36,17 @@ pub struct GatewayRequestLog<'a> {
 /// path can run from `Drop` when a stream is abandoned before finalization.
 /// Nothing here may await or block.
 pub fn log_request(
-    state: &AppState,
+    state: &crate::state::GatewayRuntime,
     live: Option<&RequestLiveGuard>,
     record: GatewayRequestLog<'_>,
 ) {
     let request_log = RequestLogRecord {
-        id: uuid::Uuid::new_v4().to_string(),
+        id: record.row_id.to_owned(),
         request_id: record.request_id.chars().take(128).collect(),
         route_alias: record.route.chars().take(256).collect(),
+        route_id: record
+            .route_id
+            .map(|value| value.chars().take(256).collect()),
         provider_id: record
             .provider
             .map(|value| value.chars().take(256).collect()),
@@ -71,11 +79,11 @@ pub fn log_request(
     }
     state.enqueue_request_log(request_log);
     if let Some(credential_id) = record.provider_credential_id {
-        state.telemetry.record_provider_usage(
-            credential_id.to_owned(),
-            record.cost_micro_usd,
-            record.input_tokens,
-            record.output_tokens,
-        );
+        state.telemetry().record(TelemetryEvent::ProviderUsage {
+            credential_id: credential_id.to_owned(),
+            cost_micro_usd: record.cost_micro_usd,
+            input_tokens: record.input_tokens,
+            output_tokens: record.output_tokens,
+        });
     }
 }

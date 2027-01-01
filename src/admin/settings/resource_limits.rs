@@ -1,4 +1,4 @@
-use super::{ApiResult, AppState, GatewayResourceLimitsInput, fail, internal_message};
+use super::{ApiResult, GatewayResourceLimitsInput, fail, internal_message};
 use crate::config::GatewayResourceLimits;
 use axum::{Json, extract::State, http::StatusCode};
 use serde_json::{Value, json};
@@ -26,23 +26,25 @@ fn gateway_resource_limits_response(
     })
 }
 
-pub(crate) async fn get_gateway_resource_limits(State(state): State<AppState>) -> ApiResult {
+pub(crate) async fn get_gateway_resource_limits(
+    State(state): State<crate::state::SettingsService>,
+) -> ApiResult {
     let _update_guard = state
         .runtime
         .gateway_resource_limits_update_lock
         .lock()
         .await;
-    let saved = crate::infra::db::load_gateway_resource_limits(&state.db)
+    let saved = crate::infra::db::load_gateway_resource_limits(&state.admin.db)
         .await
         .map_err(internal_message)?;
     Ok(Json(gateway_resource_limits_response(
-        state.gateway_resource_limits(),
+        state.runtime.gateway_resource_limits(),
         saved,
     )))
 }
 
 pub(crate) async fn update_gateway_resource_limits(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<GatewayResourceLimitsInput>,
 ) -> ApiResult {
     let update_guard = state
@@ -51,7 +53,7 @@ pub(crate) async fn update_gateway_resource_limits(
         .clone()
         .lock_owned()
         .await;
-    let saved = crate::infra::db::load_gateway_resource_limits(&state.db)
+    let saved = crate::infra::db::load_gateway_resource_limits(&state.admin.db)
         .await
         .map_err(internal_message)?;
     let (limits, expected_saved, confirm_unlimited_provider_concurrency) = input
@@ -84,7 +86,7 @@ pub(crate) async fn update_gateway_resource_limits(
         })?
         .map_err(internal_message)?;
     Ok(Json(gateway_resource_limits_response(
-        state.gateway_resource_limits(),
+        state.runtime.gateway_resource_limits(),
         limits,
     )))
 }

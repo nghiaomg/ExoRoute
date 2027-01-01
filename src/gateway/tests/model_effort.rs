@@ -46,7 +46,7 @@ async fn effort_suffix_reaches_the_upstream_request() {
     // `gpt-test`, and effort `high`; the upstream sees the stripped model and
     // the Chat Completions effort field.
     let response = execute_with_server_retries(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"mock/gpt-test-high",
@@ -64,7 +64,7 @@ async fn effort_suffix_reaches_the_upstream_request() {
     assert_eq!(observed[0]["reasoning_effort"], json!("high"));
 
     // The history row records the effective attempt level, not just a client hint.
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
     let logs = database
         .db
         .read(|transaction| {
@@ -86,7 +86,7 @@ async fn effort_suffix_reaches_the_upstream_request() {
 
     // A client-supplied reasoning option wins over the model-name suffix.
     let response = execute_with_server_retries(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"mock/gpt-test-max",
@@ -103,7 +103,7 @@ async fn effort_suffix_reaches_the_upstream_request() {
     assert_eq!(observed.len(), 2);
     assert_eq!(observed[1]["model"], json!("gpt-test"));
     assert_eq!(observed[1]["reasoning_effort"], json!("low"));
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
     let logs = database
         .db
         .read(|transaction| {
@@ -121,7 +121,7 @@ async fn effort_suffix_reaches_the_upstream_request() {
 
     // An unrecognized suffix is not an effort hint and stays unroutable.
     let response = execute_with_server_retries(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"mock/gpt-test-turbo",

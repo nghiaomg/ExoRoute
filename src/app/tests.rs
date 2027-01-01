@@ -19,6 +19,7 @@ fn bind_test_config(bind: std::net::SocketAddr) -> Config {
         master_key: None,
         allow_private_provider_urls: false,
         trust_proxy_headers: false,
+        mcp_enabled: false,
         connect_timeout: std::time::Duration::from_secs(1),
         request_timeout: std::time::Duration::from_secs(1),
         stream_idle_timeout: std::time::Duration::from_secs(1),
@@ -26,7 +27,7 @@ fn bind_test_config(bind: std::net::SocketAddr) -> Config {
         circuit_breaker_threshold: 5,
         circuit_breaker_cooldown: std::time::Duration::from_secs(1),
     };
-    config.database_path = std::path::PathBuf::from("test.lmdb");
+    config.database_path = std::path::PathBuf::from("test.sqlite3");
     config
 }
 
@@ -78,7 +79,7 @@ fn service_listener_accepts_only_ipv4_and_ipv6_loopback() {
 }
 
 #[tokio::test]
-async fn health_and_readiness_work_with_initialized_lmdb() {
+async fn health_and_readiness_work_with_initialized_storage() {
     let database = TestDatabase::open().await;
     let state = AppState::new(database.config(), database.db.clone());
     let app = router(state);
@@ -224,7 +225,7 @@ async fn gateway_accepts_json_above_axum_default_body_limit() {
 }
 
 #[tokio::test]
-async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
+async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_storage() {
     let database = TestDatabase::open().await;
     let token = "rate-limit-test-client-key";
     crate::support::test_support::seed_api_key(
@@ -278,7 +279,7 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
     assert_eq!(limited.headers()["retry-after"], "60");
     assert_eq!(limited.headers()["x-ratelimit-remaining"], "0");
 
-    state.telemetry.flush().await.expect("flush usage");
+    state.telemetry().flush().await.expect("flush usage");
     let request_count = database
         .db
         .read(|transaction| {
@@ -293,4 +294,303 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_lmdb() {
         .await
         .expect("read key usage");
     assert_eq!(request_count, 1);
+}
+
+mod cli {
+    #[cfg(unix)]
+    use crate::app::cli::default_pid_file;
+    use crate::app::cli::{Cli, Command, parse};
+
+    fn parse_args(args: &[&str]) -> Cli {
+        parse(args.iter().map(|arg| arg.to_string())).expect("arguments parse")
+    }
+
+    fn parse_error(args: &[&str]) -> String {
+        parse(args.iter().map(|arg| arg.to_string())).expect_err("arguments are rejected")
+    }
+
+    #[test]
+    fn defaults_to_serve() {
+        assert_eq!(parse_args(&[]).command, Command::Serve);
+    }
+
+    #[test]
+    fn accepts_commands_as_positional_or_flags() {
+        for args in [&["serve"][..], &["check"][..], &["--check"][..]] {
+            let expected = if args[0].contains("check") {
+                Command::Check
+            } else {
+                Command::Serve
+            };
+            assert_eq!(parse_args(args).command, expected);
+        }
+        for args in [&["version"][..], &["--version"][..], &["-V"][..]] {
+            assert_eq!(parse_args(args).command, Command::Version);
+        }
+        for args in [&["--help"][..], &["-h"][..]] {
+            assert_eq!(parse_args(args).command, Command::Help);
+        }
+    }
+
+    #[test]
+    fn rejects_conflicting_commands() {
+        assert!(parse_error(&["check", "version"]).contains("only one"));
+    }
+
+    #[test]
+    fn maps_flags_to_environment_overrides() {
+        let cli = parse_args(&[
+            "--host",
+            "127.0.0.2",
+            "--port=9000",
+            "--data-dir",
+            "/tmp/exoroute-data",
+            "--database",
+            "/tmp/exoroute.sqlite3",
+            "--log-level",
+            "debug",
+            "--trust-proxy-headers",
+            "--allow-private-provider-urls",
+        ]);
+        assert_eq!(
+            cli.overrides,
+            vec![
+                ("EXOROUTE_HOST", "127.0.0.2".to_owned()),
+                ("EXOROUTE_PORT", "9000".to_owned()),
+                ("EXOROUTE_DATA_DIR", "/tmp/exoroute-data".to_owned()),
+                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.sqlite3".to_owned()),
+                ("RUST_LOG", "debug".to_owned()),
+                ("EXOROUTE_TRUST_PROXY_HEADERS", "true".to_owned()),
+                ("EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS", "true".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn maps_short_flag_aliases_to_environment_overrides() {
+        let cli = parse_args(&[
+            "-H",
+            "127.0.0.2",
+            "-p=9000",
+            "-D",
+            "/tmp/exoroute-data",
+            "-b",
+            "/tmp/exoroute.sqlite3",
+            "-l",
+            "debug",
+            "-t",
+            "-a",
+        ]);
+        assert_eq!(
+            cli.overrides,
+            vec![
+                ("EXOROUTE_HOST", "127.0.0.2".to_owned()),
+                ("EXOROUTE_PORT", "9000".to_owned()),
+                ("EXOROUTE_DATA_DIR", "/tmp/exoroute-data".to_owned()),
+                ("EXOROUTE_DATABASE_PATH", "/tmp/exoroute.sqlite3".to_owned()),
+                ("RUST_LOG", "debug".to_owned()),
+                ("EXOROUTE_TRUST_PROXY_HEADERS", "true".to_owned()),
+                ("EXOROUTE_ALLOW_PRIVATE_PROVIDER_URLS", "true".to_owned()),
+            ]
+        );
+        assert_eq!(parse_args(&["-c"]).command, Command::Check);
+    }
+
+    #[test]
+    fn rejects_a_bad_port() {
+        assert!(parse_error(&["--port", "not-a-port"]).contains("--port"));
+        assert!(parse_error(&["--port"]).contains("requires a value"));
+    }
+
+    #[cfg(not(unix))]
+    #[test]
+    fn detach_is_rejected_where_unix_detach_is_unavailable() {
+        assert!(parse_error(&["-d"]).contains("only supported on Unix"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detach_requires_serve_and_pid_file_requires_detach() {
+        let cli = parse_args(&["--detach", "--pid-file", "/tmp/exoroute.pid"]);
+        assert!(cli.detach);
+        assert!(!cli.pid_file_is_default);
+        assert_eq!(
+            cli.pid_file.as_deref(),
+            Some(std::path::Path::new("/tmp/exoroute.pid"))
+        );
+        assert!(parse_error(&["--detach", "check"]).contains("serve"));
+        assert!(parse_error(&["--pid-file", "/tmp/exoroute.pid"]).contains("--detach"));
+        assert!(parse_error(&["-d", "version"]).contains("serve"));
+        assert!(parse_error(&["-P", "/tmp/exoroute.pid"]).contains("--detach"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detach_defaults_the_pid_file_into_the_app_dir() {
+        let cli = parse_args(&["-d"]);
+        assert!(cli.detach);
+        assert!(cli.pid_file_is_default);
+        assert_eq!(
+            cli.pid_file.as_deref(),
+            Some(default_pid_file().expect("home directory").as_path())
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn pid_file_value_is_optional() {
+        let short = parse_args(&["-d", "-P"]);
+        assert!(short.pid_file_is_default);
+        assert_eq!(
+            short.pid_file.as_deref(),
+            Some(default_pid_file().expect("home directory").as_path())
+        );
+
+        let custom = parse_args(&["--detach", "-P", "/tmp/custom.pid"]);
+        assert!(!custom.pid_file_is_default);
+        assert_eq!(
+            custom.pid_file.as_deref(),
+            Some(std::path::Path::new("/tmp/custom.pid"))
+        );
+
+        let inline = parse_args(&["-d", "--pid-file=/tmp/inline.pid"]);
+        assert!(!inline.pid_file_is_default);
+        assert_eq!(
+            inline.pid_file.as_deref(),
+            Some(std::path::Path::new("/tmp/inline.pid"))
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_arguments() {
+        assert!(parse_error(&["--nope"]).contains("unknown argument"));
+    }
+}
+
+#[cfg(unix)]
+mod instance {
+    use crate::app::instance::claim;
+    use std::net::SocketAddr;
+    use std::os::unix::process::CommandExt;
+
+    fn test_dir() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("exoroute-instance-{}", uuid::Uuid::new_v4()));
+        crate::config::ensure_private_dir(&dir).expect("private test dir");
+        dir
+    }
+
+    #[tokio::test]
+    async fn a_stale_pid_file_is_replaced_and_removed_on_drop() {
+        let dir = test_dir();
+        let bind: SocketAddr = "127.0.0.1:1".parse().expect("addr");
+        let pid_file = dir.join("exoroute-1.pid");
+        let mut dead = std::process::Command::new("true").spawn().expect("spawn");
+        let dead_pid = dead.id();
+        dead.wait().expect("wait");
+        std::fs::write(&pid_file, dead_pid.to_string()).expect("write stale pid");
+
+        let guard = claim(bind, &dir).await.expect("claims the port");
+        assert_eq!(
+            std::fs::read_to_string(&pid_file).expect("pid").trim(),
+            std::process::id().to_string()
+        );
+        drop(guard);
+        assert!(!pid_file.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_foreign_process_is_never_killed() {
+        use std::{
+            io::{BufRead, BufReader, Write},
+            process::{Command, Stdio},
+        };
+
+        let dir = test_dir();
+        let bind: SocketAddr = "127.0.0.1:2".parse().expect("addr");
+        let pid_file = dir.join("exoroute-2.pid");
+        let mut child = Command::new("cat")
+            .arg0("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("spawn foreign process");
+        let mut input = child.stdin.take().expect("child input");
+        let mut output = BufReader::new(child.stdout.take().expect("child output"));
+        writeln!(input, "ready").expect("send readiness probe");
+        let mut ready = String::new();
+        output.read_line(&mut ready).expect("read readiness reply");
+        assert_eq!(ready, "ready\n");
+
+        std::fs::write(&pid_file, child.id().to_string()).expect("write pid");
+        let claim_result = claim(bind, &dir).await;
+        let child_still_running = child.try_wait().expect("status").is_none();
+
+        drop(input);
+        child.wait().expect("reap foreign process");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let error = claim_result.expect_err("foreign process is rejected");
+        assert!(error.to_string().contains("not ExoRoute"));
+        assert!(child_still_running, "foreign process still runs");
+    }
+
+    #[tokio::test]
+    async fn different_ports_keep_separate_owners() {
+        let dir = test_dir();
+        let first = claim("127.0.0.1:4".parse().expect("addr"), &dir)
+            .await
+            .expect("first port");
+        let second = claim("127.0.0.1:5".parse().expect("addr"), &dir)
+            .await
+            .expect("second port");
+        assert!(dir.join("exoroute-4.pid").exists());
+        assert!(dir.join("exoroute-5.pid").exists());
+        drop(first);
+        drop(second);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_recorded_exoroute_process_is_replaced() {
+        let dir = test_dir();
+        let bind: SocketAddr = "127.0.0.1:3".parse().expect("addr");
+        let pid_file = dir.join("exoroute-3.pid");
+        let fake = dir.join("exoroute");
+        std::os::unix::fs::symlink("/bin/sleep", &fake).expect("symlink");
+        let mut child = std::process::Command::new(&fake)
+            .arg0("exoroute")
+            .arg("30")
+            .spawn()
+            .expect("spawn");
+        std::fs::write(&pid_file, child.id().to_string()).expect("write pid");
+        wait_until_process_is_identifiable(child.id());
+
+        let guard = claim(bind, &dir).await.expect("takes over the port");
+        assert!(!child.wait().expect("wait").success());
+        assert_eq!(
+            std::fs::read_to_string(&pid_file).expect("pid").trim(),
+            std::process::id().to_string()
+        );
+        drop(guard);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `spawn` returns before the child execs, so its command line can briefly
+    /// be unreadable or still name the test binary. Wait for the exec'd name.
+    fn wait_until_process_is_identifiable(pid: u32) {
+        #[cfg(target_os = "linux")]
+        {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+            while std::time::Instant::now() < deadline {
+                let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+                if String::from_utf8_lossy(&cmdline).contains("exoroute") {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
 }

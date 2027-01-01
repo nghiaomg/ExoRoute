@@ -52,6 +52,10 @@ test('escapeCsvField quotes per RFC 4180', () => {
   assert.equal(escapeCsvField('with"quote'), '"with""quote"');
   assert.equal(escapeCsvField('line\nbreak'), '"line\nbreak"');
   assert.equal(escapeCsvField('semi;colon'), '"semi;colon"');
+  assert.equal(escapeCsvField('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(escapeCsvField('+cmd'), "'+cmd");
+  assert.equal(escapeCsvField('-2+3'), "'-2+3");
+  assert.equal(escapeCsvField('@SUM(A1)'), "'@SUM(A1)");
 });
 
 test('masked columns stay masked in the exported file', () => {

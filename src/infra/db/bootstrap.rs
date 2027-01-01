@@ -59,6 +59,7 @@ pub(super) async fn initialize_storage(database: &Database) -> Result<(), Storag
                     &Record::new()
                         .with("dropped_events", Field::I64(0))
                         .with("collection_started_at", Field::Null)
+                        .with("rollup_ready", Field::Bool(true))
                         .with("updated_at", Field::Text(now.clone())),
                 )?;
             }

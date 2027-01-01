@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
+import solid from 'vite-plugin-solid';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,14 @@ const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.met
 };
 
 export default defineConfig({
-  plugins: [tailwindcss(), svelte()],
+  plugins: [tailwindcss(), solid()],
+  cacheDir: resolve(webRoot, 'node_modules/.vite'),
+  resolve: {
+    dedupe: ['solid-js'],
+  },
+  optimizeDeps: {
+    include: ['solid-js', 'solid-js/web', 'solid-js/store'],
+  },
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },
@@ -28,7 +35,7 @@ export default defineConfig({
       allow: [webRoot, providerAssetsRoot, modelAssetsRoot],
     },
     proxy: {
-      '/api': {
+      '^/api/': {
         target: process.env.EXOROUTE_API_ORIGIN ?? 'http://localhost:8686',
         // Keep the browser's Host header. The admin auth endpoints reject any
         // POST whose Origin does not match the request Host, so rewriting Host

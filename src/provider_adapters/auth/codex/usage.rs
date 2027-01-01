@@ -19,7 +19,7 @@ pub(super) mod usage_core;
 pub(crate) use usage_core::parse_usage_snapshot;
 
 pub async fn fetch_usage(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     credential_id: &str,
 ) -> Result<crate::provider_adapters::ProviderUsageSnapshot, String> {
     let account = account_for_usage(state, credential_id).await?;
@@ -38,14 +38,14 @@ pub async fn fetch_usage(
 /// must remain eligible for quota refresh; the enabled flag is a routing
 /// decision and must not hide a valid upstream snapshot from the dashboard.
 pub async fn account_for_usage(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     credential_id: &str,
 ) -> Result<CodexAccount, String> {
     load_account_for_use(state, credential_id, false, true).await
 }
 
 async fn force_refresh_account_for_usage(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     credential_id: &str,
 ) -> Result<CodexAccount, String> {
     load_account_for_use(state, credential_id, true, true).await
@@ -68,7 +68,7 @@ impl CodexUsageError {
 }
 
 async fn fetch_usage_for_account(
-    state: &crate::state::AppState,
+    state: &crate::provider_adapters::AdapterServices,
     account: &CodexAccount,
 ) -> Result<crate::provider_adapters::ProviderUsageSnapshot, CodexUsageError> {
     let operational = state.operational_settings().settings;

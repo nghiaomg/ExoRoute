@@ -1,14 +1,9 @@
 import type { ChatConversationMessage } from '../../lib/types';
 
-/* ------------------------------------------------------------------ */
-/* Export: Markdown and JSON                                           */
-/* ------------------------------------------------------------------ */
-
 function safeFileStamp(): string {
   return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 }
 
-/** Renders the thread as a portable Markdown document. */
 export function conversationToMarkdown(
   conversation: ChatConversationMessage[],
   title: string,
@@ -28,7 +23,6 @@ export function conversationToMarkdown(
   return lines.join('\n');
 }
 
-/** Renders the thread as the full-fidelity JSON archive. */
 export function conversationToJson(conversation: ChatConversationMessage[]): string {
   return JSON.stringify(
     {
@@ -40,7 +34,6 @@ export function conversationToJson(conversation: ChatConversationMessage[]): str
   );
 }
 
-/** Triggers a bounded client-side download of a text attachment. */
 export function downloadTextFile(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -61,7 +54,6 @@ export function conversationJsonFilename(): string {
   return `exoroute-chat-${safeFileStamp()}.json`;
 }
 
-/** Opens the browser print dialog scoped to the conversation via CSS. */
 export function printConversation(): void {
   window.print();
 }

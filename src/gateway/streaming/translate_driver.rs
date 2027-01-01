@@ -5,11 +5,9 @@ use serde_json::Value;
 /// Keep-alive frame matching the client protocol. Anthropic SSE clients
 /// understand `event: ping`; OpenAI-compatible parsers ignore comment lines.
 pub(in crate::gateway::streaming) fn stream_keepalive_frame(protocol: Protocol) -> &'static str {
-    if protocol == Protocol::Messages {
-        "event: ping\ndata: {\"type\":\"ping\"}\n\n"
-    } else {
-        ": keep-alive\n\n"
-    }
+    client_stream_encoder(protocol)
+        .expect("every client protocol registers a stream encoder")
+        .keepalive_frame()
 }
 
 pub(in crate::gateway::streaming) fn translation_stream(
@@ -75,7 +73,7 @@ pub(in crate::gateway::streaming) fn translation_stream(
             };
             if data == "[DONE]" {
                 drop(frame_permit);
-                if config.upstream_protocol == UpstreamProtocol::ChatCompletions {
+                if config.upstream_protocol.done_sentinel_terminates() {
                     state.completed = true;
                     terminal = StreamTerminal::Completed;
                     break 'read_stream;
@@ -120,7 +118,7 @@ pub(in crate::gateway::streaming) fn translation_stream(
                         let trimmed = body_str.trim();
                         if trimmed == "[DONE]" {
                             drop(frame_permit);
-                            if config.upstream_protocol == UpstreamProtocol::ChatCompletions {
+                            if config.upstream_protocol.done_sentinel_terminates() {
                                 state.completed = true;
                                 terminal = StreamTerminal::Completed;
                                 break 'read_stream;
@@ -138,20 +136,7 @@ pub(in crate::gateway::streaming) fn translation_stream(
 
             let frame = StreamFrame { event_name, value };
             let mut frame_output = Vec::<Bytes>::with_capacity(3);
-            let result = match config.upstream_protocol {
-                UpstreamProtocol::ChatCompletions => {
-                    handle_chat_frame(&frame, &mut state, &config, &mut frame_output)
-                }
-                UpstreamProtocol::Responses => {
-                    handle_responses_frame(&frame, &mut state, &config, &mut frame_output)
-                }
-                UpstreamProtocol::Messages => {
-                    handle_messages_frame(&frame, &mut state, &config, &mut frame_output)
-                }
-                UpstreamProtocol::GoogleGenerateContent => {
-                    handle_google_frame(&frame, &mut state, &config, &mut frame_output)
-                }
-            };
+            let result = handle_upstream_frame(config.upstream_protocol, &frame, &mut state, &config, &mut frame_output);
             drop(frame);
             drop(data);
             drop(frame_permit);
@@ -187,17 +172,16 @@ pub(in crate::gateway::streaming) fn translation_stream(
         // completion instead of reporting a truncated stream.
         if !state.completed && state.saw_finish_signal {
             state.completed = true;
-            if config.upstream_protocol == UpstreamProtocol::Messages
-                && config.client_protocol == Protocol::Responses
+            // Only the Messages extractor buffers blocks the Responses
+            // reconstruction needs; every other protocol leaves this empty.
+            if client_stream_encoder(config.client_protocol).expect("every client protocol registers a stream encoder").is_responses_client()
+                && !state.messages_blocks.is_empty()
             {
                 state.response_output =
                     Some(messages_response_output(&state.messages_blocks));
             }
         }
-        if !state.completed
-            && config.upstream_protocol == UpstreamProtocol::ChatCompletions
-            && !state.chat_tool_calls.is_empty()
-        {
+        if !state.completed && !state.chat_tool_calls.is_empty() {
             state.completed = true;
             if state.finish_reason == "stop" {
                 state.finish_reason = "tool_calls".to_owned();

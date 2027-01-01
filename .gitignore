@@ -10,7 +10,6 @@
 /npm/vendor/
 
 # Local tooling metadata
-/.freebuff/
 /.vite/
 /.zcode/
 .dshwolf/
@@ -97,3 +96,10 @@ docs/*
 # Generated page mockups (rebuilt by sketch/build-pages.mjs)
 /sketch/*.html
 !/sketch/main.html
+
+# Locally built release binary dropped at the repo root
+/exoroute
+/exoroute.exe
+
+# Local screenshot captures: not source, not tracked.
+migration-screenshots/

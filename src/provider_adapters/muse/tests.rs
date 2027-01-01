@@ -299,7 +299,10 @@ async fn only_a_muse_account_is_offered_for_repair() {
     let database = TestDatabase::open().await;
     let mut config = database.config();
     config.master_key = Some(TEST_MASTER_KEY);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     seed_provider(
         &database.db,
         ProviderSeed {
@@ -385,7 +388,10 @@ async fn the_mint_call_sends_the_pinned_request_shape() {
     let mut config = database.config();
     config.master_key = Some(TEST_MASTER_KEY);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     let operational = state.operational_settings().settings;
 
     let minted = mint_api_key(

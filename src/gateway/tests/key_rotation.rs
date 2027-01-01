@@ -74,7 +74,7 @@ async fn forbidden_response_does_not_disable_a_provider_key() {
     .expect("seed route");
 
     let first = handle_request_inner_with_adapter_base_url_override(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,
@@ -94,7 +94,7 @@ async fn forbidden_response_does_not_disable_a_provider_key() {
     assert!(!key.boolean("invalid").expect("invalid flag"));
 
     let second = handle_request_inner_with_adapter_base_url_override(
-        state,
+        axum::extract::FromRef::from_ref(&state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,
@@ -164,7 +164,7 @@ async fn rejected_provider_key_is_removed_and_next_key_serves_the_request() {
     .expect("seed route");
 
     let response = handle_request_inner_with_adapter_base_url_override(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,
@@ -218,25 +218,27 @@ async fn rejected_provider_key_is_removed_and_next_key_serves_the_request() {
             .collect::<Vec<_>>(),
         ["02-backup"]
     );
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
     let request_logs = database
         .db
         .read(|transaction| transaction.scan_prefix::<Record>(Table::RequestLogs, "", 10))
         .await
         .expect("read request logs");
-    assert!(request_logs.iter().any(|(_, record)| {
-        record.integer("status").ok() == Some(401)
-            && record
-                .optional_text("provider_credential_id")
-                .ok()
-                .flatten()
-                == Some("01-dead")
-            && record
-                .optional_text("error")
-                .ok()
-                .flatten()
-                .is_some_and(|error| error.contains("key expired"))
-    }));
+    // The client request is one history row describing its final attempt; the
+    // rejected key is recorded on its key record above, not in the row.
+    assert_eq!(
+        request_logs.len(),
+        1,
+        "one client request is one history row"
+    );
+    let (_, row) = &request_logs[0];
+    assert_eq!(row.integer("status").expect("status"), 200);
+    assert_eq!(
+        row.optional_text("provider_credential_id")
+            .expect("credential"),
+        Some("02-backup")
+    );
+    assert_eq!(row.integer("attempts").expect("attempts"), 2);
 }
 
 #[tokio::test]
@@ -379,7 +381,7 @@ async fn round_robin_providers_keep_the_configured_secret_fallback() {
             provider.insert("secret", Field::Bytes(secret.clone()));
             provider.insert(
                 "key_strategy",
-                Field::Text(crate::admin::providers::KEY_STRATEGY_ROUND_ROBIN.to_owned()),
+                Field::Text(crate::infra::db::providers::KEY_STRATEGY_ROUND_ROBIN.to_owned()),
             );
             transaction.put(Table::Providers, &provider_id, &provider)
         })
@@ -487,7 +489,7 @@ async fn cooled_down_invalid_key_is_probed_and_recovered_on_success() {
         .expect("mark invalid");
 
     let response = handle_request_inner_with_adapter_base_url_override(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,
@@ -603,7 +605,7 @@ async fn opencode_go_retries_on_temporary_auth_rejection_and_succeeds() {
     .expect("seed route");
 
     let response = handle_request_inner_with_adapter_base_url_override(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({"model":"coding","messages":[{"role":"user","content":"hello"}]}),
         Protocol::ChatCompletions,
@@ -674,7 +676,7 @@ async fn admin_re_enabling_invalid_key_clears_invalid_state() {
         .expect("mark invalid");
 
     let _ = crate::admin::providers::update_provider_key(
-        axum::extract::State(state),
+        axum::extract::State(state.admin.clone()),
         axum::extract::Path(("provider-manual".to_owned(), "01-manual".to_owned())),
         axum::extract::Json(crate::admin::providers::keys::ProviderKeyUpdateInput {
             name: None,

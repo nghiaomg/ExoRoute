@@ -1,27 +1,24 @@
 import type { DashboardPage } from '../../lib/navigation';
 import type { Translate } from '../../lib/format';
 
-/** One troubleshooting topic shown in the Help Center FAQ accordion. */
 export interface HelpTopic {
   id: string;
-  /** Extra lowercase search terms that the visible copy does not contain. */
+  
   keywords: string;
   title: string;
   body: string;
-  /** Dashboard page that resolves the topic, when one exists. */
+  
   target?: DashboardPage;
 }
 
-/** One documented gateway status code. */
 export interface HelpErrorCode {
   status: number;
-  /** HTTP reason phrase — a protocol constant, kept untranslated. */
+  
   reason: string;
   detail: string;
   keywords: string;
 }
 
-/** Gateway status contract, matching the values `src/gateway` returns. */
 const ERROR_REASONS: ReadonlyArray<{ status: number; reason: string; keywords: string }> = [
   { status: 401, reason: 'Unauthorized', keywords: 'auth authentication key invalid missing' },
   { status: 403, reason: 'Forbidden', keywords: 'scope provider model restriction blocked' },
@@ -32,7 +29,6 @@ const ERROR_REASONS: ReadonlyArray<{ status: number; reason: string; keywords: s
   { status: 504, reason: 'Gateway timeout', keywords: 'timeout deadline slow expired' },
 ];
 
-/** Troubleshooting topics, in the order the Help Center lists them. */
 export function faqTopics(tr: Translate): HelpTopic[] {
   return [
     {
@@ -80,7 +76,6 @@ export function faqTopics(tr: Translate): HelpTopic[] {
   ];
 }
 
-/** Status codes with the operator-facing cause of each one. */
 export function errorCodes(tr: Translate): HelpErrorCode[] {
   const details = [
     tr('The ExoRoute gateway key is missing or invalid. Create one on the API keys page.'),
@@ -97,7 +92,6 @@ export function errorCodes(tr: Translate): HelpErrorCode[] {
   }));
 }
 
-/** Case-insensitive substring match over the caller-provided search text. */
 export function filterHelpItems<T>(
   items: T[],
   query: string,

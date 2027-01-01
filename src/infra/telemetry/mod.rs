@@ -1,3 +1,4 @@
+use crate::state::clock::shared_now_instant;
 use crate::{
     infra::db,
     infra::storage::{Database, Field, Record, StorageError, Table, validate_key},
@@ -15,17 +16,27 @@ use tokio::sync::{Mutex as AsyncMutex, mpsc, oneshot};
 
 mod aggregate;
 mod analytics;
-mod history;
+pub(crate) mod api_key_metrics;
+pub(crate) mod history;
+mod key_statistics;
 mod maintenance;
 mod persistence;
 mod queries;
 mod retention;
+mod rollup;
 mod store;
+pub(crate) mod traffic;
 mod windows;
+pub(crate) use api_key_metrics::{api_key_history_metrics, api_key_model_metrics};
+pub(crate) use key_statistics::{key_statistics_models, key_statistics_summary};
 pub(crate) use queries::{
-    api_key_statistics_snapshot, provider_usage_meter_snapshot, statistics_snapshot,
+    api_key_statistics_snapshot, api_key_summaries_snapshot, provider_usage_meter_snapshot,
+    statistics_snapshot,
 };
 pub(crate) use retention::{cursor_record, expire_provider_usage, expire_statistics};
+pub(crate) use rollup::{
+    Scope, api_key_rollup_spend, rebuild_rollups, rollup_history_scan, rollups_ready,
+};
 use store::{persist_batch, provider_usage_counts, valid_provider_credential_id};
 pub(crate) use windows::{
     add_aggregate, add_counts, api_key_model_dimension_id, cache_ratio_percent, counts_record,
@@ -38,9 +49,9 @@ use persistence::telemetry_writer;
 pub const STATISTICS_RANGES: [(i64, &str); 3] =
     [(24 * 60, "1d"), (7 * 24 * 60, "7d"), (30 * 24 * 60, "30d")];
 
-const TELEMETRY_QUEUE_CAPACITY: usize = 8_192;
-const TELEMETRY_BATCH_SIZE: usize = 128;
-const TELEMETRY_FLUSH_INTERVAL: Duration = Duration::from_millis(100);
+const TELEMETRY_QUEUE_CAPACITY: usize = 65_536;
+const TELEMETRY_BATCH_SIZE: usize = 256;
+const TELEMETRY_FLUSH_INTERVAL: Duration = Duration::from_millis(15);
 const STATISTICS_MAINTENANCE_INTERVAL: Duration = Duration::from_secs(5);
 const MAX_EXPIRY_ROWS_PER_RANGE: usize = 512;
 const MINUTE_RETENTION: i64 = 31 * 24 * 60;
@@ -108,6 +119,10 @@ pub struct RequestAnalytics {
 struct RequestAnalyticsInner {
     telemetry: Telemetry,
     api_key_id: String,
+    /// Identifies the client request's single request-history row. Every
+    /// upstream attempt of the request writes to this row, so the history
+    /// holds one row per client request.
+    row_id: String,
     started: Instant,
     requested_model: Mutex<Option<String>>,
     input_tokens: AtomicI64,
@@ -183,7 +198,8 @@ impl Telemetry {
             inner: Arc::new(RequestAnalyticsInner {
                 telemetry: self.clone(),
                 api_key_id,
-                started: Instant::now(),
+                row_id: uuid::Uuid::new_v4().to_string(),
+                started: shared_now_instant(),
                 requested_model: Mutex::new(None),
                 input_tokens: AtomicI64::new(0),
                 output_tokens: AtomicI64::new(0),
@@ -203,7 +219,7 @@ impl Telemetry {
         );
     }
 
-    pub fn record_api_key_request(&self, api_key_id: String) {
+    pub fn record_api_key_usage(&self, api_key_id: String) {
         self.enqueue(
             TelemetryMessage::ApiKeyUsage(api_key_id),
             DropKind::ApiKeyUsage,
@@ -324,7 +340,7 @@ pub(super) fn unix_minute() -> i64 {
     crate::support::time::unix_minutes()
 }
 
-pub(super) fn unix_seconds() -> i64 {
+pub(crate) fn unix_seconds() -> i64 {
     crate::support::time::unix_seconds()
 }
 

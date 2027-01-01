@@ -131,7 +131,21 @@ async fn poll_step(
     if last.as_ref() == Some(&current) {
         return None;
     }
+    let was_present = last.as_ref().is_some_and(|previous| previous.exists);
+    let is_present = current.exists;
     *last = Some(current);
+    if was_present && !is_present {
+        // `load_providers_yaml` maps a missing file to an empty overlay,
+        // which silently drops every custom provider/model override.
+        // Name that transition instead of letting it look like a reload.
+        tracing::warn!(
+            path = %path.display(),
+            "provider catalog file was removed; custom overlay cleared (built-in presets remain)"
+        );
+        println!(
+            "[{SOURCE_LABEL}] File removed — custom overlay cleared (built-in presets remain)"
+        );
+    }
     Some(reload_in_background(state).await)
 }
 

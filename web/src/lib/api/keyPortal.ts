@@ -1,8 +1,4 @@
-/**
- * Key Portal API client. The raw API key is sent once in the login request and
- * never persisted: the server sets an HttpOnly session cookie, and every later
- * call relies on that cookie with same-origin credentials.
- */
+
 
 export type KeyPortalRange = '24h' | '7d' | '30d';
 
@@ -15,9 +11,11 @@ export interface KeyPortalKey {
   allowed_models: string[] | null;
   created_at: string;
   last_used_at: string | null;
+  max_cost_micro_usd?: number | null;
+  spent_cost_micro_usd?: number;
+  expires_at?: string | null;
 }
 
-/** Exact response of POST /login and GET /session (`{ authenticated, key }`). */
 export interface KeyPortalSession {
   authenticated: boolean;
   key: KeyPortalKey;
@@ -27,7 +25,7 @@ export interface KeyPortalSummary {
   total_requests: number;
   success_requests: number;
   failed_requests: number;
-  /** Fraction in 0..1. */
+  
   success_rate: number;
   input_tokens: number;
   output_tokens: number;
@@ -42,6 +40,9 @@ export interface KeyPortalModelRow {
   provider: string;
   requests: number;
   failed: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_tokens: number;
   total_tokens: number;
   cost_micro_usd: number;
   avg_latency_ms: number;
@@ -60,7 +61,6 @@ export interface KeyPortalRequestRow {
   cost_micro_usd: number | null;
 }
 
-/** Exact response of GET /stats (`{ key, summary, models, recent_requests }`). */
 export interface KeyPortalStats {
   key: KeyPortalKey;
   summary: KeyPortalSummary;
@@ -78,17 +78,31 @@ export class KeyPortalError extends Error {
   }
 }
 
+export function keyPortalErrorKey(error: unknown): string {
+  if (!(error instanceof KeyPortalError)) return 'Could not reach the ExoRoute API. Check that the gateway is running and try again.';
+  if (error.status === 0) return 'Could not reach the ExoRoute API. Check that the gateway is running and try again.';
+  if (error.status === 401 || error.status === 403) return 'The API key was not accepted. Check the key and try again.';
+  if (error.status === 404) return 'Usage unavailable';
+  if (error.status === 429) return 'Too many requests. Wait a moment and try again.';
+  return 'Key Portal request was rejected.';
+}
+
 async function keyPortalRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
   let response: Response;
   try {
     response = await fetch(`/api/v1/key-portal${path}`, {
       ...init,
       credentials: 'same-origin',
       cache: 'no-store',
+      signal: controller.signal,
       headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
     });
   } catch {
     throw new KeyPortalError('Could not reach the ExoRoute API. Try again.', 0);
+  } finally {
+    clearTimeout(timer);
   }
   const payload: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
@@ -108,4 +122,21 @@ export const keyPortalApi = {
   logout: () => keyPortalRequest<{ ok: boolean }>('/logout', { method: 'POST' }),
   session: () => keyPortalRequest<KeyPortalSession>('/session'),
   stats: (range: KeyPortalRange) => keyPortalRequest<KeyPortalStats>(`/stats?range=${encodeURIComponent(range)}`),
+  export: async (format: 'csv' | 'json', range: KeyPortalRange): Promise<Blob> => {
+    const params = new URLSearchParams({ format, range });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 300_000);
+    let response: Response;
+    try {
+      response = await fetch(`/api/v1/key-portal/export?${params.toString()}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!response.ok) throw new KeyPortalError('Export failed.', response.status);
+    return response.blob();
+  },
 };

@@ -28,7 +28,9 @@ async fn command_code_usage_uses_optional_sources_and_preserves_upstream_units()
     let (address, server) = spawn_mock_http_server(responses).await;
     let (_database, state) = test_state().await;
     let base_url = format!("http://{address}");
-    let snapshot = fetch_command_code_usage(&state, &base_url, "usage-secret")
+    let snapshot = adapter(COMMAND_CODE_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &base_url, "usage-secret")
         .await
         .expect("usage snapshot despite optional whoami failure");
     let requests = server.await.expect("mock server task");
@@ -158,7 +160,10 @@ async fn command_code_usage_does_not_let_slow_optional_whoami_hide_credits() {
     config.master_key = Some([47_u8; 32]);
     config.allow_private_provider_urls = true;
     config.request_timeout = Duration::from_secs(20);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
 
     let result =
         fetch_command_code_usage(&state, &format!("http://{address}"), "usage-secret").await;
@@ -190,7 +195,9 @@ async fn command_code_usage_rejects_oversized_upstream_responses() {
     .await;
     let (_database, state) = test_state().await;
     let base_url = format!("http://{address}");
-    let error = fetch_command_code_usage(&state, &base_url, "usage-secret")
+    let error = adapter(COMMAND_CODE_ADAPTER_ID)
+        .expect("registered")
+        .fetch_api_key_usage(&state, &base_url, "usage-secret")
         .await
         .expect_err("response cap is enforced");
     let _ = server.await.expect("mock server task");

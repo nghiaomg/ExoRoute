@@ -63,7 +63,7 @@ pub(crate) fn parse_minute_key(key: &str) -> Result<(i64, i64, String), StorageE
     let id = parts
         .next()
         .ok_or_else(|| StorageError::Invalid("statistics dimension id is missing".to_owned()))?;
-    if minute < 0 || !(0..=3).contains(&kind) {
+    if minute < 0 || !(0..=super::rollup::KIND_MAX).contains(&kind) {
         return Err(StorageError::Invalid(
             "statistics minute key is outside its valid range".to_owned(),
         ));
@@ -168,6 +168,8 @@ pub(crate) fn record_counts(record: &Record) -> Result<Counts, StorageError> {
         cache_input_tokens,
         first_output_ms: value("first_output_ms_total")?,
         first_output_events: value("first_output_events")?,
+        cost_micro_usd: value("cost_micro_usd_total")?,
+        cost_events: value("cost_events")?,
     })
 }
 
@@ -189,6 +191,8 @@ pub(crate) fn counts_record(counts: Counts) -> Record {
             "first_output_events",
             Field::I64(counts.first_output_events),
         )
+        .with("cost_micro_usd_total", Field::I64(counts.cost_micro_usd))
+        .with("cost_events", Field::I64(counts.cost_events))
 }
 
 pub(crate) fn cache_ratio_percent(cached_tokens: i64, cache_input_tokens: i64) -> f64 {

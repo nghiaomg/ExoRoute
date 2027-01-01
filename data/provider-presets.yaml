@@ -796,38 +796,6 @@ providers:
       event_stream_response: false
       auth_panel: null
 
-  - id: freebuff
-    adapter_id: freebuff
-    name: Freebuff
-    description: Route Freebuff models through the Codebuff OpenAI-compatible API with a Freebuff or CodeBuff auth token.
-    category: gateway
-    labels: [free]
-    default_base_url: https://www.codebuff.com/api/v1
-    default_logo_url: null
-    default_model_prefix: fb
-    default_auth_type: bearer
-    supported_auth_types:
-      - bearer
-    default_preferred_protocol: chat_completions
-    default_supported_protocols:
-      - chat_completions
-    protocol_selectable: false
-    capabilities:
-      api_keys: true
-      oauth_accounts: false
-      local_usage_meter: false
-      local_quota_tracking: false
-      model_discovery: true
-      usage_limits: false
-      api_key_usage: false
-      api_key_usage_status: unsupported
-      model_protocol_routing: false
-      supported_upstream_protocols: [chat_completions]
-      api_key_auth_assist: false
-      model_catalog_authoritative: false
-      event_stream_response: false
-      auth_panel: null
-
   - id: antigravity
     adapter_id: antigravity
     name: Antigravity
@@ -837,21 +805,7 @@ providers:
     default_base_url: https://daily-cloudcode-pa.googleapis.com
     default_logo_url: null
     default_model_prefix: ag
-    default_models:
-      - gemini-3.7-flash-high
-      - gemini-3.7-flash-medium
-      - gemini-3.7-flash-low
-      - gemini-3.7-flash-tiered
-      - gemini-pro-agent
-      - gemini-3.1-pro-low
-      - gemini-3.1-flash-lite
-      - gemini-3.6-flash-tiered
-      - gemini-3.8-flash-tiered
-      - gemini-3.5-flash-lite
-      - gemini-3-flash
-      - claude-opus-4-6-thinking
-      - claude-sonnet-4-6
-      - gpt-oss-120b-medium
+    default_models: []
     default_auth_type: antigravity_oauth
     supported_auth_types:
       - antigravity_oauth
@@ -1216,6 +1170,40 @@ providers:
     default_base_url: https://api.novita.ai/v3/openai
     default_logo_url: null
     default_model_prefix: nvt
+    default_auth_type: bearer
+    supported_auth_types:
+      - bearer
+    default_preferred_protocol: chat_completions
+    default_supported_protocols:
+      - chat_completions
+    protocol_selectable: false
+    capabilities:
+      api_keys: true
+      oauth_accounts: false
+      local_usage_meter: false
+      local_quota_tracking: false
+      model_discovery: true
+      usage_limits: false
+      api_key_usage: false
+      api_key_usage_status: unsupported
+      model_protocol_routing: false
+      supported_upstream_protocols: [chat_completions]
+      api_key_auth_assist: false
+      model_catalog_authoritative: false
+      event_stream_response: false
+      auth_panel: null
+
+  - id: subq
+    adapter_id: subq
+    name: SubQ
+    description: Route SubQ Savant through its OpenAI-compatible Chat Completions API.
+    category: cloud_api
+    labels: []
+    default_base_url: https://api.subq.ai/v1
+    default_logo_url: null
+    default_model_prefix: subq
+    default_models:
+      - subq-savant-1.4
     default_auth_type: bearer
     supported_auth_types:
       - bearer

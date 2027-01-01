@@ -56,7 +56,9 @@ test('supported auth panel names stay within the build-time whitelist', () => {
 });
 
 test('Antigravity provider i18n keys exist across all supported locales', async () => {
-  const { catalogs } = await import('../src/lib/i18n');
+  const { ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((option) => ensureLocale(option.value)));
+  const catalogs = loadedCatalogs();
 
   const antigravityKeys = [
     'Antigravity',
@@ -94,7 +96,9 @@ test('Antigravity provider i18n keys exist across all supported locales', async 
 });
 
 test('Request error dialog i18n keys exist across all supported locales', async () => {
-  const { catalogs } = await import('../src/lib/i18n');
+  const { ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((option) => ensureLocale(option.value)));
+  const catalogs = loadedCatalogs();
 
   const errorDialogKeys = [
     'Request error details',
@@ -113,7 +117,9 @@ test('Request error dialog i18n keys exist across all supported locales', async 
 });
 
 test('OAuth dialog step i18n keys exist across all supported locales', async () => {
-  const { catalogs } = await import('../src/lib/i18n');
+  const { ensureLocale, loadedCatalogs, localeOptions } = await import('../src/lib/i18n');
+  await Promise.all(localeOptions.map((option) => ensureLocale(option.value)));
+  const catalogs = loadedCatalogs();
 
   const oauthDialogKeys = [
     'OAuth steps',

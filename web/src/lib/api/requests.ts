@@ -3,12 +3,19 @@ import { request } from './core';
 
 export const requestApi = {
   requests: (filters: RequestLogFilters = {}, signal?: AbortSignal) => {
-    const params = new URLSearchParams({ limit: '50' });
+    const params = new URLSearchParams({ limit: String(filters.limit ?? 50) });
     if (filters.cursor) params.set('cursor', filters.cursor);
+    if (filters.page !== undefined) params.set('page', String(filters.page));
+    if (filters.client_protocol) params.set('client_protocol', filters.client_protocol);
     if (filters.api_key_id?.trim()) params.set('api_key_id', filters.api_key_id.trim());
     if (filters.model?.trim()) params.set('model', filters.model.trim());
+    if (filters.route_id) params.set('route_id', filters.route_id);
+    if (filters.route_alias) params.set('route_alias', filters.route_alias);
     if (filters.provider_id?.trim()) params.set('provider_id', filters.provider_id.trim());
-    if (filters.status) params.set('status', filters.status);
+    if (filters.status && filters.status !== 'all' && filters.status !== 'live') params.set('status', filters.status);
+    if (filters.created_after) params.set('created_after', filters.created_after);
+    if (filters.created_before) params.set('created_before', filters.created_before);
+    if (filters.q?.trim()) params.set('q', filters.q.trim());
     return request<RequestLogPage>(`/requests?${params.toString()}`, signal ? { signal } : {});
   },
 };

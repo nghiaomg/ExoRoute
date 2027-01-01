@@ -51,8 +51,6 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       opencode_usage_timeout_seconds: 8,
       command_code_usage_timeout_seconds: 10,
       command_code_optional_usage_timeout_seconds: 3,
-      freebuff_auxiliary_timeout_seconds: 10,
-      freebuff_auxiliary_response_limit_kib: 64,
       remote_image_max_count: 8,
       remote_image_max_mib: 6,
       remote_image_total_max_mib: 8,
@@ -205,7 +203,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
 
   export type UpstreamKey = keyof OperationalUpstreamSettingsValues;
 
-  /** Pure draft validation mirroring the backend's bounded safe ranges. */
+  
   export function isValidOperationalSettings(draft: OperationalSettingsValues): boolean {
     return Number.isSafeInteger(draft.connect_timeout_ms)
       && draft.connect_timeout_ms >= 100 && draft.connect_timeout_ms <= 120_000
@@ -246,7 +244,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       && draft.upstream.remote_image_total_max_mib >= draft.upstream.remote_image_max_mib;
   }
 
-  /** Field-wise comparison across the top level and every upstream key. */
+  
   export function sameOperationalSettings(left: OperationalSettingsValues, right: OperationalSettingsValues): boolean {
     const topLevelKeys = (Object.keys(defaults) as (keyof OperationalSettingsValues)[])
       .filter((key) => key !== 'upstream');
@@ -254,7 +252,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
       && upstreamFields.every(({ key }) => left.upstream[key] === right.upstream[key]);
   }
 
-  /** Keys of the top-level settings whose value is numeric. */
+  
   type NumericSettingKey = {
     [K in keyof OperationalSettingsValues]: OperationalSettingsValues[K] extends number ? K : never;
   }[keyof OperationalSettingsValues];
@@ -265,22 +263,22 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     labelKey: string;
     min: number;
     max: number;
-    /** Locale-neutral unit suffix (e.g. "ms", "MiB"). */
+    
     unit?: string;
-    /** Translation key for a translatable unit suffix. */
+    
     unitKey?: string;
-    /** Translation key for the hint line, when the field has one. */
+    
     hintKey?: string;
   };
 
-  /** Numeric fields rendered above the circuit-breaker checkbox. */
+  
   export const coreTimeoutFields: CoreNumericField[] = [
     { key: 'connect_timeout_ms', id: 'operational-connect-timeout', labelKey: 'Upstream connect timeout', min: 100, max: 120_000, unit: 'ms', hintKey: 'Allowed range: 100–120000 ms. Default: 10000 ms.' },
     { key: 'request_timeout_ms', id: 'operational-request-timeout', labelKey: 'Upstream request timeout', min: 100, max: 86_400_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–24 hours. Default: 300000 ms.' },
     { key: 'stream_idle_timeout_ms', id: 'operational-stream-timeout', labelKey: 'Stream idle timeout', min: 100, max: 3_600_000, unit: 'ms', hintKey: 'Allowed range: 100 ms–1 hour. Default: 120000 ms.' },
   ];
 
-  /** Numeric fields rendered below the circuit-breaker checkbox. */
+  
   export const coreLimitFields: CoreNumericField[] = [
     { key: 'circuit_breaker_threshold', id: 'operational-circuit-threshold', labelKey: 'Circuit breaker failure threshold', min: 1, max: 100, unitKey: 'failures' },
     { key: 'circuit_breaker_cooldown_seconds', id: 'operational-circuit-cooldown', labelKey: 'Circuit breaker cooldown', min: 1, max: 86_400, unitKey: 'seconds' },
@@ -334,8 +332,6 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     { key: 'opencode_usage_timeout_seconds', label: 'OpenCode usage timeout', unit: 'seconds', min: 1, max: 300, descKey: 'Timeout when querying OpenCode quota and balances.', violationKey: 'OpenCode usage service is slow or unresponsive.', httpStatus: '504 Gateway Timeout', errorCode: 'opencode_usage_timeout', defaultVal: '8 seconds', safeRange: '1–300 seconds' },
     { key: 'command_code_usage_timeout_seconds', label: 'Command Code usage timeout', unit: 'seconds', min: 1, max: 300, descKey: 'Timeout when querying Command Code quota endpoints.', violationKey: 'Command Code quota API fails to respond within limit.', httpStatus: '504 Gateway Timeout', errorCode: 'command_code_usage_timeout', defaultVal: '10 seconds', safeRange: '1–300 seconds' },
     { key: 'command_code_optional_usage_timeout_seconds', label: 'Command Code optional usage timeout', unit: 'seconds', min: 1, max: 300, descKey: 'Timeout for optional auxiliary queries to Command Code.', violationKey: 'Optional check times out; silently bypassed.', httpStatus: '200 OK (Bypassed)', errorCode: 'optional_usage_bypassed', defaultVal: '3 seconds', safeRange: '1–300 seconds' },
-    { key: 'freebuff_auxiliary_timeout_seconds', label: 'Freebuff auxiliary timeout', unit: 'seconds', min: 1, max: 300, descKey: 'Timeout for auxiliary service calls to Freebuff.', violationKey: 'Freebuff auxiliary endpoint is slow or unreachable.', httpStatus: '504 Gateway Timeout', errorCode: 'freebuff_aux_timeout', defaultVal: '10 seconds', safeRange: '1–300 seconds' },
-    { key: 'freebuff_auxiliary_response_limit_kib', label: 'Freebuff auxiliary response limit', unit: 'KiB', min: 4, max: 16_384, descKey: 'Maximum response size for Freebuff auxiliary calls.', violationKey: 'Freebuff auxiliary response exceeds size limit.', httpStatus: '502 Bad Gateway', errorCode: 'freebuff_aux_response_limit', defaultVal: '64 KiB', safeRange: '4–16384 KiB' },
     { key: 'remote_image_max_count', label: 'Remote images per request', unit: 'images', min: 1, max: 64, descKey: 'Maximum remote image URLs fetched per multimodal request.', violationKey: 'Prompt contains more remote image URLs than allowed.', httpStatus: '400 Bad Request', errorCode: 'too_many_remote_images', defaultVal: '8 images', safeRange: '1–64 images' },
     { key: 'remote_image_max_mib', label: 'Remote image size', unit: 'MiB', min: 1, max: 64, descKey: 'Maximum file size allowed for any single remote image.', violationKey: 'A remote image file exceeds this download size threshold.', httpStatus: '413 Payload Too Large', errorCode: 'remote_image_too_large', defaultVal: '6 MiB', safeRange: '1–64 MiB' },
     { key: 'remote_image_total_max_mib', label: 'Remote images total size', unit: 'MiB', min: 1, max: 256, descKey: 'Maximum combined size of all remote images in a request.', violationKey: 'Cumulative size of all images exceeds total budget.', httpStatus: '413 Payload Too Large', errorCode: 'total_images_size_exceeded', defaultVal: '8 MiB', safeRange: '1–256 MiB' },

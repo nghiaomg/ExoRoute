@@ -74,6 +74,10 @@ pub(crate) struct Counts {
     pub(crate) cache_input_tokens: i64,
     pub(crate) first_output_ms: i64,
     pub(crate) first_output_events: i64,
+    /// Spend reported by the requests in this group, and how many of them
+    /// reported a cost. Only the request-history rollups carry spend.
+    pub(crate) cost_micro_usd: i64,
+    pub(crate) cost_events: i64,
 }
 
 impl Counts {
@@ -113,6 +117,8 @@ impl Counts {
             first_output_events: self
                 .first_output_events
                 .saturating_add(other.first_output_events),
+            cost_micro_usd: self.cost_micro_usd.saturating_add(other.cost_micro_usd),
+            cost_events: self.cost_events.saturating_add(other.cost_events),
         }
     }
 
@@ -143,6 +149,11 @@ impl Counts {
                 .first_output_events
                 .saturating_sub(other.first_output_events)
                 .max(0),
+            cost_micro_usd: self
+                .cost_micro_usd
+                .saturating_sub(other.cost_micro_usd)
+                .max(0),
+            cost_events: self.cost_events.saturating_sub(other.cost_events).max(0),
         }
     }
 }

@@ -12,7 +12,7 @@ use std::time::Duration;
 // --- Transport --------------------------------------------------------------
 
 /// Runs the unary GetUserJwt preflight and returns when the key is accepted.
-pub(crate) async fn auth_preflight(state: &AppState, api_key: &str) -> Result<(), String> {
+pub(crate) async fn auth_preflight(state: &AdapterServices, api_key: &str) -> Result<(), String> {
     let operational = state.operational_settings().settings;
     let connect_timeout = operational.connect_timeout.min(CONNECT_TIMEOUT_CAP);
     let (_url, client) = egress::provider_client(
@@ -193,7 +193,7 @@ fn completion_json(
 /// Streaming clients get a synthesized `text/event-stream`; non-streaming
 /// clients get a buffered `chat.completion`.
 pub(crate) async fn send_local_upstream(
-    state: &AppState,
+    state: &AdapterServices,
     upstream_body: &Value,
     model: &str,
     request_id: &str,

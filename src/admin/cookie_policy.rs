@@ -12,7 +12,7 @@ use std::str::FromStr;
 
 pub(super) const REFRESH_COOKIE_PATH: &str = "/api/v1/admin/auth";
 
-pub(super) fn cookie_name(state: &AppState) -> String {
+pub(super) fn cookie_name(state: &crate::state::AdminRuntime) -> String {
     let mut hasher = Sha256::new();
     hasher.update(
         state
@@ -39,7 +39,10 @@ pub(super) fn cookie_name(state: &AppState) -> String {
     format!("exoroute_refresh_{suffix}")
 }
 
-pub(super) fn refresh_cookie(headers: &HeaderMap, state: &AppState) -> Option<String> {
+pub(super) fn refresh_cookie(
+    headers: &HeaderMap,
+    state: &crate::state::AdminRuntime,
+) -> Option<String> {
     let name = cookie_name(state);
     let mut result = None;
     let mut header_bytes = 0_usize;
@@ -70,11 +73,17 @@ fn is_valid_token(token: &str) -> bool {
         .is_ok_and(|bytes| bytes.len() == 32)
 }
 
-pub(super) fn cookie_is_secure(state: &AppState, request: &Request<Body>) -> bool {
+pub(super) fn cookie_is_secure(
+    state: &crate::state::AdminRuntime,
+    request: &Request<Body>,
+) -> bool {
     trusted_forwarded_scheme(state, request).as_deref() == Some("https")
 }
 
-fn trusted_forwarded_scheme(state: &AppState, request: &Request<Body>) -> Option<String> {
+fn trusted_forwarded_scheme(
+    state: &crate::state::AdminRuntime,
+    request: &Request<Body>,
+) -> Option<String> {
     let peer_is_trusted = state.config.trust_proxy_headers
         && request
             .extensions()
@@ -113,7 +122,7 @@ fn trusted_forwarded_scheme(state: &AppState, request: &Request<Body>) -> Option
 /// `Origin`/`Host` comparison: page script cannot forge either header, and a
 /// cross-site page always sends its own `Origin`.
 pub(super) fn same_origin_rejection(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     request: &Request<Body>,
 ) -> Option<&'static str> {
     let fetch_sites = request.headers().get_all("sec-fetch-site");
@@ -182,7 +191,7 @@ fn normalized_authority(value: &str, scheme: &str) -> Option<(String, u16)> {
 
 pub(super) fn set_refresh_cookie(
     response: &mut Response,
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     request: &Request<Body>,
     session: &IssuedAdminSession,
 ) -> Result<(), (StatusCode, Json<Value>)> {
@@ -214,7 +223,7 @@ pub(super) fn set_refresh_cookie(
 
 pub(super) fn clear_refresh_cookie(
     response: &mut Response,
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     request: &Request<Body>,
 ) -> Result<(), (StatusCode, Json<Value>)> {
     clear_refresh_cookie_for_scheme(response, state, cookie_is_secure(state, request))
@@ -222,7 +231,7 @@ pub(super) fn clear_refresh_cookie(
 
 pub(super) fn clear_refresh_cookie_for_scheme(
     response: &mut Response,
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     secure: bool,
 ) -> Result<(), (StatusCode, Json<Value>)> {
     let secure = if secure { "; Secure" } else { "" };

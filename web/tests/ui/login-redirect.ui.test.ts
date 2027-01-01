@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import App from '../../src/App.svelte';
+import App from '../../src/App';
 import { setAdminAccessToken } from '../../src/lib/api';
 import type { SessionRestoreOutcome } from '../../src/lib/auth-flow';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 // The route bundles are code-split dynamic imports; these tests assert where the
 // router lands, so the loaded chunk only has to stay pending.
@@ -16,9 +17,13 @@ vi.mock('../../src/lib/auth-flow', () => ({
   createSessionRetryCountdown: () => ({ start: () => {}, stop: () => {} }),
 }));
 
-vi.mock('../../src/lib/feature-registry', () => ({
-  featureComponentLoader: (page: string) => () => loadFeature(page),
-}));
+vi.mock('../../src/app/feature-registry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/app/feature-registry')>();
+  return {
+    ...actual,
+    featureComponentLoader: (page: string) => () => loadFeature(page),
+  };
+});
 
 const AUTHENTICATED: SessionRestoreOutcome = {
   kind: 'ready',
@@ -50,6 +55,7 @@ function visit(path: string): void {
 }
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
   restore.mockReset();
   loadFeature.mockReset();
@@ -63,7 +69,7 @@ describe('an authenticated visit to the login route', () => {
     holdFeatureChunks();
     visit('/login');
 
-    render(App, {});
+    renderSolid(App, {});
 
     await waitFor(() => expect(window.location.pathname).toBe('/overview'));
     expect(await screen.findByRole('status', { name: 'Loading Overview…' })).toBeTruthy();
@@ -75,7 +81,7 @@ describe('an authenticated visit to the login route', () => {
     holdFeatureChunks();
     visit('/login?next=%2Fsettings');
 
-    render(App, {});
+    renderSolid(App, {});
 
     await waitFor(() => expect(window.location.pathname).toBe('/settings'));
     expect(await screen.findByRole('status', { name: 'Loading Settings…' })).toBeTruthy();
@@ -86,7 +92,7 @@ describe('an authenticated visit to the login route', () => {
     holdFeatureChunks();
     visit('/login?next=https%3A%2F%2Fevil.example%2Fsteal');
 
-    render(App, {});
+    renderSolid(App, {});
 
     await waitFor(() => expect(window.location.pathname).toBe('/overview'));
   });
@@ -95,7 +101,7 @@ describe('an authenticated visit to the login route', () => {
     session(MUST_CHANGE_PASSWORD);
     visit('/login');
 
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Set new password' })).toBeTruthy();
     expect(window.location.pathname).toBe('/login');
@@ -105,7 +111,7 @@ describe('an authenticated visit to the login route', () => {
     session(ANONYMOUS);
     visit('/login');
 
-    render(App, {});
+    renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
     expect(window.location.pathname).toBe('/login');
@@ -118,7 +124,7 @@ describe('the documentation exit control', () => {
     holdFeatureChunks();
     visit('/docs');
 
-    render(App, {});
+    renderSolid(App, {});
 
     fireEvent.click(await screen.findByRole('button', { name: /Back to dashboard/ }));
 
@@ -130,7 +136,7 @@ describe('the documentation exit control', () => {
     session(ANONYMOUS);
     visit('/docs');
 
-    render(App, {});
+    renderSolid(App, {});
 
     fireEvent.click(await screen.findByRole('button', { name: /Back to dashboard/ }));
 
@@ -145,7 +151,7 @@ describe('the documentation exit control from an article', () => {
     holdFeatureChunks();
     visit('/docs/quickstart');
 
-    render(App, {});
+    renderSolid(App, {});
 
     fireEvent.click(await screen.findByRole('button', { name: /Back to dashboard/ }));
 
@@ -157,7 +163,7 @@ describe('the documentation exit control from an article', () => {
     session(ANONYMOUS);
     visit('/docs/quickstart');
 
-    render(App, {});
+    renderSolid(App, {});
 
     fireEvent.click(await screen.findByRole('button', { name: /Back to dashboard/ }));
 
@@ -171,9 +177,9 @@ describe('the documentation exit control from an article', () => {
     session(ANONYMOUS);
     visit('/docs/quickstart');
 
-    render(App, {});
+    renderSolid(App, {});
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Overview' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Overview' }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/docs'));
   });

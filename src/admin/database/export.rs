@@ -1,6 +1,6 @@
 use super::super::fail;
 use super::{BackupExportError, DatabaseExportQuery, MAX_DATABASE_IMPORT_BYTES};
-use crate::state::{AdminStepUpScope, AppState};
+use crate::state::AdminStepUpScope;
 use axum::{
     Json,
     body::{Body, Bytes},
@@ -13,15 +13,17 @@ use std::io;
 use tokio::io::AsyncReadExt;
 
 pub(crate) async fn export_database(
-    State(state): State<AppState>,
+    State(admin): State<crate::state::AdminRuntime>,
+    State(telemetry): State<crate::infra::telemetry::Telemetry>,
     Query(options): Query<DatabaseExportQuery>,
     request: axum::http::Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
-    export_database_inner(State(state), Query(options), request).await
+    export_database_inner(State(admin), State(telemetry), Query(options), request).await
 }
 
 async fn export_database_inner(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(telemetry): State<crate::infra::telemetry::Telemetry>,
     Query(options): Query<DatabaseExportQuery>,
     request: axum::http::Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
@@ -36,7 +38,6 @@ async fn export_database_inner(
     )
     .await?;
     let export_permit = state
-        .admin
         .admin_database_export_in_flight
         .clone()
         .try_acquire_owned()
@@ -47,7 +48,7 @@ async fn export_database_inner(
             )
         })?;
     if options.include_request_logs {
-        state.telemetry.flush().await.map_err(|error| {
+        telemetry.flush().await.map_err(|error| {
             tracing::warn!(%error, "could not flush request history before LMDB export");
             fail(
                 StatusCode::SERVICE_UNAVAILABLE,

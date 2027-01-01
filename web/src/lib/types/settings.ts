@@ -1,15 +1,15 @@
 export interface GatewayResourceLimitValues {
   gateway_body_limit_mib: number;
-  /** Zero means unlimited; finite values are limited to 1–8. */
+  
   gateway_body_processing_concurrency: number;
-  /** Zero means unlimited; finite values must be at least 64 KiB. */
+  
   sse_frame_limit_kib: number;
-  /** Zero means unlimited; finite values must be at least the finite frame size. */
+  
   sse_buffer_limit_kib: number;
-  /** Zero means unlimited; finite values are limited to 1–32. */
+  
   provider_max_concurrency: number;
   stream_continuity_enabled: boolean;
-  /** Always finite to bound detached work; valid values are 1–64. */
+  
   stream_continuity_max_concurrency: number;
 }
 
@@ -26,7 +26,7 @@ export interface OperationalSettingsValues {
   circuit_breaker_enabled: boolean;
   circuit_breaker_threshold: number;
   circuit_breaker_cooldown_seconds: number;
-  /** Zero disables the total gateway admission limit. */
+  
   gateway_max_in_flight: number;
   upstream_response_limit_mib: number;
   admin_api_max_requests: number;
@@ -64,8 +64,6 @@ export interface OperationalUpstreamSettingsValues {
   opencode_usage_timeout_seconds: number;
   command_code_usage_timeout_seconds: number;
   command_code_optional_usage_timeout_seconds: number;
-  freebuff_auxiliary_timeout_seconds: number;
-  freebuff_auxiliary_response_limit_kib: number;
   remote_image_max_count: number;
   remote_image_max_mib: number;
   remote_image_total_max_mib: number;
@@ -100,3 +98,23 @@ export interface OutputStylesSnapshot {
 }
 
 export type PublicSettings = Record<string, string | number | boolean | null>;
+
+export interface SettingsAuditChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface SettingsAuditEntry {
+  sequence: number;
+  at: string;
+  scope: 'operational' | 'output_styles' | 'gateway_resource_limits';
+  action: 'save' | 'reset';
+  revision: number | null;
+  changes: SettingsAuditChange[];
+}
+
+export interface SettingsAuditPage {
+  entries: SettingsAuditEntry[];
+  next_before: number | null;
+}

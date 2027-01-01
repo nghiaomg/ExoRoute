@@ -1,11 +1,12 @@
 use super::*;
 use crate::provider_adapters::AdapterOAuthAccount;
+use crate::state::clock::shared_now_instant;
 use std::net::IpAddr;
 
 pub(crate) const LEGACY_PROVIDER_AUTH_CALLBACK_URL: &str = "http://localhost:1455/auth/callback";
 
 pub(crate) async fn ensure_provider_auth_callback_listener_locked(
-    state: &AppState,
+    state: &crate::state::CallbackRuntime,
 ) -> Result<(), (StatusCode, Json<Value>)> {
     if state
         .admin
@@ -39,7 +40,7 @@ pub(crate) async fn ensure_provider_auth_callback_listener_locked(
 }
 
 async fn supervise_provider_auth_callback_listener(
-    state: AppState,
+    state: crate::state::CallbackRuntime,
     listeners: Vec<TcpListener>,
     callback_router: Router,
 ) {
@@ -77,7 +78,8 @@ async fn supervise_provider_auth_callback_listener(
             }
         }
 
-        let idle_deadline = tokio::time::Instant::now() + PROVIDER_AUTH_LISTENER_IDLE_GRACE;
+        let idle_deadline =
+            crate::state::clock::shared_tokio_now() + PROVIDER_AUTH_LISTENER_IDLE_GRACE;
         let idle_timer = tokio::time::sleep_until(idle_deadline);
         tokio::pin!(idle_timer);
         let mut idle_window_extended = false;
@@ -162,9 +164,9 @@ fn log_unexpected_provider_auth_listener_exit(
     }
 }
 
-async fn has_active_provider_auth_flows(state: &AppState) -> bool {
+async fn has_active_provider_auth_flows(state: &crate::state::CallbackRuntime) -> bool {
     let flows = state.admin.provider_auth_flows.lock().await;
-    has_active_provider_auth_flow(&flows, std::time::Instant::now())
+    has_active_provider_auth_flow(&flows, shared_now_instant())
 }
 
 pub(crate) fn has_active_provider_auth_flow(
@@ -346,12 +348,12 @@ pub(crate) fn parse_provider_auth_callback_url(
 }
 
 pub(crate) async fn complete_provider_auth_callback(
-    State(state): State<AppState>,
+    State(app): State<crate::state::CallbackRuntime>,
     Json(request): Json<ProviderAuthCallbackRequest>,
 ) -> ApiResult {
     let callback = parse_provider_auth_callback_url(&request.callback_url)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
-    let completion = accept_provider_auth_callback(&state, callback, None).await?;
+    let completion = accept_provider_auth_callback(&app, callback, None).await?;
     Ok(Json(json!({
         "flow_id": completion.flow_id,
         "provider_id": completion.provider_id,
@@ -360,14 +362,14 @@ pub(crate) async fn complete_provider_auth_callback(
 }
 
 pub(crate) async fn complete_provider_auth_callback_for_flow(
-    State(state): State<AppState>,
+    State(app): State<crate::state::CallbackRuntime>,
     Path((provider_id, flow_id)): Path<(String, String)>,
     Json(request): Json<ProviderAuthCallbackRequest>,
 ) -> ApiResult {
     let callback = parse_provider_auth_callback_url(&request.callback_url)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
     let completion =
-        accept_provider_auth_callback(&state, callback, Some((&provider_id, &flow_id))).await?;
+        accept_provider_auth_callback(&app, callback, Some((&provider_id, &flow_id))).await?;
     Ok(Json(json!({
         "flow_id": completion.flow_id,
         "provider_id": completion.provider_id,
@@ -376,7 +378,7 @@ pub(crate) async fn complete_provider_auth_callback_for_flow(
 }
 
 async fn accept_provider_auth_callback(
-    state: &AppState,
+    state: &crate::state::CallbackRuntime,
     callback: ParsedProviderAuthCallback,
     expected_flow: Option<(&str, &str)>,
 ) -> Result<ProviderAuthCallbackCompletion, (StatusCode, Json<Value>)> {
@@ -385,13 +387,13 @@ async fn accept_provider_auth_callback(
         match callback.state.as_deref() {
             Some(callback_state) => claim_provider_auth_callback_flow(
                 &mut flows,
-                std::time::Instant::now(),
+                shared_now_instant(),
                 callback_state,
                 expected_flow,
             )?,
             None => claim_embedded_provider_auth_callback_flow_without_state(
                 &mut flows,
-                std::time::Instant::now(),
+                shared_now_instant(),
                 &callback.code,
                 expected_flow,
             )?,
@@ -504,10 +506,9 @@ pub(crate) fn claim_embedded_provider_auth_callback_flow_without_state(
                 flow.status,
                 ProviderAuthFlowStatus::Pending | ProviderAuthFlowStatus::Processing
             ) && flow.method.authorization_code().is_some()
-                && provider_adapters::accepts_embedded_oauth_callback_without_state(
-                    &flow.adapter_id,
-                    code,
-                )
+                && provider_adapters::adapter(&flow.adapter_id).is_some_and(|adapter| {
+                    adapter.accepts_embedded_oauth_callback_without_state(code)
+                })
                 && expected_flow.is_none_or(|(expected_provider_id, expected_flow_id)| {
                     flow.provider_id == expected_provider_id
                         && candidate_flow_id.as_str() == expected_flow_id
@@ -564,7 +565,7 @@ pub(crate) fn claim_embedded_provider_auth_callback_flow_without_state(
 }
 
 fn spawn_provider_auth_completion(
-    state: AppState,
+    state: crate::state::CallbackRuntime,
     flow_id: String,
     flow: PendingProviderAuthFlow,
     code: String,
@@ -581,22 +582,27 @@ fn spawn_provider_auth_completion(
                         .method
                         .authorization_code()
                         .ok_or_else(|| "provider sign-in did not use a redirect flow".to_owned())?;
-                    provider_adapters::exchange_oauth_code(
-                        &flow.adapter_id,
-                        &code,
-                        verifier,
-                        redirect_uri,
-                        Duration::from_secs(3),
-                        Duration::from_secs(10),
-                        state.operational_settings().settings.upstream,
-                    )
-                    .await
+                    match provider_adapters::adapter(&flow.adapter_id) {
+                        Some(adapter) => {
+                            adapter
+                                .exchange_oauth_code(
+                                    &code,
+                                    verifier,
+                                    redirect_uri,
+                                    Duration::from_secs(3),
+                                    Duration::from_secs(10),
+                                    state.operational_settings().settings.upstream,
+                                )
+                                .await
+                        }
+                        None => Err("provider adapter is not registered".to_owned()),
+                    }
                 }
                 .await;
                 match exchanged {
                     Ok(account) => {
                         finish_provider_auth_flow(
-                            &state,
+                            &state.admin, &state.gates,
                             &flow_id,
                             &flow.adapter_id,
                             &flow.provider_id,
@@ -604,7 +610,7 @@ fn spawn_provider_auth_completion(
                         )
                         .await
                     }
-                    Err(message) => fail_provider_auth_flow(&state, &flow_id, &message).await,
+                    Err(message) => fail_provider_auth_flow(&state.admin, &flow_id, &message).await,
                 }
             } => {}
         }
@@ -615,14 +621,25 @@ fn spawn_provider_auth_completion(
 /// status the dashboard polls. Used by both the redirect callback and the
 /// device-authorization poll so the two paths report identically.
 pub(crate) async fn finish_provider_auth_flow(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
+    gates: &crate::state::GatewayGates,
     flow_id: &str,
     adapter_id: &str,
     provider_id: &str,
     account: AdapterOAuthAccount,
 ) {
-    let result =
-        provider_adapters::save_oauth_account(adapter_id, state, provider_id, account).await;
+    let result = match provider_adapters::adapter(adapter_id) {
+        Some(adapter) => {
+            adapter
+                .save_oauth_account(
+                    &crate::provider_adapters::AdapterServices::from_slices(state, gates),
+                    provider_id,
+                    account,
+                )
+                .await
+        }
+        None => Err("provider adapter is not registered".to_owned()),
+    };
     let succeeded = result.is_ok();
     let status_message = match result {
         Ok(()) => provider_adapters::preset_for_adapter(adapter_id)
@@ -630,12 +647,7 @@ pub(crate) async fn finish_provider_auth_flow(
             .unwrap_or_else(|| "provider account connected".to_owned()),
         Err(message) => message,
     };
-    if let Some(current) = state
-        .admin
-        .provider_auth_flows
-        .lock()
-        .await
-        .get_mut(flow_id)
+    if let Some(current) = state.provider_auth_flows.lock().await.get_mut(flow_id)
         && matches!(
             current.status,
             ProviderAuthFlowStatus::Pending | ProviderAuthFlowStatus::Processing
@@ -647,11 +659,14 @@ pub(crate) async fn finish_provider_auth_flow(
             ProviderAuthFlowStatus::Failed
         };
         current.message = Some(status_message);
-        current.expires_at = std::time::Instant::now() + PROVIDER_AUTH_FLOW_TTL;
+        current.expires_at = shared_now_instant() + PROVIDER_AUTH_FLOW_TTL;
     }
 }
 
-pub(crate) async fn provider_auth_callback(State(state): State<AppState>, uri: Uri) -> Response {
+pub(crate) async fn provider_auth_callback(
+    State(app): State<crate::state::CallbackRuntime>,
+    uri: Uri,
+) -> Response {
     let Some(query) = uri.query().filter(|query| !query.is_empty()) else {
         return provider_auth_result_response("failed");
     };
@@ -666,7 +681,7 @@ pub(crate) async fn provider_auth_callback(State(state): State<AppState>, uri: U
     callback_url.push('?');
     callback_url.push_str(query);
     let status = match parse_provider_auth_callback_url(&callback_url) {
-        Ok(callback) => match accept_provider_auth_callback(&state, callback, None).await {
+        Ok(callback) => match accept_provider_auth_callback(&app, callback, None).await {
             Ok(completion) => completion.status,
             Err(_) => "failed",
         },

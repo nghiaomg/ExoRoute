@@ -8,7 +8,9 @@ impl ProviderAdapter for KiloGatewayAdapter {
     fn adapter_id(&self) -> &'static str {
         KILO_GATEWAY_ADAPTER_ID
     }
+}
 
+impl EndpointAdapter for KiloGatewayAdapter {
     fn endpoint(
         &self,
         base_url: &str,
@@ -23,19 +25,6 @@ impl ProviderAdapter for KiloGatewayAdapter {
 
     fn model_list_endpoint(&self, base_url: &str) -> Result<reqwest::Url, String> {
         kilo_gateway_url(base_url, "models")
-    }
-
-    fn prepare_body(&self, _body: &mut Value, _request_id: &str) {}
-
-    fn apply_client_headers(
-        &self,
-        mut request: reqwest::RequestBuilder,
-        client_headers: &HeaderMap,
-    ) -> reqwest::RequestBuilder {
-        if let Some(mode) = kilo_mode_header(client_headers) {
-            request = request.header("x-kilocode-mode", mode);
-        }
-        request
     }
 
     fn validate_config(
@@ -58,21 +47,38 @@ impl ProviderAdapter for KiloGatewayAdapter {
         }
         Ok(())
     }
+}
 
+impl BodyAdapter for KiloGatewayAdapter {
+    fn apply_client_headers(
+        &self,
+        mut request: reqwest::RequestBuilder,
+        client_headers: &HeaderMap,
+    ) -> reqwest::RequestBuilder {
+        if let Some(mode) = kilo_mode_header(client_headers) {
+            request = request.header("x-kilocode-mode", mode);
+        }
+        request
+    }
+}
+
+impl DiscoveryAdapter for KiloGatewayAdapter {
     fn discover_api_key_models<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, Result<ModelDiscoveryResult, String>> {
         Box::pin(discover_generic_api_key_models(self, request))
     }
+}
 
+impl ProbeAdapter for KiloGatewayAdapter {
     fn test_api_key_credential<'a>(
         &'a self,
         request: AdapterApiKeyRequest<'a>,
     ) -> AdapterFuture<'a, AdapterKeyTestOutcome> {
         Box::pin(async move {
             let mut outcome = test_api_key_credential_impl(self, request).await;
-            if outcome.test_passed {
+            if outcome.test_passed() {
                 outcome.message = "Kilo model catalog is reachable. Its public endpoint does not validate API keys; Kilo checks the key on model requests.".to_owned();
             }
             outcome
@@ -108,3 +114,15 @@ fn kilo_mode_header(headers: &HeaderMap) -> Option<&str> {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')))
     .then_some(mode)
 }
+
+impl EventStreamAdapter for KiloGatewayAdapter {}
+
+impl OAuthAdapter for KiloGatewayAdapter {}
+
+impl UsageAdapter for KiloGatewayAdapter {}
+
+impl ApiKeyAuthAssistAdapter for KiloGatewayAdapter {}
+
+impl CredentialPolicyAdapter for KiloGatewayAdapter {}
+
+impl RequestAuthAdapter for KiloGatewayAdapter {}

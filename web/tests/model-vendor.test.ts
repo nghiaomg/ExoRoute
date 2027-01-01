@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { pickModelVendor } from '../src/features/requests/model-vendor';
+import { pickModelVendor } from '../src/lib/model-vendor';
 
 // The stems the dashboard actually ships. A test asserts against this set
 // instead of the folder so the mapping stays checkable without Vite.
@@ -92,6 +92,8 @@ test('a newly shipped vendor covers its own model ids without a mapping', () => 
 });
 
 test('matching ignores case and separators', () => {
+  assert.equal(pickModelVendor('subq-savant-1.4', new Set(['subq'])), 'subq');
+  assert.equal(pickModelVendor('savant-1.4', new Set(['subq'])), 'subq');
   assert.equal(pickModelVendor('DeepSeek-V4-Pro', shipped), 'deepseek');
   assert.equal(pickModelVendor('Kimi_K2.6', shipped), 'kimi');
   assert.equal(pickModelVendor('  glm-5.3  ', shipped), 'z-ai');

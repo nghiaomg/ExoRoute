@@ -258,7 +258,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
         .admin_password_change_required
         .store(false, std::sync::atomic::Ordering::Release);
     crate::support::test_support::seed_provider(
-        &state.db,
+        state.db(),
         crate::support::test_support::ProviderSeed {
             id: "restore-provider",
             name: "Restore provider",
@@ -275,7 +275,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
     let password_hash = crate::admin::hash_admin_password("a-valid-test-password-for-restore")
         .expect("hash test password");
     state
-        .db
+        .db()
         .write(move |transaction| {
             transaction.put(
                 Table::AdminAuth,
@@ -306,14 +306,16 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
         .await
         .expect("save output styles into backup");
     let entries = state
-        .db
+        .db()
         .snapshot_entries(false, 1024 * 1024)
         .await
         .expect("snapshot backup data");
     let archive = encode_backup(entries).expect("encode valid backup");
-    let temporary_directory =
-        create_private_temp_dir(state.config.app_dir.as_path(), "restore-cancellation-test")
-            .expect("create isolated backup directory");
+    let temporary_directory = create_private_temp_dir(
+        state.config().app_dir.as_path(),
+        "restore-cancellation-test",
+    )
+    .expect("create isolated backup directory");
     let backup_path = temporary_directory.join("backup.exoroute");
     fs::write(&backup_path, archive).expect("write backup");
     let cleanup = TempDirectory(temporary_directory);
@@ -331,7 +333,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
         .expect("change live output styles after backup");
 
     crate::support::test_support::seed_provider(
-        &state.db,
+        state.db(),
         crate::support::test_support::ProviderSeed {
             id: "later-provider",
             name: "Later provider",
@@ -359,7 +361,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
         .await
         .expect("acquire import slot");
     let response_waiter = spawn_restore_reconciliation_task(
-        state.clone(),
+        axum::extract::FromRef::from_ref(&state),
         backup_path,
         false,
         false,
@@ -372,7 +374,7 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let (restored_provider, later_provider, session_family) = state
-                .db
+                .db()
                 .read(|transaction| {
                     Ok((
                         transaction.get::<Record>(Table::Providers, "restore-provider")?,
@@ -404,13 +406,13 @@ async fn restore_worker_reconciles_state_after_its_response_handle_is_dropped() 
     .await
     .expect("detached restore worker finishes after response disconnect");
     assert_eq!(
-        crate::infra::db::admin_password_change_required(&state.db)
+        crate::infra::db::admin_password_change_required(state.db())
             .await
             .expect("read restored authentication policy"),
         Some(true)
     );
     assert_eq!(
-        crate::infra::db::load_output_styles(&state.db)
+        crate::infra::db::load_output_styles(state.db())
             .await
             .expect("read restored output styles"),
         state.output_styles()

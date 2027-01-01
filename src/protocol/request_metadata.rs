@@ -3,7 +3,6 @@
 //! Keeping metadata validation apart from protocol payload/content encoding
 //! prevents new request options from expanding the transport codec.
 
-use super::UpstreamProtocol;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -48,6 +47,12 @@ pub(crate) enum ResponsesThinkingIntent {
     Enabled,
     Disabled,
     Effort(String),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReasoningType {
+    Enabled,
+    Disabled,
 }
 
 pub(crate) fn apply_responses_metadata(
@@ -219,7 +224,9 @@ pub(crate) fn apply_responses_metadata(
     // thinking aliases. Lower-priority aliases are still validated above so a
     // malformed client option cannot be silently accepted.
     if let Some(value) = reasoning {
-        target["reasoning"] = normalize_responses_reasoning(value, model)?;
+        if let Some(normalized) = normalize_reasoning_option(value, model)? {
+            target["reasoning"] = normalized;
+        }
     } else if let Some(value) = reasoning_effort {
         target["reasoning"] = json!({
             "effort": normalize_responses_effort(value, "reasoning_effort", model)?
@@ -399,25 +406,102 @@ pub(crate) fn supports_native_reasoning_effort(model: &str, effort: &str) -> boo
     }
 }
 
-pub(crate) fn normalize_responses_reasoning(value: &Value, model: &str) -> Result<Value, String> {
+fn reasoning_effort_from_budget(
+    value: Option<&Value>,
+    option: &str,
+) -> Result<Option<String>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let budget = value
+        .as_u64()
+        .ok_or_else(|| format!("request option '{option}' must be a non-negative integer"))?;
+    Ok(if budget == 0 {
+        None
+    } else if budget <= 1_024 {
+        Some("low".to_owned())
+    } else if budget <= 10_240 {
+        Some("medium".to_owned())
+    } else if budget < 131_072 {
+        Some("high".to_owned())
+    } else {
+        Some("xhigh".to_owned())
+    })
+}
+
+fn reasoning_type(value: Option<&Value>, option: &str) -> Result<Option<ReasoningType>, String> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let value = value
+        .as_str()
+        .ok_or_else(|| format!("request option '{option}' must be a string"))?
+        .trim()
+        .to_ascii_lowercase();
+    match value.as_str() {
+        "disabled" | "disable" | "off" | "none" => Ok(Some(ReasoningType::Disabled)),
+        "enabled" | "enable" | "on" | "adaptive" | "auto" => Ok(Some(ReasoningType::Enabled)),
+        _ => Err(format!(
+            "request option '{option}' must be one of disabled, enabled or adaptive"
+        )),
+    }
+}
+
+pub(crate) fn normalize_reasoning_option(
+    value: &Value,
+    model: &str,
+) -> Result<Option<Value>, String> {
     match value {
         Value::String(_) => Ok(json!({
             "effort": normalize_responses_effort(value, "reasoning", model)?
-        })),
+        })
+        .into()),
         Value::Object(object) => {
-            let mut normalized = object.clone();
-            if let Some(effort) = object.get("effort") {
-                normalized.insert(
-                    "effort".to_owned(),
-                    Value::String(normalize_responses_effort(
-                        effort,
-                        "reasoning.effort",
-                        model,
-                    )?),
-                );
+            let kind = reasoning_type(object.get("type"), "reasoning.type")?;
+            let effort = match object.get("effort") {
+                Some(value) => Some(normalize_responses_effort(
+                    value,
+                    "reasoning.effort",
+                    model,
+                )?),
+                None => reasoning_effort_from_budget(
+                    object.get("budget_tokens"),
+                    "reasoning.budget_tokens",
+                )?,
+            };
+            if kind == Some(ReasoningType::Disabled) {
+                if effort.is_some_and(|effort| effort != "none") {
+                    return Err(
+                        "request option 'reasoning' disables thinking but also specifies an active effort"
+                            .to_owned(),
+                    );
+                }
+                return Ok(Some(json!({"effort": "none"})));
             }
-            Ok(Value::Object(normalized))
+            for key in object.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "effort" | "summary" | "type" | "budget_tokens"
+                ) {
+                    return Err(format!(
+                        "request option 'reasoning.{key}' cannot be represented by Responses"
+                    ));
+                }
+            }
+            let mut normalized = serde_json::Map::new();
+            if let Some(effort) = effort {
+                normalized.insert("effort".to_owned(), json!(effort));
+            }
+            if let Some(summary) = object.get("summary") {
+                normalized.insert("summary".to_owned(), summary.clone());
+            }
+            Ok(if normalized.is_empty() {
+                None
+            } else {
+                Some(Value::Object(normalized))
+            })
         }
+        Value::Bool(_) => Ok(None),
         _ => Err("request option 'reasoning' must be an object or string".to_owned()),
     }
 }
@@ -434,58 +518,20 @@ pub(crate) fn normalize_responses_thinking_intent(
             ResponsesThinkingIntent::Disabled
         }),
         Value::Object(object) => {
-            let explicit_type = object
-                .get("type")
-                .map(|value| {
-                    value
-                        .as_str()
-                        .ok_or_else(|| format!("request option '{option}.type' must be a string"))
-                        .map(|value| value.trim().to_ascii_lowercase())
-                })
-                .transpose()?;
+            let kind = reasoning_type(object.get("type"), &format!("{option}.type"))?;
 
             let explicit_effort = object
                 .get("effort")
                 .map(|value| normalize_responses_effort(value, &format!("{option}.effort"), model))
                 .transpose()?;
 
-            let budget_effort = object
-                .get("budget_tokens")
-                .map(|value| {
-                    let budget = value.as_u64().ok_or_else(|| {
-                        format!(
-                            "request option '{option}.budget_tokens' must be a non-negative integer"
-                        )
-                    })?;
-                    Ok::<Option<String>, String>(if budget == 0 {
-                        None
-                    } else if budget <= 1_024 {
-                        Some("low".to_owned())
-                    } else if budget <= 10_240 {
-                        Some("medium".to_owned())
-                    } else if budget < 131_072 {
-                        Some("high".to_owned())
-                    } else {
-                        Some("xhigh".to_owned())
-                    })
-                })
-                .transpose()?
-                .flatten();
+            let budget_effort = reasoning_effort_from_budget(
+                object.get("budget_tokens"),
+                &format!("{option}.budget_tokens"),
+            )?;
 
             let requested_effort = explicit_effort.or(budget_effort);
-            let disabled = matches!(
-                explicit_type.as_deref(),
-                Some("disabled" | "disable" | "off" | "none")
-            );
-            let enabled = matches!(
-                explicit_type.as_deref(),
-                Some("enabled" | "enable" | "on" | "adaptive" | "auto")
-            );
-            if explicit_type.is_some() && !disabled && !enabled {
-                return Err(format!(
-                    "request option '{option}.type' must be one of disabled, enabled or adaptive"
-                ));
-            }
+            let disabled = kind == Some(ReasoningType::Disabled);
             if disabled {
                 if requested_effort
                     .as_deref()
@@ -507,168 +553,6 @@ pub(crate) fn normalize_responses_thinking_intent(
         )),
     }
 }
-
-/// Effort levels that may appear as a `-{effort}` suffix on a provider-prefixed
-/// model name such as `cx/gpt-6-luna-max`. The set mirrors the values
-/// [`normalize_responses_effort`] accepts, so a suffix can never name a level
-/// the request options would reject.
-const MODEL_EFFORT_SUFFIXES: &[&str] = &[
-    "none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra",
-];
-
-/// Splits a trailing `-{effort}` model suffix, returning the base model name
-/// and the suffix as written. The match is ASCII case-insensitive; callers
-/// normalize the level before use. A model with no dash or an unrecognized
-/// suffix returns `None`.
-pub(crate) fn split_model_effort_suffix(model: &str) -> Option<(&str, &str)> {
-    let (base, suffix) = model.rsplit_once('-')?;
-    if base.is_empty() {
-        return None;
-    }
-    MODEL_EFFORT_SUFFIXES
-        .iter()
-        .any(|level| suffix.eq_ignore_ascii_case(level))
-        .then_some((base, suffix))
-}
-
-/// Applies a `-{effort}` model-name suffix to an encoded upstream request body.
-///
-/// The suffix is a routing hint rather than a client option, so an effort the
-/// client already expressed through request metadata keeps precedence: this
-/// only fills the fields the encoder left unset. Each upstream protocol
-/// receives the level in its own shape — `reasoning.effort` for Responses,
-/// `reasoning_effort` for Chat Completions, `output_config.effort` for
-/// Messages, and `generationConfig.thinkingConfig` for Google — with levels
-/// the protocol cannot express degraded to the closest supported tier.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum EffectiveEffort {
-    None,
-    Minimal,
-    Low,
-    Medium,
-    High,
-    XHigh,
-    Max,
-}
-
-impl EffectiveEffort {
-    pub(crate) fn as_str(&self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::Minimal => "minimal",
-            Self::Low => "low",
-            Self::Medium => "medium",
-            Self::High => "high",
-            Self::XHigh => "xhigh",
-            Self::Max => "max",
-        }
-    }
-}
-
-/// Extracts a categorical effort that is explicitly present in the provider-facing body.
-/// Numeric budgets other than the protocol's explicit zero/disabled value do not
-/// imply a categorical tier and are intentionally left unreported.
-pub(crate) fn effective_effort(
-    protocol: UpstreamProtocol,
-    body: &Value,
-) -> Option<EffectiveEffort> {
-    let categorical = match protocol {
-        UpstreamProtocol::Responses => body.get("reasoning")?.get("effort")?.as_str()?,
-        UpstreamProtocol::ChatCompletions => body
-            .get("reasoning_effort")
-            .or_else(|| body.get("reasoning")?.get("effort"))?
-            .as_str()?,
-        UpstreamProtocol::Messages => body.get("output_config")?.get("effort")?.as_str()?,
-        UpstreamProtocol::GoogleGenerateContent => {
-            let config = body.get("generationConfig")?.get("thinkingConfig")?;
-            if config.get("thinkingBudget")?.as_u64()? == 0 {
-                return Some(EffectiveEffort::None);
-            }
-            config.get("thinkingLevel")?.as_str()?
-        }
-    };
-    match categorical.trim().to_ascii_lowercase().as_str() {
-        "none" => Some(EffectiveEffort::None),
-        "minimal" => Some(EffectiveEffort::Minimal),
-        "low" => Some(EffectiveEffort::Low),
-        "medium" => Some(EffectiveEffort::Medium),
-        "high" => Some(EffectiveEffort::High),
-        "xhigh" => Some(EffectiveEffort::XHigh),
-        "max" => Some(EffectiveEffort::Max),
-        _ => None,
-    }
-}
-
-pub(crate) fn apply_model_effort(
-    protocol: UpstreamProtocol,
-    body: &mut Value,
-    effort: &str,
-    model: &str,
-) -> Result<(), String> {
-    let effort = normalize_responses_effort(&Value::String(effort.to_owned()), "model", model)?;
-    let Some(object) = body.as_object_mut() else {
-        return Err("upstream request body is not an object".to_owned());
-    };
-    match protocol {
-        UpstreamProtocol::Responses => match object.get_mut("reasoning") {
-            Some(Value::Object(reasoning)) => {
-                reasoning
-                    .entry("effort".to_owned())
-                    .or_insert_with(|| json!(effort));
-            }
-            Some(_) => {}
-            None => {
-                object.insert("reasoning".to_owned(), json!({"effort": effort}));
-            }
-        },
-        UpstreamProtocol::ChatCompletions => {
-            if !object.contains_key("reasoning_effort") && !object.contains_key("reasoning") {
-                object.insert("reasoning_effort".to_owned(), json!(effort));
-            }
-        }
-        UpstreamProtocol::Messages => {
-            // Anthropic effort has five levels; "none" and "minimal" have no
-            // representation and degrade to the lowest tier.
-            let effort = match effort.as_str() {
-                "none" | "minimal" => "low",
-                level => level,
-            };
-            let config = object
-                .entry("output_config".to_owned())
-                .or_insert_with(|| json!({}));
-            if let Some(config) = config.as_object_mut() {
-                config
-                    .entry("effort".to_owned())
-                    .or_insert_with(|| json!(effort));
-            }
-        }
-        UpstreamProtocol::GoogleGenerateContent => {
-            // thinkingLevel only knows low|medium|high; stronger levels clamp
-            // to high and "none" disables thinking through the budget.
-            if object
-                .get("generationConfig")
-                .and_then(|config| config.get("thinkingConfig"))
-                .is_some()
-            {
-                return Ok(());
-            }
-            let thinking_config = match effort.as_str() {
-                "none" => json!({"thinkingBudget": 0}),
-                "minimal" | "low" => json!({"thinkingLevel": "low"}),
-                "medium" => json!({"thinkingLevel": "medium"}),
-                _ => json!({"thinkingLevel": "high"}),
-            };
-            let generation_config = object
-                .entry("generationConfig".to_owned())
-                .or_insert_with(|| json!({}));
-            if let Some(config) = generation_config.as_object_mut() {
-                config.insert("thinkingConfig".to_owned(), thinking_config);
-            }
-        }
-    }
-    Ok(())
-}
-
 pub(crate) fn bound_option_name(name: &str) -> String {
     if name.chars().count() <= MAX_TRANSLATION_OPTION_NAME_CHARS {
         return name.to_owned();

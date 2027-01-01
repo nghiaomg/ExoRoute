@@ -7,7 +7,12 @@
 //! catalog keeps the behavior it had before the field landed.
 
 use super::*;
-use crate::infra::storage::{Field, ReadTxn, Record, StorageError, Table};
+use crate::infra::db::stores::{
+    ProviderModelStore, ProviderReadStore, ProviderStoreMut, RouteStore,
+};
+use crate::infra::storage::{Field, ReadTxn, Record, StorageError};
+use crate::protocol::UpstreamProtocol;
+use std::collections::BTreeMap;
 
 /// How a provider model row entered the catalog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +69,7 @@ pub(crate) async fn store_provider_models(
     db: &crate::infra::storage::Database,
     provider_id: &str,
     models: &[String],
+    protocols: &BTreeMap<String, UpstreamProtocol>,
     source: ProviderModelSource,
     authoritative: bool,
 ) -> Result<ProviderModelStoreOutcome, (StatusCode, Json<Value>)> {
@@ -77,17 +83,15 @@ pub(crate) async fn store_provider_models(
     }
     let provider_id = provider_id.to_owned();
     let models = models.to_vec();
+    let protocols = protocols.clone();
     db.write(move |transaction| {
         let mut provider = transaction
-            .get::<Record>(Table::Providers, &provider_id)?
+            .provider_record(&provider_id)?
             .ok_or(StorageError::NotFound)?;
         ensure_provider_not_deleting(&provider)?;
-        let index_prefix = crate::infra::db::provider_model_index_prefix(&provider_id)?;
-        let rows = transaction.scan_prefix::<String>(
-            Table::ProviderModelIndex,
-            &index_prefix,
-            MAX_PROVIDER_SCAN_ROWS.saturating_add(1),
-        )?;
+        let adapter_id = provider.text("adapter_id")?;
+        let rows = transaction
+            .provider_model_names(&provider_id, MAX_PROVIDER_SCAN_ROWS.saturating_add(1))?;
         if rows.len() > MAX_PROVIDER_SCAN_ROWS {
             return Err(StorageError::Busy);
         }
@@ -95,13 +99,22 @@ pub(crate) async fn store_provider_models(
             .iter()
             .map(String::as_str)
             .collect::<std::collections::HashSet<_>>();
+        for (model, protocol) in &protocols {
+            if incoming.contains(model.as_str())
+                && !crate::provider_adapters::supports_upstream_protocol(adapter_id, *protocol)
+            {
+                return Err(StorageError::Invalid(
+                    "upstream protocol is not supported by this provider adapter".to_owned(),
+                ));
+            }
+        }
         let mut stored_models = std::collections::HashSet::with_capacity(rows.len());
         let mut manual_kept = 0_usize;
         let mut count = 0_i64;
         for (index_key, model) in rows {
             let primary_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
-            let record = transaction
-                .get::<Record>(Table::ProviderModels, &primary_key)?
+            let mut record = transaction
+                .provider_model_record(&provider_id, &model)?
                 .ok_or_else(|| {
                     StorageError::Invalid(
                         "provider model index points to a missing model".to_owned(),
@@ -114,6 +127,16 @@ pub(crate) async fn store_provider_models(
             }
             let stored_source = ProviderModelSource::from_record(&record)?;
             let incoming_model = incoming.contains(model.as_str());
+            if incoming_model
+                && !stored_source.is_manual()
+                && let Some(protocol) = protocols.get(model.as_str())
+            {
+                record.insert(
+                    "upstream_protocol",
+                    Field::Text(protocol.as_str().to_owned()),
+                );
+                transaction.put_provider_model(&provider_id, &model, &record)?;
+            }
             stored_models.insert(model.clone());
             if source.is_manual() && incoming_model && !stored_source.is_manual() {
                 // Saving a discovered model by hand pins it against imports.
@@ -122,7 +145,7 @@ pub(crate) async fn store_provider_models(
                     ProviderModelSource::FIELD,
                     Field::Text(source.as_str().to_owned()),
                 );
-                transaction.put(Table::ProviderModels, &primary_key, &record)?;
+                transaction.put_provider_model(&provider_id, &model, &record)?;
             }
             if stored_source.is_manual() {
                 // A manual row only counts as kept when the import would
@@ -137,8 +160,8 @@ pub(crate) async fn store_provider_models(
                 count = count.saturating_add(1);
                 continue;
             }
-            transaction.delete(Table::ProviderModels, &primary_key)?;
-            transaction.delete(Table::ProviderModelIndex, &index_key)?;
+            transaction.delete_provider_model_by_key(&primary_key)?;
+            transaction.delete_provider_model_index_by_key(&index_key)?;
         }
         for model in &models {
             if stored_models.contains(model) {
@@ -149,19 +172,25 @@ pub(crate) async fn store_provider_models(
             let record = Record::new()
                 .with("provider_id", Field::Text(provider_id.clone()))
                 .with("model", Field::Text(model.clone()))
-                .with("upstream_protocol", Field::Null)
+                .with(
+                    "upstream_protocol",
+                    protocols
+                        .get(model)
+                        .map(|protocol| Field::Text(protocol.as_str().to_owned()))
+                        .unwrap_or(Field::Null),
+                )
                 .with(
                     ProviderModelSource::FIELD,
                     Field::Text(source.as_str().to_owned()),
                 );
-            transaction.put(Table::ProviderModels, &primary_key, &record)?;
-            transaction.put(Table::ProviderModelIndex, &order_key, model)?;
+            transaction.put_provider_model_by_key(&primary_key, &record)?;
+            transaction.put_provider_model_index_by_key(&order_key, model)?;
             count = count.checked_add(1).ok_or_else(|| {
                 StorageError::Invalid("provider model count overflowed".to_owned())
             })?;
         }
         provider.insert("model_count", Field::I64(count));
-        transaction.put(Table::Providers, &provider_id, &provider)?;
+        transaction.put_provider(&provider_id, &provider)?;
         Ok(ProviderModelStoreOutcome { manual_kept })
     })
     .await
@@ -191,9 +220,8 @@ pub(super) fn manual_model_names(
 ) -> Result<Vec<String>, StorageError> {
     let mut manual = Vec::new();
     for model in models {
-        let primary_key = crate::infra::db::provider_model_key(provider_id, model)?;
         let record = transaction
-            .get::<Record>(Table::ProviderModels, &primary_key)?
+            .provider_model_record(provider_id, model)?
             .ok_or_else(|| {
                 StorageError::Invalid("provider model index points to a missing model".to_owned())
             })?;
@@ -219,20 +247,20 @@ pub(super) async fn prune_stale_models(
     let fresh = fresh_models.to_vec();
     db.write(move |transaction| {
         let mut provider = transaction
-            .get::<Record>(Table::Providers, &provider_id)?
+            .provider_record(&provider_id)?
             .ok_or(StorageError::NotFound)?;
         ensure_provider_not_deleting(&provider)?;
         let adapter_id = provider.text("adapter_id")?.to_owned();
-        if adapter_id != crate::provider_adapters::ANTIGRAVITY_ADAPTER_ID {
+        let prunes = crate::provider_adapters::adapter(&adapter_id)
+            .is_some_and(|adapter| adapter.prunes_stale_oauth_models());
+        if !prunes {
             return Err(StorageError::Invalid(
-                "stale model pruning is only supported for Antigravity".to_owned(),
+                "stale model pruning is not supported for this provider".to_owned(),
             ));
         }
         let fresh: std::collections::HashSet<&str> = fresh.iter().map(String::as_str).collect();
-        let target_prefix = crate::admin::combos::route_target_provider_index_prefix(&provider_id)?;
-        let target_rows = transaction.scan_prefix::<String>(
-            Table::RouteTargetProviderIndex,
-            &target_prefix,
+        let target_rows = transaction.route_target_provider_index_page(
+            &provider_id,
             MAX_PROVIDER_SCAN_ROWS.saturating_add(1),
         )?;
         if target_rows.len() > MAX_PROVIDER_SCAN_ROWS {
@@ -241,7 +269,7 @@ pub(super) async fn prune_stale_models(
         let mut referenced = std::collections::HashSet::new();
         for (_, target_key) in target_rows {
             let target = transaction
-                .get::<Record>(Table::RouteTargets, &target_key)?
+                .route_target_record(&target_key)?
                 .ok_or_else(|| {
                     StorageError::Invalid(
                         "provider route-target index points to a missing target".to_owned(),
@@ -254,27 +282,27 @@ pub(super) async fn prune_stale_models(
             }
             referenced.insert(target.text("model")?.to_owned());
         }
-        let order_prefix = crate::infra::db::provider_model_index_prefix(&provider_id)?;
-        let stored = transaction.scan_prefix::<String>(
-            Table::ProviderModelIndex,
-            &order_prefix,
-            MAX_PROVIDER_SCAN_ROWS.saturating_add(1),
-        )?;
+        let stored = transaction
+            .provider_model_names(&provider_id, MAX_PROVIDER_SCAN_ROWS.saturating_add(1))?;
         if stored.len() > MAX_PROVIDER_SCAN_ROWS {
             return Err(StorageError::Busy);
         }
         let mut pruned = Vec::new();
         let mut removed = 0_i64;
         for (_, model) in stored {
-            if fresh.contains(model.as_str())
-                || referenced.contains(&model)
-                || !crate::provider_adapters::auth::antigravity::is_stale_unsupported_model(&model)
-            {
+            // An authoritative Antigravity import owns the discovered part of
+            // the catalog: an id the live upstream no longer reports is pruned
+            // even when its shape is still structurally valid. Route targets
+            // and manual rows are preserved below.
+            let absent_from_live = !fresh.contains(model.as_str());
+            let stale_shape =
+                crate::provider_adapters::auth::antigravity::is_stale_unsupported_model(&model);
+            if (!absent_from_live && !stale_shape) || referenced.contains(&model) {
                 continue;
             }
             let model_key = crate::infra::db::provider_model_key(&provider_id, &model)?;
             let record = transaction
-                .get::<Record>(Table::ProviderModels, &model_key)?
+                .provider_model_record(&provider_id, &model)?
                 .ok_or_else(|| {
                     StorageError::Invalid(
                         "provider model index points to a missing model".to_owned(),
@@ -284,8 +312,8 @@ pub(super) async fn prune_stale_models(
                 continue;
             }
             let model_index_key = crate::infra::db::provider_model_index_key(&provider_id, &model)?;
-            transaction.delete(Table::ProviderModels, &model_key)?;
-            transaction.delete(Table::ProviderModelIndex, &model_index_key)?;
+            transaction.delete_provider_model_by_key(&model_key)?;
+            transaction.delete_provider_model_index_by_key(&model_index_key)?;
             removed = removed.saturating_add(1);
             pruned.push(model);
         }
@@ -299,7 +327,7 @@ pub(super) async fn prune_stale_models(
                     .max(0),
             ),
         );
-        transaction.put(Table::Providers, &provider_id, &provider)?;
+        transaction.put_provider(&provider_id, &provider)?;
         Ok(pruned)
     })
     .await

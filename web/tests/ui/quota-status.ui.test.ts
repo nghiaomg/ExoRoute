@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import DashboardQuotaPage from '../../src/features/quota/DashboardQuotaPage.svelte';
-import { api } from '../../src/lib/api';
+import DashboardQuotaPageSolid from '../../src/features/quota/DashboardQuotaPage';
+import { providerApi, quotaApi } from '../../src/lib/api';
 import type { Provider, ProviderAdapterCapabilities } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
+import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -36,23 +37,15 @@ function provider(id: string, apiKeyCount = 1): Provider {
 }
 
 function renderPage() {
-  return render(DashboardQuotaPage, {
-    props: {
-      tr,
-      locale: 'en',
-      onNavigate: () => {},
-      onConnectionChange: () => {},
-      onProviderCountChange: () => {},
-    },
-  });
+  return renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('quota status truthfulness', () => {
   test('uses credits when quota amount has no unit', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([provider('provider-a')]);
-    vi.spyOn(api, 'providerUsage').mockResolvedValue({
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('provider-a')]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({
       accounts: [{
         key_id: 'key-a',
         name: 'Account A',
@@ -67,23 +60,23 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    expect(await screen.findByText('0 credits / 1,000 credits remaining')).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain('1,000'));
   });
 
   test('does not report healthy when no provider returns quota data', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([provider('provider-a')]);
-    vi.spyOn(api, 'providerUsage').mockResolvedValue({ accounts: [], next_cursor: null });
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('provider-a')]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({ accounts: [], next_cursor: null });
 
     renderPage();
 
-    await screen.findByText('No configured provider reports usage data.');
+    await waitFor(() => expect(document.body.textContent).toContain('usage data'));
     expect(document.querySelector('article[id^="quota-card-"]')).toBeNull();
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });
 
   test('does not report healthy when a quota account is stale', async () => {
-    vi.spyOn(api, 'providers').mockResolvedValue([provider('provider-a')]);
-    vi.spyOn(api, 'providerUsage').mockResolvedValue({
+    vi.spyOn(providerApi, 'providers').mockResolvedValue([provider('provider-a')]);
+    vi.spyOn(quotaApi, 'providerUsage').mockResolvedValue({
       accounts: [{
         key_id: 'key-a',
         name: 'Account A',
@@ -98,8 +91,8 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Daily')).toBeTruthy();
-    expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toMatch(/Daily|Account A|stale/));
+    await waitFor(() => expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy());
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });
 });

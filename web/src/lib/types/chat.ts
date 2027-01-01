@@ -1,25 +1,19 @@
 import type { Protocol } from './protocols';
 
-/** Thinking preference for one workspace chat message. */
 export type ChatThinkingMode = 'default' | 'preserve' | 'remove' | 'override';
 
-/** One image or document attachment inlined with a chat message. */
 export interface ChatAttachmentInput {
   kind: 'image' | 'document';
   media_type: string;
-  /** Raw attachment bytes encoded as base64 (no data URL prefix). */
+  
   data: string;
   filename?: string | null;
 }
 
-/**
- * One replayed prior turn. Text only by design: the relay accepts a bounded
- * slice of the in-memory scratchpad, and attachments belong to the turn that
- * uploaded them.
- */
 export interface WorkspaceChatHistoryMessage {
   role: 'user' | 'assistant';
   text: string;
+  attachments?: ChatAttachmentInput[];
 }
 
 export interface WorkspaceChatInput {
@@ -30,7 +24,7 @@ export interface WorkspaceChatInput {
   thinking_mode?: ChatThinkingMode;
   thinking_override?: string | null;
   attachments?: ChatAttachmentInput[];
-  /** Prior turns, oldest first. Omitted or empty means a single-turn ask. */
+  
   history?: WorkspaceChatHistoryMessage[] | null;
   temperature?: number | null;
   top_p?: number | null;
@@ -51,7 +45,6 @@ export interface WorkspaceChatResult {
   duration_ms: number;
 }
 
-/** One `{prefix}/{model}` entry of the workspace model picker. */
 export interface WorkspaceChatModelOption {
   provider_id: string;
   model: string;
@@ -63,7 +56,6 @@ export interface WorkspaceChatModelsResult {
   truncated: boolean;
 }
 
-/** A message turn held only in dashboard memory; nothing is stored server-side. */
 export interface ChatConversationMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -74,10 +66,11 @@ export interface ChatConversationMessage {
   usage?: WorkspaceChatUsage | null;
   duration_ms?: number;
   attachmentCount?: number;
+  attachments?: ChatAttachmentInput[];
+  stopped?: boolean;
   error?: string | null;
-  /** Set when a user turn was edited and resent, branching the thread. */
+  
   edited?: boolean;
 }
 
-/** Stable request protocol the relay speaks upstream-side. */
 export type ChatClientProtocol = Protocol;

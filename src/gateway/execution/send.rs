@@ -24,7 +24,7 @@ fn build_upstream_request(
         .post(endpoint.clone())
         .json(&attempt.upstream_body)
         .header("x-request-id", &attempt.scope.request_id);
-    if provider_adapters::wants_event_stream(&provider.adapter_id)
+    if attempt.adapter.wants_event_stream()
         || (attempt.scope.canonical_stream
             && attempt.upstream_protocol == UpstreamProtocol::GoogleGenerateContent)
     {
@@ -40,8 +40,7 @@ fn build_upstream_request(
     for (name, value) in &preparation.headers {
         request = request.header(name, value);
     }
-    provider_adapters::apply_upstream_request_auth(
-        &provider.adapter_id,
+    attempt.adapter.apply_upstream_request_auth(
         request,
         provider_adapters::UpstreamAuthContext {
             auth_type: &provider.auth_type,
@@ -77,7 +76,7 @@ pub(super) async fn send_request(
         // below stays transport-agnostic. Rotation is pointless here: every
         // attempt would drive the same transport with the same inputs.
         match provider_adapters::send_local_upstream_request(
-            &attempt.scope.state,
+            &attempt.scope.services(),
             &provider.adapter_id,
             &attempt.upstream_body,
             attempt.target_model,
@@ -123,11 +122,11 @@ pub(super) async fn send_request(
             let fallback_client = match crate::security::egress::provider_client_with_proxy(
                 attempt.endpoint.as_str(),
                 crate::security::egress::ProviderClientOptions {
-                    allow_local: attempt.scope.state.config.allow_private_provider_urls,
+                    allow_local: attempt.scope.state.config().allow_private_provider_urls,
                     connect_timeout: attempt.scope.operational_settings.connect_timeout,
                     request_timeout: attempt.scope.operational_settings.request_timeout,
                     streaming: attempt.scope.canonical_stream
-                        || provider_adapters::wants_event_stream(&attempt.provider.adapter_id),
+                        || attempt.adapter.wants_event_stream(),
                     user_agent: concat!("ExoRoute/", env!("CARGO_PKG_VERSION")).to_owned(),
                     upstream: attempt.scope.operational_settings.upstream,
                 },
@@ -161,18 +160,21 @@ pub(super) async fn send_request(
             };
             response = retry_request.send().await;
         }
-        let is_auth_rejection = response.as_ref().ok().is_some_and(|r| {
-            let status = r.status();
-            (status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN)
-                && (provider.adapter_id == provider_adapters::OPENCODE_GO_ADAPTER_ID
-                    || provider.adapter_id == provider_adapters::OPENCODE_ZEN_ADAPTER_ID)
-        });
-        if is_auth_rejection {
+        // L-07: the retry decision (and its delay) belongs to the adapter.
+        // OpenCode asks for one same-credential retry with a fresh session
+        // after a 401/403; every other adapter fails over as before.
+        let retry_action = response
+            .as_ref()
+            .ok()
+            .map_or(provider_adapters::RetryAction::Failover, |r| {
+                attempt.adapter.on_auth_rejection(r.status())
+            });
+        if let provider_adapters::RetryAction::RetrySameCredential { delay } = retry_action {
             tracing::debug!(
                 provider_id = %provider_id,
-                "OpenCode upstream returned 401/403; retrying once with refreshed session"
+                "{delay:?} after auth rejection; retrying once with refreshed session"
             );
-            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            tokio::time::sleep(delay).await;
             let fresh_session_id = uuid::Uuid::new_v4().to_string();
             if let Ok(retry_request) = build_upstream_request(
                 attempt,
@@ -201,25 +203,27 @@ pub(super) async fn send_request(
         attempt
             .scope
             .state
+            .gates
             .record_local_quota_attempt(provider_id)
             .await;
     }
     let response_status = response.as_ref().ok().map(|response| response.status());
-    provider_adapters::finish_upstream_request(
-        &provider.adapter_id,
-        &attempt.scope.state,
-        preparation,
-        provider_adapters::UpstreamAuthContext {
-            auth_type: &provider.auth_type,
-            auth_header: provider.auth_header.as_deref(),
-            secret: credential_secret,
-            oauth_auth,
-            session_id: &attempt.scope.adapter_session_id,
-            protocol: attempt.upstream_protocol,
-            model: Some(attempt.target_model),
-        },
-        response_status,
-    )
-    .await;
+    attempt
+        .adapter
+        .finish_upstream_request(
+            &attempt.scope.services(),
+            preparation,
+            provider_adapters::UpstreamAuthContext {
+                auth_type: &provider.auth_type,
+                auth_header: provider.auth_header.as_deref(),
+                secret: credential_secret,
+                oauth_auth,
+                session_id: &attempt.scope.adapter_session_id,
+                protocol: attempt.upstream_protocol,
+                model: Some(attempt.target_model),
+            },
+            response_status,
+        )
+        .await;
     classify::classify_response(attempt, failures, log, live, credential, response).await
 }

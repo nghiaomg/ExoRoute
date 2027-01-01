@@ -4,12 +4,15 @@ pub(super) use crate::support::mock_upstream::{
     MockResponse, spawn_mock_http_server, spawn_silent_upstream,
 };
 
-pub(super) async fn test_state() -> (TestDatabase, AppState) {
+pub(super) async fn test_state() -> (TestDatabase, crate::provider_adapters::AdapterServices) {
     let database = TestDatabase::open().await;
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
     config.allow_private_provider_urls = true;
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     (database, state)
 }
 

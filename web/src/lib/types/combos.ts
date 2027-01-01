@@ -1,14 +1,9 @@
-import type { Protocol, UpstreamProtocol } from './protocols';
+import type { ComboProtocol, Protocol, UpstreamProtocol } from './protocols';
 
 export interface ComboTarget {
   provider_id: string;
   model: string;
-  /**
-   * Set when this target nests another combo instead of naming a provider. The
-   * server reports an empty `provider_id`/`model` for such a target and expands
-   * the referenced combo in place when a request is routed, so `provider_id`
-   * and `model` are meaningless whenever this is set.
-   */
+  
   combo_id?: string | null;
   protocol?: UpstreamProtocol | null;
   priority: number;
@@ -16,22 +11,26 @@ export interface ComboTarget {
   weight?: number | null;
 }
 
-/** @deprecated Use ComboTarget for new dashboard code. */
 export type RouteTarget = ComboTarget;
 
 export interface GatewayCombo {
   id: string;
   name: string;
   strategy: string;
-  accepted_protocols: Protocol[];
-  /** Present on API responses; optional so older fixtures stay valid. */
+  description?: string | null;
+  created_at?: string | null;
+  accepted_protocols: ComboProtocol[];
+  
+  updated_at?: string;
+  
+  expected_updated_at?: string;
+  
   enabled?: boolean;
-  /** Restarts an exhausted combo until it succeeds, except for HTTP 400/413. */
+  
   retry_until_success?: boolean;
   targets: ComboTarget[];
 }
 
-/** @deprecated Use GatewayCombo for new dashboard code. */
 export type GatewayRoute = GatewayCombo;
 
 export interface GatewayModel {
@@ -63,6 +62,7 @@ export interface ProviderModelCatalog {
   models: string[];
   manual_models: string[];
   has_more?: boolean;
+  next_cursor?: string | null;
 }
 
 export interface ProviderModelRoutingEntry {
@@ -70,6 +70,8 @@ export interface ProviderModelRoutingEntry {
   effective_upstream_protocol: UpstreamProtocol | null;
   override_protocol: UpstreamProtocol | null;
   routing_configured: boolean;
+  openrouter_only?: string[] | null;
+  openrouter_allow_fallbacks?: boolean | null;
 }
 
 export interface ProviderModelRoutingPage {
@@ -97,4 +99,10 @@ export interface ProviderModelImportResult {
   truncated: boolean;
   pruned?: string[];
   manual_kept?: number;
+}
+
+export interface ComboPreview {
+  state: 'ready' | 'disabled' | 'unsupported_protocol' | 'invalid_targets' | 'no_targets';
+  strategy: string;
+  targets: Array<{ provider_id: string; model: string; weight: number | null }>;
 }

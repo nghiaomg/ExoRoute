@@ -15,7 +15,7 @@ const MAX_CATALOG_BODY_BYTES: usize = 4 * 1024 * 1024;
 const CATALOG_CONNECT_TIMEOUT_CAP: Duration = Duration::from_secs(3);
 
 pub(super) async fn discover_models(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<ModelDiscoveryResult, String> {
     let loaded = muse_oauth::load_muse_account(state, credential_id).await?;
@@ -79,15 +79,9 @@ pub(super) async fn discover_models(
         if seen.insert(model.clone()) {
             models.push(model);
             if models.len() >= MAX_API_MODELS {
-                return Ok(ModelDiscoveryResult::Available {
-                    models,
-                    truncated: true,
-                });
+                return Ok(ModelDiscoveryResult::available(models, true));
             }
         }
     }
-    Ok(ModelDiscoveryResult::Available {
-        models,
-        truncated: page.has_more,
-    })
+    Ok(ModelDiscoveryResult::available(models, page.has_more))
 }

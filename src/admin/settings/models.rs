@@ -106,8 +106,6 @@ struct UpstreamSettingsInput {
     opencode_usage_timeout_seconds: u64,
     command_code_usage_timeout_seconds: u64,
     command_code_optional_usage_timeout_seconds: u64,
-    freebuff_auxiliary_timeout_seconds: u64,
-    freebuff_auxiliary_response_limit_kib: u64,
     remote_image_max_count: u64,
     remote_image_max_mib: u64,
     remote_image_total_max_mib: u64,
@@ -177,10 +175,6 @@ impl UpstreamSettingsInput {
             command_code_optional_usage_timeout: Duration::from_secs(
                 self.command_code_optional_usage_timeout_seconds,
             ),
-            freebuff_auxiliary_timeout: Duration::from_secs(
-                self.freebuff_auxiliary_timeout_seconds,
-            ),
-            freebuff_auxiliary_response_max_bytes: kib(self.freebuff_auxiliary_response_limit_kib)?,
             remote_image_max_count: usize::try_from(self.remote_image_max_count)
                 .map_err(|_| "remote image count is invalid")?,
             remote_image_max_bytes: mib(self.remote_image_max_mib)?,

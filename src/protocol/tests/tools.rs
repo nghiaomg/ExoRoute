@@ -106,6 +106,35 @@ fn non_stream_tool_calls_translate_through_canonical_form() {
 }
 
 #[test]
+fn chat_tool_results_never_leave_an_unanswered_call() {
+    let input = json!({
+        "model":"alias",
+        "messages":[
+            {"role":"user","content":"check the weather"},
+            {"role":"assistant","content":null,"tool_calls":[{"id":"call_3624d8ce0a763f9e73cb4a1a","type":"function","function":{"name":"lookup","arguments":"{}"}}]},
+            {"role":"user","content":[{"type":"tool_result","tool_use_id":"call_3624d8ce0a763f9e73cb4a1a","content":"sunny"},{"type":"text","text":"thanks"}]}
+        ]
+    });
+    let canonical = decode_request(Protocol::ChatCompletions, &input).expect("chat request");
+    let chat = encode_upstream_request(
+        UpstreamProtocol::ChatCompletions,
+        &canonical,
+        "subq-savant-1.4",
+    )
+    .expect("chat request encodes");
+    let messages = chat["messages"].as_array().expect("messages array");
+    assert_eq!(
+        messages[1]["tool_calls"][0]["id"],
+        "call_3624d8ce0a763f9e73cb4a1a"
+    );
+    assert_eq!(messages[2]["role"], "tool");
+    assert_eq!(messages[2]["tool_call_id"], "call_3624d8ce0a763f9e73cb4a1a");
+    assert_eq!(messages[2]["content"], "sunny");
+    assert_eq!(messages[3]["role"], "user");
+    assert_eq!(messages[3]["content"], "thanks");
+}
+
+#[test]
 fn invalid_function_names_are_rejected_before_replay() {
     // Client tool declarations with characters outside the provider pattern
     // must fail locally instead of surfacing as an opaque HTTP 400 later.

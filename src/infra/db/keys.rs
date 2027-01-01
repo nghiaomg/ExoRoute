@@ -3,6 +3,7 @@ use sha2::Digest;
 
 pub const REQUEST_LOG_INDEX_PREFIX: &str = "request_log_by_time/";
 pub const REQUEST_LOG_DESC_INDEX_PREFIX: &str = "request_log_by_desc/";
+pub const REQUEST_LOG_API_KEY_INDEX_PREFIX: &str = "request_log_by_api_key/";
 
 pub fn request_log_index_key(created_at: &str, id: &str) -> Result<String, StorageError> {
     let key = format!("{REQUEST_LOG_INDEX_PREFIX}{created_at}/{id}");
@@ -10,12 +11,39 @@ pub fn request_log_index_key(created_at: &str, id: &str) -> Result<String, Stora
     Ok(key)
 }
 
+#[cfg(test)]
 pub fn request_log_desc_index_key(created_at: &str, id: &str) -> Result<String, StorageError> {
     let key = format!(
         "{REQUEST_LOG_DESC_INDEX_PREFIX}{}{}/{}",
         reverse_sort_component(created_at),
         reverse_sort_component(id),
         id
+    );
+    crate::infra::storage::validate_key(&key)?;
+    Ok(key)
+}
+
+/// Per-API-key scan prefix for the request-log index. The key id is hashed
+/// into the prefix so arbitrary ids cannot collide with the `/` separators
+/// of the trailing `created_at/id` components; the index value is the log
+/// id, and the primary record still carries the authoritative `api_key_id`.
+pub fn request_log_api_key_index_prefix(api_key_id: &str) -> Result<String, StorageError> {
+    let prefix = format!(
+        "{REQUEST_LOG_API_KEY_INDEX_PREFIX}{}/",
+        hash_component(api_key_id.as_bytes())
+    );
+    crate::infra::storage::validate_key(&prefix)?;
+    Ok(prefix)
+}
+
+pub fn request_log_api_key_index_key(
+    api_key_id: &str,
+    created_at: &str,
+    id: &str,
+) -> Result<String, StorageError> {
+    let key = format!(
+        "{}{created_at}/{id}",
+        request_log_api_key_index_prefix(api_key_id)?
     );
     crate::infra::storage::validate_key(&key)?;
     Ok(key)
@@ -73,6 +101,29 @@ pub fn provider_model_index_key(provider_id: &str, model: &str) -> Result<String
     );
     crate::infra::storage::validate_key(&key)?;
     Ok(key)
+}
+
+/// `px/{hex(proxy id)}/` — every endpoint row of one proxy. Shared by the
+/// proxy store and the admin proxy feature so both derive the same prefix.
+pub fn proxy_endpoint_prefix(proxy_id: &str) -> Result<String, StorageError> {
+    let prefix = format!("px/{}/", hex_component(proxy_id));
+    crate::infra::storage::validate_key(&prefix)?;
+    Ok(prefix)
+}
+
+/// `pr/{hex}/` — every provider bound to one proxy.
+pub fn proxy_provider_index_prefix(proxy_id: &str) -> Result<String, StorageError> {
+    let prefix = format!("pr/{}/", hex_component(proxy_id));
+    crate::infra::storage::validate_key(&prefix)?;
+    Ok(prefix)
+}
+
+fn hex_component(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len().saturating_mul(2));
+    for byte in value.as_bytes() {
+        encoded.push_str(&format!("{byte:02x}"));
+    }
+    encoded
 }
 
 fn hash_component(value: &[u8]) -> String {
@@ -162,18 +213,7 @@ pub fn provider_api_key_order_key(
     Ok(key)
 }
 
-pub(super) fn request_log_desc_index_key_from_time_key(
-    index_key: &str,
-    id: &str,
-) -> Result<String, StorageError> {
-    let created_at = index_key
-        .strip_prefix(REQUEST_LOG_INDEX_PREFIX)
-        .and_then(|suffix| suffix.split_once('/'))
-        .map(|(created_at, _)| created_at)
-        .ok_or_else(|| StorageError::Invalid("request log time index is malformed".to_owned()))?;
-    request_log_desc_index_key(created_at, id)
-}
-
+#[cfg(test)]
 fn reverse_sort_component(value: &str) -> String {
     let mut encoded = String::with_capacity(value.len().saturating_mul(2).saturating_add(2));
     for byte in value.bytes() {

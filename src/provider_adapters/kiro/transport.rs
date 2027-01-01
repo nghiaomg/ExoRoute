@@ -6,7 +6,7 @@
 //! Frame→chunk mapping follows OmniRoute's `KiroExecutor`.
 use super::eventstream::{EventFrame, FrameParser};
 use super::transform;
-use crate::state::AppState;
+use crate::provider_adapters::AdapterServices;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -57,7 +57,7 @@ impl StreamState {
 /// `oauth_auth` carries the refreshed access token plus the packed profile
 /// extras (`account_id` JSON) from `resolve_oauth_request_auth`.
 pub(crate) async fn send_local_upstream(
-    state: &AppState,
+    state: &AdapterServices,
     upstream_body: &Value,
     model: &str,
     request_id: &str,
@@ -172,8 +172,8 @@ fn frame_to_chunks(frame: &EventFrame, state: &mut StreamState, model: &str) -> 
     let mut out = Vec::new();
     match frame.event_type.as_str() {
         "assistantResponseEvent" => {
-            // An empty assistant event historically returned before the
-            // deferred finish-chunk check below; preserve that ordering.
+            // An empty assistant event returns before the deferred
+            // finish-chunk check below; keep that ordering.
             if !assistant_response_chunks(frame, state, model, &mut out) {
                 return out;
             }

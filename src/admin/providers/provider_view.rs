@@ -80,6 +80,12 @@ pub struct ProviderInput {
     /// Missing means unchanged for backward compatibility; null clears the binding.
     #[serde(default)]
     pub proxy_id: ProxyBindingUpdate,
+    #[serde(default)]
+    pub thinking_mode: Option<String>,
+    #[serde(default)]
+    pub thinking_override: Option<String>,
+    #[serde(default)]
+    pub key_strategy: Option<String>,
     #[serde(default = "super::validation::default_protocol")]
     pub preferred_protocol: String,
     #[serde(default = "super::validation::default_protocols")]

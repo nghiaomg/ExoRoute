@@ -40,7 +40,7 @@ fn cloud_api_endpoint_handles_trailing_slashes_and_paths() {
 #[test]
 fn openai_endpoints_support_chat_and_responses() {
     let adapter = &OPENAI_ADAPTER;
-    assert_eq!(adapter.adapter_id(), "openai");
+    assert_eq!(super::ProviderAdapter::adapter_id(adapter), "openai");
     assert_eq!(
         adapter
             .endpoint("https://api.openai.com/v1", Protocol::ChatCompletions, None)
@@ -72,7 +72,7 @@ fn openai_endpoints_support_chat_and_responses() {
 #[test]
 fn anthropic_endpoints_support_messages_only() {
     let adapter = &ANTHROPIC_ADAPTER;
-    assert_eq!(adapter.adapter_id(), "anthropic");
+    assert_eq!(super::ProviderAdapter::adapter_id(adapter), "anthropic");
     assert_eq!(
         adapter
             .endpoint("https://api.anthropic.com/v1", Protocol::Messages, None)

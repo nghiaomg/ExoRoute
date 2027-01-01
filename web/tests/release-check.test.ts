@@ -9,12 +9,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 
-interface Storage {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem?: (key: string) => void;
-}
-
 function installStorage(): Map<string, string> {
   const storage = new Map<string, string>();
   Object.defineProperty(globalThis, 'localStorage', {
@@ -197,4 +191,24 @@ test('corrupt stored state is ignored instead of throwing', async () => {
     currentVersion: '0.1.2',
   });
   assert.deepEqual(update?.latest, '0.1.3', 'corrupt storage falls back to a fresh check');
+});
+
+test('opt-out blocks every network request until re-enabled', async () => {
+  const { checkForReleaseUpdate, fetchLatestRelease, isReleaseCheckEnabled, setReleaseCheckEnabled } =
+    await import('../src/lib/release-check');
+  installStorage();
+  const calls: string[] = [];
+  const options = { fetchImpl: stubCheck(calls, '0.1.3'), currentVersion: '0.1.2', forceRefresh: true };
+
+  setReleaseCheckEnabled(false);
+  assert.equal(isReleaseCheckEnabled(), false);
+  assert.equal(await checkForReleaseUpdate(options), null, 'opted out: no notice');
+  assert.equal(await fetchLatestRelease(options), null, 'opted out: no fetch');
+  assert.equal(calls.length, 0, 'opted out: zero network requests');
+
+  setReleaseCheckEnabled(true);
+  assert.equal(isReleaseCheckEnabled(), true);
+  const update = await checkForReleaseUpdate(options);
+  assert.equal(update?.latest, '0.1.3', 're-enabling resumes the check');
+  assert.equal(calls.length, 1);
 });

@@ -1,0 +1,51 @@
+{
+  "workload": {
+    "pacing_ms_between_requests": 260,
+    "admin_api_limit_default": "300 requests / 60 s",
+    "writes_with_audit": 600,
+    "writes_without_audit": 300,
+    "audit_page_reads": 300,
+    "operational_reads": 300,
+    "client": "sequential, single connection, loopback"
+  },
+  "audit_entries_after_run": 500,
+  "audit_pages_walked": 6,
+  "audit_full_walk_total_ms": 14.28,
+  "failures": [],
+  "put_with_audit_entry": {
+    "n": 600,
+    "mean_ms": 2.39,
+    "p50_ms": 2.29,
+    "p95_ms": 3.08,
+    "p99_ms": 3.8,
+    "min_ms": 1.84,
+    "max_ms": 5.86
+  },
+  "put_without_audit_entry": {
+    "n": 300,
+    "mean_ms": 2,
+    "p50_ms": 1.96,
+    "p95_ms": 2.38,
+    "p99_ms": 2.96,
+    "min_ms": 1.66,
+    "max_ms": 3.66
+  },
+  "get_audit_page_limit_100": {
+    "n": 300,
+    "mean_ms": 2.18,
+    "p50_ms": 2.16,
+    "p95_ms": 2.54,
+    "p99_ms": 2.79,
+    "min_ms": 1.68,
+    "max_ms": 3.06
+  },
+  "get_operational": {
+    "n": 300,
+    "mean_ms": 1.35,
+    "p50_ms": 1.33,
+    "p95_ms": 1.6,
+    "p99_ms": 1.87,
+    "min_ms": 1.04,
+    "max_ms": 2.4
+  }
+}

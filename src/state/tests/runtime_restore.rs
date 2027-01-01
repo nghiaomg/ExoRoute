@@ -38,6 +38,7 @@ async fn restored_provider_runtime_state_clears_stale_routes_and_usage_results()
 
     let cache_epoch = state.provider_usage_cache_epoch();
     let cached = ProviderUsageCacheEntry {
+        provider_id: "provider-1".to_owned(),
         snapshot: Some(serde_json::json!({"plan":"old"})),
         fetched_at_ms: Some(1),
         fetched_at: Some(Instant::now()),

@@ -38,6 +38,26 @@ test('every non-English locale localizes the public documentation shell and home
   }
 });
 
+test('every non-English locale translates the integration and API reference prose', () => {
+  const english = docsCopy('en');
+  const prose = (copy: ReturnType<typeof docsCopy>) => [
+    copy.integrations.intro,
+    copy.integrations.connectionBody,
+    copy.integrations.troubleshootingTitle,
+    copy.integrations.guides[0].summary,
+    copy.reference.intro,
+    copy.reference.authBody,
+    copy.reference.safetyItems[0],
+  ];
+  const englishProse = prose(english);
+
+  for (const locale of locales.filter((value) => value !== 'en')) {
+    prose(docsCopy(locale)).forEach((value, index) => {
+      assert.notEqual(value, englishProse[index], `${locale} integration or reference prose ${index} is still English`);
+    });
+  }
+});
+
 test('localization keeps executable examples and technical contracts intact', () => {
   const english = docsCopy('en');
 
@@ -51,5 +71,16 @@ test('localization keeps executable examples and technical contracts intact', ()
       english.integrations.connectionFields.slice(0, 3).map((field) => field.value),
       `${locale} changed executable connection URLs`,
     );
+  }
+});
+
+test('docs code-block labels and troubleshooting titles are localized', () => {
+  const english = docsCopy('en');
+  for (const locale of locales.filter((value) => value !== 'en')) {
+    const copy = docsCopy(locale);
+    assert.notEqual(copy.reference.authCode.label, english.reference.authCode.label, `${locale} auth code label is still English`);
+    assert.notEqual(copy.reference.modelCode.label, english.reference.modelCode.label, `${locale} model code label is still English`);
+    assert.notEqual(copy.nav['docs-overview'].label, english.nav['docs-overview'].label, `${locale} overview nav is still English`);
+    assert.notEqual(copy.nav['docs-overview'].description, english.nav['docs-overview'].description, `${locale} overview description is still English`);
   }
 });

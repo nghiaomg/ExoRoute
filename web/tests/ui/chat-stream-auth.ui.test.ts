@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { ApiError, api, setAdminAccessToken } from '../../src/lib/api';
+import { ApiError, setAdminAccessToken, workspaceChatStreamApi } from '../../src/lib/api';
 import type { WorkspaceChatInput } from '../../src/lib/types';
 
 /**
@@ -36,7 +36,7 @@ afterEach(() => {
 describe('workspace chat stream authentication', () => {
   test('refreshes a token that expired while the dashboard was open, then starts the turn', async () => {
     const calls: { url: string; auth: string | null }[] = [];
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (target, init) => {
+    vi.spyOn(window, 'fetch').mockImplementation(async (target, init) => {
       calls.push({
         url: String(target),
         auth: new Headers(init?.headers).get('Authorization'),
@@ -60,7 +60,7 @@ describe('workspace chat stream authentication', () => {
     setAdminAccessToken('stale-token', 1);
     let done: unknown = null;
 
-    await api.chatStream(input, {
+    await workspaceChatStreamApi.chatStream(input, {
       onTextDelta: () => {},
       onDone: (payload) => {
         done = payload;
@@ -80,7 +80,7 @@ describe('workspace chat stream authentication', () => {
     const authEvents: string[] = [];
     window.addEventListener('exoroute:auth-required', () => authEvents.push('required'));
     const calls: string[] = [];
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (target) => {
+    vi.spyOn(window, 'fetch').mockImplementation(async (target) => {
       calls.push(String(target));
       if (String(target).endsWith('/auth/refresh')) {
         return new Response(
@@ -100,7 +100,7 @@ describe('workspace chat stream authentication', () => {
     setAdminAccessToken('expired-token', 600);
 
     await expect(
-      api.chatStream(input, { onTextDelta: () => {}, onDone: () => {}, onError: () => {} }),
+      workspaceChatStreamApi.chatStream(input, { onTextDelta: () => {}, onDone: () => {}, onError: () => {} }),
     ).rejects.toMatchObject({
       name: 'ApiError',
       status: 401,
@@ -116,7 +116,7 @@ describe('workspace chat stream authentication', () => {
 
   test('a provider failure keeps the relay detail instead of a generic message', async () => {
     const detail = "provider 'opencode-go' was not found or is being deleted";
-    vi.spyOn(globalThis, 'fetch').mockImplementation(
+    vi.spyOn(window, 'fetch').mockImplementation(
       async () =>
         new Response(JSON.stringify({ error: { code: '', message: detail } }), {
           status: 404,
@@ -124,7 +124,7 @@ describe('workspace chat stream authentication', () => {
         }),
     );
 
-    const failure = await api
+    const failure = await workspaceChatStreamApi
       .chatStream(input, { onTextDelta: () => {}, onDone: () => {}, onError: () => {} })
       .catch((error: unknown) => error);
 

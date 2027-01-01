@@ -27,6 +27,7 @@ pub(super) fn live_test_record(request_id: &str, provider_id: Option<&str>) -> R
         id: uuid::Uuid::new_v4().to_string(),
         request_id: request_id.to_owned(),
         route_alias: "route".to_owned(),
+        route_id: None,
         provider_id: provider_id.map(str::to_owned),
         provider_credential_id: None,
         api_key_id: Some("key".to_owned()),

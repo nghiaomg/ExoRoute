@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { screen, waitFor, fireEvent } from '@testing-library/svelte';
+import { screen, waitFor, fireEvent } from '@testing-library/dom';
 import type { WorkspaceChatModelsResult } from '../../../src/lib/types';
 import type { Translate } from '../../../src/lib/format';
 

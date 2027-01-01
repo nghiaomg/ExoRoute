@@ -6,6 +6,14 @@ impl super::RequestAnalytics {
         &self.inner.api_key_id
     }
 
+    pub fn row_id(&self) -> &str {
+        &self.inner.row_id
+    }
+
+    pub fn started(&self) -> std::time::Instant {
+        self.inner.started
+    }
+
     pub fn set_requested_model(&self, model: Option<&str>) {
         let value = model
             .map(str::trim)

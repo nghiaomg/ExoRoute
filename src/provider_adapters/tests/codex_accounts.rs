@@ -1,5 +1,6 @@
 use super::support::*;
 use super::*;
+use crate::infra::storage::Table;
 
 #[test]
 fn codex_model_parser_accepts_live_slug_catalog_and_filters_hidden_models() {

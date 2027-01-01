@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nhà cung cấp · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .prov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .preset-btn { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 9px; background: var(--surface); text-align: left; font-size: 12.5px; }
+  .preset-btn:hover { border-color: var(--rule-strong); background: var(--surface-2); }
+  .preset-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); }
+  .preset-btn .icon-tile { width: 28px; height: 28px; border-radius: 7px; font-size: 11px; }
+  .preset-btn small { display: block; color: var(--ink-2); font-size: 10.5px; }
+  .view-seg { margin-left: auto; }
+  .table-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .td-provider { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .td-provider .icon-tile { width: 30px; height: 30px; border-radius: 8px; font-size: 11px; }
+</style>
+</head>
+<body data-page="providers">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng"></aside>
+  <button class="side-overlay" id="sideOverlay" type="button" aria-label="Đóng điều hướng"></button>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Nhà cung cấp</h1>
+          <p class="lede">Kết nối, kiểm tra và quản lý khóa cho từng nhà cung cấp model.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="testAllBtn">Kiểm tra tất cả</button>
+          <button class="btn btn--solid" type="button" id="addProviderBtn">+ Thêm nhà cung cấp</button>
+        </div>
+      </div>
+
+      <dl class="metrics" id="providerMetrics" aria-label="Tổng quan nhà cung cấp"></dl>
+
+      <section class="panel" aria-labelledby="providers-list-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="providers-list-title">Danh sách nhà cung cấp</h2>
+            <p id="providersCount">Đang tải…</p>
+          </div>
+        </div>
+
+        <div class="filters">
+          <label class="field field--inline" style="flex:1 1 240px">
+            <span class="sr-only">Tìm nhà cung cấp</span>
+            <input class="input" type="search" id="providerSearch" placeholder="Tìm theo tên, id hoặc model…" />
+          </label>
+          <label class="field field--inline" style="flex:0 1 170px">
+            <span class="sr-only">Danh mục</span>
+            <select class="select" id="categoryFilter">
+              <option value="all">Tất cả danh mục</option>
+              <option value="frontier">Tiên phong</option>
+              <option value="fast">Suy luận nhanh</option>
+              <option value="aggregator">Tổng hợp</option>
+              <option value="local">Cục bộ</option>
+            </select>
+          </label>
+          <label class="field field--inline" style="flex:0 1 170px">
+            <span class="sr-only">Trạng thái</span>
+            <select class="select" id="statusFilter">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Đang hoạt động</option>
+              <option value="degraded">Suy giảm</option>
+              <option value="paused">Tắt</option>
+            </select>
+          </label>
+          <label class="field field--inline" style="flex:0 1 170px">
+            <span class="sr-only">Sắp xếp</span>
+            <select class="select" id="sortFilter">
+              <option value="priority">Ưu tiên</option>
+              <option value="name">Tên A → Z</option>
+              <option value="requests">Nhiều yêu cầu</option>
+              <option value="latency">Độ trễ thấp</option>
+            </select>
+          </label>
+          <div class="seg view-seg" role="group" aria-label="Kiểu hiển thị">
+            <button type="button" data-view="cards" aria-pressed="true">Thẻ</button>
+            <button type="button" data-view="table" aria-pressed="false">Bảng</button>
+          </div>
+        </div>
+
+        <div id="providerList" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog class="modal modal--wide" id="addProviderDialog" aria-labelledby="add-provider-title">
+  <form id="addProviderForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <h2 id="add-provider-title">Thêm nhà cung cấp</h2>
+        <p>Chọn mẫu nhanh hoặc cấu hình thủ công. Khóa được mã hóa khi lưu vào LMDB.</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <span class="field-label">Mẫu nhà cung cấp</span>
+        <div class="preset-grid" id="presetGrid" role="group" aria-label="Mẫu nhà cung cấp"></div>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Tên hiển thị *</span>
+          <input type="text" name="name" id="addName" maxlength="80" placeholder="VD: OpenAI" required />
+        </label>
+        <label class="field">
+          <span>ID định danh</span>
+          <input type="text" name="id" id="addId" maxlength="40" placeholder="openai" pattern="[a-z0-9-]+" />
+          <small>Chữ thường, số và dấu gạch ngang; dùng trong model prefix.</small>
+        </label>
+      </div>
+      <div class="field-row field-row--3">
+        <label class="field">
+          <span>Giao thức *</span>
+          <select name="protocol" id="addProtocol">
+            <option value="openai">OpenAI-compatible</option>
+            <option value="anthropic">Anthropic Messages</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Danh mục</span>
+          <select name="category" id="addCategory">
+            <option value="frontier">Tiên phong</option>
+            <option value="fast">Suy luận nhanh</option>
+            <option value="aggregator">Tổng hợp</option>
+            <option value="local">Cục bộ</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Ưu tiên</span>
+          <input type="number" name="priority" id="addPriority" min="1" max="10" value="5" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Base URL *</span>
+        <input type="url" name="baseUrl" id="addBaseUrl" placeholder="https://api.example.com/v1" required />
+        <small>Bắt buộc HTTPS, trừ nhà cung cấp cục bộ dùng 127.0.0.1 / localhost.</small>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Khóa API</span>
+          <input type="password" name="apiKey" id="addApiKey" placeholder="sk-…" autocomplete="off" />
+          <small>Để trống nếu nhà cung cấp cục bộ không cần khóa.</small>
+        </label>
+        <label class="field">
+          <span>Chiến lược xoay khóa</span>
+          <select name="keyStrategy" id="addKeyStrategy">
+            <option value="weighted">Cân bằng trọng số</option>
+            <option value="round_robin">Luân phiên</option>
+            <option value="failover">Chuyển dự phòng</option>
+          </select>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Thời gian chờ (ms)</span>
+          <input type="number" name="timeoutMs" id="addTimeout" min="1000" max="600000" value="30000" />
+        </label>
+        <label class="field">
+          <span>Số lần thử lại</span>
+          <input type="number" name="retries" id="addRetries" min="0" max="5" value="2" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Ghi chú</span>
+        <textarea name="notes" id="addNotes" rows="2" placeholder="Mô tả ngắn hoặc ghi chú vận hành…"></textarea>
+      </label>
+      <p class="form-error" id="addProviderError" role="alert" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" data-close-modal>Huỷ</button>
+      <button class="btn btn--solid" type="submit" id="addProviderSubmit">Thêm nhà cung cấp</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var state = ERData.state;
+  var ui = { query: '', category: 'all', status: 'all', sort: 'priority', view: 'cards' };
+  var testingAll = false;
+
+  var CATEGORY_LABELS = { frontier: 'Tiên phong', fast: 'Suy luận nhanh', aggregator: 'Tổng hợp', local: 'Cục bộ' };
+  var PRESETS = [
+    { key: 'openai', label: 'OpenAI', hint: 'OpenAI-compatible', name: 'OpenAI', id: 'openai', protocol: 'openai', category: 'frontier', baseUrl: 'https://api.openai.com/v1', mark: 'OA' },
+    { key: 'anthropic', label: 'Anthropic', hint: 'Messages API', name: 'Anthropic', id: 'anthropic', protocol: 'anthropic', category: 'frontier', baseUrl: 'https://api.anthropic.com/v1', mark: 'AN' },
+    { key: 'gemini', label: 'Google Gemini', hint: 'OpenAI-compat', name: 'Google Gemini', id: 'gemini', protocol: 'openai', category: 'frontier', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', mark: 'GE' },
+    { key: 'deepseek', label: 'DeepSeek', hint: 'OpenAI-compatible', name: 'DeepSeek', id: 'deepseek', protocol: 'openai', category: 'frontier', baseUrl: 'https://api.deepseek.com/v1', mark: 'DS' },
+    { key: 'qwen', label: 'Qwen Cloud', hint: 'OpenAI-compatible', name: 'Qwen Cloud', id: 'qwen', protocol: 'openai', category: 'fast', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', mark: 'QW' },
+    { key: 'groq', label: 'Groq', hint: 'OpenAI-compatible', name: 'Groq', id: 'groq', protocol: 'openai', category: 'fast', baseUrl: 'https://api.groq.com/openai/v1', mark: 'GQ' },
+    { key: 'openrouter', label: 'OpenRouter', hint: 'Tổng hợp', name: 'OpenRouter', id: 'openrouter', protocol: 'openai', category: 'aggregator', baseUrl: 'https://openrouter.ai/api/v1', mark: 'OR' },
+    { key: 'ollama', label: 'Ollama cục bộ', hint: 'Không cần khóa', name: 'Ollama cục bộ', id: 'local-ollama', protocol: 'openai', category: 'local', baseUrl: 'http://127.0.0.1:11434/v1', mark: 'OL' },
+    { key: 'custom', label: 'Tùy chỉnh', hint: 'Tự điền tất cả', name: '', id: '', protocol: 'openai', category: 'frontier', baseUrl: '', mark: '＋' }
+  ];
+
+  var els = {
+    metrics: document.getElementById('providerMetrics'),
+    list: document.getElementById('providerList'),
+    count: document.getElementById('providersCount'),
+    search: document.getElementById('providerSearch'),
+    category: document.getElementById('categoryFilter'),
+    status: document.getElementById('statusFilter'),
+    sort: document.getElementById('sortFilter'),
+    testAll: document.getElementById('testAllBtn'),
+    viewSeg: document.querySelector('.view-seg'),
+    dialog: document.getElementById('addProviderDialog'),
+    form: document.getElementById('addProviderForm'),
+    error: document.getElementById('addProviderError'),
+    presetGrid: document.getElementById('presetGrid')
+  };
+
+  function esc(v) { return ER.esc(v); }
+  function initials(name) {
+    var parts = String(name || '?').trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(name || '?').slice(0, 2).toUpperCase();
+  }
+  function slugify(text) {
+    return ER.fold(text).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36) || 'provider';
+  }
+  function enabledModels(p) { return p.models.filter(function (m) { return m.enabled; }).length; }
+  function keyStats(p) {
+    var ok = p.keys.filter(function (k) { return k.status === 'ok' && k.enabled !== false; }).length;
+    var untested = p.keys.filter(function (k) { return k.status === 'untested'; }).length;
+    var invalid = p.keys.filter(function (k) { return k.status === 'invalid'; }).length;
+    return { total: p.keys.length, ok: ok, untested: untested, invalid: invalid };
+  }
+  function statusMeta(p) {
+    if (p.status === 'active' && keyStats(p).invalid > 0) return { label: 'Key không hợp lệ', cls: 'badge--fail', dot: 'is-fail' };
+    var m = ER.providerStatus(p.status);
+    return { label: m.label, cls: m.tone ? 'badge--' + m.tone : '', dot: m.statusClass === 'status--ok' ? 'is-ok' : m.statusClass === 'status--warn' ? 'is-warn' : 'is-off' };
+  }
+  function metricTotal(field) {
+    return state.providers.reduce(function (sum, p) { return sum + (p.metrics[field] || 0); }, 0);
+  }
+
+  function filteredProviders() {
+    var q = ER.fold(ui.query).trim();
+    var rows = state.providers.filter(function (p) {
+      if (ui.category !== 'all' && p.category !== ui.category) return false;
+      if (ui.status !== 'all' && p.status !== ui.status) return false;
+      if (!q) return true;
+      var hay = ER.fold([p.name, p.id, p.baseUrl, p.models.map(function (m) { return m.id; }).join(' '), p.keys.map(function (k) { return k.name; }).join(' ')].join(' '));
+      return hay.includes(q);
+    });
+    rows.sort(function (a, b) {
+      if (ui.sort === 'name') return a.name.localeCompare(b.name, 'vi');
+      if (ui.sort === 'requests') return b.metrics.requests - a.metrics.requests;
+      if (ui.sort === 'latency') return (a.metrics.latency || 99999) - (b.metrics.latency || 99999);
+      return a.priority - b.priority || a.name.localeCompare(b.name, 'vi');
+    });
+    return rows;
+  }
+
+  function renderMetrics() {
+    var total = state.providers.length;
+    var active = state.providers.filter(function (p) { return p.status === 'active'; }).length;
+    var degraded = state.providers.filter(function (p) { return p.status === 'degraded'; }).length;
+    var paused = state.providers.filter(function (p) { return p.status === 'paused'; }).length;
+    var keys = 0, okKeys = 0, untestedKeys = 0, totalModels = 0, onModels = 0, requests = 0, errSum = 0, errWeight = 0;
+    state.providers.forEach(function (p) {
+      var ks = keyStats(p);
+      keys += ks.total; okKeys += ks.ok; untestedKeys += ks.untested;
+      totalModels += p.models.length; onModels += enabledModels(p);
+      requests += p.metrics.requests || 0;
+      if (p.metrics.requests) { errSum += p.metrics.errorRate * p.metrics.requests; errWeight += p.metrics.requests; }
+    });
+    els.metrics.innerHTML =
+      '<div class="metric"><dt>Nhà cung cấp</dt><dd>' + total + '</dd>' +
+        '<p class="sub">' + active + ' hoạt động · ' + degraded + ' suy giảm · ' + paused + ' tắt</p></div>' +
+      '<div class="metric"><dt>Khóa API</dt><dd>' + keys + '</dd>' +
+        '<p class="sub">' + okKeys + ' hợp lệ' + (untestedKeys ? ' · ' + untestedKeys + ' chưa kiểm tra' : '') + '</p></div>' +
+      '<div class="metric"><dt>Model khả dụng</dt><dd>' + onModels + '<small>/ ' + totalModels + '</small></dd>' +
+        '<p class="sub">Đang bật trên toàn bộ nhà cung cấp</p></div>' +
+      '<div class="metric"><dt>Yêu cầu 24 giờ</dt><dd>' + ER.fmt.num(requests) + '</dd>' +
+        '<p class="sub">Tỷ lệ lỗi trung bình ' + ER.fmt.pct(errWeight ? errSum / errWeight : 0, 1) + '</p></div>';
+  }
+
+  function cardMarkup(p) {
+    var st = statusMeta(p);
+    var ks = keyStats(p);
+    var refCombos = state.combos.filter(function (c) { return c.targets.some(function (t) { return t.providerId === p.id; }); }).length;
+    return '<article class="card" data-provider-card="' + esc(p.id) + '">' +
+      '<div class="card-head">' +
+        '<div class="row">' +
+          '<span class="icon-tile' + (p.status === 'active' ? ' icon-tile--accent' : '') + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>' +
+          '<div style="min-width:0">' +
+            '<h3 class="card-title"><span class="truncate">' + esc(p.name) + '</span></h3>' +
+            '<div class="card-sub"><span class="mono">' + esc(p.id) + '</span> · ' + esc(CATEGORY_LABELS[p.category] || p.category) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="badge ' + st.cls + '"><span class="status ' + (st.cls === 'badge--ok' ? 'status--ok' : st.cls === 'badge--warn' ? 'status--warn' : st.cls === 'badge--fail' ? 'status--fail' : '') + '" style="color:inherit"></span>' + esc(st.label) + '</span>' +
+      '</div>' +
+      '<div class="card-meta">' +
+        '<span class="chip">' + esc(p.protocol === 'anthropic' ? 'Anthropic' : 'OpenAI') + '</span>' +
+        '<span class="chip">' + ks.total + ' khóa' + (ks.invalid ? ' · ' + ks.invalid + ' lỗi' : '') + '</span>' +
+        '<span class="chip">' + enabledModels(p) + '/' + p.models.length + ' model</span>' +
+        (refCombos ? '<span class="chip chip--accent">' + refCombos + ' combo</span>' : '') +
+      '</div>' +
+      '<div class="card-actions">' +
+        '<a class="btn btn--sm" href="provider-detail.html?id=' + encodeURIComponent(p.id) + '">Chi tiết</a>' +
+        '<button class="btn btn--sm" type="button" data-action="test" data-id="' + esc(p.id) + '">Kiểm tra</button>' +
+        '<button class="btn btn--sm" type="button" data-action="toggle" data-id="' + esc(p.id) + '">' + (p.status === 'paused' ? 'Bật' : 'Tạm dừng') + '</button>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-action="delete" data-id="' + esc(p.id) + '" aria-label="Xoá ' + esc(p.name) + '">Xoá</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function tableMarkup(rows) {
+    return '<div class="table-wrap"><table>' +
+      '<thead><tr><th scope="col">Nhà cung cấp</th><th scope="col">Trạng thái</th><th scope="col" class="num">Khóa</th>' +
+      '<th scope="col" class="num">Model</th><th scope="col" class="num">Yêu cầu 24h</th><th scope="col" class="num">Độ trễ</th>' +
+      '<th scope="col" class="num">Lỗi</th><th scope="col" class="num">Thao tác</th></tr></thead><tbody>' +
+      rows.map(function (p) {
+        var st = statusMeta(p);
+        var ks = keyStats(p);
+        return '<tr data-clickable data-href="provider-detail.html?id=' + encodeURIComponent(p.id) + '">' +
+          '<td><div class="td-provider"><span class="icon-tile" aria-hidden="true">' + esc(initials(p.name)) + '</span>' +
+            '<div style="min-width:0"><strong style="display:block;font-weight:600">' + esc(p.name) + '</strong>' +
+            '<span class="mono small muted">' + esc(p.id) + ' · ' + esc(CATEGORY_LABELS[p.category] || p.category) + '</span></div></div></td>' +
+          '<td><span class="badge ' + st.cls + '">' + esc(st.label) + '</span></td>' +
+          '<td class="num">' + ks.total + (ks.invalid ? ' <span class="text-fail">(' + ks.invalid + ' lỗi)</span>' : '') + '</td>' +
+          '<td class="num">' + enabledModels(p) + ' / ' + p.models.length + '</td>' +
+          '<td class="num">' + ER.fmt.num(p.metrics.requests) + '</td>' +
+          '<td class="num">' + (p.metrics.latency ? ER.fmt.num(p.metrics.latency) + ' ms' : '—') + '</td>' +
+          '<td class="num"><span class="code ' + (p.metrics.errorRate >= 3 ? 'code--fail' : p.metrics.errorRate >= 1 ? 'code--warn' : 'code--ok') + '">' + ER.fmt.pct(p.metrics.errorRate, 1) + '</span></td>' +
+          '<td><div class="table-actions">' +
+            '<button class="btn btn--sm" type="button" data-action="test" data-id="' + esc(p.id) + '">Kiểm tra</button>' +
+            '<button class="btn btn--sm" type="button" data-action="toggle" data-id="' + esc(p.id) + '">' + (p.status === 'paused' ? 'Bật' : 'Tạm dừng') + '</button>' +
+            '<button class="btn btn--sm btn--ghost" type="button" data-action="delete" data-id="' + esc(p.id) + '">Xoá</button>' +
+          '</div></td></tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  function renderList() {
+    var rows = filteredProviders();
+    els.count.textContent = rows.length === state.providers.length
+      ? state.providers.length + ' nhà cung cấp · cập nhật ' + ER.fmt.time(Date.now())
+      : 'Hiển thị ' + rows.length + ' / ' + state.providers.length + ' nhà cung cấp';
+    if (!rows.length) {
+      els.list.innerHTML = '<div class="empty-state"><strong>Không có nhà cung cấp khớp bộ lọc</strong>' +
+        '<p>Thử xoá ô tìm kiếm hoặc chọn lại danh mục, trạng thái.</p>' +
+        '<button class="btn btn--sm" type="button" id="clearFiltersBtn">Xoá bộ lọc</button></div>';
+      var clear = document.getElementById('clearFiltersBtn');
+      if (clear) clear.addEventListener('click', function () {
+        ui.query = ''; ui.category = 'all'; ui.status = 'all';
+        els.search.value = ''; els.category.value = 'all'; els.status.value = 'all';
+        render();
+      });
+      return;
+    }
+    if (ui.view === 'table') {
+      els.list.innerHTML = tableMarkup(rows);
+    } else {
+      els.list.innerHTML = '<div class="prov-grid">' + rows.map(cardMarkup).join('') + '</div>';
+    }
+  }
+
+  function render() { renderMetrics(); renderList(); }
+
+  /* Filters */
+  els.search.addEventListener('input', ER.debounce(function () { ui.query = els.search.value; renderList(); }, 120));
+  els.category.addEventListener('change', function () { ui.category = els.category.value; renderList(); });
+  els.status.addEventListener('change', function () { ui.status = els.status.value; renderList(); });
+  els.sort.addEventListener('change', function () { ui.sort = els.sort.value; renderList(); });
+  els.viewSeg.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-view]');
+    if (!btn) return;
+    ui.view = btn.getAttribute('data-view');
+    ER.$$('button', els.viewSeg).forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+    renderList();
+  });
+
+  /* Row actions */
+  function fakeDelay(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  function testProvider(p, silent) {
+    return fakeDelay(420 + Math.round(Math.random() * 320)).then(function () {
+      var untested = p.keys.filter(function (k) { return k.status === 'untested'; });
+      if (!p.keys.length) {
+        if (!silent) ER.toast(p.name + ' không cấu hình khóa nào (nhà cung cấp cục bộ).', 'info');
+        return;
+      }
+      if (!untested.length) {
+        p.keys.forEach(function (k) { if (k.enabled !== false) k.checkedAt = Date.now(); });
+      } else {
+        untested.forEach(function (k) { k.status = 'ok'; k.checkedAt = Date.now(); });
+      }
+      var latency = p.metrics.latency || Math.round(180 + Math.random() * 300);
+      if (p.status === 'degraded') {
+        if (!silent) ER.toast(p.name + ' phản hồi hợp lệ nhưng chậm (' + ER.fmt.ms(latency) + '). Trạng thái vẫn là suy giảm.', 'warn', 'Kiểm tra hoàn tất');
+      } else if (!silent) {
+        ER.toast(p.name + ': khóa hợp lệ, phản hồi ' + ER.fmt.ms(latency) + '.', 'ok', 'Kết nối thành công');
+      }
+      ERData.save();
+      render();
+    });
+  }
+
+  function toggleProvider(p) {
+    if (p.status === 'paused') {
+      p.status = 'active';
+      ER.toast('Đã bật ' + p.name + '.', 'ok');
+    } else {
+      p.status = 'paused';
+      ER.toast('Đã tạm dừng ' + p.name + '. Các combo sẽ bỏ qua nhà cung cấp này.', 'info');
+    }
+    p.updatedAt = Date.now();
+    ERData.save();
+    render();
+  }
+
+  function deleteProvider(p) {
+    var refCombos = state.combos.filter(function (c) { return c.targets.some(function (t) { return t.providerId === p.id; }); });
+    if (refCombos.length) {
+      ER.toast('Không thể xoá ' + p.name + ': đang được dùng trong combo ' + refCombos.map(function (c) { return c.name; }).join(', ') + '.', 'fail', 'Nhà cung cấp còn được tham chiếu');
+      return;
+    }
+    ER.confirm({
+      title: 'Xoá nhà cung cấp ' + p.name + '?',
+      description: 'Toàn bộ ' + keyStats(p).total + ' khóa và ' + p.models.length + ' model đã cấu hình sẽ bị xoá khỏi LMDB. Thao tác này không thể hoàn tác.',
+      confirmLabel: 'Xoá nhà cung cấp', danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      state.providers = state.providers.filter(function (x) { return x.id !== p.id; });
+      ERData.state.providers = state.providers;
+      ERData.save();
+      render();
+      ER.toast('Đã xoá ' + p.name + '.', 'ok');
+    });
+  }
+
+  els.list.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-action]');
+    if (btn) {
+      ev.stopPropagation();
+      var p = ERData.provider(btn.getAttribute('data-id'));
+      if (!p) return;
+      var action = btn.getAttribute('data-action');
+      if (action === 'test') {
+        btn.disabled = true; btn.textContent = 'Đang kiểm tra…';
+        testProvider(p, false).finally(function () { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Kiểm tra'; } });
+      } else if (action === 'toggle') toggleProvider(p);
+      else if (action === 'delete') deleteProvider(p);
+      return;
+    }
+    var row = ev.target.closest('tr[data-href]');
+    if (row) location.href = row.getAttribute('data-href');
+  });
+
+  /* Test all */
+  els.testAll.addEventListener('click', function () {
+    if (testingAll) return;
+    testingAll = true;
+    var targets = state.providers.filter(function (p) { return p.keys.length > 0; });
+    var original = els.testAll.textContent;
+    els.testAll.disabled = true;
+    var okCount = 0, warnCount = 0, cursor = 0;
+    function step() {
+      if (cursor >= targets.length) {
+        testingAll = false;
+        els.testAll.disabled = false;
+        els.testAll.textContent = original;
+        ERData.save();
+        render();
+        ER.toast('Đã kiểm tra ' + targets.length + ' nhà cung cấp: ' + okCount + ' hợp lệ' + (warnCount ? ', ' + warnCount + ' suy giảm' : '') + '.', warnCount ? 'warn' : 'ok', 'Kiểm tra hoàn tất');
+        return;
+      }
+      var p = targets[cursor];
+      els.testAll.textContent = 'Đang kiểm tra ' + (cursor + 1) + '/' + targets.length + '…';
+      fakeDelay(260).then(function () {
+        p.keys.forEach(function (k) { if (k.enabled !== false) { if (k.status === 'untested') k.status = 'ok'; k.checkedAt = Date.now(); } });
+        if (p.status === 'degraded') warnCount++; else okCount++;
+        cursor++;
+        step();
+      });
+    }
+    step();
+  });
+
+  /* Add provider dialog */
+  var selectedPreset = null;
+  var nameTouched = false, idTouched = false;
+
+  function renderPresets() {
+    els.presetGrid.innerHTML = PRESETS.map(function (preset) {
+      return '<button type="button" class="preset-btn" data-preset="' + esc(preset.key) + '" aria-pressed="' + (selectedPreset === preset.key) + '">' +
+        '<span class="icon-tile" aria-hidden="true">' + esc(preset.mark) + '</span>' +
+        '<span><strong>' + esc(preset.label) + '</strong><small>' + esc(preset.hint) + '</small></span></button>';
+    }).join('');
+  }
+
+  function applyPreset(key) {
+    var preset = PRESETS.find(function (p) { return p.key === key; });
+    if (!preset) return;
+    selectedPreset = key;
+    renderPresets();
+    var f = els.form.elements;
+    f.name.value = preset.name;
+    f.id.value = preset.id;
+    f.protocol.value = preset.protocol;
+    f.category.value = preset.category;
+    f.baseUrl.value = preset.baseUrl;
+    if (key === 'ollama') { f.apiKey.value = ''; f.priority.value = 10; f.retries.value = 0; f.timeoutMs.value = 120000; }
+    else if (key === 'custom') { f.priority.value = 5; f.retries.value = 2; f.timeoutMs.value = 30000; }
+    else { f.priority.value = 5; f.retries.value = 2; f.timeoutMs.value = 30000; }
+    nameTouched = !!preset.name; idTouched = !!preset.id;
+    els.error.hidden = true;
+    if (key !== 'custom') f.apiKey.focus();
+  }
+
+  function openAddDialog() {
+    els.form.reset();
+    selectedPreset = null;
+    nameTouched = false; idTouched = false;
+    renderPresets();
+    els.form.elements.priority.value = '5';
+    els.form.elements.retries.value = '2';
+    els.form.elements.timeoutMs.value = '30000';
+    els.error.hidden = true;
+    ER.openModal(els.dialog);
+    els.form.elements.name.focus();
+  }
+  document.getElementById('addProviderBtn').addEventListener('click', openAddDialog);
+
+  els.presetGrid.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-preset]');
+    if (btn) applyPreset(btn.getAttribute('data-preset'));
+  });
+  els.form.elements.name.addEventListener('input', function () {
+    nameTouched = els.form.elements.name.value.trim().length > 0;
+    if (!idTouched) els.form.elements.id.value = slugify(els.form.elements.name.value);
+  });
+  els.form.elements.id.addEventListener('input', function () {
+    idTouched = els.form.elements.id.value.trim().length > 0;
+    els.form.elements.id.value = slugify(els.form.elements.id.value);
+  });
+
+  function validBaseUrl(value, category) {
+    if (category === 'local') return /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(value);
+    return /^https:\/\/[^\s/]+/i.test(value);
+  }
+
+  els.form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = els.form.elements;
+    var name = f.name.value.trim();
+    var id = slugify(f.id.value.trim() || f.name.value.trim());
+    var baseUrl = f.baseUrl.value.trim();
+    var category = f.category.value;
+    var protocol = f.protocol.value;
+    var priority = Math.max(1, Math.min(10, parseInt(f.priority.value, 10) || 5));
+    var timeoutMs = Math.max(1000, Math.min(600000, parseInt(f.timeoutMs.value, 10) || 30000));
+    var retries = Math.max(0, Math.min(5, parseInt(f.retries.value, 10) || 0));
+    var apiKey = f.apiKey.value.trim();
+
+    function fail(message, field) {
+      els.error.textContent = message;
+      els.error.hidden = false;
+      if (field && field.focus) field.focus();
+    }
+    if (name.length < 2) return fail('Tên hiển thị cần ít nhất 2 ký tự.', f.name);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) return fail('ID định danh chỉ gồm chữ thường, số và dấu gạch ngang.', f.id);
+    if (state.providers.some(function (p) { return p.id === id; })) return fail('ID "' + id + '" đã tồn tại. Chọn ID khác.', f.id);
+    if (!validBaseUrl(baseUrl, category)) {
+      return fail(category === 'local' ? 'Nhà cung cấp cục bộ chỉ chấp nhận http://127.0.0.1 hoặc http://localhost.' : 'Base URL phải bắt đầu bằng https:// (chỉ nhà cung cấp cục bộ được dùng HTTP).', f.baseUrl);
+    }
+
+    var now = Date.now();
+    var provider = {
+      id: id, name: name, category: category, protocol: protocol,
+      baseUrl: baseUrl, status: 'active', priority: priority, region: category === 'local' ? 'local' : 'global',
+      proxyGroupId: null, keyStrategy: f.keyStrategy.value, timeoutMs: timeoutMs, retries: retries,
+      notes: f.notes.value.trim(), createdAt: now, updatedAt: now, customHeaders: [],
+      metrics: { requests: 0, tokens: 0, latency: 0, errorRate: 0, uptime: 0 },
+      quota: null,
+      keys: apiKey ? [{
+        id: ERData.nextId('k_' + id), name: 'Khóa chính', prefix: apiKey.slice(0, Math.min(18, apiKey.length)),
+        secret: apiKey, status: 'ok', weight: 100, enabled: true, requests: 0, tokens: 0,
+        lastUsedAt: null, checkedAt: now, quotas: [], local: null
+      }] : [],
+      models: []
+    };
+    state.providers.push(provider);
+    ERData.save();
+    ER.closeModal(els.dialog);
+    ui.status = 'all'; ui.category = 'all'; ui.query = ''; els.search.value = ''; els.status.value = 'all'; els.category.value = 'all';
+    render();
+    ER.toast('Đã thêm ' + name + '. Mở trang chi tiết để thêm model và định tuyến.', 'ok', 'Đã lưu nhà cung cấp');
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
+</body>
+</html>

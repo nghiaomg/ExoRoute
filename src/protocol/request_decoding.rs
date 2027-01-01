@@ -4,7 +4,7 @@ use super::*;
 /// Captures top-level request fields that have no slot in the canonical model.
 /// `metadata` is the only channel the encoders use for unmodeled options, so a
 /// field omitted here would never reach the upstream provider.
-fn unmodeled_metadata(body: &Value, modeled: &[&str]) -> BTreeMap<String, Value> {
+pub(super) fn unmodeled_metadata(body: &Value, modeled: &[&str]) -> BTreeMap<String, Value> {
     let mut metadata = BTreeMap::new();
     if let Some(object) = body.as_object() {
         for (key, value) in object {
@@ -16,12 +16,54 @@ fn unmodeled_metadata(body: &Value, modeled: &[&str]) -> BTreeMap<String, Value>
     metadata
 }
 
-pub(super) fn decode_request(protocol: Protocol, body: &Value) -> Result<CanonicalRequest, String> {
-    match protocol {
-        Protocol::ChatCompletions => decode_chat_request(body),
-        Protocol::Responses => decode_responses_request(body),
-        Protocol::Messages => decode_messages_request(body),
+/// Per-client-protocol canonical request decoding behind the registry.
+pub(super) trait ClientRequestDecoder: Sync {
+    fn decode_request(&self, body: &Value) -> Result<CanonicalRequest, String>;
+}
+
+struct ChatRequestDecoder;
+struct ResponsesRequestDecoder;
+struct MessagesRequestDecoder;
+struct GoogleRequestDecoder;
+
+impl ClientRequestDecoder for GoogleRequestDecoder {
+    fn decode_request(&self, body: &Value) -> Result<CanonicalRequest, String> {
+        super::google::decode_google_request(body)
     }
+}
+
+impl ClientRequestDecoder for ChatRequestDecoder {
+    fn decode_request(&self, body: &Value) -> Result<CanonicalRequest, String> {
+        decode_chat_request(body)
+    }
+}
+
+impl ClientRequestDecoder for ResponsesRequestDecoder {
+    fn decode_request(&self, body: &Value) -> Result<CanonicalRequest, String> {
+        decode_responses_request(body)
+    }
+}
+
+impl ClientRequestDecoder for MessagesRequestDecoder {
+    fn decode_request(&self, body: &Value) -> Result<CanonicalRequest, String> {
+        decode_messages_request(body)
+    }
+}
+
+static CLIENT_REQUEST_DECODERS: &[(Protocol, &dyn ClientRequestDecoder)] = &[
+    (Protocol::ChatCompletions, &ChatRequestDecoder),
+    (Protocol::Responses, &ResponsesRequestDecoder),
+    (Protocol::Messages, &MessagesRequestDecoder),
+    (Protocol::GoogleGenerateContent, &GoogleRequestDecoder),
+];
+
+pub(super) fn decode_request(protocol: Protocol, body: &Value) -> Result<CanonicalRequest, String> {
+    CLIENT_REQUEST_DECODERS
+        .iter()
+        .find(|(candidate, _)| *candidate == protocol)
+        .map(|(_, decoder)| *decoder)
+        .ok_or_else(|| format!("request decoder is not registered for {protocol:?}"))?
+        .decode_request(body)
 }
 
 fn decode_chat_request(body: &Value) -> Result<CanonicalRequest, String> {

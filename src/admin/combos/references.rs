@@ -12,7 +12,8 @@
 
 use super::*;
 use crate::config::{MAX_COMBO_NESTING_DEPTH, MAX_ROUTE_TARGETS};
-use crate::infra::storage::{ReadTxn, Record, StorageError, Table, WriteTxn};
+use crate::infra::db::stores::RouteStore;
+use crate::infra::storage::{ReadTxn, Record, StorageError, WriteTxn};
 use std::collections::HashMap;
 
 /// Reachable combos one root may walk before it fails closed.
@@ -92,16 +93,12 @@ trait ComboNodeReader {
 
 impl ComboNodeReader for ReadTxn<'_, '_> {
     fn route_record(&self, combo_id: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::Routes, combo_id)
+        RouteStore::route_record(self, combo_id)
     }
 
     fn target_records(&self, combo_id: &str) -> Result<Vec<Record>, StorageError> {
         Ok(self
-            .scan_prefix::<Record>(
-                Table::RouteTargets,
-                &storage::route_target_prefix(combo_id)?,
-                MAX_ROUTE_TARGETS_PAGE,
-            )?
+            .route_targets(combo_id, MAX_ROUTE_TARGETS_PAGE)?
             .into_iter()
             .map(|(_, record)| record)
             .collect())
@@ -110,16 +107,12 @@ impl ComboNodeReader for ReadTxn<'_, '_> {
 
 impl ComboNodeReader for WriteTxn<'_, '_> {
     fn route_record(&self, combo_id: &str) -> Result<Option<Record>, StorageError> {
-        self.get::<Record>(Table::Routes, combo_id)
+        RouteStore::route_record(self, combo_id)
     }
 
     fn target_records(&self, combo_id: &str) -> Result<Vec<Record>, StorageError> {
         Ok(self
-            .scan_prefix::<Record>(
-                Table::RouteTargets,
-                &storage::route_target_prefix(combo_id)?,
-                MAX_ROUTE_TARGETS_PAGE,
-            )?
+            .route_targets(combo_id, MAX_ROUTE_TARGETS_PAGE)?
             .into_iter()
             .map(|(_, record)| record)
             .collect())
@@ -141,18 +134,14 @@ impl ComboStore for WriteTxn<'_, '_> {
 impl ComboReferences for ReadTxn<'_, '_> {
     fn referencing_routes(&self, combo_id: &str) -> Result<Vec<String>, StorageError> {
         Ok(self
-            .scan_prefix::<String>(
-                Table::RouteTargetComboIndex,
-                &storage::route_target_combo_index_prefix(combo_id)?,
-                MAX_COMBO_NESTING_SCAN + 1,
-            )?
+            .route_target_combo_index_page(combo_id, MAX_COMBO_NESTING_SCAN + 1)?
             .into_iter()
             .map(|(_, route_id)| route_id)
             .collect())
     }
 
     fn route_name(&self, combo_id: &str) -> Result<Option<String>, StorageError> {
-        let Some(record) = self.get::<Record>(Table::Routes, combo_id)? else {
+        let Some(record) = RouteStore::route_record(self, combo_id)? else {
             return Ok(None);
         };
         Ok(record.optional_text("name")?.map(str::to_owned))
@@ -162,18 +151,14 @@ impl ComboReferences for ReadTxn<'_, '_> {
 impl ComboReferences for WriteTxn<'_, '_> {
     fn referencing_routes(&self, combo_id: &str) -> Result<Vec<String>, StorageError> {
         Ok(self
-            .scan_prefix::<String>(
-                Table::RouteTargetComboIndex,
-                &storage::route_target_combo_index_prefix(combo_id)?,
-                MAX_COMBO_NESTING_SCAN + 1,
-            )?
+            .route_target_combo_index_page(combo_id, MAX_COMBO_NESTING_SCAN + 1)?
             .into_iter()
             .map(|(_, route_id)| route_id)
             .collect())
     }
 
     fn route_name(&self, combo_id: &str) -> Result<Option<String>, StorageError> {
-        let Some(record) = self.get::<Record>(Table::Routes, combo_id)? else {
+        let Some(record) = RouteStore::route_record(self, combo_id)? else {
             return Ok(None);
         };
         Ok(record.optional_text("name")?.map(str::to_owned))
@@ -444,7 +429,7 @@ pub(crate) fn validate_stored_graph<'ids, S: ComboStore>(
 /// This pre-check produces a precise 400. The same walk runs again inside the
 /// save transaction, where it is the authoritative one.
 pub(super) async fn validate_combo_references(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     combo_id: String,
     pending: PendingCombo,
 ) -> Result<(), (StatusCode, Json<Value>)> {
@@ -474,7 +459,6 @@ pub(super) fn ensure_reference_graph<S: ComboStore>(
     }
 }
 
-/// Names the combos that reference `combo_id`, for a blocked deletion.
 pub(super) fn referencing_combo_names<S: ComboReferences>(
     store: &S,
     combo_id: &str,

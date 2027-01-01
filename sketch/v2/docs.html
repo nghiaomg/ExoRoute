@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tài liệu · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+</head>
+<body data-page="docs">
+<div class="docs-workspace">
+  <aside class="docs-sidebar" id="docsSidebar" aria-label="Điều hướng tài liệu"></aside>
+  <button class="docs-scrim" id="docsScrim" type="button" aria-label="Đóng điều hướng tài liệu"></button>
+  <div class="docs-main" id="main">
+    <header class="docs-topbar" id="docsTopbar"></header>
+    <div class="docs-body">
+      <article class="docs-article">
+        <div class="docs-page">
+          <section class="docs-hero">
+            <div class="docs-hero-copy">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>TÀI LIỆU EXOROUTE</div>
+              <h1>Một gateway cục bộ cho mọi model bạn dùng.</h1>
+              <p class="docs-hero-intro">Điều phối lưu lượng tương thích OpenAI và Anthropic qua một endpoint được kiểm soát, kết hợp nhiều nhà cung cấp với dự phòng, và giữ khóa nhà cung cấp phía sau gateway của riêng bạn.</p>
+              <div class="docs-hero-actions">
+                <a class="docs-primary-button" href="docs-quickstart.html">Bắt đầu nhanh <span aria-hidden="true">→</span></a>
+                <a class="docs-secondary-button" href="docs-integrations.html">Cấu hình tích hợp</a>
+              </div>
+              <div class="docs-badge-row">
+                <span>✓ Tương thích OpenAI</span>
+                <span>✓ Tương thích Anthropic</span>
+                <span>✓ Ưu tiên cục bộ</span>
+                <span>✓ Sẵn sàng dự phòng</span>
+              </div>
+            </div>
+            <div class="docs-hero-visual" aria-hidden="true">
+              <div class="docs-visual-glow"></div>
+              <div class="docs-orbit docs-orbit-one"></div>
+              <div class="docs-orbit docs-orbit-two"></div>
+              <div class="docs-visual-node docs-node-client"><span>CL</span>Ứng dụng của bạn</div>
+              <div class="docs-visual-node docs-node-provider"><span>PV</span>Nhà cung cấp</div>
+              <div class="docs-visual-node docs-node-key"><span>KY</span>API key</div>
+              <div class="docs-visual-center">
+                <div class="docs-visual-center-mark">EX</div>
+                <strong>ExoRoute</strong>
+                <small>127.0.0.1:8686</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>LỘ TRÌNH</div>
+              <h2 id="bat-dau">Bắt đầu trong vài phút</h2>
+              <p>Chọn đúng nhu cầu hiện tại của bạn: cài đặt lần đầu, kết nối công cụ đang dùng, hoặc tra cứu hợp đồng API.</p>
+            </div>
+            <div class="docs-card-grid">
+              <a class="docs-link-card" href="docs-quickstart.html">
+                <span class="docs-link-card-icon" aria-hidden="true">01</span>
+                <span>
+                  <h2>Bắt đầu nhanh</h2>
+                  <p>Từ bản cài mới đến yêu cầu gateway đầu tiên được xác minh trong vài phút.</p>
+                  <strong>Cài đặt và chạy →</strong>
+                </span>
+              </a>
+              <a class="docs-link-card" href="docs-integrations.html">
+                <span class="docs-link-card-icon" aria-hidden="true">02</span>
+                <span>
+                  <h2>Tích hợp</h2>
+                  <p>Sao chép cấu hình hoạt động được cho SDK, Cursor, Continue, Cline và Roo Code.</p>
+                  <strong>Kết nối công cụ →</strong>
+                </span>
+              </a>
+              <a class="docs-link-card" href="docs-reference.html">
+                <span class="docs-link-card-icon" aria-hidden="true">03</span>
+                <span>
+                  <h2>Tham chiếu API</h2>
+                  <p>Dùng đúng endpoint, giao thức, header xác thực và alias model.</p>
+                  <strong>Đọc tham chiếu →</strong>
+                </span>
+              </a>
+            </div>
+          </section>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>KIẾN TRÚC</div>
+              <h2 id="duong-di-yeu-cau">Đường đi của yêu cầu luôn đơn giản</h2>
+              <p>Ứng dụng khách chỉ cần một base URL và một khóa ExoRoute. ExoRoute chọn đích combo đã cấu hình, chuyển đổi giao thức khi cần và ghi lại yêu cầu cục bộ.</p>
+            </div>
+            <div class="docs-flow">
+              <div class="docs-flow-item"><span class="docs-flow-number">01</span><div><strong>Công cụ của bạn</strong><p>SDK, trình soạn thảo, CLI hoặc curl gửi yêu cầu API chuẩn.</p></div></div>
+              <div class="docs-flow-item"><span class="docs-flow-number">02</span><div><strong>Xác thực &amp; định tuyến</strong><p>Kiểm tra khóa gateway, phân giải combo alias và áp dụng thử lại có giới hạn.</p></div></div>
+              <div class="docs-flow-item"><span class="docs-flow-number">03</span><div><strong>Chuyển đổi giao thức</strong><p>Dịch giữa Chat Completions, Responses và Anthropic Messages khi hai phía khác nhau.</p></div></div>
+              <div class="docs-flow-item"><span class="docs-flow-number">04</span><div><strong>Nhà cung cấp</strong><p>Thông tin xác thực và model thượng nguồn nhận yêu cầu đã dịch, kết quả được ghi log cục bộ.</p></div></div>
+            </div>
+          </section>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>KHẢ NĂNG</div>
+              <h2 id="tinh-nang-chinh">Những gì ExoRoute xử lý thay bạn</h2>
+            </div>
+            <div class="docs-guide-grid">
+              <div class="docs-guide-card">
+                <h3>Dự phòng &amp; cầu dao</h3>
+                <p>Combo xếp đích theo thứ tự ưu tiên, trọng số, luân phiên hoặc chuyển dự phòng. Lỗi 429, 5xx và timeout có thể chuyển sang đích kế tiếp.</p>
+                <div class="row gap-8"><a class="text-link" href="combos.html">Xem combo</a><span class="text-muted small">·</span><a class="text-link" href="providers.html">Nhà cung cấp</a></div>
+              </div>
+              <div class="docs-guide-card">
+                <h3>Một khóa cho nhiều nhà cung cấp</h3>
+                <p>Khóa gateway tách biệt hoàn toàn khỏi khóa nhà cung cấp, có thể giới hạn theo nhà cung cấp, model, tốc độ, ngân sách và thời hạn.</p>
+                <div class="row gap-8"><a class="text-link" href="api-keys.html">Quản lý API key</a><span class="text-muted small">·</span><a class="text-link" href="docs-reference.html#xac-thuc">Xác thực</a></div>
+              </div>
+              <div class="docs-guide-card">
+                <h3>Nhật ký &amp; quan sát cục bộ</h3>
+                <p>Mỗi yêu cầu được ghi vào LMDB với model, đích đã thử, trạng thái, độ trễ, token và chi phí ước tính — không rời khỏi máy của bạn.</p>
+                <div class="row gap-8"><a class="text-link" href="requests.html">Mở nhật ký yêu cầu</a><span class="text-muted small">·</span><a class="text-link" href="quota.html">Hạn mức</a></div>
+              </div>
+              <div class="docs-guide-card">
+                <h3>Phong cách đầu ra có kiểm soát</h3>
+                <p>Ba phong cách toàn cục (terse-prose, less-code, ponytail) chèn chỉ dẫn tiếng Anh một lần sau khi giải mã, bị bỏ qua trước tác vụ nhạy cảm.</p>
+                <div class="row gap-8"><a class="text-link" href="settings.html#styles">Cài đặt output styles</a></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="docs-section">
+            <div class="docs-section-title">
+              <div class="docs-kicker"><span class="docs-kicker-line"></span>VẬN HÀNH</div>
+              <h2 id="ranh-gioi-bao-mat">Giữ ranh giới bảo mật có chủ đích</h2>
+            </div>
+            <div class="docs-security-callout">
+              <span class="docs-security-icon" aria-hidden="true">✓</span>
+              <div>
+                <strong>Loopback là mặc định, không phải tùy chọn tạm thời.</strong>
+                <p>Listener gateway chỉ lắng nghe loopback vì bản thân ExoRoute không cung cấp TLS. Để truy cập từ xa, hãy kết thúc TLS tại reverse proxy và chuyển tiếp tới ExoRoute qua loopback. Không bao giờ đặt thông tin xác thực nhà cung cấp hoặc <code class="docs-inline-code">EXOROUTE_MASTER_KEY</code> trong công cụ ứng dụng khách.</p>
+                <div class="row row--wrap gap-12 mt-8">
+                  <a class="docs-secondary-button" href="docs-reference.html#ranh-gioi-van-hanh" style="height:32px;font-size:12px">Ranh giới vận hành</a>
+                  <a class="text-link" href="help.html">Trung tâm trợ giúp →</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="docs-next-card">
+            <div>
+              <div class="docs-kicker">TIẾP THEO</div>
+              <h2>Cài đặt ExoRoute lần đầu?</h2>
+              <p>Làm theo hướng dẫn từng bước để có một tiến trình, một nhà cung cấp, một combo alias và yêu cầu được xác minh.</p>
+            </div>
+            <a class="docs-primary-button" href="docs-quickstart.html">Bắt đầu nhanh →</a>
+          </section>
+          <nav class="docs-pager" aria-label="Phân trang tài liệu">
+            <span></span>
+            <a class="next" href="docs-quickstart.html"><span>Tiếp theo</span><strong>Bắt đầu nhanh →</strong></a>
+          </nav>
+        </div>
+      </article>
+      <aside class="docs-outline" id="docsOutline" aria-label="Mục lục trang"></aside>
+    </div>
+  </div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>ER.mountDocs('docs');</script>
+</body>
+</html>

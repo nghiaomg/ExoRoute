@@ -81,6 +81,7 @@ export interface ProviderKey {
   usage_budget_30d_micros?: number | null;
   last_error?: string | null;
   last_test_passed?: boolean | null;
+  last_test_state?: 'completed' | 'deferred' | string | null;
   last_test_status?: number | null;
   created_at: string;
   last_used_at?: string | null;
@@ -89,14 +90,14 @@ export interface ProviderKey {
 export interface ProviderUsageQuota {
   id: string;
   label: string;
-  /** Deprecated consumed percentage. Use remaining_percent for quota UI. */
+  
   used_percent: number;
-  /** 0 means quota exhausted; 100 means the full quota remains. */
+  
   remaining_percent: number;
   used_amount?: number | null;
   limit_amount?: number | null;
   unit?: string | null;
-  /** Unix timestamp in seconds. */
+  
   reset_at?: number | null;
   window_seconds?: number | null;
   uncapped?: boolean;
@@ -144,7 +145,7 @@ export interface ProviderUsageAccount {
       missing_cost_events: number;
     }>;
   } | null;
-  /** Unix timestamp in milliseconds. */
+  
   fetched_at_ms?: number | null;
   message?: string | null;
 }
@@ -167,6 +168,7 @@ export interface ProviderKeyPage {
 export interface ProviderKeyTest {
   index: number;
   test_passed: boolean;
+  test_state?: 'completed' | 'deferred' | string | null;
   status?: number | null;
   message?: string | null;
   warning?: string | null;
@@ -204,12 +206,12 @@ export interface ProviderKeyStrategyResult {
 export interface ProviderAuthStartResult {
   flow_id: string;
   authorization_url: string;
-  /** Present when the adapter signs in with a device code. */
+  
   method?: 'authorization_code' | 'device_code';
-  /** The code the operator approves in the provider's own page. */
+  
   user_code?: string;
   expires_in?: number;
-  /** How often the dashboard may poll the device authorization. */
+  
   interval?: number;
 }
 
@@ -264,9 +266,9 @@ export interface ProviderQuotaResult {
   window_seconds: number;
   requests_last_60_seconds: number;
   target_rpm: number;
-  /** 0 means the local target is exhausted; 100 means it is full. */
+  
   remaining_percent: number;
-  /** Deprecated consumed percentage. Use remaining_percent for quota UI. */
+  
   used_percent: number;
   coverage_seconds: number;
   sampled_at_ms: number;
@@ -274,3 +276,21 @@ export interface ProviderQuotaResult {
   source: 'exoroute_local' | string;
   nvidia_source: 'not_documented' | string;
 }
+
+export interface ProviderQuotaOverviewRow {
+  provider_id: string;
+  name: string;
+  adapter_id: string;
+  status: 'known' | 'unknown' | 'unsupported';
+  known_keys: number;
+  limit_reached_keys: number;
+  best_headroom_percent: number | null;
+  next_reset_at: number | null;
+  fetched_at_ms: number | null;
+}
+
+export interface ProviderQuotaOverviewPage {
+  providers: ProviderQuotaOverviewRow[];
+  next_cursor: string | null;
+}
+

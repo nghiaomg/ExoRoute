@@ -1,7 +1,9 @@
 use crate::protocol::UpstreamProtocol;
 use crate::provider_adapters::AdapterRequestContext;
+use crate::provider_adapters::BodyAdapter;
+use crate::provider_adapters::CredentialPolicyAdapter;
+use crate::provider_adapters::EndpointAdapter;
 use crate::provider_adapters::OAuthRequestAuth;
-use crate::provider_adapters::ProviderAdapter;
 use crate::provider_adapters::UpstreamAuthContext;
 use crate::provider_adapters::antigravity::ANTIGRAVITY_ADAPTER;
 use crate::provider_adapters::antigravity::antigravity_oauth;
@@ -69,7 +71,10 @@ fn google_sse_rejects_thought_only_terminal_response_without_http_status() {
 #[tokio::test]
 async fn wraps_google_request_with_cloud_code_envelope() {
     let database = crate::support::test_support::TestDatabase::open().await;
-    let state = AppState::new(database.config(), database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        database.config(),
+        database.db.clone(),
+    ));
     let auth = OAuthRequestAuth {
         access_token: "oauth-secret".to_owned(),
         account_id: None,
@@ -81,12 +86,10 @@ async fn wraps_google_request_with_cloud_code_envelope() {
     let preparation = ANTIGRAVITY_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: &state,
+                services: &state,
                 base_url: antigravity_oauth::RUNTIME_BASE_URL,
-                adapter_base_url_override: None,
                 model: "ag/gemini-3.7-flash",
                 request_id: "request-1",
-                streaming: true,
                 auth: UpstreamAuthContext {
                     auth_type: "antigravity_oauth",
                     auth_header: None,
@@ -135,12 +138,10 @@ async fn wraps_google_request_with_cloud_code_envelope() {
     ANTIGRAVITY_ADAPTER
         .prepare_upstream_request(
             AdapterRequestContext {
-                state: &state,
+                services: &state,
                 base_url: antigravity_oauth::RUNTIME_BASE_URL,
-                adapter_base_url_override: None,
                 model: "ag/gemini-3.7-flash",
                 request_id: "request-2",
-                streaming: true,
                 auth: UpstreamAuthContext {
                     auth_type: "antigravity_oauth",
                     auth_header: None,

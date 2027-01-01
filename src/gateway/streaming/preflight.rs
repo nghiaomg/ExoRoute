@@ -80,7 +80,7 @@ pub(crate) fn preflight_frame(
         }
     }
     if data == "[DONE]" {
-        return if upstream_protocol == UpstreamProtocol::ChatCompletions {
+        return if upstream_protocol.done_sentinel_terminates() {
             Ok(PreflightFrame::Retryable(
                 "upstream completed the response without content".to_owned(),
             ))
@@ -102,15 +102,17 @@ pub(crate) fn preflight_frame(
     } else {
         event_type
     };
-    if upstream_protocol == UpstreamProtocol::Responses {
+    let extractor = crate::protocol::stream_frame_extractor(upstream_protocol)
+        .expect("every upstream protocol registers an extractor");
+    if extractor.observes_typed_events() {
         responses_accumulator.observe(response_event_type, &value, max_response_bytes)?;
     }
-    let responses_terminal = (upstream_protocol == UpstreamProtocol::Responses)
+    let responses_terminal = extractor
+        .observes_typed_events()
         .then(|| responses_terminal_state(&event_name, &value))
         .flatten();
     let provider_failed = matches!(responses_terminal, Some(ResponsesTerminal::Failed))
-        || (upstream_protocol != UpstreamProtocol::Responses
-            && (event_name == "error" || event_type == "error"));
+        || (extractor.bare_error_is_failure() && (event_name == "error" || event_type == "error"));
     if provider_failed {
         return Ok(PreflightFrame::Retryable(extract_stream_error(
             &event_name,
@@ -118,7 +120,7 @@ pub(crate) fn preflight_frame(
         )));
     }
 
-    let google_update = if upstream_protocol == UpstreamProtocol::GoogleGenerateContent {
+    let google_update = if extractor.has_native_stream_tool_calls() {
         Some(parse_google_stream_update(&value).map_err(|error| error.to_owned())?)
     } else {
         None
@@ -137,23 +139,28 @@ pub(crate) fn preflight_frame(
     }
     let has_output = extract_stream_text(upstream_protocol, &event_name, &value)
         .is_some_and(|text| !text.trim().is_empty())
-        || (upstream_protocol == UpstreamProtocol::Messages
+        || (extractor.has_structured_output_probe()
             && has_messages_stream_output(&event_name, &value))
         || encode_responses_image_event(upstream_protocol, client_protocol, &event_name, &value)
             .is_some()
-        || (upstream_protocol == UpstreamProtocol::ChatCompletions
+        || (extractor.has_incremental_tool_deltas()
             && extract_chat_stream_tool_delta(&value).is_some())
-        || (upstream_protocol == UpstreamProtocol::ChatCompletions
+        || (extractor.has_incremental_tool_deltas()
             && extract_chat_stream_reasoning_delta(&value)
                 .is_some_and(|text| !text.trim().is_empty()))
-        || (upstream_protocol == UpstreamProtocol::GoogleGenerateContent
+        || (extractor.has_structured_output_probe()
             && google_update
                 .as_ref()
                 .is_some_and(|update| !update.tool_calls.is_empty()))
-        || terminal_response.is_some_and(|response| {
-            crate::protocol::decode_upstream_response(UpstreamProtocol::Responses, response, model)
+        || (extractor.probes_typed_terminal_response()
+            && terminal_response.is_some_and(|response| {
+                crate::protocol::decode_upstream_response(
+                    UpstreamProtocol::Responses,
+                    response,
+                    model,
+                )
                 .is_ok()
-        });
+            }));
     if has_output {
         return Ok(PreflightFrame::Ready);
     }
@@ -161,12 +168,10 @@ pub(crate) fn preflight_frame(
     // A finish signal without a terminal sentinel event still tells us the
     // provider finished deliberately: retrying the same request would burn
     // tokens to produce the same empty output again.
-    let completed = (upstream_protocol == UpstreamProtocol::Messages
+    let completed = (extractor.finish_proves_completion()
         && (event_name == "message_stop"
             || event_type == "message_stop"
             || extract_stream_finish(upstream_protocol, &event_name, &value).is_some()))
-        || (upstream_protocol == UpstreamProtocol::ChatCompletions
-            && extract_stream_finish(upstream_protocol, &event_name, &value).is_some())
         || responses_terminal.is_some()
         || google_update
             .as_ref()

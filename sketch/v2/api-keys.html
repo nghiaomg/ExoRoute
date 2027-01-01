@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API keys · ExoRoute</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('exoroute-theme');
+      if (t !== 'light' && t !== 'dark') t = null;
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = t || (prefersDark ? 'dark' : 'light');
+      var a = localStorage.getItem('exoroute-accent');
+      if (a) document.documentElement.dataset.accent = a;
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/latin-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/vietnamese-600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/latin-400.css" />
+<link rel="stylesheet" href="assets/base.css" />
+<style>
+  .key-name-cell { display: grid; gap: 2px; min-width: 0; }
+  .key-name-cell strong { font-weight: 600; font-size: 13px; }
+  .key-name-cell .mono { color: var(--ink-2); font-size: 11.5px; }
+  .key-table { min-width: 960px; }
+  .budget-cell { display: grid; gap: 4px; min-width: 130px; }
+  .budget-top { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+  .budget-top strong { color: var(--ink); font-weight: 500; }
+  .budget-cell .progress { height: 5px; }
+  .scope-list { display: grid; gap: 8px; }
+  .scope-box { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); padding: 10px; }
+  .scope-box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .scope-box-head strong { font-size: 12.5px; font-weight: 600; }
+  .scope-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 5px 10px; }
+  .scope-grid label { display: flex; align-items: flex-start; gap: 7px; padding: 4px 5px; border-radius: 6px; font-size: 12px; cursor: pointer; min-width: 0; }
+  .scope-grid label:hover { background: var(--hover); }
+  .scope-grid input { margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .scope-grid label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scope-model-grid { max-height: 190px; overflow: auto; padding-right: 2px; }
+  .scope-model-group-label { grid-column: 1 / -1; color: var(--ink-3); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 6px 5px 2px; }
+  .row-menu { width: 190px; padding: 5px; right: 0; left: auto; z-index: 25; }
+  .row-menu button { display: block; width: 100%; text-align: left; }
+  .row-menu .danger-item { color: var(--fail); }
+  .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+  .secret-box { display: flex; align-items: center; gap: 8px; padding: 11px 12px; border: 1px dashed var(--rule-strong); border-radius: 9px; background: var(--surface-2); }
+  .secret-box code { flex: 1; min-width: 0; font: 12.5px var(--mono); word-break: break-all; }
+  .otp-warn { display: flex; gap: 9px; align-items: flex-start; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--rule)); border-radius: 8px; background: var(--warn-bg); color: var(--ink); font-size: 12px; line-height: 1.5; }
+  .otp-warn strong { color: var(--warn); }
+  .dirty-note { grid-column: 1 / -1; color: var(--ink-2); font-size: 11.5px; }
+</style>
+</head>
+<body data-page="api-keys">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Điều hướng"></aside>
+  <button class="side-overlay" id="sideOverlay" type="button" aria-label="Đóng điều hướng"></button>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>API keys</h1>
+          <p class="lede">Khóa gateway cấp cho ứng dụng và công cụ. Mỗi khóa có thể giới hạn nhà cung cấp, model, tốc độ, ngân sách và thời hạn.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn--solid" type="button" id="createKeyBtn">+ Tạo API key</button>
+        </div>
+      </div>
+
+      <dl class="metrics" id="keyMetrics" aria-label="Tổng quan API key"></dl>
+
+      <section class="panel" aria-labelledby="keys-list-title">
+        <div class="sec-head">
+          <div>
+            <h2 id="keys-list-title">Danh sách API key</h2>
+            <p id="keyCount">Đang tải…</p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="field field--inline" style="flex:1 1 260px">
+            <span class="sr-only">Tìm API key</span>
+            <input class="input" type="search" id="keySearch" placeholder="Tìm theo tên, tiền tố hoặc mô tả…" />
+          </label>
+          <label class="field field--inline" style="flex:0 1 180px">
+            <span class="sr-only">Trạng thái</span>
+            <select class="select" id="keyStatusFilter">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Đang hoạt động</option>
+              <option value="disabled">Đã tắt</option>
+              <option value="expired">Hết hạn</option>
+            </select>
+          </label>
+          <button class="btn btn--sm btn--ghost" type="button" id="clearKeyFilters" style="align-self:flex-end" hidden>Xoá bộ lọc</button>
+        </div>
+        <div class="table-wrap" id="keyTableWrap" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Create / edit dialog -->
+<dialog class="modal modal--wide" id="keyDialog" aria-labelledby="key-dialog-title">
+  <form id="keyForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <h2 id="key-dialog-title">Tạo API key</h2>
+        <p id="key-dialog-sub">Khóa bí mật chỉ hiển thị một lần sau khi tạo.</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <label class="field">
+          <span>Tên khóa *</span>
+          <input type="text" name="name" maxlength="60" placeholder="VD: Công cụ lập trình" autocomplete="off" required />
+        </label>
+        <label class="field">
+          <span>Trạng thái</span>
+          <label class="check" style="padding-top:7px"><input type="checkbox" name="enabled" checked /><span>Kích hoạt khóa ngay</span></label>
+        </label>
+      </div>
+      <label class="field">
+        <span>Mô tả</span>
+        <textarea name="description" rows="2" maxlength="200" placeholder="Mục đích sử dụng khóa…"></textarea>
+      </label>
+      <div class="field">
+        <span class="field-label">Phạm vi nhà cung cấp</span>
+        <div class="scope-box">
+          <div class="scope-box-head">
+            <strong>Nhà cung cấp được phép</strong>
+            <span class="small muted">Không chọn mục nào = cho phép tất cả nhà cung cấp</span>
+          </div>
+          <div class="scope-grid" id="scopeProviders"></div>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">Phạm vi model</span>
+        <div class="scope-box">
+          <div class="scope-box-head">
+            <strong>Model được phép</strong>
+            <div class="row gap-6">
+              <span class="small muted">Không chọn = mọi model thuộc phạm vi trên</span>
+              <button class="btn btn--sm btn--ghost" type="button" id="clearModelsBtn">Bỏ chọn model</button>
+            </div>
+          </div>
+          <div class="scope-grid scope-model-grid" id="scopeModels"></div>
+        </div>
+      </div>
+      <div class="field-row field-row--3">
+        <label class="field">
+          <span>Giới hạn RPM *</span>
+          <input type="number" name="rpm" min="1" max="10000" step="1" value="60" required />
+          <small>Yêu cầu mỗi phút (1 – 10.000).</small>
+        </label>
+        <label class="field">
+          <span>Ngân sách tháng (USD)</span>
+          <input type="number" name="budget" min="0" max="100000" step="0.01" placeholder="Để trống = không giới hạn" />
+          <small id="budgetSpentNote">Đã chi tiêu trong tháng này.</small>
+        </label>
+        <label class="field">
+          <span>Hết hạn lúc</span>
+          <input type="datetime-local" name="expiresAt" />
+          <small>Để trống nếu không giới hạn thời gian.</small>
+        </label>
+      </div>
+      <p class="form-error" id="keyFormError" role="alert" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn--ghost" type="button" id="regenerateInDialogBtn" hidden>Tạo lại khóa</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" data-close-modal>Huỷ</button>
+      <button class="btn btn--solid" type="submit" id="keySubmitBtn">Tạo khóa</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- One-time secret dialog -->
+<dialog class="modal" id="secretDialog" aria-labelledby="secret-title">
+  <div class="modal-head">
+    <div>
+      <h2 id="secret-title">Đã tạo API key</h2>
+      <p id="secret-sub">Sao chép khóa bí mật và lưu ở nơi an toàn.</p>
+    </div>
+    <button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="otp-warn mb-12"><span aria-hidden="true">⚠</span><div><strong>Khóa chỉ hiển thị một lần.</strong> ExoRoute chỉ lưu bản băm/tiền tố để nhận diện. Nếu quên, bạn sẽ phải tạo lại khóa mới.</div></div>
+    <label class="field">
+      <span>Tên khóa</span>
+      <input type="text" id="secretKeyName" readonly />
+    </label>
+    <div class="field">
+      <span class="field-label">Khóa bí mật</span>
+      <div class="secret-box">
+        <code id="secretValue"></code>
+        <button class="btn btn--sm btn--solid" type="button" id="copySecretBtn">Sao chép</button>
+      </div>
+    </div>
+    <p class="form-note">Dùng khóa này trong header <span class="code-inline">Authorization: Bearer &lt;khóa&gt;</span> khi gọi gateway tại <span class="code-inline">http://127.0.0.1:8686/v1</span>.</p>
+  </div>
+  <div class="modal-actions">
+    <button class="btn" type="button" id="secretDoneBtn">Tôi đã lưu khóa</button>
+  </div>
+</dialog>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = ER.$;
+  var esc = ER.esc;
+  var ui = { query: '', status: 'all', menuKey: null };
+  var editingKeyId = null;
+  var draftProviders = [];
+  var draftModels = [];
+  var originalExpiry = '';
+
+  var els = {
+    metrics: document.getElementById('keyMetrics'),
+    tableWrap: document.getElementById('keyTableWrap'),
+    count: document.getElementById('keyCount'),
+    search: document.getElementById('keySearch'),
+    status: document.getElementById('keyStatusFilter'),
+    clearFilters: document.getElementById('clearKeyFilters'),
+    dialog: document.getElementById('keyDialog'),
+    form: document.getElementById('keyForm'),
+    title: document.getElementById('key-dialog-title'),
+    sub: document.getElementById('key-dialog-sub'),
+    error: document.getElementById('keyFormError'),
+    submit: document.getElementById('keySubmitBtn'),
+    regenInDialog: document.getElementById('regenerateInDialogBtn'),
+    scopeProviders: document.getElementById('scopeProviders'),
+    scopeModels: document.getElementById('scopeModels'),
+    budgetNote: document.getElementById('budgetSpentNote'),
+    secretDialog: document.getElementById('secretDialog'),
+    secretTitle: document.getElementById('secret-title'),
+    secretSub: document.getElementById('secret-sub'),
+    secretKeyName: document.getElementById('secretKeyName'),
+    secretValue: document.getElementById('secretValue'),
+    copySecret: document.getElementById('copySecretBtn'),
+    secretDone: document.getElementById('secretDoneBtn')
+  };
+
+  function apiKeys() { return ERData.state.apiKeys; }
+  function keyById(id) { return ERData.apiKey(id); }
+  function isExpired(k) { return !!(k.expiresAt && k.expiresAt < Date.now()); }
+  function keyState(k) {
+    if (isExpired(k)) return { id: 'expired', label: 'Hết hạn', cls: 'badge--fail' };
+    if (!k.enabled) return { id: 'disabled', label: 'Đã tắt', cls: '' };
+    return { id: 'active', label: 'Đang hoạt động', cls: 'badge--ok' };
+  }
+  function providerName(id) { var p = ERData.provider(id); return p ? p.name : id; }
+  function budgetText(k) {
+    if (k.maxCostMicro == null) return { pct: null, label: 'Không giới hạn', tone: '' };
+    var pct = k.maxCostMicro > 0 ? k.spentCostMicro / k.maxCostMicro * 100 : 100;
+    var tone = pct >= 95 ? 'is-fail' : pct >= 80 ? 'is-warn' : 'is-ok';
+    return { pct: Math.min(100, pct), label: Math.round(pct) + '%', tone: tone, over: pct >= 100 };
+  }
+  function scopeSummary(k) {
+    var provs = k.allowedProviders || [], models = k.allowedModels || [];
+    if (!provs.length && !models.length) return '<span class="chip">Toàn bộ</span>';
+    var bits = [];
+    if (provs.length) bits.push('<span class="chip" title="' + esc(provs.map(providerName).join(', ')) + '">' + provs.length + ' NCC</span>');
+    else bits.push('<span class="chip">Mọi NCC</span>');
+    if (models.length) bits.push('<span class="chip" title="' + esc(models.join(', ')) + '">' + models.length + ' model</span>');
+    else bits.push('<span class="chip">Mọi model</span>');
+    return bits.join(' ');
+  }
+  function expiryLabel(k) {
+    if (!k.expiresAt) return '<span class="muted">Không hết hạn</span>';
+    if (isExpired(k)) return '<span class="text-fail">Hết hạn ' + ER.fmt.date(k.expiresAt) + '</span>';
+    var days = Math.ceil((k.expiresAt - Date.now()) / 86400000);
+    return ER.fmt.date(k.expiresAt) + (days <= 7 ? ' <span class="text-warn">(' + days + ' ngày)</span>' : '');
+  }
+  function generateSecret() {
+    var bytes = new Uint8Array(12);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    var hex = '';
+    for (var j = 0; j < bytes.length; j++) hex += bytes[j].toString(16).padStart(2, '0');
+    return 'exo_live_' + hex;
+  }
+  function toLocalInput(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function filteredKeys() {
+    var q = ER.fold(ui.query).trim();
+    return apiKeys().filter(function (k) {
+      var st = keyState(k).id;
+      if (ui.status !== 'all' && st !== ui.status) return false;
+      if (!q) return true;
+      return ER.fold([k.name, k.prefix, k.description || '', k.id, (k.allowedProviders || []).map(providerName).join(' '), (k.allowedModels || []).join(' ')].join(' ')).includes(q);
+    }).sort(function (a, b) { return b.createdAt - a.createdAt; });
+  }
+
+  function renderMetrics() {
+    var keys = apiKeys();
+    var active = keys.filter(function (k) { return keyState(k).id === 'active'; }).length;
+    var disabled = keys.filter(function (k) { return !k.enabled; }).length;
+    var expired = keys.filter(function (k) { return isExpired(k); }).length;
+    var requests = keys.reduce(function (s, k) { return s + (k.requests || 0); }, 0);
+    var totalSpent = keys.reduce(function (s, k) { return s + (k.spentCostMicro || 0); }, 0);
+    var limitedBudget = keys.reduce(function (s, k) { return s + (k.maxCostMicro || 0); }, 0);
+    var unlimited = keys.filter(function (k) { return k.maxCostMicro == null; }).length;
+    els.metrics.innerHTML =
+      '<div class="metric"><dt>Tổng API key</dt><dd>' + keys.length + '</dd><p class="sub">' + active + ' hoạt động · ' + disabled + ' tắt' + (expired ? ' · ' + expired + ' hết hạn' : '') + '</p></div>' +
+      '<div class="metric"><dt>Yêu cầu đã ghi nhận</dt><dd>' + ER.fmt.num(requests) + '</dd><p class="sub">Tổng trên mọi khóa</p></div>' +
+      '<div class="metric"><dt>Chi tiêu tháng này</dt><dd>' + ER.fmt.usd(totalSpent / 1e6) + '</dd><p class="sub">' + (limitedBudget ? 'Ngân sách giới hạn ' + ER.fmt.usd(limitedBudget / 1e6) : 'Chưa đặt ngân sách') + '</p></div>' +
+      '<div class="metric"><dt>Không giới hạn ngân sách</dt><dd>' + unlimited + '</dd><p class="sub">' + (keys.length - unlimited) + ' khóa có hạn mức chi phí</p></div>';
+  }
+
+  function budgetMarkup(k) {
+    if (k.maxCostMicro == null) return '<div class="budget-cell"><div class="budget-top"><span>Không giới hạn</span></div><div class="small muted mono">' + ER.fmt.usd((k.spentCostMicro || 0) / 1e6) + ' đã chi</div></div>';
+    var b = budgetText(k);
+    return '<div class="budget-cell"><div class="budget-top"><strong>' + ER.fmt.usd((k.spentCostMicro || 0) / 1e6) + ' / ' + ER.fmt.usd(k.maxCostMicro / 1e6) + '</strong><span class="' + (b.pct >= 95 ? 'text-fail' : b.pct >= 80 ? 'text-warn' : '') + '">' + b.label + '</span></div>' +
+      '<div class="progress"><i class="' + b.tone + '" style="width:' + b.pct + '%"></i></div></div>';
+  }
+
+  function renderTable() {
+    var rows = filteredKeys();
+    var total = apiKeys().length;
+    els.count.textContent = rows.length === total
+      ? total + ' API key · cập nhật ' + ER.fmt.time(Date.now())
+      : 'Hiển thị ' + rows.length + ' / ' + total + ' API key';
+    els.clearFilters.hidden = !(ui.query || ui.status !== 'all');
+    if (!rows.length) {
+      els.tableWrap.innerHTML = '<div class="empty-state"><strong>' + (total ? 'Không có API key khớp bộ lọc' : 'Chưa có API key nào') + '</strong>' +
+        '<p>' + (total ? 'Thử xoá ô tìm kiếm hoặc đổi bộ lọc trạng thái.' : 'Tạo khóa đầu tiên để ứng dụng có thể gọi gateway.') + '</p>' +
+        (total ? '<button class="btn btn--sm" type="button" id="keysEmptyClear">Xoá bộ lọc</button>' : '<button class="btn btn--sm btn--solid" type="button" id="keysEmptyCreate">+ Tạo API key</button>') + '</div>';
+      var c1 = document.getElementById('keysEmptyClear');
+      if (c1) c1.addEventListener('click', clearFilters);
+      var c2 = document.getElementById('keysEmptyCreate');
+      if (c2) c2.addEventListener('click', function () { openEditor(null); });
+      return;
+    }
+    els.tableWrap.innerHTML = '<table class="key-table"><thead><tr>' +
+      '<th scope="col">Tên khóa</th><th scope="col">Trạng thái</th><th scope="col">Phạm vi</th>' +
+      '<th scope="col" class="num">RPM</th><th scope="col">Ngân sách tháng</th><th scope="col">Hết hạn</th>' +
+      '<th scope="col" class="num">Yêu cầu</th><th scope="col">Dùng lần cuối</th><th scope="col" class="num">Thao tác</th></tr></thead><tbody>' +
+      rows.map(function (k) {
+        var st = keyState(k);
+        var menuOpen = ui.menuKey === k.id;
+        return '<tr data-key-row="' + esc(k.id) + '">' +
+          '<td><div class="key-name-cell"><strong>' + esc(k.name) + '</strong><span class="mono">' + esc(k.prefix) + '…</span>' +
+            (k.description ? '<span class="small muted truncate" style="max-width:250px" title="' + esc(k.description) + '">' + esc(k.description) + '</span>' : '') + '</div></td>' +
+          '<td><span class="badge ' + st.cls + '">' + st.label + '</span>' +
+            (k.maxCostMicro != null && k.spentCostMicro >= k.maxCostMicro ? ' <span class="badge badge--fail">Hết ngân sách</span>' : '') + '</td>' +
+          '<td><div class="pill-row">' + scopeSummary(k) + '</div></td>' +
+          '<td class="num">' + ER.fmt.num(k.rpm) + '</td>' +
+          '<td>' + budgetMarkup(k) + '</td>' +
+          '<td class="small nowrap">' + expiryLabel(k) + '</td>' +
+          '<td class="num">' + ER.fmt.num(k.requests) + (k.failedRequests ? '<div class="small muted">' + ER.fmt.num(k.failedRequests) + ' lỗi</div>' : '') + '</td>' +
+          '<td class="small muted nowrap">' + (k.lastUsedAt ? ER.fmt.rel(k.lastUsedAt) : 'Chưa dùng') + '</td>' +
+          '<td><div class="row-actions">' +
+            '<a class="btn btn--sm" href="api-key-detail.html?id=' + encodeURIComponent(k.id) + '">Chi tiết</a>' +
+            '<button class="btn btn--sm" type="button" data-key-action="edit" data-id="' + esc(k.id) + '">Sửa</button>' +
+            '<div class="menu-wrap"><button class="btn btn--sm btn--icon" type="button" data-key-action="menu" data-id="' + esc(k.id) + '" aria-haspopup="menu" aria-expanded="' + menuOpen + '" aria-label="Thao tác khác cho ' + esc(k.name) + '">⋯</button>' +
+              '<div class="menu row-menu" role="menu"' + (menuOpen ? '' : ' hidden') + ' data-menu-for="' + esc(k.id) + '">' +
+                '<button type="button" role="menuitem" data-key-action="' + (k.enabled ? 'disable' : 'enable') + '" data-id="' + esc(k.id) + '">' + (k.enabled ? 'Tắt khóa' : 'Bật khóa') + '</button>' +
+                '<button type="button" role="menuitem" data-key-action="regenerate" data-id="' + esc(k.id) + '">Tạo lại khóa</button>' +
+                '<button type="button" role="menuitem" data-key-action="copy-prefix" data-id="' + esc(k.id) + '">Sao chép tiền tố</button>' +
+                '<hr />' +
+                (k.enabled ? '<button type="button" role="menuitem" class="danger-item" data-key-action="revoke" data-id="' + esc(k.id) + '">Thu hồi khóa</button>' : '') +
+                '<button type="button" role="menuitem" class="danger-item" data-key-action="delete" data-id="' + esc(k.id) + '">Xoá vĩnh viễn</button>' +
+              '</div></div>' +
+          '</div></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function render() { renderMetrics(); renderTable(); }
+
+  /* Filters */
+  els.search.addEventListener('input', ER.debounce(function () { ui.query = els.search.value; renderTable(); }, 120));
+  els.status.addEventListener('change', function () { ui.status = els.status.value; renderTable(); });
+  function clearFilters() {
+    ui.query = ''; ui.status = 'all'; els.search.value = ''; els.status.value = 'all'; renderTable();
+  }
+  els.clearFilters.addEventListener('click', clearFilters);
+
+  /* Row actions */
+  function openMenu(id, btn) {
+    var wasOpen = ui.menuKey === id;
+    ui.menuKey = wasOpen ? null : id;
+    renderTable();
+    if (!wasOpen) {
+      var newBtn = els.tableWrap.querySelector('[data-key-action="menu"][data-id="' + id + '"]');
+      if (newBtn) newBtn.focus();
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    if (ui.menuKey && !ev.target.closest('.row-menu') && !ev.target.closest('[data-key-action="menu"]')) {
+      ui.menuKey = null;
+      ER.$$('.row-menu', els.tableWrap).forEach(function (m) { m.hidden = true; });
+      ER.$$('[data-key-action="menu"]', els.tableWrap).forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && ui.menuKey) {
+      ui.menuKey = null;
+      ER.$$('.row-menu', els.tableWrap).forEach(function (m) { m.hidden = true; });
+      ER.$$('[data-key-action="menu"]', els.tableWrap).forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+  });
+
+  function showSecret(keyName, secret, title, sub) {
+    els.secretTitle.textContent = title || 'Đã tạo API key';
+    els.secretSub.textContent = sub || 'Sao chép khóa bí mật và lưu ở nơi an toàn.';
+    els.secretKeyName.value = keyName;
+    els.secretValue.textContent = secret;
+    els.copySecret.disabled = false;
+    els.copySecret.textContent = 'Sao chép';
+    ER.openModal(els.secretDialog);
+  }
+  els.copySecret.addEventListener('click', function () {
+    ER.copy(els.secretValue.textContent, { message: 'Đã sao chép khóa bí mật.' }).then(function (ok) {
+      if (ok) { els.copySecret.textContent = 'Đã sao chép'; }
+    });
+  });
+  els.secretDone.addEventListener('click', function () { ER.closeModal(els.secretDialog); });
+
+  function regenerateKey(k) {
+    ER.confirm({
+      title: 'Tạo lại khóa "' + k.name + '"?',
+      description: 'Khóa bí mật hiện tại sẽ ngừng hoạt động ngay lập tức. Mọi ứng dụng đang dùng khóa cũ sẽ nhận lỗi 401 cho tới khi cập nhật khóa mới.',
+      confirmLabel: 'Tạo khóa mới', danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      var secret = generateSecret();
+      k.secret = secret;
+      k.prefix = secret.slice(0, 13);
+      ERData.save();
+      render();
+      showSecret(k.name, secret, 'Đã tạo lại khóa', 'Khóa cũ đã bị vô hiệu hoá. Lưu khóa mới ngay vì nó chỉ hiển thị một lần.');
+    });
+  }
+
+  els.tableWrap.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-key-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-key-action');
+    var k = keyById(btn.getAttribute('data-id'));
+    if (!k) return;
+    if (action === 'menu') { ev.stopPropagation(); openMenu(k.id); return; }
+    if (action === 'edit') { ui.menuKey = null; openEditor(k); return; }
+    ui.menuKey = null;
+    if (action === 'enable') {
+      if (isExpired(k)) {
+        ER.toast('Khóa đã hết hạn. Mở phần Sửa để đặt thời hạn mới trước khi bật.', 'warn');
+        return;
+      }
+      k.enabled = true;
+      ERData.save(); render();
+      ER.toast('Đã bật API key "' + k.name + '".', 'ok');
+    } else if (action === 'disable') {
+      k.enabled = false;
+      ERData.save(); render();
+      ER.toast('Đã tắt API key "' + k.name + '". Yêu cầu mới sẽ bị từ chối.', 'info');
+    } else if (action === 'regenerate') {
+      regenerateKey(k);
+    } else if (action === 'copy-prefix') {
+      renderTable();
+      ER.copy(k.prefix, { message: 'Đã sao chép tiền tố khóa.' });
+    } else if (action === 'revoke') {
+      ER.confirm({
+        title: 'Thu hồi khóa "' + k.name + '"?',
+        description: 'Khóa sẽ bị tắt ngay và không thể dùng cho yêu cầu mới. Bạn có thể bật lại sau nếu chưa xoá.',
+        confirmLabel: 'Thu hồi khóa', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        k.enabled = false;
+        ERData.save(); render();
+        ER.toast('Đã thu hồi khóa "' + k.name + '".', 'ok', 'Thu hồi thành công');
+      });
+    } else if (action === 'delete') {
+      ER.confirm({
+        title: 'Xoá vĩnh viễn khóa "' + k.name + '"?',
+        description: 'Khóa "' + k.prefix + '…" sẽ bị xoá khỏi LMDB. Nhật ký yêu cầu cũ vẫn được giữ lại nhưng không còn liên kết tên khóa.',
+        confirmLabel: 'Xoá vĩnh viễn', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        var state = ERData.state;
+        state.apiKeys = state.apiKeys.filter(function (x) { return x.id !== k.id; });
+        ERData.state.apiKeys = state.apiKeys;
+        ERData.save(); render();
+        ER.toast('Đã xoá API key "' + k.name + '".', 'ok');
+      });
+    }
+  });
+
+  /* ── Editor ────────────────────────────────────────────────────────────── */
+  function renderScopeProviders() {
+    els.scopeProviders.innerHTML = ERData.state.providers.map(function (p) {
+      var checked = draftProviders.indexOf(p.id) >= 0;
+      return '<label><input type="checkbox" data-scope-provider="' + esc(p.id) + '"' + (checked ? ' checked' : '') + ' />' +
+        '<span>' + esc(p.name) + (p.status === 'paused' ? ' (tắt)' : '') + '</span></label>';
+    }).join('');
+  }
+  function allowedModelList() {
+    return ERData.allModels().filter(function (m) {
+      return !draftProviders.length || draftProviders.indexOf(m.providerId) >= 0;
+    });
+  }
+  function renderScopeModels() {
+    var list = allowedModelList();
+    if (!list.length) {
+      els.scopeModels.innerHTML = '<span class="dirty-note">Không có model nào thuộc phạm vi nhà cung cấp đã chọn.</span>';
+      return;
+    }
+    var groups = {};
+    list.forEach(function (m) {
+      if (!groups[m.providerId]) groups[m.providerId] = { name: m.providerName, items: [] };
+      groups[m.providerId].items.push(m);
+    });
+    var html = '';
+    Object.keys(groups).forEach(function (pid) {
+      var g = groups[pid];
+      html += '<span class="scope-model-group-label">' + esc(g.name) + '</span>';
+      g.items.forEach(function (m) {
+        var checked = draftModels.indexOf(m.modelId) >= 0;
+        html += '<label title="' + esc(m.modelId) + '"><input type="checkbox" data-scope-model="' + esc(m.modelId) + '"' + (checked ? ' checked' : '') + ' />' +
+          '<span>' + esc(m.modelId) + (m.model.enabled ? '' : ' (tắt)') + '</span></label>';
+      });
+    });
+    els.scopeModels.innerHTML = html;
+  }
+  els.scopeProviders.addEventListener('change', function (ev) {
+    var cb = ev.target.closest('[data-scope-provider]');
+    if (!cb) return;
+    var id = cb.getAttribute('data-scope-provider');
+    if (cb.checked) { if (draftProviders.indexOf(id) < 0) draftProviders.push(id); }
+    else draftProviders = draftProviders.filter(function (x) { return x !== id; });
+    // Prune selected models that no longer belong to the provider scope.
+    var allowed = allowedModelList().map(function (m) { return m.modelId; });
+    draftModels = draftModels.filter(function (m) { return allowed.indexOf(m) >= 0; });
+    renderScopeModels();
+  });
+  els.scopeModels.addEventListener('change', function (ev) {
+    var cb = ev.target.closest('[data-scope-model]');
+    if (!cb) return;
+    var id = cb.getAttribute('data-scope-model');
+    if (cb.checked) { if (draftModels.indexOf(id) < 0) draftModels.push(id); }
+    else draftModels = draftModels.filter(function (x) { return x !== id; });
+  });
+  document.getElementById('clearModelsBtn').addEventListener('click', function () {
+    draftModels = [];
+    renderScopeModels();
+  });
+
+  function openEditor(k) {
+    editingKeyId = k ? k.id : null;
+    els.form.reset();
+    els.error.hidden = true;
+    var f = els.form.elements;
+    if (k) {
+      els.title.textContent = 'Chỉnh sửa API key';
+      els.sub.textContent = 'Tiền tố ' + k.prefix + '… · khóa bí mật không hiển thị lại.';
+      els.submit.textContent = 'Lưu thay đổi';
+      els.regenInDialog.hidden = false;
+      f.name.value = k.name;
+      f.description.value = k.description || '';
+      f.enabled.checked = k.enabled;
+      f.rpm.value = k.rpm;
+      f.budget.value = k.maxCostMicro == null ? '' : (k.maxCostMicro / 1e6);
+      f.expiresAt.value = toLocalInput(k.expiresAt);
+      originalExpiry = f.expiresAt.value;
+      draftProviders = (k.allowedProviders || []).slice();
+      draftModels = (k.allowedModels || []).slice();
+      els.budgetNote.textContent = 'Đã chi ' + ER.fmt.usd((k.spentCostMicro || 0) / 1e6) + ' trong tháng này.';
+    } else {
+      els.title.textContent = 'Tạo API key';
+      els.sub.textContent = 'Khóa bí mật sẽ được sinh và chỉ hiển thị một lần sau khi tạo.';
+      els.submit.textContent = 'Tạo khóa';
+      els.regenInDialog.hidden = true;
+      f.rpm.value = '60';
+      f.enabled.checked = true;
+      originalExpiry = '';
+      draftProviders = [];
+      draftModels = [];
+      els.budgetNote.textContent = 'Để trống nếu không muốn giới hạn chi phí.';
+    }
+    renderScopeProviders();
+    renderScopeModels();
+    ER.openModal(els.dialog);
+    f.name.focus();
+  }
+  document.getElementById('createKeyBtn').addEventListener('click', function () { openEditor(null); });
+  els.regenInDialog.addEventListener('click', function () {
+    var k = editingKeyId ? keyById(editingKeyId) : null;
+    if (!k) return;
+    ER.closeModal(els.dialog);
+    regenerateKey(k);
+  });
+
+  els.form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = els.form.elements;
+    var name = f.name.value.trim();
+    var description = f.description.value.trim();
+    var enabled = f.enabled.checked;
+    var rpmRaw = f.rpm.value.trim();
+    var rpm = Number(rpmRaw);
+    var budgetRaw = f.budget.value.trim();
+    var expiresRaw = f.expiresAt.value;
+    function fail(msg, field) {
+      els.error.textContent = msg; els.error.hidden = false;
+      if (field) field.focus();
+    }
+    if (name.length < 2) return fail('Tên khóa cần ít nhất 2 ký tự.', f.name);
+    if (name.length > 60) return fail('Tên khóa tối đa 60 ký tự.', f.name);
+    if (description.length > 200) return fail('Mô tả tối đa 200 ký tự.', f.description);
+    if (rpmRaw === '' || !isFinite(rpm) || Math.floor(rpm) !== rpm || rpm < 1 || rpm > 10000) return fail('RPM phải là số nguyên từ 1 đến 10.000.', f.rpm);
+    var maxCostMicro = null;
+    if (budgetRaw !== '') {
+      var budget = Number(budgetRaw);
+      if (!isFinite(budget) || budget < 0 || budget > 100000) return fail('Ngân sách tháng phải từ 0 đến 100.000 USD.', f.budget);
+      maxCostMicro = Math.round(budget * 1e6);
+    }
+    var expiresAt = null;
+    if (expiresRaw) {
+      var parsed = new Date(expiresRaw).getTime();
+      if (!isFinite(parsed)) return fail('Thời hạn không hợp lệ.', f.expiresAt);
+      if (parsed <= Date.now() && expiresRaw !== originalExpiry) return fail('Thời hạn phải ở tương lai.', f.expiresAt);
+      expiresAt = parsed;
+    }
+    var now = Date.now();
+    if (editingKeyId) {
+      var k = keyById(editingKeyId);
+      if (!k) { ER.closeModal(els.dialog); ER.toast('API key không còn tồn tại.', 'fail'); return; }
+      k.name = name;
+      k.description = description;
+      k.enabled = enabled;
+      k.rpm = rpm;
+      k.maxCostMicro = maxCostMicro;
+      k.expiresAt = expiresAt;
+      k.allowedProviders = draftProviders.slice();
+      k.allowedModels = draftModels.slice();
+      ERData.save();
+      ER.closeModal(els.dialog);
+      ui.menuKey = null;
+      render();
+      ER.toast('Đã lưu API key "' + name + '".', 'ok', 'Cập nhật thành công');
+    } else {
+      var secret = generateSecret();
+      var created = {
+        id: ERData.nextId('k'), name: name, prefix: secret.slice(0, 13), secret: secret, enabled: enabled,
+        description: description, allowedProviders: draftProviders.slice(), allowedModels: draftModels.slice(),
+        rpm: rpm, maxCostMicro: maxCostMicro, spentCostMicro: 0, expiresAt: expiresAt,
+        createdAt: now, lastUsedAt: null, requests: 0, failedRequests: 0, avgLatencyMs: 0, tokens: 0
+      };
+      ERData.state.apiKeys.push(created);
+      ERData.save();
+      ER.closeModal(els.dialog);
+      render();
+      showSecret(created.name, secret, 'Đã tạo API key', 'Sao chép khóa bí mật và lưu ở nơi an toàn.');
+    }
+  });
+
+  if (ER.param('new') === '1') openEditor(null);
+  render();
+})();
+</script>
+</body>
+</html>

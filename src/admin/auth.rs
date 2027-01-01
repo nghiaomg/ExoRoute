@@ -1,5 +1,7 @@
 use super::*;
-use crate::infra::storage::{Field, Record, Table};
+use crate::infra::db::stores::{AdminAuthStore, AdminAuthStoreMut};
+use crate::infra::storage::{Field, Record};
+use crate::security::password_policy::password_needs_change;
 
 pub(super) const MAX_ADMIN_PASSWORD_HASH_BYTES: usize = 1024;
 const MIN_ARGON2_MEMORY_KIB: u32 = 19_456;
@@ -16,18 +18,17 @@ pub(super) struct AdminLoginInput {
 }
 
 pub(super) async fn admin_login(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     mut request: Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
     let input = parse_auth_json::<AdminLoginInput>(&mut request).await?;
-    let _auth_guard = state.admin.admin_auth_lock.try_lock().map_err(|_| {
+    let _auth_guard = state.admin_auth_lock.try_lock().map_err(|_| {
         fail(
             StatusCode::SERVICE_UNAVAILABLE,
             "Admin authentication is busy; retry shortly.",
         )
     })?;
     let _login_permit = state
-        .admin
         .admin_login_in_flight
         .clone()
         .try_acquire_owned()
@@ -48,7 +49,7 @@ pub(super) async fn admin_login(
         .db
         .read(|transaction| {
             transaction
-                .get::<Record>(Table::AdminAuth, "singleton")?
+                .admin_auth_record()?
                 .map(|record| {
                     Ok::<_, crate::infra::storage::StorageError>((
                         record.text("password_hash")?.to_owned(),
@@ -85,7 +86,7 @@ pub(super) async fn admin_login(
                     )
                 })?
     } else {
-        let configured_password = state.admin_key.read().await.clone();
+        let configured_password = state.admin_key_handle.read().await.clone();
         let Some(configured_password) = configured_password else {
             return Err(fail(
                 StatusCode::UNAUTHORIZED,
@@ -125,11 +126,8 @@ pub(super) async fn admin_login(
         state
             .db
             .write(move |transaction| {
-                if transaction
-                    .get::<Record>(Table::AdminAuth, "singleton")?
-                    .is_none()
-                {
-                    transaction.put(Table::AdminAuth, "singleton", &bootstrap_record)?;
+                if transaction.admin_auth_record()?.is_none() {
+                    transaction.put_admin_auth_if_absent(&bootstrap_record)?;
                 }
                 Ok(())
             })
@@ -139,14 +137,11 @@ pub(super) async fn admin_login(
         let (canonical_hash, canonical_must_change) = state
             .db
             .read(|transaction| {
-                let record = transaction
-                    .get::<Record>(Table::AdminAuth, "singleton")?
-                    .ok_or_else(|| {
-                        crate::infra::storage::StorageError::Invalid(
-                            "admin authentication record is missing after initialization"
-                                .to_owned(),
-                        )
-                    })?;
+                let record = transaction.admin_auth_record()?.ok_or_else(|| {
+                    crate::infra::storage::StorageError::Invalid(
+                        "admin authentication record is missing after initialization".to_owned(),
+                    )
+                })?;
                 Ok((
                     record.text("password_hash")?.to_owned(),
                     record.boolean("must_change_password")?,
@@ -172,7 +167,6 @@ pub(super) async fn admin_login(
     };
 
     state
-        .admin
         .admin_password_change_required
         .store(must_change_password, std::sync::atomic::Ordering::Release);
     let session = super::sessions::issue_admin_session(&state, must_change_password)
@@ -264,15 +258,6 @@ pub(super) async fn verify_admin_password_async(
         .map_err(|error| format!("password verification task failed: {error}"))
 }
 
-pub(crate) fn password_needs_change(password: &str) -> bool {
-    let normalized = password.trim().to_ascii_lowercase();
-    let chars: Vec<char> = normalized.chars().collect();
-    let repeated = chars
-        .first()
-        .is_some_and(|first| chars.iter().all(|c| c == first));
-    chars.len() < 12 || repeated || zxcvbn::zxcvbn(password, &[]).score() < zxcvbn::Score::Three
-}
-
 async fn password_needs_change_async(password: String) -> Result<bool, String> {
     tokio::task::spawn_blocking(move || password_needs_change(&password))
         .await
@@ -288,18 +273,17 @@ pub(super) struct AdminPasswordInput {
 }
 
 pub(super) async fn change_admin_password(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
     mut request: Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
     let input = parse_auth_json::<AdminPasswordInput>(&mut request).await?;
-    let _auth_guard = state.admin.admin_auth_lock.try_lock().map_err(|_| {
+    let _auth_guard = state.admin_auth_lock.try_lock().map_err(|_| {
         fail(
             StatusCode::SERVICE_UNAVAILABLE,
             "Admin authentication is busy; retry shortly.",
         )
     })?;
     let _password_work_permit = state
-        .admin
         .admin_login_in_flight
         .clone()
         .try_acquire_owned()
@@ -357,7 +341,7 @@ pub(super) async fn change_admin_password(
             .db
             .read(|transaction| {
                 transaction
-                    .get::<Record>(Table::AdminAuth, "singleton")?
+                    .admin_auth_record()?
                     .map(|record| record.text("password_hash").map(str::to_owned))
                     .transpose()
             })
@@ -374,7 +358,7 @@ pub(super) async fn change_admin_password(
                 })?
         } else {
             state
-                .admin_key
+                .admin_key_handle
                 .read()
                 .await
                 .as_deref()
@@ -412,17 +396,16 @@ pub(super) async fn change_admin_password(
     state
         .db
         .write(move |transaction| {
-            transaction.put(Table::AdminAuth, "singleton", &auth_record)?;
+            transaction.put_admin_auth(&auth_record)?;
             super::sessions::revoke_all_sessions_in_transaction(transaction)
         })
         .await
         .map_err(internal)?;
 
     state
-        .admin
         .admin_password_change_required
         .store(false, std::sync::atomic::Ordering::Release);
-    state.admin_key.write().await.take();
+    state.admin_key_handle.write().await.take();
     let env_file = state.config.app_dir.join(".env");
     if state.config.app_dir.is_absolute()
         && env_file.is_file()

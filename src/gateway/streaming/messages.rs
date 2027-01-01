@@ -61,7 +61,10 @@ pub(crate) fn messages_stream_ensure_block(
         text: String::new(),
         arguments: String::new(),
     });
-    if client_protocol == Protocol::Messages {
+    if client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .tracks_open_message_blocks()
+    {
         open_message_blocks.push(output_index);
     }
     Ok(blocks.len().saturating_sub(1))
@@ -122,48 +125,11 @@ pub(crate) fn encode_messages_stream_block_start(
     }
 
     let mut events = Vec::with_capacity(2);
-    match (client_protocol, kind) {
-        (Protocol::Messages, MessagesStreamBlockKind::Text) => events.push(Bytes::from(format!(
-            "event: content_block_start\ndata: {}\n\n",
-            json!({"type":"content_block_start","index":block.output_index,"content_block":{"type":"text","text":""}})
-        ))),
-        (Protocol::Messages, MessagesStreamBlockKind::Thinking) => events.push(Bytes::from(
-            format!(
-                "event: content_block_start\ndata: {}\n\n",
-                json!({"type":"content_block_start","index":block.output_index,"content_block":{"type":"thinking","thinking":""}})
-            ),
-        )),
-        (Protocol::Messages, MessagesStreamBlockKind::RedactedThinking) => events.push(Bytes::from(
-            format!(
-                "event: content_block_start\ndata: {}\n\n",
-                json!({"type":"content_block_start","index":block.output_index,"content_block":{"type":"redacted_thinking","data":content_block.get("data").cloned().unwrap_or(Value::String(String::new()))}})
-            ),
-        )),
-        (Protocol::Messages, MessagesStreamBlockKind::ToolUse) => events.push(Bytes::from(
-            format!(
-                "event: content_block_start\ndata: {}\n\n",
-                json!({"type":"content_block_start","index":block.output_index,"content_block":{"type":"tool_use","id":block.id.as_deref().unwrap_or(""),"name":block.name.as_deref().unwrap_or(""),"input":{}}})
-            ),
-        )),
-        (Protocol::ChatCompletions, MessagesStreamBlockKind::ToolUse) => events.push(Bytes::from(
-            format!(
-                "data: {}\n\n",
-                json!({"id":response_id,"object":"chat.completion.chunk","model":model,"choices":[{"index":0,"delta":{"tool_calls":[{"index":block.output_index,"id":block.id.as_deref().unwrap_or(""),"type":"function","function":{"name":block.name.as_deref().unwrap_or(""),"arguments":""}}]},"finish_reason":null}]})
-            ),
-        )),
-        (Protocol::Responses, MessagesStreamBlockKind::Thinking) => events.push(Bytes::from(
-            format!(
-                "event: response.output_item.added\ndata: {}\n\n",
-                json!({"type":"response.output_item.added","output_index":block.output_index,"item":{"id":format!("rs_{}",block.output_index),"type":"reasoning","status":"in_progress","summary":[]}})
-            ),
-        )),
-        (Protocol::Responses, MessagesStreamBlockKind::ToolUse) => events.push(Bytes::from(
-            format!(
-                "event: response.output_item.added\ndata: {}\n\n",
-                json!({"type":"response.output_item.added","output_index":block.output_index,"item":{"id":format!("fc_{}",block.output_index),"type":"function_call","status":"in_progress","call_id":block.id.as_deref().unwrap_or(""),"name":block.name.as_deref().unwrap_or(""),"arguments":""}})
-            ),
-        )),
-        _ => {}
+    if let Some(frame) = client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .messages_block_start(block, response_id, model, content_block)
+    {
+        events.push(frame);
     }
     Ok((
         events,
@@ -257,11 +223,10 @@ pub(crate) fn encode_messages_stream_delta(
                 .and_then(Value::as_str)
                 .ok_or_else(|| "Anthropic text delta has no text".to_owned())?;
             append_messages_stream_text(block, text, context.response_limit)?;
-            if context.client_protocol == Protocol::Messages {
-                events.push(Bytes::from(format!(
-                    "event: content_block_delta\ndata: {}\n\n",
-                    json!({"type":"content_block_delta","index":block.output_index,"delta":{"type":"text_delta","text":text}})
-                )));
+            let encoder = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder");
+            if let Some(frame) = encoder.messages_text_delta(block, text) {
+                events.push(frame);
             } else if !text.is_empty() {
                 events.push(Bytes::from(encode_stream_text(
                     context.client_protocol,
@@ -278,18 +243,11 @@ pub(crate) fn encode_messages_stream_delta(
                 .and_then(Value::as_str)
                 .ok_or_else(|| "Anthropic thinking delta has no thinking text".to_owned())?;
             append_messages_stream_text(block, text, context.response_limit)?;
-            match context.client_protocol {
-                Protocol::Messages => events.push(Bytes::from(format!(
-                    "event: content_block_delta\ndata: {}\n\n",
-                    json!({"type":"content_block_delta","index":block.output_index,"delta":{"type":"thinking_delta","thinking":text}})
-                ))),
-                Protocol::ChatCompletions => events.push(Bytes::from(
-                    encode_chat_stream_reasoning_delta(context.response_id, context.model, text),
-                )),
-                Protocol::Responses => events.push(Bytes::from(format!(
-                    "event: response.reasoning_summary_text.delta\ndata: {}\n\n",
-                    json!({"type":"response.reasoning_summary_text.delta","item_id":format!("rs_{}",block.output_index),"output_index":block.output_index,"summary_index":0,"delta":text})
-                ))),
+            if let Some(frame) = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder")
+                .messages_thinking_delta(block, text, context.response_id, context.model)
+            {
+                events.push(frame);
             }
             !text.trim().is_empty()
         }
@@ -298,11 +256,11 @@ pub(crate) fn encode_messages_stream_delta(
                 .get("signature")
                 .and_then(Value::as_str)
                 .ok_or_else(|| "Anthropic signature delta has no signature".to_owned())?;
-            if context.client_protocol == Protocol::Messages {
-                events.push(Bytes::from(format!(
-                    "event: content_block_delta\ndata: {}\n\n",
-                    json!({"type":"content_block_delta","index":block.output_index,"delta":{"type":"signature_delta","signature":signature}})
-                )));
+            if let Some(frame) = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder")
+                .messages_signature_delta(block, signature)
+            {
+                events.push(frame);
             }
             !signature.is_empty()
         }
@@ -315,19 +273,11 @@ pub(crate) fn encode_messages_stream_delta(
                 return Err("Anthropic input JSON delta references a non-tool block".to_owned());
             }
             append_messages_stream_arguments(block, arguments, context.response_limit)?;
-            match context.client_protocol {
-                Protocol::Messages => events.push(Bytes::from(format!(
-                    "event: content_block_delta\ndata: {}\n\n",
-                    json!({"type":"content_block_delta","index":block.output_index,"delta":{"type":"input_json_delta","partial_json":arguments}})
-                ))),
-                Protocol::ChatCompletions => events.push(Bytes::from(format!(
-                    "data: {}\n\n",
-                        json!({"id":context.response_id,"object":"chat.completion.chunk","model":context.model,"choices":[{"index":0,"delta":{"tool_calls":[{"index":block.output_index,"function":{"arguments":arguments}}]},"finish_reason":null}]})
-                ))),
-                Protocol::Responses => events.push(Bytes::from(format!(
-                    "event: response.function_call_arguments.delta\ndata: {}\n\n",
-                    json!({"type":"response.function_call_arguments.delta","item_id":format!("fc_{}",block.output_index),"output_index":block.output_index,"delta":arguments})
-                ))),
+            if let Some(frame) = client_stream_encoder(context.client_protocol)
+                .expect("every client protocol registers a stream encoder")
+                .messages_tool_delta(block, arguments, context.response_id, context.model)
+            {
+                events.push(frame);
             }
             !arguments.is_empty()
         }
@@ -354,34 +304,11 @@ pub(crate) fn encode_messages_stream_block_stop(
         return Vec::new();
     };
     let output_index = block.output_index;
-    let kind = block.kind;
-    let arguments = block.arguments.clone();
-    let id = block.id.clone().unwrap_or_default();
-    let name = block.name.clone().unwrap_or_default();
     open_message_blocks.retain(|index| *index != output_index);
-    match client_protocol {
-        Protocol::Messages => vec![Bytes::from(format!(
-            "event: content_block_stop\ndata: {}\n\n",
-            json!({"type":"content_block_stop","index":output_index})
-        ))],
-        Protocol::Responses if kind == MessagesStreamBlockKind::ToolUse => {
-            vec![Bytes::from(format!(
-                "event: response.function_call_arguments.done\ndata: {}\n\nevent: response.output_item.done\ndata: {}\n\n",
-                json!({"type":"response.function_call_arguments.done","item_id":format!("fc_{}",output_index),"output_index":output_index,"arguments":arguments}),
-                json!({"type":"response.output_item.done","output_index":output_index,"item":{"id":format!("fc_{}",output_index),"type":"function_call","status":"completed","call_id":id,"name":name,"arguments":arguments}})
-            ))]
-        }
-        Protocol::Responses if kind == MessagesStreamBlockKind::Thinking => {
-            vec![Bytes::from(format!(
-                "event: response.output_item.done\ndata: {}\n\n",
-                json!({"type":"response.output_item.done","output_index":output_index,"item":{"id":format!("rs_{}",output_index),"type":"reasoning","status":"completed","summary":[{"type":"summary_text","text":block.text}]}})
-            ))]
-        }
-        _ => {
-            let _ = (response_id, model, id, name);
-            Vec::new()
-        }
-    }
+    let _ = (response_id, model);
+    client_stream_encoder(client_protocol)
+        .expect("every client protocol registers a stream encoder")
+        .messages_block_stop(block)
 }
 
 pub(crate) fn messages_response_output(blocks: &[MessagesStreamBlock]) -> Vec<Value> {

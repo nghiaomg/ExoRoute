@@ -1,6 +1,8 @@
 import type { Locale } from '../../lib/i18n';
 import type { DocsPage } from '../../lib/navigation';
 import { localizeDocsCopy } from './docsTranslations';
+import { gatewayOrigin } from '../../lib/format';
+import { defaultGatewayAddress } from '../../lib/app-router';
 
 export interface DocsCodeSample {
   label: string;
@@ -98,6 +100,7 @@ export interface DocsCopy {
     modelCode: DocsCodeSample;
     environmentTitle: string;
     environmentBody: string;
+    environmentHeaders: string[];
     environmentRows: Array<{ name: string; value: string; description: string }>;
     safetyTitle: string;
     safetyItems: string[];
@@ -217,10 +220,10 @@ Invoke-RestMethod 'http://127.0.0.1:8686/v1/chat/completions' -Method Post -Head
   },
   integrations: {
     eyebrow: 'INTEGRATIONS',
-    title: 'Connect the tools you already use.',
-    intro: 'Every integration uses the same three values: an ExoRoute base URL, an ExoRoute gateway key, and a configured combo alias. Choose the protocol your tool speaks and copy the matching recipe.',
+    title: 'Connect your tools.',
+    intro: 'Every integration uses three values: an ExoRoute base URL, an ExoRoute gateway key, and a combo alias. Choose the protocol your tool uses and copy the matching recipe.',
     connectionTitle: 'Shared connection settings',
-    connectionBody: 'For a local process, use loopback. For a remote deployment, use the HTTPS reverse-proxy URL. Do not expose the plain HTTP ExoRoute listener directly to the internet.',
+    connectionBody: 'Use loopback for a local process. For a remote deployment, use the HTTPS URL of your reverse proxy. Do not expose the plain HTTP ExoRoute listener to the internet.',
     connectionFields: [
       { label: 'OpenAI-compatible base URL', value: 'http://127.0.0.1:8686/v1' },
       { label: 'Anthropic SDK base URL', value: 'http://127.0.0.1:8686' },
@@ -228,13 +231,13 @@ Invoke-RestMethod 'http://127.0.0.1:8686/v1/chat/completions' -Method Post -Head
       { label: 'API key', value: 'The key generated under Dashboard → API keys' },
       { label: 'Model', value: 'A combo alias returned by GET /v1/models' },
     ],
-    compatibilityNote: 'If a client asks for “API type”, choose OpenAI-compatible for /v1/chat/completions or /v1/responses. Choose Anthropic-compatible for /v1/messages. The Anthropic Python SDK receives the origin http://127.0.0.1:8686 and appends /v1/messages; raw HTTP clients use the full path.',
+    compatibilityNote: 'If a client asks for “API type”, choose OpenAI-compatible for /v1/chat/completions or /v1/responses, and Anthropic-compatible for /v1/messages. The Anthropic Python SDK takes the origin http://127.0.0.1:8686 and adds /v1/messages itself. Raw HTTP clients need the full path.',
     guides: [
       {
         id: 'curl',
         title: 'cURL',
         badge: 'HTTP',
-        summary: 'The fastest way to validate a key, alias, streaming response, or reverse-proxy path.',
+        summary: 'The quickest way to check a key, an alias, streaming, or a reverse-proxy path.',
         fields: [
           { label: 'Base URL', value: 'http://127.0.0.1:8686/v1' },
           { label: 'Header', value: 'Authorization: Bearer <EXOROUTE_API_KEY>' },
@@ -242,7 +245,7 @@ Invoke-RestMethod 'http://127.0.0.1:8686/v1/chat/completions' -Method Post -Head
         ],
         steps: [
           'Replace the key and model alias in the sample.',
-          'Use /v1/models first if you are unsure which aliases are enabled.',
+          'If you do not know which aliases are enabled, call /v1/models first.',
           'Add "stream": true to the JSON body to receive SSE events.',
         ],
         code: {
@@ -258,7 +261,7 @@ Invoke-RestMethod 'http://127.0.0.1:8686/v1/chat/completions' -Method Post -Head
         id: 'python-openai',
         title: 'OpenAI SDK · Python',
         badge: 'OPENAI',
-        summary: 'Use the official OpenAI client for Chat Completions or Responses while keeping one gateway endpoint.',
+        summary: 'Use the official OpenAI client for Chat Completions or Responses through one gateway endpoint.',
         fields: [
           { label: 'Package', value: 'pip install openai' },
           { label: 'base_url', value: 'http://127.0.0.1:8686/v1' },
@@ -266,8 +269,8 @@ Invoke-RestMethod 'http://127.0.0.1:8686/v1/chat/completions' -Method Post -Head
         ],
         steps: [
           'Install the OpenAI Python SDK in your virtual environment.',
-          'Set the gateway key in an environment variable rather than source control.',
-          'Pass the combo alias as model; the SDK does not need to know the upstream provider.',
+          'Read the gateway key from an environment variable, not from source control.',
+          'Pass the combo alias as model. The SDK does not need to know the upstream provider.',
         ],
         code: {
           label: 'Python',
@@ -291,7 +294,7 @@ print(response.choices[0].message.content)`,
         id: 'node-openai',
         title: 'OpenAI SDK · Node.js',
         badge: 'OPENAI',
-        summary: 'Use the official JavaScript client from a server, script, or TypeScript application.',
+        summary: 'Use the official JavaScript client in a server, script, or TypeScript app.',
         fields: [
           { label: 'Package', value: 'npm install openai' },
           { label: 'baseURL', value: 'http://127.0.0.1:8686/v1' },
@@ -299,8 +302,8 @@ print(response.choices[0].message.content)`,
         ],
         steps: [
           'Keep the gateway key in the process environment or a secret manager.',
-          'Set baseURL, not a provider-specific URL, in the OpenAI client constructor.',
-          'Use the same client for Chat Completions or Responses supported by your SDK version.',
+          'Set baseURL to ExoRoute in the client constructor. Do not use a provider URL.',
+          'Use the same client for Chat Completions or Responses, depending on your SDK version.',
         ],
         code: {
           label: 'Node.js / TypeScript',
@@ -324,16 +327,16 @@ console.log(response.choices[0]?.message?.content);`,
         id: 'python-anthropic',
         title: 'Anthropic SDK · Python',
         badge: 'MESSAGES',
-        summary: 'Send Anthropic Messages requests through ExoRoute when your combo routes to a Claude-compatible target.',
+        summary: 'Send Anthropic Messages through ExoRoute when your combo routes to a Claude-compatible target.',
         fields: [
           { label: 'Package', value: 'pip install anthropic' },
           { label: 'base_url', value: 'http://127.0.0.1:8686' },
           { label: 'api_key', value: 'EXOROUTE_API_KEY' },
         ],
         steps: [
-          'Use the Anthropic client and its Messages API, not an OpenAI Chat Completions payload.',
-          'Set max_tokens because Anthropic Messages requires it.',
-          'Preserve thinking blocks and tool history when continuing a Claude conversation unless your provider configuration explicitly handles them.',
+          'Use the Anthropic client and Messages API, not an OpenAI Chat Completions payload.',
+          'Set max_tokens. The Messages API requires it.',
+          'Keep thinking blocks and tool history when you continue a Claude conversation, unless your provider configuration handles them.',
         ],
         code: {
           label: 'Python',
@@ -353,13 +356,13 @@ message = client.messages.create(
 )
 print(message.content[0].text)`,
         },
-        note: 'The configured combo still decides the upstream model. The client-facing model name can be an alias such as claude-route.',
+        note: 'The combo still chooses the upstream model. The model name your client sends can be an alias such as claude-route.',
       },
       {
         id: 'cursor',
         title: 'Cursor',
         badge: 'EDITOR',
-        summary: 'Point Cursor at the OpenAI-compatible gateway so model changes and fallback policy stay in ExoRoute.',
+        summary: 'Point Cursor at the OpenAI-compatible gateway so model switching and fallback stay in ExoRoute.',
         fields: [
           { label: 'Provider', value: 'OpenAI / OpenAI-compatible' },
           { label: 'Base URL', value: 'http://127.0.0.1:8686/v1' },
@@ -368,17 +371,17 @@ print(message.content[0].text)`,
         ],
         steps: [
           'Open Cursor Settings → Models and add an OpenAI-compatible model.',
-          'Paste the ExoRoute base URL including /v1 and enter the gateway key.',
-          'Use the combo alias exactly as it appears in GET /v1/models.',
-          'Run a small chat or edit request first; inspect Requests in the dashboard before enabling it for larger work.',
+          'Paste the ExoRoute base URL with /v1 and enter the gateway key.',
+          'Use the combo alias exactly as GET /v1/models returns it.',
+          'Send a small chat or edit request first. Check Requests in the dashboard before you use Cursor for larger tasks.',
         ],
-        note: 'Cursor labels and model settings can move between releases. The four values above are the contract; do not paste an upstream provider key into Cursor.',
+        note: 'Cursor setting names change between releases. The four values above are the contract. Do not paste a provider key into Cursor.',
       },
       {
         id: 'continue',
         title: 'Continue',
         badge: 'IDE',
-        summary: 'Configure an OpenAI-compatible model in Continue using a project or user config YAML file.',
+        summary: 'Configure an OpenAI-compatible model in Continue with a project or user config YAML file.',
         fields: [
           { label: 'Provider', value: 'openai' },
           { label: 'apiBase', value: 'http://127.0.0.1:8686/v1' },
@@ -386,9 +389,9 @@ print(message.content[0].text)`,
           { label: 'model', value: 'Your combo alias' },
         ],
         steps: [
-          'Open Continue configuration and add a model entry.',
-          'Keep the key outside a committed repository when the config supports environment interpolation.',
-          'Set apiBase to the /v1 endpoint; do not append /chat/completions.',
+          'Open the Continue configuration and add a model entry.',
+          'If the config supports environment variables, keep the key out of committed files.',
+          'Set apiBase to the /v1 endpoint. Do not add /chat/completions.',
         ],
         code: {
           label: 'config.yaml',
@@ -400,13 +403,13 @@ print(message.content[0].text)`,
     apiBase: http://127.0.0.1:8686/v1
     apiKey: \${EXOROUTE_API_KEY}`,
         },
-        note: 'Continue configuration keys may vary by version. Keep the provider, base URL, key, and model mapping equivalent to this example.',
+        note: 'Continue config keys can change between versions. Keep the provider, base URL, key, and model mapping the same as in this example.',
       },
       {
         id: 'cline-roo',
         title: 'Cline / Roo Code',
         badge: 'CODING AGENT',
-        summary: 'Use the OpenAI-compatible provider option for agentic coding workflows and keep the gateway key scoped to the client.',
+        summary: 'Use the OpenAI Compatible provider for agentic coding, and limit the gateway key to this client.',
         fields: [
           { label: 'API provider', value: 'OpenAI Compatible' },
           { label: 'Base URL', value: 'http://127.0.0.1:8686/v1' },
@@ -416,36 +419,36 @@ print(message.content[0].text)`,
         steps: [
           'Open the extension provider settings and select OpenAI Compatible.',
           'Enter the gateway base URL, key, and combo alias.',
-          'Start with a bounded task and confirm the request appears in the ExoRoute dashboard.',
-          'Keep backup, migration, deployment, and destructive tasks behind your normal review and approval process; routing through ExoRoute does not make them safe automatically.',
+          'Start with a small, bounded task and confirm the request appears in the ExoRoute dashboard.',
+          'Keep backups, migrations, deployments, and destructive tasks under your normal review and approval. Routing through ExoRoute does not make them safe.',
         ],
-        note: 'If the extension asks for an organization or project ID, leave it empty unless your configured upstream specifically requires one.',
+        note: 'If the extension asks for an organization or project ID, leave it empty unless your upstream requires one.',
       },
     ],
     troubleshootingTitle: 'When an integration does not connect',
     troubleshooting: [
-      { title: '401 or 403', body: 'Use the ExoRoute gateway key generated under API keys. Provider keys are only entered in Providers and must not be sent by the client.' },
-      { title: '404 model or route', body: 'Call GET /v1/models and copy an enabled combo alias. An upstream model ID is not automatically a client-facing model name.' },
-      { title: 'Connection refused', body: 'Confirm the process is running on the expected host and port. A loopback listener is intentionally unreachable from another machine without a reverse proxy.' },
-      { title: 'Streaming looks wrong', body: 'Use the protocol-native endpoint and let the SDK parse SSE. Do not route an Anthropic Messages request through a Chat Completions-only adapter setting.' },
+      { title: '401 or 403', body: 'Use the ExoRoute gateway key from API keys. Provider keys belong only in Providers; never send them from the client.' },
+      { title: '404 model or route', body: 'Call GET /v1/models and copy an enabled combo alias. An upstream model ID is not a valid client model name.' },
+      { title: 'Connection refused', body: 'Check that ExoRoute runs on the expected host and port. A loopback listener is unreachable from other machines unless a reverse proxy forwards to it.' },
+      { title: 'Streaming looks wrong', body: 'Use the endpoint for the protocol and let the SDK parse SSE. Do not send Anthropic Messages to an adapter that only supports Chat Completions.' },
     ],
   },
   reference: {
     eyebrow: 'API REFERENCE',
-    title: 'The contract between your client and ExoRoute.',
-    intro: 'Use the gateway API key on every model request. The client-facing model namespace is made of configured combo aliases and provider/model aliases exposed by the gateway.',
+    title: 'What your client can call.',
+    intro: 'Send the gateway API key with every model request. Client model names are combo aliases and the provider/model aliases that the gateway exposes.',
     endpointTitle: 'Endpoints',
     endpointHeaders: ['Method', 'Path', 'Protocol', 'Use it for'],
     endpoints: [
-      { method: 'POST', path: '/v1/chat/completions', protocol: 'OpenAI Chat', description: 'Chat requests, including SSE streaming when stream is true.' },
-      { method: 'POST', path: '/v1/responses', protocol: 'OpenAI Responses', description: 'Responses API clients and tools that preserve response items.' },
-      { method: 'POST', path: '/v1/messages', protocol: 'Anthropic Messages', description: 'Claude-compatible messages, tools, content blocks, and streaming.' },
-      { method: 'GET', path: '/v1/models', protocol: 'Gateway catalog', description: 'List enabled combo aliases and provider/model aliases available to the key.' },
-      { method: 'GET', path: '/v1/streams/{stream_id}', protocol: 'SSE replay', description: 'Resume a retained stream when stream continuity is enabled.' },
-      { method: 'DELETE', path: '/v1/streams/{stream_id}', protocol: 'SSE control', description: 'Stop a retained background stream explicitly.' },
+      { method: 'POST', path: '/v1/chat/completions', protocol: 'OpenAI Chat', description: 'Chat requests. Streams server-sent events when stream is true.' },
+      { method: 'POST', path: '/v1/responses', protocol: 'OpenAI Responses', description: 'Responses API requests, for clients that keep response items.' },
+      { method: 'POST', path: '/v1/messages', protocol: 'Anthropic Messages', description: 'Messages, tools, content blocks, and streaming in the Anthropic format.' },
+      { method: 'GET', path: '/v1/models', protocol: 'Gateway catalog', description: 'Lists the enabled combo and provider/model aliases this key can use.' },
+      { method: 'GET', path: '/v1/streams/{stream_id}', protocol: 'SSE replay', description: 'Resumes a retained stream when stream continuity is enabled.' },
+      { method: 'DELETE', path: '/v1/streams/{stream_id}', protocol: 'SSE control', description: 'Stops a retained background stream.' },
     ],
     authTitle: 'Authentication',
-    authBody: 'Gateway API routes require an ExoRoute API key. Send it as a Bearer token. Admin sessions and provider credentials use separate authentication boundaries and must never be reused by a client tool.',
+    authBody: 'Gateway API routes require an ExoRoute API key, sent as a Bearer token. Admin sessions and provider credentials are separate authentication boundaries. Never use them in a client tool.',
     authCode: {
       label: 'Required request headers',
       language: 'http',
@@ -453,29 +456,30 @@ print(message.content[0].text)`,
 Content-Type: application/json`,
     },
     modelTitle: 'Model resolution',
-    modelBody: 'Combos are the stable client contract. A combo can point to multiple provider targets with priority or round-robin strategy. Change provider credentials and fallbacks in the dashboard without changing every client configuration.',
+    modelBody: 'A combo is the stable model name your clients use. It can point to several provider targets, chosen by priority or round-robin. Change credentials and fallbacks in the dashboard without updating each client.',
     modelCode: {
-      label: 'Discover enabled names',
+      label: 'Discover enabled names with curl',
       language: 'sh',
       code: String.raw`curl http://127.0.0.1:8686/v1/models \
   -H "Authorization: Bearer $EXOROUTE_API_KEY"`,
     },
     environmentTitle: 'Runtime configuration',
-    environmentBody: 'These values configure the gateway process. They are not client integration settings and should stay on the host running ExoRoute.',
+    environmentBody: 'These values configure the gateway process. They are not client settings, so keep them on the host that runs ExoRoute.',
+    environmentHeaders: ['Variable', 'Typical value', 'Purpose'],
     environmentRows: [
       { name: 'EXOROUTE_HOST', value: '127.0.0.1', description: 'Listener bind address. Keep loopback unless a supported deployment boundary is in place.' },
-      { name: 'EXOROUTE_PORT', value: '8686', description: 'HTTP listener port used by the dashboard and gateway.' },
-      { name: 'EXOROUTE_DATA_DIR', value: '~/.exoroute', description: 'Directory for the private .env file and local application data.' },
-      { name: 'EXOROUTE_DATABASE_PATH', value: 'exoroute.lmdb', description: 'LMDB environment path, resolved according to the data directory rules.' },
-      { name: 'EXOROUTE_MASTER_KEY', value: 'generated / stable', description: 'Encryption key for stored provider credentials; preserve it with the installation.' },
+      { name: 'EXOROUTE_PORT', value: '8686', description: 'HTTP port for the dashboard and gateway.' },
+      { name: 'EXOROUTE_DATA_DIR', value: '~/.exoroute', description: 'Directory for the private .env file and local data.' },
+      { name: 'EXOROUTE_DATABASE_PATH', value: 'exoroute.lmdb', description: 'LMDB environment path, resolved by the data directory rules.' },
+      { name: 'EXOROUTE_MASTER_KEY', value: 'generated / stable', description: 'Encryption key for stored provider credentials. Keep it with the installation.' },
     ],
     safetyTitle: 'Operational boundaries',
     safetyItems: [
-      'Put ExoRoute behind a TLS reverse proxy for remote access; the built-in listener is plain HTTP and defaults to loopback.',
-      'Store provider secrets only in the dashboard or its protected data directory. Never commit .env, provider keys, gateway keys, or EXOROUTE_MASTER_KEY.',
-      'Keep one ExoRoute process on a local filesystem for an LMDB environment. Do not open the same environment from multiple processes or a network filesystem.',
-      'Treat combo aliases as routing configuration, not access control. Use separate gateway keys and normal client-side authorization for different workloads.',
-      'Streaming continuity is bounded. It can resume a retained stream after a client disconnect, but it cannot survive a gateway process restart.',
+      'For remote access, put ExoRoute behind a TLS reverse proxy. The built-in listener is plain HTTP and binds to loopback by default.',
+      'Store provider secrets only in the dashboard or the protected data directory. Never commit .env, provider keys, gateway keys, or EXOROUTE_MASTER_KEY.',
+      'Run one ExoRoute process per LMDB environment, on a local filesystem. Do not open the same environment from several processes or a network filesystem.',
+      'Combo aliases are routing settings, not access control. Use separate gateway keys for different workloads.',
+      'Streaming continuity is bounded. A client can resume a retained stream after it disconnects, but the stream does not survive a gateway restart.',
     ],
   },
 };
@@ -502,7 +506,7 @@ const vietnamese: DocsCopy = {
     'docs-overview': { label: 'Tổng quan', description: 'ExoRoute làm gì và các thành phần kết nối ra sao.' },
     'docs-quickstart': { label: 'Bắt đầu nhanh', description: 'Cài đặt, cấu hình và gửi request đầu tiên.' },
     'docs-integrations': { label: 'Tích hợp', description: 'Kết nối SDK, editor, CLI và các client.' },
-    'docs-reference': { label: 'API reference', description: 'Endpoint, xác thực, model và giới hạn.' },
+    'docs-reference': { label: 'Tham chiếu API', description: 'Endpoint, xác thực, model và giới hạn.' },
   },
   home: {
     ...english.home,
@@ -555,51 +559,54 @@ const vietnamese: DocsCopy = {
     ...english.integrations,
     eyebrow: 'TÍCH HỢP',
     title: 'Kết nối các công cụ bạn đang dùng.',
-    intro: 'Mọi tích hợp đều dùng ba giá trị: ExoRoute base URL, ExoRoute gateway key và combo alias đã cấu hình. Chọn protocol mà tool sử dụng rồi copy công thức tương ứng.',
+    intro: 'Mỗi tích hợp dùng ba giá trị: ExoRoute base URL, ExoRoute gateway key và combo alias. Chọn protocol mà công cụ dùng, rồi sao chép công thức tương ứng.',
     connectionTitle: 'Cấu hình kết nối dùng chung',
-    connectionBody: 'Process local dùng loopback. Deploy từ xa dùng URL HTTPS của reverse proxy. Không expose listener HTTP thuần của ExoRoute trực tiếp ra internet.',
-    connectionFields: [
-      { label: 'OpenAI-compatible base URL', value: 'http://127.0.0.1:8686/v1' },
-      { label: 'Anthropic SDK base URL', value: 'http://127.0.0.1:8686' },
-      { label: 'Anthropic raw HTTP path', value: 'http://127.0.0.1:8686/v1/messages' },
-      { label: 'API key', value: 'Key tạo tại Dashboard → API keys' },
-      { label: 'Model', value: 'Combo alias trả về từ GET /v1/models' },
-    ],
-    compatibilityNote: 'Nếu tool hỏi “API type”, chọn OpenAI-compatible cho /v1/chat/completions hoặc /v1/responses; chọn Anthropic-compatible cho /v1/messages. Anthropic Python SDK nhận origin http://127.0.0.1:8686 và tự gọi /v1/messages; raw HTTP client mới ghép đầy đủ path.',
-    guides: english.integrations.guides.map((guide) => ({ ...guide, fields: guide.fields.map((field) => field.label === 'API key' ? { ...field, value: 'ExoRoute gateway key của bạn' } : field) })),
+    connectionBody: 'Tiến trình chạy cục bộ dùng loopback. Với triển khai từ xa, dùng URL HTTPS của reverse proxy. Không mở listener HTTP thuần của ExoRoute ra internet.',
+    compatibilityNote: 'Nếu client hỏi “API type”, chọn OpenAI-compatible cho /v1/chat/completions hoặc /v1/responses, và Anthropic-compatible cho /v1/messages. Anthropic Python SDK nhận origin http://127.0.0.1:8686 và tự thêm /v1/messages. Client HTTP thô cần đường dẫn đầy đủ.',
     troubleshootingTitle: 'Khi tích hợp không kết nối được',
-    troubleshooting: [
-      { title: '401 hoặc 403', body: 'Dùng ExoRoute gateway key tạo trong API keys. Provider key chỉ nhập trong Providers và không được gửi từ client.' },
-      { title: '404 model hoặc route', body: 'Gọi GET /v1/models và copy combo alias đang bật. Upstream model ID không tự động trở thành model name phía client.' },
-      { title: 'Connection refused', body: 'Kiểm tra process chạy đúng host và port. Listener loopback cố ý không truy cập được từ máy khác nếu không có reverse proxy.' },
-      { title: 'Streaming sai', body: 'Dùng endpoint native của protocol và để SDK parse SSE. Không gửi Anthropic Messages qua cấu hình chỉ hỗ trợ Chat Completions.' },
-    ],
   },
   reference: {
     ...english.reference,
-    eyebrow: 'API REFERENCE',
-    title: 'Contract giữa client và ExoRoute.',
-    intro: 'Dùng gateway API key cho mọi model request. Namespace model phía client gồm combo alias và provider/model alias được gateway expose.',
+    title: 'Những gì client có thể gọi.',
+    intro: 'Gửi gateway API key trong mọi request model. Tên model phía client là combo alias và các alias provider/model mà gateway công khai.',
     endpointTitle: 'Endpoint',
+    endpointHeaders: ['Phương thức', 'Đường dẫn', 'Protocol', 'Dùng cho'],
     authTitle: 'Xác thực',
-    authBody: 'Gateway API route yêu cầu ExoRoute API key. Gửi key dưới dạng Bearer token. Admin session và provider credential là các ranh giới xác thực riêng, không dùng lại cho client tool.',
+    authBody: 'Các route API của gateway yêu cầu ExoRoute API key, gửi dưới dạng Bearer token. Phiên admin và credential của provider là các ranh giới xác thực riêng. Không dùng chúng trong công cụ client.',
     modelTitle: 'Resolve model',
-    modelBody: 'Combo là contract ổn định phía client. Một combo có thể trỏ tới nhiều provider target theo priority hoặc round-robin. Thay credential và fallback trong dashboard mà không phải đổi cấu hình mọi client.',
+    modelBody: 'Combo là tên model ổn định mà client dùng. Combo có thể trỏ tới nhiều target provider, được chọn theo priority hoặc round-robin. Đổi credential và fallback trong dashboard mà không cần cập nhật từng client.',
     environmentTitle: 'Cấu hình runtime',
-    environmentBody: 'Các giá trị này cấu hình process gateway. Chúng không phải setting tích hợp client và phải nằm trên host chạy ExoRoute.',
+    environmentBody: 'Các giá trị này cấu hình tiến trình gateway. Chúng không phải cài đặt client, nên hãy giữ trên máy chạy ExoRoute.',
+    environmentHeaders: ['Biến', 'Giá trị điển hình', 'Mục đích'],
     safetyTitle: 'Ranh giới vận hành',
     safetyItems: [
-      'Đặt ExoRoute sau TLS reverse proxy khi truy cập từ xa; listener tích hợp là HTTP thuần và mặc định bind loopback.',
-      'Chỉ lưu provider secret trong dashboard hoặc data directory được bảo vệ. Không commit .env, provider key, gateway key hoặc EXOROUTE_MASTER_KEY.',
-      'Giữ một process ExoRoute trên filesystem local cho LMDB. Không mở cùng environment từ nhiều process hoặc network filesystem.',
-      'Combo alias là cấu hình routing, không phải access control. Dùng gateway key riêng và authorization phía client cho workload khác nhau.',
-      'Stream continuity có giới hạn. Nó resume stream sau khi client disconnect nhưng không sống qua việc gateway restart.',
+      'Khi truy cập từ xa, đặt ExoRoute sau TLS reverse proxy. Listener tích hợp là HTTP thuần và mặc định bind loopback.',
+      'Chỉ lưu secret của provider trong dashboard hoặc thư mục dữ liệu được bảo vệ. Không commit .env, provider key, gateway key hoặc EXOROUTE_MASTER_KEY.',
+      'Chạy một tiến trình ExoRoute cho mỗi LMDB environment, trên filesystem cục bộ. Không mở cùng environment từ nhiều tiến trình hoặc network filesystem.',
+      'Combo alias là cấu hình định tuyến, không phải kiểm soát truy cập. Dùng gateway key riêng cho từng workload khác nhau.',
+      'Stream continuity có giới hạn. Client có thể tiếp tục một stream được giữ lại sau khi ngắt kết nối, nhưng stream không tồn tại qua lần khởi động lại gateway.',
     ],
   },
 };
 
+// Examples are written against the default loopback gateway. When the dashboard is
+// served from another origin (for example a domain behind a reverse proxy), every
+// example shows that origin instead.
+const LOOPBACK_ORIGIN = 'http://127.0.0.1:8686';
+const LOOPBACK_HOST = '127.0.0.1:8686';
+
+function replaceGatewayAddress<T>(value: T, origin: string, host: string): T {
+  if (typeof value === 'string') return value.split(LOOPBACK_ORIGIN).join(origin).split(LOOPBACK_HOST).join(host) as T;
+  if (Array.isArray(value)) return value.map((item) => replaceGatewayAddress(item, origin, host)) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceGatewayAddress(item, origin, host)])) as T;
+  }
+  return value;
+}
+
 export function docsCopy(locale: Locale): DocsCopy {
-  if (locale === 'en') return english;
-  if (locale === 'vi') return localizeDocsCopy(vietnamese, locale);
-  return localizeDocsCopy(english, locale);
+  const base = locale === 'en' ? english : locale === 'vi' ? localizeDocsCopy(vietnamese, locale) : localizeDocsCopy(english, locale);
+  const origin = gatewayOrigin();
+  if (origin === LOOPBACK_ORIGIN) return base;
+  return replaceGatewayAddress(base, origin, defaultGatewayAddress());
 }

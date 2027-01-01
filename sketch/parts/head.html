@@ -7,7 +7,7 @@
     <title>{{TITLE}}</title>
     <style>
       :root {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--font-sans);
         color: var(--ink);
         background: var(--db-tint-strong);
         font-synthesis: none;
@@ -1265,12 +1265,6 @@
       .mini-add { transition: background-color 0.15s ease, color 0.15s ease; }
       .mini-add:hover { background: #edf1f4; color: var(--muted); }
 
-      .course-row {
-        transition:
-          background-color 0.15s ease,
-          padding-left 0.2s ease;
-      }
-      .course-row:hover { background: var(--surface-sunken); }
 
       .icon-button { transition: background-color 0.15s ease, color 0.15s ease; }
       .top-actions .icon-button:hover,

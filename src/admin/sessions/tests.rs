@@ -45,15 +45,15 @@ async fn test_state(trust_proxy_headers: bool) -> TestState {
 #[tokio::test]
 async fn consumed_refresh_replay_revokes_only_its_family() {
     let state = test_state(false).await;
-    let first_family = issue_admin_session_at(&state, false, 1_000)
+    let first_family = issue_admin_session_at(&state.admin, false, 1_000)
         .await
         .expect("create first family");
-    let second_family = issue_admin_session_at(&state, false, 1_000)
+    let second_family = issue_admin_session_at(&state.admin, false, 1_000)
         .await
         .expect("create second family");
     let first_hash_key = digest_key(&token_digest(&first_family.refresh_token));
     let first_family_id = state
-        .db
+        .db()
         .read(move |transaction| {
             transaction
                 .get::<Record>(Table::AdminRefreshTokens, &first_hash_key)?
@@ -65,7 +65,7 @@ async fn consumed_refresh_replay_revokes_only_its_family() {
         .expect("first family id");
     let raw_refresh_token = first_family.refresh_token.clone();
 
-    let rotated = rotate_refresh_token_at(&state, &raw_refresh_token, 1_001)
+    let rotated = rotate_refresh_token_at(&state.admin, &raw_refresh_token, 1_001)
         .await
         .expect("rotate first family");
     let RefreshResult::Rotated(rotated) = rotated else {
@@ -74,7 +74,7 @@ async fn consumed_refresh_replay_revokes_only_its_family() {
     assert_ne!(rotated.refresh_token, raw_refresh_token);
     let stored_hash_key = digest_key(&token_digest(&raw_refresh_token));
     let consumed_generation = state
-        .db
+        .db()
         .read(move |transaction| {
             transaction
                 .get::<Record>(Table::AdminRefreshTokens, &stored_hash_key)?
@@ -86,7 +86,7 @@ async fn consumed_refresh_replay_revokes_only_its_family() {
     assert!(consumed_generation.is_some());
 
     assert!(matches!(
-        rotate_refresh_token_at(&state, &raw_refresh_token, 1_002)
+        rotate_refresh_token_at(&state.admin, &raw_refresh_token, 1_002)
             .await
             .expect("replay old refresh token"),
         RefreshResult::Invalid
@@ -94,7 +94,7 @@ async fn consumed_refresh_replay_revokes_only_its_family() {
     assert!(state.admin_session(&rotated.access_token).await.is_none());
     let revoked_family_id = first_family_id.clone();
     let revoked_at = state
-        .db
+        .db()
         .read(move |transaction| {
             transaction
                 .get::<Record>(Table::AdminSessionFamilies, &revoked_family_id)?
@@ -105,7 +105,7 @@ async fn consumed_refresh_replay_revokes_only_its_family() {
         .expect("first family revocation");
     assert_eq!(revoked_at, Some(1_002));
     assert!(matches!(
-        rotate_refresh_token_at(&state, &second_family.refresh_token, 1_002)
+        rotate_refresh_token_at(&state.admin, &second_family.refresh_token, 1_002)
             .await
             .expect("unrelated family refresh"),
         RefreshResult::Rotated(_)
@@ -116,12 +116,12 @@ async fn consumed_refresh_replay_revokes_only_its_family() {
 async fn refresh_enforces_idle_and_absolute_deadlines() {
     let state = test_state(false).await;
     let start = 1_000_i64;
-    let idle_expired = issue_admin_session_at(&state, false, start)
+    let idle_expired = issue_admin_session_at(&state.admin, false, start)
         .await
         .expect("create idle family");
     assert!(matches!(
         rotate_refresh_token_at(
-            &state,
+            &state.admin,
             &idle_expired.refresh_token,
             start + IDLE_TTL_SECONDS,
         )
@@ -130,21 +130,24 @@ async fn refresh_enforces_idle_and_absolute_deadlines() {
         RefreshResult::Invalid
     ));
 
-    let mut session = issue_admin_session_at(&state, false, start)
+    let mut session = issue_admin_session_at(&state.admin, false, start)
         .await
         .expect("create absolute-expiry family");
     for elapsed in [23, 46, 69, 92, 115, 138, 161] {
-        let rotated =
-            rotate_refresh_token_at(&state, &session.refresh_token, start + elapsed * 60 * 60)
-                .await
-                .expect("refresh before idle expiry");
+        let rotated = rotate_refresh_token_at(
+            &state.admin,
+            &session.refresh_token,
+            start + elapsed * 60 * 60,
+        )
+        .await
+        .expect("refresh before idle expiry");
         let RefreshResult::Rotated(next) = rotated else {
             panic!("active family must rotate before absolute expiry");
         };
         session = next;
     }
     let final_rotation = rotate_refresh_token_at(
-        &state,
+        &state.admin,
         &session.refresh_token,
         start + ABSOLUTE_TTL_SECONDS - 1,
     )
@@ -155,9 +158,13 @@ async fn refresh_enforces_idle_and_absolute_deadlines() {
     };
     assert_eq!(last.refresh_max_age, 1);
     assert!(matches!(
-        rotate_refresh_token_at(&state, &last.refresh_token, start + ABSOLUTE_TTL_SECONDS,)
-            .await
-            .expect("absolute-expired refresh"),
+        rotate_refresh_token_at(
+            &state.admin,
+            &last.refresh_token,
+            start + ABSOLUTE_TTL_SECONDS,
+        )
+        .await
+        .expect("absolute-expired refresh"),
         RefreshResult::Invalid
     ));
 }
@@ -165,13 +172,13 @@ async fn refresh_enforces_idle_and_absolute_deadlines() {
 #[tokio::test]
 async fn persisted_refresh_session_survives_runtime_reconstruction() {
     let first_runtime = test_state(false).await;
-    let original = issue_admin_session(&first_runtime, false)
+    let original = issue_admin_session(&first_runtime.admin, false)
         .await
         .expect("create persistent family");
 
     let restarted_runtime = AppState::new(
-        first_runtime.config.as_ref().clone(),
-        first_runtime.db.clone(),
+        first_runtime.config().as_ref().clone(),
+        first_runtime.db().clone(),
     );
     assert!(
         restarted_runtime
@@ -180,7 +187,7 @@ async fn persisted_refresh_session_survives_runtime_reconstruction() {
             .is_none()
     );
 
-    let result = rotate_refresh_token(&restarted_runtime, &original.refresh_token)
+    let result = rotate_refresh_token(&restarted_runtime.admin, &original.refresh_token)
         .await
         .expect("refresh after restart");
     let RefreshResult::Rotated(refreshed) = result else {
@@ -201,7 +208,7 @@ async fn session_family_cap_evicts_the_oldest_active_family() {
     let state = test_state(false).await;
     let mut oldest_access = String::new();
     for index in 0..=MAX_SESSION_FAMILIES {
-        let session = issue_admin_session_at(&state, false, 10_000 + index)
+        let session = issue_admin_session_at(&state.admin, false, 10_000 + index)
             .await
             .expect("create bounded session family");
         if index == 0 {
@@ -210,7 +217,7 @@ async fn session_family_cap_evicts_the_oldest_active_family() {
     }
 
     let active_count = state
-        .db
+        .db()
         .read(|transaction| {
             let records = transaction.scan_prefix::<Record>(
                 Table::AdminSessionFamilies,
@@ -286,7 +293,7 @@ async fn step_up_proof_is_one_use_and_bound_to_family_and_scope() {
 async fn cookie_scope_origin_and_trusted_proxy_scheme_are_enforced() {
     let state = test_state(true).await;
     let cookie_value = URL_SAFE_NO_PAD.encode([7_u8; 32]);
-    let name = cookie_name(&state);
+    let name = cookie_name(&state.admin);
     let request = Request::builder()
         .method("POST")
         .uri("/api/v1/admin/auth/refresh")
@@ -299,12 +306,12 @@ async fn cookie_scope_origin_and_trusted_proxy_scheme_are_enforced() {
         )
         .body(Body::empty())
         .expect("same-origin request");
-    assert!(same_origin_rejection(&state, &request).is_none());
+    assert!(same_origin_rejection(&state.admin, &request).is_none());
     assert_eq!(
-        refresh_cookie(request.headers(), &state),
+        refresh_cookie(request.headers(), &state.admin),
         Some(cookie_value.clone())
     );
-    assert!(!cookie_is_secure(&state, &request));
+    assert!(!cookie_is_secure(&state.admin, &request));
 
     let duplicate_cookie = Request::builder()
         .method("POST")
@@ -315,7 +322,7 @@ async fn cookie_scope_origin_and_trusted_proxy_scheme_are_enforced() {
         )
         .body(Body::empty())
         .expect("duplicate cookie request");
-    assert!(refresh_cookie(duplicate_cookie.headers(), &state).is_none());
+    assert!(refresh_cookie(duplicate_cookie.headers(), &state.admin).is_none());
 
     let mut proxied = Request::builder()
         .method("POST")
@@ -330,15 +337,15 @@ async fn cookie_scope_origin_and_trusted_proxy_scheme_are_enforced() {
         IpAddr::V4(Ipv4Addr::LOCALHOST),
         50_000,
     )));
-    assert!(same_origin_rejection(&state, &proxied).is_none());
-    assert!(cookie_is_secure(&state, &proxied));
+    assert!(same_origin_rejection(&state.admin, &proxied).is_none());
+    assert!(cookie_is_secure(&state.admin, &proxied));
 
     proxied.extensions_mut().insert(ConnectInfo(SocketAddr::new(
         IpAddr::V4(Ipv4Addr::new(192, 168, 1, 2)),
         50_000,
     )));
-    assert!(same_origin_rejection(&state, &proxied).is_some());
-    assert!(!cookie_is_secure(&state, &proxied));
+    assert!(same_origin_rejection(&state.admin, &proxied).is_some());
+    assert!(!cookie_is_secure(&state.admin, &proxied));
 }
 
 #[tokio::test]
@@ -359,13 +366,17 @@ async fn same_origin_posts_from_browsers_without_fetch_metadata_are_accepted() {
     // all. The Origin/Host comparison still proves the request is same-origin.
     assert!(
         same_origin_rejection(
-            &state,
+            &state.admin,
             &post("exoroute.lan:8686", "http://exoroute.lan:8686")
         )
         .is_none()
     );
     assert!(
-        same_origin_rejection(&state, &post("localhost:8686", "http://localhost:8686")).is_none()
+        same_origin_rejection(
+            &state.admin,
+            &post("localhost:8686", "http://localhost:8686")
+        )
+        .is_none()
     );
 
     // When the browser does send Fetch Metadata it stays authoritative, because
@@ -379,7 +390,7 @@ async fn same_origin_posts_from_browsers_without_fetch_metadata_are_accepted() {
         .body(Body::empty())
         .expect("cross-site request");
     assert_eq!(
-        same_origin_rejection(&state, &cross_site),
+        same_origin_rejection(&state.admin, &cross_site),
         Some("cross-site-fetch-metadata")
     );
     let duplicated = Request::builder()
@@ -392,7 +403,7 @@ async fn same_origin_posts_from_browsers_without_fetch_metadata_are_accepted() {
         .body(Body::empty())
         .expect("duplicated fetch metadata");
     assert_eq!(
-        same_origin_rejection(&state, &duplicated),
+        same_origin_rejection(&state.admin, &duplicated),
         Some("duplicate-sec-fetch-site")
     );
 
@@ -404,13 +415,13 @@ async fn same_origin_posts_from_browsers_without_fetch_metadata_are_accepted() {
         .header(header::HOST, "localhost:8686")
         .body(Body::empty())
         .expect("header-less request");
-    assert!(same_origin_rejection(&state, &no_origin).is_some());
+    assert!(same_origin_rejection(&state.admin, &no_origin).is_some());
 
     // A dashboard reached over HTTPS behind a proxy still has to declare the
     // proxied scheme, otherwise the origin scheme cannot be verified.
     assert_eq!(
         same_origin_rejection(
-            &state,
+            &state.admin,
             &post("exoroute.example:443", "https://exoroute.example")
         ),
         Some("origin-scheme-mismatch")
@@ -422,10 +433,17 @@ async fn same_origin_posts_from_browsers_without_fetch_metadata_are_accepted() {
     // rewrites Host into the API authority makes every refresh and logout look
     // cross-origin, which is what the Vite configuration now avoids.
     assert!(
-        same_origin_rejection(&state, &post("localhost:5173", "http://localhost:5173")).is_none()
+        same_origin_rejection(
+            &state.admin,
+            &post("localhost:5173", "http://localhost:5173")
+        )
+        .is_none()
     );
     assert_eq!(
-        same_origin_rejection(&state, &post("localhost:8686", "http://localhost:5173")),
+        same_origin_rejection(
+            &state.admin,
+            &post("localhost:8686", "http://localhost:5173")
+        ),
         Some("origin-host-mismatch")
     );
 }
@@ -444,7 +462,7 @@ async fn cookie_less_refresh_does_not_consume_refresh_or_login_limits() {
             .expect("same-origin anonymous refresh request")
     };
 
-    let response = refresh(State(state.state.clone()), request())
+    let response = refresh(State(state.state.admin.clone()), request())
         .await
         .expect("anonymous refresh response");
 
@@ -465,15 +483,253 @@ async fn credentialed_refresh_uses_its_own_rate_limit_bucket() {
         .header("sec-fetch-site", "same-origin")
         .header(
             header::COOKIE,
-            format!("{}={cookie_value}", cookie_name(&state)),
+            format!("{}={cookie_value}", cookie_name(&state.admin)),
         )
         .body(Body::empty())
         .expect("same-origin credentialed refresh request");
-    let response = refresh(State(state.state.clone()), request)
+    let response = refresh(State(state.state.admin.clone()), request)
         .await
         .expect("credentialed refresh response");
 
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     assert_eq!(state.admin.admin_login_limiter.entry_count(), 0);
     assert_eq!(state.admin.admin_refresh_limiter.entry_count(), 1);
+}
+
+#[tokio::test]
+async fn stale_session_index_entry_does_not_block_login() {
+    let state = test_state(false).await;
+    state
+        .db()
+        .write(|transaction| {
+            transaction.put(
+                Table::SessionIndex,
+                "families/by-created/00000000000000000001/ghost-family",
+                &"ghost-family".to_owned(),
+            )
+        })
+        .await
+        .expect("seed stale session index entry");
+
+    let session = issue_admin_session_at(&state.admin, false, 20_000)
+        .await
+        .expect("login must self-heal a stale session index");
+    assert!(state.admin_session(&session.access_token).await.is_some());
+    let index_present = state
+        .db()
+        .read(|transaction| {
+            transaction.get::<String>(
+                Table::SessionIndex,
+                "families/by-created/00000000000000000001/ghost-family",
+            )
+        })
+        .await
+        .expect("read stale index entry");
+    assert!(index_present.is_none(), "stale index entry must be removed");
+}
+
+#[tokio::test]
+async fn expired_families_beyond_the_cap_do_not_block_login() {
+    let state = test_state(false).await;
+    for index in 0..(MAX_SESSION_FAMILIES + 5) {
+        let created = 30_000 + index;
+        let family_id = format!("expired-family-{index}");
+        state
+            .db()
+            .write(move |transaction| {
+                let family = super::records::session_family_record(
+                    &family_id,
+                    created,
+                    created,
+                    created + 60,
+                    created + 3_600,
+                    false,
+                    None,
+                );
+                transaction.put(Table::AdminSessionFamilies, &family_id, &family)?;
+                transaction.put(
+                    Table::SessionIndex,
+                    &super::records::session_created_index_key(created, &family_id)?,
+                    &family_id,
+                )
+            })
+            .await
+            .expect("seed expired family");
+    }
+
+    let session = issue_admin_session_at(&state.admin, false, 40_000)
+        .await
+        .expect("login must clean up expired families over the cap");
+    assert!(state.admin_session(&session.access_token).await.is_some());
+    let remaining = state
+        .db()
+        .read(|transaction| {
+            transaction.scan_prefix::<Record>(
+                Table::AdminSessionFamilies,
+                "",
+                usize::try_from(MAX_SESSION_FAMILIES).unwrap_or(128) + 2,
+            )
+        })
+        .await
+        .expect("count remaining families");
+    assert_eq!(remaining.len(), 1, "only the freshly issued family remains");
+}
+
+#[tokio::test]
+async fn revoke_all_sessions_drains_an_over_cap_table() {
+    let state = test_state(false).await;
+    for index in 0..(MAX_SESSION_FAMILIES + 3) {
+        let created = 50_000 + index;
+        let family_id = format!("over-cap-family-{index}");
+        state
+            .db()
+            .write(move |transaction| {
+                let family = super::records::session_family_record(
+                    &family_id,
+                    created,
+                    created,
+                    created + 86_400,
+                    created + 604_800,
+                    false,
+                    None,
+                );
+                transaction.put(Table::AdminSessionFamilies, &family_id, &family)
+            })
+            .await
+            .expect("seed over-cap family");
+    }
+
+    state
+        .db()
+        .write(super::lifecycle::revoke_all_sessions_in_transaction)
+        .await
+        .expect("revoke-all must drain an over-cap table");
+    let unrevoked = state
+        .db()
+        .read(|transaction| {
+            let rows = transaction.scan_prefix::<Record>(
+                Table::AdminSessionFamilies,
+                "",
+                usize::try_from(MAX_SESSION_FAMILIES).unwrap_or(128) + 4,
+            )?;
+            Ok(rows
+                .iter()
+                .filter(|(_, record)| {
+                    record
+                        .optional_integer("revoked_at")
+                        .ok()
+                        .flatten()
+                        .is_none()
+                })
+                .count())
+        })
+        .await
+        .expect("count unrevoked families");
+    assert_eq!(unrevoked, 0);
+}
+
+/// Regression (P2 from the 429 diagnosis): the admin API quota must be
+/// keyed by session family, not by the access token. A browser rotates its
+/// access token roughly every ten minutes; keying by token handed the tab a
+/// fresh quota on every rotation. Two tokens minted for the same family
+/// must share one quota, while a different family keeps its own.
+#[tokio::test]
+async fn admin_api_quota_is_shared_across_access_tokens_of_one_family() {
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+    };
+    use std::time::Duration as StdDuration;
+    use tower::ServiceExt;
+
+    let state = test_state(false).await;
+    // Tighten the runtime quota so the shared limit is observable.
+    let mut record = state.operational_settings();
+    record.settings.admin_api_max_requests = 2;
+    record.settings.admin_api_window = StdDuration::from_secs(60);
+    state.apply_operational_settings(record);
+
+    let family_a = "family-a".to_owned();
+    let family_b = "family-b".to_owned();
+    // Persist both families so the gate's family_is_active check passes.
+    for family in [&family_a, &family_b] {
+        let now = super::db_now_unix_seconds().expect("clock");
+        let family_id = family.clone();
+        state
+            .db()
+            .write(move |transaction| {
+                transaction.put(
+                    Table::AdminSessionFamilies,
+                    &family_id,
+                    &super::records::session_family_record(
+                        &family_id,
+                        now,
+                        now,
+                        now + 3600,
+                        now + 3600,
+                        false,
+                        None,
+                    ),
+                )?;
+                Ok(())
+            })
+            .await
+            .expect("seed session family");
+    }
+
+    let token_a1 = state
+        .issue_admin_access_token(family_a.clone(), false)
+        .await
+        .expect("mint token a1");
+    let token_a2 = state
+        .issue_admin_access_token(family_a.clone(), false)
+        .await
+        .expect("mint token a2 (rotated)");
+    let token_b1 = state
+        .issue_admin_access_token(family_b.clone(), false)
+        .await
+        .expect("mint token b1");
+
+    // axum 0.8: a stateful Router only implements Service after with_state.
+    let app = super::super::router(state.clone()).with_state(state.clone());
+    let get = |token: String| {
+        Request::builder()
+            .uri("/api/v1/admin/overview")
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .expect("request")
+    };
+
+    // Family A spends its two-request quota across both of its tokens.
+    let first = app
+        .clone()
+        .oneshot(get(token_a1.clone()))
+        .await
+        .expect("first");
+    assert_eq!(first.status(), StatusCode::OK);
+    let second = app
+        .clone()
+        .oneshot(get(token_a2.clone()))
+        .await
+        .expect("second");
+    assert_eq!(second.status(), StatusCode::OK);
+    // The rotated token must NOT resurrect the family quota.
+    let third = app
+        .clone()
+        .oneshot(get(token_a2.clone()))
+        .await
+        .expect("third");
+    assert_eq!(third.status(), StatusCode::TOO_MANY_REQUESTS);
+    let retry_after = third
+        .headers()
+        .get(axum::http::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<u64>().ok());
+    assert!(
+        (1..=60).contains(&retry_after.unwrap_or(0)),
+        "bounded Retry-After"
+    );
+    // A different login (family) still has its own quota.
+    let other = app.oneshot(get(token_b1)).await.expect("other family");
+    assert_eq!(other.status(), StatusCode::OK);
 }

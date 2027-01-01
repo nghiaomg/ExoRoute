@@ -51,6 +51,10 @@ fn provider_routes() -> Router<AppState> {
             put(providers::update_provider_usage_budget),
         )
         .route(
+            "/api/v1/admin/provider-quotas",
+            get(providers::provider_quota_overview),
+        )
+        .route(
             "/api/v1/admin/providers/{id}/usage",
             get(providers::provider_usage).post(providers::refresh_provider_usage),
         )
@@ -78,6 +82,10 @@ fn provider_routes() -> Router<AppState> {
             "/api/v1/admin/providers/{id}/models/routing",
             get(providers::list_provider_model_routing)
                 .put(providers::update_provider_model_routing),
+        )
+        .route(
+            "/api/v1/admin/providers/{id}/models/openrouter-routing",
+            put(providers::update_openrouter_routing),
         )
         .route(
             "/api/v1/admin/providers/{id}/models/import",
@@ -145,20 +153,17 @@ fn combo_routes() -> Router<AppState> {
             "/api/v1/admin/combos/provider-options",
             get(combos::list_provider_options),
         )
+        .route("/api/v1/admin/combos/import", post(combos::import_combos))
+        .route(
+            "/api/v1/admin/combos/{id}/preview",
+            get(combos::preview_combo),
+        )
         .route(
             "/api/v1/admin/combos/{id}",
-            put(combos::update_combo).delete(combos::delete_combo),
+            put(combos::update_combo)
+                .patch(combos::update_combo_enabled)
+                .delete(combos::delete_combo),
         )
-        // Retain the legacy management endpoints for existing dashboard builds.
-        .route(
-            "/api/v1/admin/routes",
-            get(combos::list_routes).post(combos::create_route),
-        )
-        .route(
-            "/api/v1/admin/routes/{id}",
-            put(combos::update_route).delete(combos::delete_route),
-        )
-        .route("/api/v1/admin/models", get(combos::list_models))
         .route("/api/v1/admin/models/test", post(model_probes::test_models))
 }
 
@@ -215,8 +220,16 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
         )
         .route("/api/v1/admin/statistics", get(statistics::get_statistics))
         .route(
+            "/api/v1/admin/statistics/traffic",
+            get(statistics::get_traffic_series),
+        )
+        .route(
             "/api/v1/admin/api-keys/{id}/statistics",
             get(statistics::get_api_key_statistics),
+        )
+        .route(
+            "/api/v1/admin/api-keys/statistics",
+            get(statistics::get_api_key_summaries),
         )
         .route(
             "/api/v1/admin/request-logs",
@@ -237,8 +250,16 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
             get(settings::get_operational_settings).put(settings::update_operational_settings),
         )
         .route(
+            "/api/v1/admin/settings/operational/validate",
+            post(settings::validate_operational_settings),
+        )
+        .route(
             "/api/v1/admin/settings/operational/reset",
             post(settings::reset_operational_settings),
+        )
+        .route(
+            "/api/v1/admin/settings/audit",
+            get(settings::get_settings_audit),
         )
         .route(
             "/api/v1/admin/settings/output-styles",
@@ -274,6 +295,18 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
         .route(
             "/api/v1/admin/api-keys/{id}",
             delete(api_keys::delete_api_key).put(api_keys::update_api_key),
+        )
+        .route(
+            "/api/v1/admin/api-keys/{id}/models",
+            get(api_keys::list_api_key_models),
+        )
+        .route(
+            "/api/v1/admin/api-keys/{id}/export",
+            get(api_keys::export_api_key_usage),
+        )
+        .route(
+            "/api/v1/admin/api-keys/{id}/rotate",
+            post(api_keys::rotate_api_key),
         )
 }
 

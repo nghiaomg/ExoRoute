@@ -1,18 +1,13 @@
-//! Record codec shared by the storage engine and its filesystem guard.
+//! Record codec shared by the SQLite engine, the snapshot path and the legacy
+//! LMDB importer.
 //!
-//! Centralizes bincode serialization so transaction views, snapshot code,
-//! and environment bootstrap all fail with the same codec diagnostics.
-//!
-//! Large, highly repetitive tables (request logs) are stored as zstd frames
-//! behind an explicit marker byte, so the disk footprint shrinks without any
-//! loss of fields. Reads accept both the marker format and the legacy raw
-//! bincode layout, so older environments keep working without a rewrite.
-//!
-//! The marker is only meaningful for request-log values: every other table is
-//! both written and read as raw bincode, so a raw value that happens to start
-//! with the marker byte (for example an `i64` counter whose low byte is `0x5A`)
-//! is never mistaken for a frame.
+//! Every stored row carries an explicit encoding tag, so compression never
+//! depends on guessing from the first payload byte. Values are raw bincode,
+//! plain zstd frames, or zstd frames trained with the request-log dictionary.
+//! Snapshots keep the portable request-log frame (`0x5A` marker) so existing
+//! backups stay readable and the backup format does not change.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 
 use super::Table;
@@ -30,102 +25,128 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
-/// Format marker for zstd-compressed request-log payloads. A stored
-/// request-log value starting with this byte is a compressed frame; every
-/// other request-log value is a raw bincode payload. Only `Table::RequestLogs`
-/// uses this marker, and its values are always `Record` bincode whose first
-/// byte is the map length, so the marker is unambiguous within that table
-/// except for the single length [`COMPRESSED_RECORD_PREFIX`] itself — which
-/// [`encode_record_maybe_compressed`] forces through compression.
-pub(super) const COMPRESSED_RECORD_PREFIX: u8 = 0x5A; // b'Z' for zstd
+/// Stored encoding tag: the value is raw bincode.
+pub(super) const ENCODING_RAW: u8 = 0;
+/// Stored encoding tag: the value is a plain zstd frame.
+pub(super) const ENCODING_ZSTD: u8 = 1;
+/// Stored encoding tag: the value is a zstd frame trained with the
+/// request-log dictionary. It is only decodable while that dictionary is loaded.
+pub(super) const ENCODING_ZSTD_DICTIONARY: u8 = 2;
 
-/// Compression level for request-log frames: zstd's middle range, where the
-/// ratio is close to maximum while encode cost stays far below the write's
-/// own durability cost.
-pub(super) const COMPRESSED_RECORD_LEVEL: i32 = 7;
+/// Format marker for request-log frames inside snapshots (backups). Values in
+/// backups are either raw bincode or this marker followed by a zstd frame.
+pub(super) const SNAPSHOT_FRAME_PREFIX: u8 = 0x5A; // b'Z' for zstd
 
-/// Compression is only profitable above this size; smaller records stay raw
-/// so tiny rows do not pay the frame header and dictionary warm-up.
-pub(super) const COMPRESSED_RECORD_MIN_BYTES: usize = 64;
+/// Compression level: zstd's middle range, where the ratio is close to the
+/// maximum while encode cost stays far below the write's durability cost.
+pub(super) const COMPRESSION_LEVEL: i32 = 7;
 
-/// A compressed record may legitimately expand to a multiple of its frame
-/// size, but never to hundreds of megabytes. Anything larger is treated as
-/// corrupt input rather than an allocation request. The bound is generous
-/// next to `MAX_RECORD_FIELD_BYTES` (16 MiB) plus framing overhead.
+/// Compression is only profitable above this size; smaller values stay raw so
+/// tiny rows do not pay the frame header and dictionary warm-up.
+pub(super) const COMPRESSION_MIN_BYTES: usize = 512;
+
+/// A compressed value may legitimately expand to a multiple of its frame size,
+/// but never to hundreds of megabytes. Anything larger is treated as corrupt
+/// input rather than an allocation request. The bound is generous next to
+/// `MAX_RECORD_FIELD_BYTES` (16 MiB) plus framing overhead.
 pub(super) const MAX_COMPRESSED_EXPANSION: usize = 17 * 1024 * 1024;
 
 pub(super) fn encode_record<T: Serialize>(record: &T) -> Result<Vec<u8>, StorageError> {
     bincode::serialize(record).map_err(|error| StorageError::Codec(error.to_string()))
 }
 
-/// Serialize a request-log record and store it as a compressed frame when
-/// compression applies. Small payloads stay raw, but a payload whose first
-/// byte equals [`COMPRESSED_RECORD_PREFIX`] must never be stored raw: the read
-/// path would then decompress raw bincode. That combination is forced through
-/// compression so the stored value is always an unambiguous frame.
-pub(super) fn encode_record_maybe_compressed<T: Serialize>(
-    record: &T,
-) -> Result<Vec<u8>, StorageError> {
-    let payload = encode_record(record)?;
-    if payload.len() < COMPRESSED_RECORD_MIN_BYTES
-        && payload.first() != Some(&COMPRESSED_RECORD_PREFIX)
-    {
-        return Ok(payload);
-    }
-    compress_record_payload(&payload)
-}
-
-/// Decode a raw bincode value without any decompression. Only request-log
-/// values may be compressed, so every other caller (metadata counters, index
-/// strings, environment bootstrap) must use this function; applying the
-/// request-log marker test to those types would misread valid raw values.
 pub(super) fn decode_record<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, StorageError> {
     bincode::deserialize(bytes).map_err(|error| StorageError::Codec(error.to_string()))
 }
 
-/// Decode one table value, decompressing only when the table is
-/// `Table::RequestLogs` and the stored bytes carry the frame marker. Uses the
-/// currently loaded runtime dictionary, which is kept in sync with the live
-/// database metadata.
-pub(super) fn decode_stored_record<T: DeserializeOwned>(
-    table: Table,
-    bytes: &[u8],
-) -> Result<T, StorageError> {
-    let payload = if table == Table::RequestLogs {
-        decompressed_request_log_payload(bytes, current_request_log_dictionary())?
-    } else {
-        bytes.to_vec()
-    };
-    bincode::deserialize(&payload).map_err(|error| StorageError::Codec(error.to_string()))
+/// Choose the stored form of one raw bincode payload. Request logs use the
+/// dictionary when one is loaded; other tables use plain zstd.
+pub(super) fn encode_stored(table: Table, raw: &[u8]) -> Result<(u8, Cow<'_, [u8]>), StorageError> {
+    if table == Table::RequestLogs
+        && raw.len() >= COMPRESSION_MIN_BYTES
+        && let Some(dictionary) = current_request_log_dictionary()
+    {
+        let compressed = compress_with_dictionary(raw, dictionary)?;
+        if compressed.len() < raw.len() {
+            return Ok((ENCODING_ZSTD_DICTIONARY, Cow::Owned(compressed)));
+        }
+        return Ok((ENCODING_RAW, Cow::Borrowed(raw)));
+    }
+    encode_plain(raw)
 }
 
-/// Decode request-log bytes with an explicit dictionary. Used by the snapshot
-/// and backup paths, which must decode a snapshot's frames with the dictionary
-/// carried in that same snapshot rather than the runtime copy.
+/// Store a payload with plain zstd or raw, never with the request-log
+/// dictionary. Used by paths that must not depend on process-wide dictionary
+/// state, such as the legacy import.
+pub(super) fn encode_plain(raw: &[u8]) -> Result<(u8, Cow<'_, [u8]>), StorageError> {
+    if raw.len() < COMPRESSION_MIN_BYTES {
+        return Ok((ENCODING_RAW, Cow::Borrowed(raw)));
+    }
+    let compressed = zstd::bulk::compress(raw, COMPRESSION_LEVEL)
+        .map_err(|error| StorageError::Codec(format!("record compression failed: {error}")))?;
+    if compressed.len() >= raw.len() {
+        return Ok((ENCODING_RAW, Cow::Borrowed(raw)));
+    }
+    Ok((ENCODING_ZSTD, Cow::Owned(compressed)))
+}
+
+/// Recover the raw bincode payload of a stored value. Raw values are borrowed;
+/// compressed values are decompressed with a bounded output size.
+pub(super) fn decode_stored(encoding: u8, bytes: &[u8]) -> Result<Cow<'_, [u8]>, StorageError> {
+    match encoding {
+        ENCODING_RAW => Ok(Cow::Borrowed(bytes)),
+        ENCODING_ZSTD => zstd::bulk::decompress(bytes, MAX_COMPRESSED_EXPANSION)
+            .map(Cow::Owned)
+            .map_err(|error| StorageError::Codec(format!("record decompression failed: {error}"))),
+        ENCODING_ZSTD_DICTIONARY => {
+            let dictionary = current_request_log_dictionary().ok_or_else(|| {
+                StorageError::Codec(
+                    "a request-log frame needs its compression dictionary, which is not loaded"
+                        .to_owned(),
+                )
+            })?;
+            decompress_with_dictionary(bytes, dictionary).map(Cow::Owned)
+        }
+        other => Err(StorageError::Codec(format!(
+            "stored record uses unknown encoding {other}"
+        ))),
+    }
+}
+
+/// Decode a snapshot request-log value with an explicit dictionary. Accepts
+/// both the marker frame and raw bincode, so backups written before and after
+/// the storage change restore the same way.
 pub(crate) fn decode_request_log_bytes<T: DeserializeOwned>(
     bytes: &[u8],
     dictionary: Option<&[u8]>,
 ) -> Result<T, StorageError> {
-    let payload = if is_compressed_record(bytes) {
-        decompress_frame_with(&bytes[1..], dictionary)?
-    } else {
-        bytes.to_vec()
-    };
+    let payload = decode_snapshot_payload(bytes, dictionary)?;
     bincode::deserialize(&payload).map_err(|error| StorageError::Codec(error.to_string()))
 }
 
-/// Compress one already-serialized payload into the tagged frame format
-/// accepted by the request-log read path. Frames use the loaded request-log
-/// dictionary when one is available, which shrinks repetitive rows further;
-/// dictionary-free frames remain fully self-contained.
+/// Return the raw bincode payload of a snapshot value, decompressing a
+/// request-log marker frame with `dictionary` when present.
+pub(crate) fn decode_snapshot_payload<'a>(
+    bytes: &'a [u8],
+    dictionary: Option<&[u8]>,
+) -> Result<Cow<'a, [u8]>, StorageError> {
+    if bytes.first() == Some(&SNAPSHOT_FRAME_PREFIX) {
+        decompress_frame_with(&bytes[1..], dictionary).map(Cow::Owned)
+    } else {
+        Ok(Cow::Borrowed(bytes))
+    }
+}
+
+/// Wrap a raw payload as a snapshot request-log frame using the loaded
+/// dictionary. Frames are self-contained when no dictionary is loaded.
 pub(super) fn compress_record_payload(payload: &[u8]) -> Result<Vec<u8>, StorageError> {
     let compressed = match current_request_log_dictionary() {
         Some(dictionary) => compress_with_dictionary(payload, dictionary)?,
-        None => zstd::bulk::compress(payload, COMPRESSED_RECORD_LEVEL)
+        None => zstd::bulk::compress(payload, COMPRESSION_LEVEL)
             .map_err(|error| StorageError::Codec(format!("record compression failed: {error}")))?,
     };
     let mut frame = compressed;
-    frame.insert(0, COMPRESSED_RECORD_PREFIX);
+    frame.insert(0, SNAPSHOT_FRAME_PREFIX);
     Ok(frame)
 }
 
@@ -141,11 +162,10 @@ pub(super) fn compress_with_dictionary(
             .as_ref()
             .is_none_or(|(cached, _)| *cached != dictionary)
         {
-            let compressor =
-                zstd::bulk::Compressor::with_dictionary(COMPRESSED_RECORD_LEVEL, dictionary)
-                    .map_err(|error| {
-                        StorageError::Codec(format!("record compression failed: {error}"))
-                    })?;
+            let compressor = zstd::bulk::Compressor::with_dictionary(COMPRESSION_LEVEL, dictionary)
+                .map_err(|error| {
+                    StorageError::Codec(format!("record compression failed: {error}"))
+                })?;
             *slot = Some((dictionary, compressor));
         }
         match slot.as_mut() {
@@ -160,41 +180,9 @@ pub(super) fn compress_with_dictionary(
     })
 }
 
-fn is_compressed_record(bytes: &[u8]) -> bool {
-    bytes.first() == Some(&COMPRESSED_RECORD_PREFIX)
-}
-
-/// Decompress a stored request-log value using the process-wide runtime
-/// dictionary, falling back to raw bytes when the value is not a frame.
-fn decompressed_request_log_payload(
-    bytes: &[u8],
-    dictionary: Option<&'static [u8]>,
-) -> Result<Vec<u8>, StorageError> {
-    if !is_compressed_record(bytes) {
-        return Ok(bytes.to_vec());
-    }
-    decompress_frame(&bytes[1..], dictionary)
-}
-
-/// Decode one frame payload using a cached `'static` dictionary (the runtime
-/// request-log dictionary). Frames written without a dictionary stay
-/// decodable when a dictionary is loaded (zstd only consults the dictionary
-/// when a frame references it); frames written with a dictionary require that
-/// exact dictionary.
-pub(super) fn decompress_frame(
-    frame: &[u8],
-    dictionary: Option<&'static [u8]>,
-) -> Result<Vec<u8>, StorageError> {
-    match dictionary {
-        Some(dictionary) => decompress_with_dictionary(frame, dictionary),
-        None => zstd::bulk::decompress(frame, MAX_COMPRESSED_EXPANSION)
-            .map_err(|error| StorageError::Codec(format!("record decompression failed: {error}"))),
-    }
-}
-
-/// Decode one frame payload with a borrowed dictionary that may not be
-/// `'static` (a dictionary read out of a snapshot being validated). Contexts
-/// are built per call; the snapshot path is bounded and admin-initiated.
+/// Decode one frame with a borrowed dictionary that may not be `'static` (a
+/// dictionary read out of a snapshot being validated). Contexts are built per
+/// call; the snapshot path is bounded and admin-initiated.
 fn decompress_frame_with(frame: &[u8], dictionary: Option<&[u8]>) -> Result<Vec<u8>, StorageError> {
     match dictionary {
         Some(dictionary) => zstd::bulk::Decompressor::with_dictionary(dictionary)

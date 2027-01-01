@@ -1,6 +1,5 @@
 use super::{
-    ApiResult, AppState, OperationalSettingsInput, ResetOperationalSettingsInput, fail,
-    internal_message,
+    ApiResult, OperationalSettingsInput, ResetOperationalSettingsInput, fail, internal_message,
 };
 use axum::{Json, extract::State, http::StatusCode};
 use serde_json::{Value, json};
@@ -34,8 +33,6 @@ pub(crate) fn operational_settings_response(
         "opencode_usage_timeout_seconds": settings.upstream.opencode_usage_timeout.as_secs(),
         "command_code_usage_timeout_seconds": settings.upstream.command_code_usage_timeout.as_secs(),
         "command_code_optional_usage_timeout_seconds": settings.upstream.command_code_optional_usage_timeout.as_secs(),
-        "freebuff_auxiliary_timeout_seconds": settings.upstream.freebuff_auxiliary_timeout.as_secs(),
-        "freebuff_auxiliary_response_limit_kib": settings.upstream.freebuff_auxiliary_response_max_bytes / 1024,
         "remote_image_max_count": settings.upstream.remote_image_max_count,
         "remote_image_max_mib": settings.upstream.remote_image_max_bytes / (1024 * 1024),
         "remote_image_total_max_mib": settings.upstream.remote_image_total_max_bytes / (1024 * 1024),
@@ -71,17 +68,19 @@ pub(crate) fn operational_settings_response(
     })
 }
 
-pub(crate) async fn get_operational_settings(State(state): State<AppState>) -> ApiResult {
+pub(crate) async fn get_operational_settings(
+    State(state): State<crate::state::SettingsService>,
+) -> ApiResult {
     Ok(Json(operational_settings_response(
-        state.operational_settings(),
+        state.runtime.operational_settings(),
     )))
 }
 
 pub(crate) async fn update_operational_settings(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<OperationalSettingsInput>,
 ) -> ApiResult {
-    let current_upstream = state.operational_settings().settings.upstream;
+    let current_upstream = state.runtime.operational_settings().settings.upstream;
     let (settings, expected_revision, confirm_unlimited) = input
         .into_settings(current_upstream)
         .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
@@ -105,7 +104,7 @@ pub(crate) async fn update_operational_settings(
 }
 
 pub(crate) async fn reset_operational_settings(
-    State(state): State<AppState>,
+    State(state): State<crate::state::SettingsService>,
     Json(input): Json<ResetOperationalSettingsInput>,
 ) -> ApiResult {
     if input.expected_revision < 0 || input.expected_revision == i64::MAX {
@@ -132,4 +131,27 @@ pub(crate) async fn reset_operational_settings(
             )
         })?;
     Ok(Json(operational_settings_response(record)))
+}
+
+/// Checks an operational settings save without writing anything. It applies the
+/// same parsing, bounds and unlimited-concurrency confirmation as the save.
+pub(crate) async fn validate_operational_settings(
+    State(state): State<crate::state::SettingsService>,
+    Json(input): Json<OperationalSettingsInput>,
+) -> ApiResult {
+    let current_upstream = state.runtime.operational_settings().settings.upstream;
+    let (settings, _expected_revision, confirm_unlimited) =
+        input
+            .into_settings(current_upstream)
+            .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
+    settings
+        .validate()
+        .map_err(|message| fail(StatusCode::BAD_REQUEST, message))?;
+    if settings.gateway_max_in_flight == 0 && !confirm_unlimited {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "Confirm unlimited gateway concurrency before saving.",
+        ));
+    }
+    Ok(Json(json!({ "valid": true })))
 }

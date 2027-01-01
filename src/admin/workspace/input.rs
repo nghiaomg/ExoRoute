@@ -48,6 +48,7 @@ pub(super) struct ChatTextInput {
 pub(super) struct ChatHistoryMessage {
     pub(super) role: ChatHistoryRole,
     pub(super) text: String,
+    pub(super) attachments: Vec<ChatAttachment>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -262,6 +263,7 @@ fn parse_chat_history(input: &Value) -> Result<Vec<ChatHistoryMessage>, (StatusC
     }
     let mut history = Vec::with_capacity(entries.len());
     let mut total_chars = 0usize;
+    let mut total_attachment_bytes = 0usize;
     for entry in entries {
         let role = match entry.get("role").and_then(Value::as_str) {
             Some("user") => ChatHistoryRole::User,
@@ -298,12 +300,49 @@ fn parse_chat_history(input: &Value) -> Result<Vec<ChatHistoryMessage>, (StatusC
                 format!("history exceeds the {MAX_CHAT_HISTORY_CHARS} character budget"),
             ));
         }
+        let attachments = match entry.get("attachments") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(_)) => {
+                if role != ChatHistoryRole::User {
+                    return Err(fail_request(
+                        StatusCode::BAD_REQUEST,
+                        "history attachments are only supported on user turns",
+                    ));
+                }
+                let parsed = parse_chat_attachments(
+                    &json!({"attachments": entry.get("attachments").cloned().unwrap_or(Value::Null)}),
+                )?;
+                total_attachment_bytes =
+                    total_attachment_bytes.saturating_add(estimated_attachment_bytes(&parsed));
+                if total_attachment_bytes > MAX_CHAT_ATTACHMENT_TOTAL_DECODED_BYTES {
+                    return Err(fail_request(
+                        StatusCode::BAD_REQUEST,
+                        "history attachments exceed the total size limit",
+                    ));
+                }
+                parsed
+            }
+            Some(_) => {
+                return Err(fail_request(
+                    StatusCode::BAD_REQUEST,
+                    "history attachments must be an array",
+                ));
+            }
+        };
         history.push(ChatHistoryMessage {
             role,
             text: text.to_owned(),
+            attachments,
         });
     }
     Ok(history)
+}
+
+fn estimated_attachment_bytes(attachments: &[ChatAttachment]) -> usize {
+    attachments
+        .iter()
+        .map(|item| item.base64_data.trim_end_matches('=').len() * 3 / 4)
+        .sum()
 }
 
 /// Tolerant base64 decoder matching the protocol codec: padded or unpadded

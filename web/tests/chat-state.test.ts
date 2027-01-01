@@ -296,7 +296,7 @@ test('conversation exports round-trip markdown and JSON', () => {
 /* ------------------------------------------------------------------ */
 
 test('markdown renderer escapes hostile markup before any transformation', () => {
-  const hostile = '<script>alert(1)<\/script> and [x](javascript:alert(2)) and <img src=x onerror=alert(3)>';
+  const hostile = '<script>alert(1)</script> and [x](javascript:alert(2)) and <img src=x onerror=alert(3)>';
   const html = renderMarkdown(hostile);
   assert.ok(!html.includes('<script'));
   assert.ok(!html.includes('<img'));

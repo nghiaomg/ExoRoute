@@ -46,9 +46,9 @@ async fn logging_state(upstream: Router<()>) -> (TestDatabase, AppState) {
 /// body is wrapped so the analytics guard completes when the client finishes or
 /// drops it.
 async fn request_stream(state: &AppState) -> Response {
-    let analytics = state.telemetry.start_request("logging-key".to_owned());
+    let analytics = state.telemetry().start_request("logging-key".to_owned());
     let response = handle_request_inner_with_adapter_base_url_override_and_limits(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -93,7 +93,7 @@ async fn completed_stream_records_one_request_log_with_its_usage() {
         .await
         .expect("streaming response body");
     assert!(String::from_utf8_lossy(&body).contains("hi"));
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
 
     let logs = stored_request_logs(&database).await;
     assert_eq!(logs.len(), 1, "one completed stream records one log");
@@ -125,7 +125,7 @@ async fn abandoned_stream_records_one_request_log_with_observed_usage() {
     // The client disconnects mid-stream: the translated stream is dropped
     // without ever reaching its terminal event.
     drop(chunks);
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
 
     let logs = stored_request_logs(&database).await;
     assert_eq!(
@@ -168,7 +168,7 @@ async fn shutdown_interrupted_stream_records_one_unavailable_request_log() {
         .await
         .expect("shutdown response body");
     assert!(!String::from_utf8_lossy(&body).contains("event: error"));
-    state.telemetry.flush().await.expect("flush request logs");
+    state.telemetry().flush().await.expect("flush request logs");
 
     let logs = stored_request_logs(&database).await;
     assert_eq!(logs.len(), 1, "a shutdown still records one log entry");
@@ -184,6 +184,161 @@ async fn shutdown_interrupted_stream_records_one_unavailable_request_log() {
             .is_some_and(|error| error.contains("shutdown")),
         "the log explains the interruption"
     );
+}
+
+/// A transient upstream failure that a retry then serves is one history row
+/// for the client request, and the row reports the attempt that served it.
+/// A request the gateway rejects before any provider is chosen still has one
+/// history row, matching the statistics that count it.
+#[tokio::test]
+async fn request_rejected_before_routing_records_one_history_row() {
+    let database = TestDatabase::open().await;
+    let state = AppState::new(database.config(), database.db.clone());
+    let analytics = state.telemetry().start_request("logging-key".to_owned());
+    let response = execute_with_server_retries(
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        HeaderMap::new(),
+        Arc::new(json!({
+            "model":"unknown-route",
+            "messages":[{"role":"user","content":"hello"}]
+        })),
+        Protocol::ChatCompletions,
+        None,
+        GatewayExecutionSettings {
+            resource_limits: GatewayResourceLimits::default(),
+            operational_settings: OperationalSettings::default(),
+            api_key_id: Some("logging-key".to_owned()),
+            api_key_scope: None,
+            analytics: Some(analytics),
+            stream_continuity_retry: false,
+        },
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    state.telemetry().flush().await.expect("flush request logs");
+
+    let logs = stored_request_logs(&database).await;
+    assert_eq!(logs.len(), 1, "the rejected request has one history row");
+    assert_eq!(logs[0].integer("status").expect("log status"), 404);
+    assert_eq!(logs[0].text("model").expect("log model"), "unknown-route");
+    assert_eq!(logs[0].text("api_key_id").expect("log key"), "logging-key");
+}
+
+#[tokio::test]
+async fn retried_client_request_records_one_history_row() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let address = spawn_upstream(
+        Router::new()
+            .route(
+                "/v1/chat/completions",
+                post(transient_server_error_upstream),
+            )
+            .with_state(calls.clone()),
+    )
+    .await;
+    let database = TestDatabase::open().await;
+    let mut config = database.config();
+    config.allow_private_provider_urls = true;
+    config.request_timeout = Duration::from_secs(2);
+    let state = AppState::new(config, database.db.clone());
+    seed_http_provider(
+        &database.db,
+        format!("http://{address}/v1"),
+        "chat_completions",
+        &["chat_completions"],
+    )
+    .await;
+    crate::support::test_support::seed_route(
+        &database.db,
+        "coding",
+        "Coding",
+        &["chat_completions"],
+        &[("provider", "mock-model", "chat_completions", 0)],
+    )
+    .await
+    .expect("seed route");
+
+    let analytics = state.telemetry().start_request("logging-key".to_owned());
+    let response = execute_with_server_retries(
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        HeaderMap::new(),
+        Arc::new(json!({
+            "model":"coding",
+            "messages":[{"role":"user","content":"hello"}]
+        })),
+        Protocol::ChatCompletions,
+        None,
+        GatewayExecutionSettings {
+            resource_limits: GatewayResourceLimits::default(),
+            operational_settings: OperationalSettings {
+                request_timeout: Duration::from_secs(2),
+                ..OperationalSettings::default()
+            },
+            api_key_id: Some("logging-key".to_owned()),
+            api_key_scope: None,
+            analytics: Some(analytics),
+            stream_continuity_retry: false,
+        },
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("gateway response");
+    assert_eq!(calls.load(Ordering::Relaxed), 2, "the failure was retried");
+    state.telemetry().flush().await.expect("flush request logs");
+
+    let logs = stored_request_logs(&database).await;
+    assert_eq!(logs.len(), 1, "one client request is one history row");
+    assert_eq!(logs[0].integer("status").expect("log status"), 200);
+}
+
+#[test]
+fn client_request_without_a_usable_id_receives_one_generated_id() {
+    let mut headers = HeaderMap::new();
+    crate::gateway::routes::ensure_request_id(&mut headers);
+    let generated = headers
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .expect("generated request id")
+        .to_owned();
+    assert_eq!(generated.len(), 36);
+
+    crate::gateway::routes::ensure_request_id(&mut headers);
+    assert_eq!(
+        headers
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok()),
+        Some(generated.as_str()),
+        "a later call must keep the id already assigned to the request"
+    );
+}
+
+#[test]
+fn client_supplied_id_is_kept_and_an_oversized_one_is_replaced() {
+    let mut headers = HeaderMap::new();
+    headers.insert("x-request-id", HeaderValue::from_static("client-trace-7"));
+    crate::gateway::routes::ensure_request_id(&mut headers);
+    assert_eq!(
+        headers
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok()),
+        Some("client-trace-7")
+    );
+
+    let mut oversized = HeaderMap::new();
+    let long = "x".repeat(129);
+    oversized.insert(
+        "x-request-id",
+        HeaderValue::from_str(&long).expect("header value"),
+    );
+    crate::gateway::routes::ensure_request_id(&mut oversized);
+    let replaced = oversized
+        .get("x-request-id")
+        .and_then(|value| value.to_str().ok())
+        .expect("replacement id");
+    assert_ne!(replaced, long);
+    assert_eq!(replaced.len(), 36);
 }
 
 /// The invariant the dashboard depends on: rolled-up totals and the
@@ -211,10 +366,10 @@ async fn statistics_totals_and_request_history_describe_the_same_requests() {
     assert!(chunks.next().await.is_some());
     drop(chunks);
 
-    state.telemetry.flush().await.expect("flush telemetry");
+    state.telemetry().flush().await.expect("flush telemetry");
 
     let snapshot =
-        crate::infra::telemetry::statistics_snapshot(&database.db, "1d", 1440, &state.telemetry)
+        crate::infra::telemetry::statistics_snapshot(&database.db, "1d", 1440, state.telemetry())
             .await
             .expect("statistics snapshot");
     assert_eq!(snapshot["total_requests"], 2);

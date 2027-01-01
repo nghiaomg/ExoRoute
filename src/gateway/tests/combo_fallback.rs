@@ -111,7 +111,7 @@ async fn priority_combo_retries_from_the_next_target_after_backoff() {
     .expect("seed priority combo");
 
     let response = execute_with_server_retries(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         Arc::new(json!({
             "model":"coding",
@@ -186,7 +186,7 @@ async fn retry_until_success_combo_restarts_at_the_first_target_after_errors() {
     set_combo_strategy(&database, "coding-retry", "round_robin").await;
 
     let response = handle_request_with_limits_and_owner(
-        state,
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({
             "model":"coding-retry",
@@ -260,7 +260,7 @@ async fn retry_until_success_combo_returns_http_400_and_413_after_exhaustion() {
         enable_combo_retry_until_success(&database, &combo_id).await;
 
         let response = handle_request_with_limits_and_owner(
-            state.clone(),
+            <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
             HeaderMap::new(),
             json!({
                 "model":combo_id,
@@ -323,7 +323,7 @@ async fn retry_until_success_combo_stops_cleanly_on_gateway_shutdown() {
 
     let first_call_notified = first_call.notified();
     let request = tokio::spawn(handle_request_with_limits_and_owner(
-        state.clone(),
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
         HeaderMap::new(),
         json!({
             "model":"coding-shutdown",

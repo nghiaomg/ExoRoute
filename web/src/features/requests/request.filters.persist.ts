@@ -1,14 +1,5 @@
+import { storageGet, storageSetBestEffort } from '../../lib/storage';
 import type { RequestLogFilters } from '../../lib/types';
-
-/**
- * Persistence for the Requests page filter set.
- *
- * Only the four public filter fields are stored — identifiers and the status
- * enum the table already sends as query parameters; never keys, credentials
- * or session data. Follows the same guarded load/save shape as
- * request.mask.ts (masked columns) so behavior around corrupt storage is
- * identical: fail back to the empty set and never throw.
- */
 
 const STORAGE_KEY = 'exoroute:requests:active_filters';
 const MAX_FILTER_CHARS = 256;
@@ -32,7 +23,7 @@ function isStatus(value: unknown): value is RequestLogFilters['status'] {
 export function loadSavedRequestFilters(): RequestLogFilters {
   if (typeof window === 'undefined') return { ...EMPTY_REQUEST_FILTERS };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = storageGet(STORAGE_KEY);
     if (!raw) return { ...EMPTY_REQUEST_FILTERS };
     const parsed = JSON.parse(raw) as Record<string, unknown> | null;
     if (typeof parsed !== 'object' || parsed === null) return { ...EMPTY_REQUEST_FILTERS };
@@ -50,7 +41,7 @@ export function loadSavedRequestFilters(): RequestLogFilters {
 export function saveSavedRequestFilters(filters: RequestLogFilters): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(
+    storageSetBestEffort(
       STORAGE_KEY,
       JSON.stringify({
         api_key_id: boundedText(filters.api_key_id),
@@ -59,5 +50,7 @@ export function saveSavedRequestFilters(filters: RequestLogFilters): void {
         status: isStatus(filters.status) ? filters.status : '',
       }),
     );
-  } catch {}
+  } catch {
+
+  }
 }

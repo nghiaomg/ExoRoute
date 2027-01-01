@@ -211,11 +211,6 @@ pub fn supported_upstream_protocols(adapter_id: &str) -> &'static [&'static str]
         .unwrap_or(&[])
 }
 
-pub fn supports_upstream_protocol(adapter_id: &str, protocol: super::UpstreamProtocol) -> bool {
-    super::adapter(adapter_id).is_some()
-        && supported_upstream_protocols(adapter_id).contains(&protocol.as_str())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

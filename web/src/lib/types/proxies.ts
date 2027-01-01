@@ -3,7 +3,7 @@ export interface ProxyEndpoint {
   url?: string | null;
   ref_proxy_id?: string | null;
   username?: string | null;
-  /** Password plaintext is write-only; the API returns only has_secret. */
+  
   secret?: string | null;
   has_secret?: boolean;
   label?: string | null;
@@ -15,6 +15,7 @@ export interface ProxyLastCheck {
   checked_at: number;
   live_count: number;
   die_count: number;
+  unavailable_count?: number;
 }
 
 export interface ProxyCheckEndpointResult {
@@ -32,6 +33,7 @@ export interface ProxyCheckResponse {
   results: ProxyCheckEndpointResult[];
   live_count: number;
   die_count: number;
+  unavailable_count?: number;
 }
 
 export interface GatewayProxy {
@@ -43,7 +45,7 @@ export interface GatewayProxy {
   created_at: string;
   updated_at: string;
   provider_count: number;
-  /** Counts of the last process-local live-check; null until one has run. */
+  
   last_check?: ProxyLastCheck | null;
 }
 

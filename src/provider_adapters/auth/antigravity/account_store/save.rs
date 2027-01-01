@@ -1,10 +1,13 @@
 //! Persisting account updates and reauthentication state for Antigravity credentials.
 
 use super::*;
+use crate::infra::db::ProviderDeletionApiKeyStore;
+use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::Record;
+use crate::infra::storage::WriteTxn;
 
 pub(in crate::provider_adapters) async fn save_account(
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     account: AntigravityAccount,
 ) -> Result<(), String> {
@@ -26,14 +29,15 @@ pub(in crate::provider_adapters) async fn save_account(
     let created_at = crate::infra::db::utc_timestamp_now()
         .map_err(|_| "could not save the Antigravity account".to_owned())?;
     let display_name = account.display_name();
-    let mut record = crate::admin::providers::provider_api_key_record(
-        crate::admin::providers::ProviderApiKeyRecordData {
+    let mut record = crate::infra::db::providers::provider_api_key_record(
+        crate::infra::db::providers::ProviderApiKeyRecordData {
             id: &key_id,
             provider_id,
             name: &display_name,
             secret: &encrypted,
             last_error: None,
             last_test_passed: true,
+            last_test_state: "completed",
             last_test_status: Some(200),
             tested_at: &created_at,
             created_at: &created_at,
@@ -50,71 +54,28 @@ pub(in crate::provider_adapters) async fn save_account(
         .db
         .write(move |transaction| {
             let mut provider = transaction
-                .get::<Record>(Table::Providers, &provider_id_owned)?
+                .provider_record(&provider_id_owned)?
                 .ok_or(StorageError::NotFound)?;
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             let current_count = provider.integer("api_key_count")?;
 
             let mut matching = Vec::new();
             if let Some(identity) = account_identity.as_deref() {
-                let identity_prefix = crate::infra::db::provider_api_key_identity_index_prefix(
+                let indexed_ids = transaction.provider_key_ids_by_identity(
                     &provider_id_owned,
                     identity,
+                    IDENTITY_MATCH_LIMIT,
                 )?;
-                let indexed_rows = transaction.scan_prefix::<String>(
-                    Table::ProviderApiKeyIndex,
-                    &identity_prefix,
-                    usize::MAX,
-                )?;
-                let has_indexed_rows = !indexed_rows.is_empty();
-                let candidate_ids = if has_indexed_rows {
-                    indexed_rows
-                } else {
-                    let created_prefix =
-                        crate::infra::db::provider_api_key_created_prefix(&provider_id_owned)?;
-                    transaction.scan_prefix::<String>(
-                        Table::ProviderApiKeyCreatedIndex,
-                        &created_prefix,
-                        usize::MAX,
-                    )?
-                };
-                for (_, key_id) in candidate_ids {
-                    let Some(existing) =
-                        transaction.get::<Record>(Table::ProviderApiKeys, &key_id)?
-                    else {
+                for key_id in indexed_ids {
+                    let Some(existing) = transaction.provider_api_key(&key_id)? else {
                         continue;
                     };
-                    if existing.text("provider_id")? != provider_id_owned
-                        || existing.optional_text("credential_type")? != Some("oauth")
-                        || record_account_identity(&existing)?.is_none_or(|value| value != identity)
-                    {
-                        continue;
-                    }
-                    matching.push(existing);
-                }
-                if matching.is_empty() && has_indexed_rows {
-                    let created_prefix =
-                        crate::infra::db::provider_api_key_created_prefix(&provider_id_owned)?;
-                    let legacy_rows = transaction.scan_prefix::<String>(
-                        Table::ProviderApiKeyCreatedIndex,
-                        &created_prefix,
-                        usize::MAX,
-                    )?;
-                    for (_, key_id) in legacy_rows {
-                        let Some(existing) =
-                            transaction.get::<Record>(Table::ProviderApiKeys, &key_id)?
-                        else {
-                            continue;
-                        };
-                        if existing.text("provider_id")? != provider_id_owned
-                            || existing.optional_text("credential_type")? != Some("oauth")
-                            || record_account_identity(&existing)?
-                                .is_none_or(|value| value != identity)
-                        {
-                            continue;
-                        }
+                    if is_identity_match(&existing, &provider_id_owned, identity)? {
                         matching.push(existing);
                     }
+                }
+                if matching.is_empty() {
+                    matching = paged_identity_matches(transaction, &provider_id_owned, identity)?;
                 }
             }
 
@@ -126,14 +87,19 @@ pub(in crate::provider_adapters) async fn save_account(
                 for duplicate in matching {
                     let duplicate_id = duplicate.text("id")?.to_owned();
                     let (all_index, created_index, _) =
-                        crate::admin::providers::provider_api_key_index_keys(&duplicate)?;
-                    transaction.delete(Table::ProviderApiKeys, &duplicate_id)?;
-                    transaction.delete(Table::ProviderApiKeyIndex, &all_index)?;
-                    transaction.delete(Table::ProviderApiKeyCreatedIndex, &created_index)?;
+                        crate::infra::db::providers::provider_api_key_index_keys(&duplicate)?;
+                    ProviderDeletionApiKeyStore::delete_provider_api_key_row(
+                        transaction,
+                        &duplicate_id,
+                    )?;
+                    transaction.delete_provider_api_key_index_row(&all_index)?;
+                    transaction.delete_provider_api_key_created_row(&created_index)?;
                     if let Some(identity_index) =
-                        crate::admin::providers::provider_api_key_identity_index_key(&duplicate)?
+                        crate::infra::db::providers::provider_api_key_identity_index_key(
+                            &duplicate,
+                        )?
                     {
-                        transaction.delete(Table::ProviderApiKeyIndex, &identity_index)?;
+                        transaction.delete_provider_api_key_index_row(&identity_index)?;
                     }
                     if duplicate.boolean("enabled")? && !duplicate.boolean("invalid")? {
                         let available = crate::infra::db::provider_api_key_index_key(
@@ -141,10 +107,9 @@ pub(in crate::provider_adapters) async fn save_account(
                             &duplicate_id,
                             true,
                         )?;
-                        transaction.delete(Table::ProviderApiKeyAvailabilityIndex, &available)?;
+                        transaction.delete_provider_api_key_availability_row(&available)?;
                     }
-                    transaction
-                        .delete_prefix(Table::ProviderUsageMeters, &format!("{duplicate_id}/"))?;
+                    transaction.delete_provider_usage_meters_prefix(&duplicate_id)?;
                     removed_duplicates = removed_duplicates.saturating_add(1);
                     if duplicate.boolean("invalid")? {
                         removed_invalid = removed_invalid.saturating_add(1);
@@ -173,26 +138,18 @@ pub(in crate::provider_adapters) async fn save_account(
                 if let Some(identity) = account_identity.as_deref() {
                     existing.insert("oauth_account_identity", Field::Text(identity.to_owned()));
                 }
-                transaction.put(Table::ProviderApiKeys, &existing_id, &existing)?;
+                transaction.put_provider_api_key(&existing_id, &existing)?;
                 if existing.boolean("enabled")? {
-                    transaction.put(
-                        Table::ProviderApiKeyAvailabilityIndex,
-                        &crate::infra::db::provider_api_key_index_key(
-                            &provider_id_owned,
-                            &existing_id,
-                            true,
-                        )?,
+                    transaction.put_provider_api_key_index(
+                        true,
+                        &provider_id_owned,
                         &existing_id,
                     )?;
                 }
                 if let Some(identity) = account_identity.as_deref() {
-                    transaction.put(
-                        Table::ProviderApiKeyIndex,
-                        &crate::infra::db::provider_api_key_identity_index_key(
-                            &provider_id_owned,
-                            identity,
-                            &existing_id,
-                        )?,
+                    transaction.put_provider_api_key_identity_index(
+                        &provider_id_owned,
+                        identity,
                         &existing_id,
                     )?;
                 }
@@ -205,7 +162,7 @@ pub(in crate::provider_adapters) async fn save_account(
                     .saturating_sub(removed_invalid)
                     .saturating_sub(i64::from(was_invalid));
                 provider.insert("invalid_api_key_count", Field::I64(invalid_count.max(0)));
-                transaction.put(Table::Providers, &provider_id_owned, &provider)?;
+                transaction.put_provider(&provider_id_owned, &provider)?;
                 return Ok(());
             }
             /*
@@ -218,8 +175,8 @@ pub(in crate::provider_adapters) async fn save_account(
                 StorageError::Invalid("provider API key count overflowed".to_owned())
             })?;
             provider.insert("api_key_count", Field::I64(count));
-            transaction.put(Table::Providers, &provider_id_owned, &provider)?;
-            crate::admin::providers::store_provider_api_key(transaction, &record)
+            transaction.put_provider(&provider_id_owned, &provider)?;
+            crate::infra::db::providers::store_provider_api_key(transaction, &record)
         })
         .await
         .map_err(|_| "could not save the Antigravity account".to_owned())
@@ -237,6 +194,54 @@ fn normalize_account_identity(value: &str) -> Option<String> {
     }
 }
 
+const IDENTITY_MATCH_LIMIT: usize = 64;
+const LEGACY_SCAN_PAGE: usize = 256;
+
+fn is_identity_match(
+    existing: &Record,
+    provider_id: &str,
+    identity: &str,
+) -> Result<bool, StorageError> {
+    Ok(existing.text("provider_id")? == provider_id
+        && existing.optional_text("credential_type")? == Some("oauth")
+        && record_account_identity(existing)?.is_some_and(|value| value == identity))
+}
+
+/// Rows written before the identity index existed are found by a cursor walk
+/// over the provider's created index, one page at a time, and the walk stops
+/// once `IDENTITY_MATCH_LIMIT` matches are collected.
+fn paged_identity_matches(
+    transaction: &WriteTxn<'_, '_>,
+    provider_id: &str,
+    identity: &str,
+) -> Result<Vec<Record>, StorageError> {
+    let mut matches = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let page =
+            transaction.provider_keys_after(provider_id, after.as_deref(), LEGACY_SCAN_PAGE)?;
+        let Some((last_index, _)) = page.last().cloned() else {
+            break;
+        };
+        for (_, key_id) in &page {
+            let Some(existing) = transaction.provider_api_key(key_id)? else {
+                continue;
+            };
+            if is_identity_match(&existing, provider_id, identity)? {
+                matches.push(existing);
+                if matches.len() >= IDENTITY_MATCH_LIMIT {
+                    return Ok(matches);
+                }
+            }
+        }
+        if page.len() < LEGACY_SCAN_PAGE {
+            break;
+        }
+        after = Some(last_index);
+    }
+    Ok(matches)
+}
+
 fn record_account_identity(record: &Record) -> Result<Option<String>, StorageError> {
     if record.optional_text("credential_type")? != Some("oauth") {
         return Ok(None);
@@ -249,7 +254,7 @@ fn record_account_identity(record: &Record) -> Result<Option<String>, StorageErr
 }
 
 pub(super) async fn persist_account_update(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
     account: &AntigravityAccount,
 ) -> Result<(), String> {
@@ -274,18 +279,18 @@ pub(super) async fn persist_account_update(
         .db
         .write(move |transaction| {
             let mut key = transaction
-                .get::<Record>(Table::ProviderApiKeys, &id)?
+                .provider_api_key(&id)?
                 .ok_or(StorageError::NotFound)?;
             let provider_id = key.text("provider_id")?.to_owned();
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
             if provider.text("adapter_id")? != crate::provider_adapters::ANTIGRAVITY_ADAPTER_ID {
                 return Err(StorageError::Conflict);
             }
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             let previous_identity_index =
-                crate::admin::providers::provider_api_key_identity_index_key(&key)?;
+                crate::infra::db::providers::provider_api_key_identity_index_key(&key)?;
             key.insert("name", Field::Text(name.clone()));
             key.insert("secret", Field::Bytes(encrypted.clone()));
             if let Some(identity) = account_identity.as_deref() {
@@ -296,27 +301,15 @@ pub(super) async fn persist_account_update(
             key.insert("last_test_passed", Field::Bool(true));
             key.insert("last_test_status", Field::I64(200));
             key.insert("last_tested_at", Field::Text(timestamp.clone()));
-            transaction.put(Table::ProviderApiKeys, &id, &key)?;
+            transaction.put_provider_api_key(&id, &key)?;
             if let Some(identity) = account_identity.as_deref() {
                 if let Some(identity_index) = previous_identity_index {
-                    transaction.delete(Table::ProviderApiKeyIndex, &identity_index)?;
+                    transaction.delete_provider_api_key_from_index(&identity_index)?;
                 }
-                transaction.put(
-                    Table::ProviderApiKeyIndex,
-                    &crate::infra::db::provider_api_key_identity_index_key(
-                        &provider_id,
-                        identity,
-                        &id,
-                    )?,
-                    &id,
-                )?;
+                transaction.put_provider_api_key_identity_index(&provider_id, identity, &id)?;
             }
             if key.boolean("enabled")? {
-                transaction.put(
-                    Table::ProviderApiKeyAvailabilityIndex,
-                    &crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?,
-                    &id,
-                )?;
+                transaction.put_provider_api_key_index(true, &provider_id, &id)?;
             }
             Ok(())
         })
@@ -325,21 +318,21 @@ pub(super) async fn persist_account_update(
 }
 
 pub(super) async fn mark_reauthentication_required(
-    state: &AppState,
+    state: &AdapterServices,
     credential_id: &str,
 ) -> Result<(), String> {
     let id = credential_id.to_owned();
     state
         .db
         .write(move |transaction| {
-            let Some(mut key) = transaction.get::<Record>(Table::ProviderApiKeys, &id)? else {
+            let Some(mut key) = transaction.provider_api_key(&id)? else {
                 return Ok(());
             };
             let provider_id = key.text("provider_id")?.to_owned();
             let provider = transaction
-                .get::<Record>(Table::Providers, &provider_id)?
+                .provider_record(&provider_id)?
                 .ok_or(StorageError::NotFound)?;
-            crate::admin::providers::ensure_provider_not_deleting(&provider)?;
+            crate::infra::db::providers::ensure_provider_not_deleting(&provider)?;
             let was_invalid = key.boolean("invalid")?;
             key.insert("invalid", Field::Bool(true));
             key.insert(
@@ -347,22 +340,19 @@ pub(super) async fn mark_reauthentication_required(
                 Field::Text("Antigravity account must be reconnected".to_owned()),
             );
             key.insert("last_test_passed", Field::Bool(false));
-            transaction.put(Table::ProviderApiKeys, &id, &key)?;
+            transaction.put_provider_api_key(&id, &key)?;
             if key.boolean("enabled")? {
-                transaction.delete(
-                    Table::ProviderApiKeyAvailabilityIndex,
-                    &crate::infra::db::provider_api_key_index_key(&provider_id, &id, true)?,
-                )?;
+                transaction.delete_provider_api_key_availability(&provider_id, &id)?;
             }
             if !was_invalid {
                 let mut provider = transaction
-                    .get::<Record>(Table::Providers, &provider_id)?
+                    .provider_record(&provider_id)?
                     .ok_or(StorageError::NotFound)?;
                 provider.insert(
                     "invalid_api_key_count",
                     Field::I64(provider.integer("invalid_api_key_count")?.saturating_add(1)),
                 );
-                transaction.put(Table::Providers, &provider_id, &provider)?;
+                transaction.put_provider(&provider_id, &provider)?;
             }
             Ok(())
         })

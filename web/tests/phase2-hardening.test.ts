@@ -12,12 +12,12 @@ const stats = (id: string): GatewayApiKeyStatistics => ({
   total_requests: 4,
   successes: 3,
   failures: 1,
-  success_rate: 0.75,
+  success_rate: 75,
   average_latency_ms: 100,
   input_tokens: 10,
   output_tokens: 5,
   cached_tokens: 2,
-  cache_ratio: 0.2,
+  cache_ratio: 20,
   as_of: '2026-11-19 12:00:00',
   collection_started_at: null,
   complete: true,
@@ -28,7 +28,7 @@ const stats = (id: string): GatewayApiKeyStatistics => ({
 
 test('F-06: per-key statistics map into metrics without a RequestStatistics cast', () => {
   const m = metricsFromStatistics(stats('k1'));
-  assert.deepEqual(m, { requests: 4, tokens: 17, failures: 1, successRate: 0.75, loaded: true, error: false });
+  assert.deepEqual(m, { requests: 4, tokens: 17, failures: 1, successRate: 75, loaded: true, error: false });
 });
 
 test('F-07: aborting the cycle stops pending key-statistics requests', async () => {

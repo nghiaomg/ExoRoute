@@ -10,6 +10,7 @@ use super::*;
 pub(super) struct RequestLogPayload<'a> {
     pub(super) scope: &'a RequestScope,
     pub(super) route_alias: &'a str,
+    pub(super) route_id: Option<String>,
     pub(super) api_key_id: Option<&'a str>,
     pub(super) started: Instant,
     pub(super) reasoning_effort: Option<String>,
@@ -43,8 +44,10 @@ impl<'a> RequestLogPayload<'a> {
     ) -> GatewayRequestLog<'b> {
         GatewayRequestLog {
             api_key_id: self.api_key_id,
+            row_id: &self.scope.log_row_id,
             request_id: &self.scope.request_id,
             route: self.route_alias,
+            route_id: self.route_id.as_deref(),
             provider: Some(provider_id),
             provider_credential_id: credential_id,
             cost_micro_usd: None,
@@ -79,8 +82,10 @@ impl<'a> RequestLogPayload<'a> {
     ) -> GatewayRequestLog<'b> {
         GatewayRequestLog {
             api_key_id: self.api_key_id,
+            row_id: &self.scope.log_row_id,
             request_id: &self.scope.request_id,
             route: self.route_alias,
+            route_id: self.route_id.as_deref(),
             provider: Some(provider_id),
             provider_credential_id: credential_id,
             cost_micro_usd,

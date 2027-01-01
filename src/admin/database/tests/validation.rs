@@ -1,3 +1,4 @@
+use super::super::retired_providers;
 use super::support::*;
 use super::*;
 
@@ -727,4 +728,84 @@ async fn backup_without_combo_fields_keeps_the_provider_target_index() {
             .iter()
             .any(|entry| entry.table == Table::RouteTargetComboIndex)
     );
+}
+
+#[tokio::test]
+async fn backup_import_skips_providers_with_unregistered_adapters() {
+    let (_database, mut payload) = route_backup_fixture().await;
+    let kept_key = test_route_target_key("route-a", 1, 0);
+    let kept = payload
+        .entries
+        .iter_mut()
+        .find(|entry| entry.table == Table::RouteTargets && entry.key == kept_key)
+        .expect("kept route target");
+    kept.key = test_route_target_key("route-a", 1, 1);
+    let retired_target = test_route_target_key("route-a", 1, 0);
+    let model_key = crate::infra::db::provider_model_key("retired-provider", "model-x")
+        .expect("build retired model key");
+    let retired_entries = [
+        (
+            Table::Providers,
+            "retired-provider".to_owned(),
+            Record::new()
+                .with("id", Field::Text("retired-provider".to_owned()))
+                .with("adapter_id", Field::Text("freebuff".to_owned()))
+                .with("name", Field::Text("Retired provider".to_owned())),
+        ),
+        (
+            Table::ProviderApiKeys,
+            "retired-key".to_owned(),
+            Record::new()
+                .with("id", Field::Text("retired-key".to_owned()))
+                .with("provider_id", Field::Text("retired-provider".to_owned())),
+        ),
+        (
+            Table::ProviderUsageMeters,
+            "retired-key/00000000000000000001".to_owned(),
+            Record::new().with("credential_id", Field::Text("retired-key".to_owned())),
+        ),
+        (
+            Table::ProviderModels,
+            model_key,
+            Record::new()
+                .with("provider_id", Field::Text("retired-provider".to_owned()))
+                .with("model", Field::Text("model-x".to_owned())),
+        ),
+        (
+            Table::RouteTargets,
+            retired_target,
+            Record::new()
+                .with("route_id", Field::Text("route-a".to_owned()))
+                .with("provider_id", Field::Text("retired-provider".to_owned()))
+                .with("model", Field::Text("model-x".to_owned()))
+                .with("protocol", Field::Null)
+                .with("priority", Field::I64(1))
+                .with("weight", Field::Null)
+                .with("enabled", Field::Bool(true)),
+        ),
+    ];
+    for (table, key, record) in retired_entries {
+        payload.entries.push(SnapshotEntry {
+            table,
+            key,
+            value: bincode::serialize(&record).expect("serialize retired entry"),
+        });
+    }
+
+    let skipped = retired_providers::skip_unregistered_providers(&mut payload.entries)
+        .expect("skip retired providers");
+
+    assert_eq!(skipped, 1);
+    assert!(!payload.entries.iter().any(|entry| {
+        entry.key == "retired-provider"
+            || entry.key == "retired-key"
+            || entry.key.starts_with("retired-key/")
+    }));
+    assert!(
+        payload
+            .entries
+            .iter()
+            .any(|entry| { entry.table == Table::RouteTargets && entry.key == kept_key })
+    );
+    assert!(validate_backup_payload(&payload, false, false).is_ok());
 }

@@ -1,0 +1,54 @@
+import { detailRoutePrefix } from '../lib/app-router';
+import type { DashboardPageRoute } from '../lib/navigation';
+
+export type FeatureLoader = () => Promise<{ default: unknown }>;
+
+function asFeatureLoader(loader: () => Promise<unknown>): FeatureLoader {
+  return loader as FeatureLoader;
+}
+
+interface PageEntry {
+  route: DashboardPageRoute;
+  title: string;
+  loader: () => Promise<unknown>;
+  shell: boolean;
+}
+
+const pageEntries: ReadonlyArray<PageEntry> = [
+  { route: 'overview', title: 'Overview', loader: () => import('../features/overview/DashboardOverviewPage'), shell: true },
+  { route: 'providers', title: 'Providers', loader: () => import('../features/providers/DashboardProvidersPage'), shell: true },
+  { route: 'provider-detail', title: 'Provider details', loader: () => import('../features/providers/ProviderDetailRoutePage'), shell: true },
+  { route: 'combos', title: 'Combos', loader: () => import('../features/combos/DashboardCombosPage'), shell: true },
+  { route: 'proxies', title: 'Proxies', loader: () => import('../features/proxies/DashboardProxiesPage'), shell: true },
+  { route: 'quota', title: 'Quota', loader: () => import('../features/quota/DashboardQuotaPage'), shell: true },
+  { route: 'requests', title: 'Requests', loader: () => import('../features/requests/DashboardRequestsPage'), shell: true },
+  { route: 'api-keys', title: 'Gateway API keys', loader: () => import('../features/api-keys/DashboardApiKeysPage'), shell: true },
+  { route: 'api-key-detail', title: 'Key details', loader: () => import('../features/api-keys/DashboardApiKeysPage'), shell: true },
+  { route: 'settings', title: 'Settings', loader: () => import('../features/settings/DashboardSettingsPage'), shell: true },
+  { route: 'chat', title: 'Chat', loader: () => import('../features/chat/DashboardChatPage'), shell: true },
+  { route: 'help', title: 'Help Center', loader: () => import('../features/help/DashboardHelpPage'), shell: true },
+];
+
+export function canonicalRoute(route: DashboardPageRoute): DashboardPageRoute {
+  return (detailRoutePrefix(route) ?? route) as DashboardPageRoute;
+}
+
+const loadersByRoute = new Map<DashboardPageRoute, FeatureLoader>(
+  pageEntries.map((entry) => [entry.route, asFeatureLoader(entry.loader)]),
+);
+
+export function pageTitle(route: DashboardPageRoute): string {
+  const canonical = canonicalRoute(route);
+  return pageEntries.find((entry) => entry.route === canonical)?.title ?? 'ExoRoute';
+}
+
+export function pageUsesShell(route: DashboardPageRoute): boolean {
+  const canonical = canonicalRoute(route);
+  return pageEntries.some((entry) => entry.route === canonical && entry.shell);
+}
+
+export function featureComponentLoader(page: DashboardPageRoute): FeatureLoader {
+  const loader = loadersByRoute.get(canonicalRoute(page));
+  if (!loader) throw new Error(`Unknown dashboard route: ${page}`);
+  return loader;
+}

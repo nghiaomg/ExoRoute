@@ -1,6 +1,6 @@
 use super::super::fail;
 use super::{MAX_DATABASE_IMPORT_BYTES, TempDirectory, create_private_temp_dir};
-use crate::state::{AdminStepUpScope, AppState};
+use crate::state::AdminStepUpScope;
 use axum::{
     Json,
     body::Body,
@@ -14,7 +14,9 @@ use std::{path::PathBuf, time::Duration};
 use tokio::io::AsyncWriteExt;
 
 pub(crate) async fn import_database(
-    State(state): State<AppState>,
+    State(state): State<crate::state::AdminRuntime>,
+    State(telemetry): State<crate::infra::telemetry::Telemetry>,
+    State(app): State<crate::state::RestoreRuntime>,
     mut request: axum::http::Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
     let step_up_context = request
@@ -35,7 +37,6 @@ pub(crate) async fn import_database(
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.eq_ignore_ascii_case("true"));
     let _import_permit = state
-        .admin
         .admin_database_import_in_flight
         .clone()
         .try_acquire_owned()
@@ -66,7 +67,6 @@ pub(crate) async fn import_database(
     let _cleanup = TempDirectory(temp_dir);
 
     let auth_guard = state
-        .admin
         .admin_auth_lock
         .clone()
         .try_lock_owned()
@@ -86,7 +86,7 @@ pub(crate) async fn import_database(
     if !family_is_active {
         return Err(fail(StatusCode::UNAUTHORIZED, "admin session has expired"));
     }
-    state.telemetry.flush().await.map_err(|error| {
+    telemetry.flush().await.map_err(|error| {
         tracing::warn!(%error, "could not flush request history before LMDB import");
         fail(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -95,14 +95,12 @@ pub(crate) async fn import_database(
     })?;
 
     let previous_required = state
-        .admin
         .admin_password_change_required
         .load(std::sync::atomic::Ordering::Acquire);
     state
-        .admin
         .admin_password_change_required
         .store(true, std::sync::atomic::Ordering::Release);
-    let import_state = state.clone();
+    let import_state = app.clone();
     let import_permit = _import_permit;
     let cleanup = _cleanup;
     let import_task = super::spawn_restore_reconciliation_task(
@@ -114,8 +112,8 @@ pub(crate) async fn import_database(
         import_permit,
         cleanup,
     );
-    match import_task.await {
-        Ok(Ok(())) => {}
+    let skipped_providers = match import_task.await {
+        Ok(Ok(skipped_providers)) => skipped_providers,
         Ok(Err((true, message))) => {
             return Err(fail(StatusCode::SERVICE_UNAVAILABLE, message));
         }
@@ -127,8 +125,16 @@ pub(crate) async fn import_database(
                 "Database restore is still being reconciled. Retry login after the operation finishes.",
             ));
         }
+    };
+    if skipped_providers > 0 {
+        tracing::warn!(
+            skipped_providers,
+            "backup import skipped providers whose adapter is not registered"
+        );
     }
-    let mut response = Json(json!({"ok":true,"authentication_reset":true})).into_response();
+    let mut response =
+        Json(json!({"ok":true,"authentication_reset":true,"skipped_providers":skipped_providers}))
+            .into_response();
     super::super::cookie_policy::clear_refresh_cookie_for_scheme(
         &mut response,
         &state,
@@ -138,7 +144,7 @@ pub(crate) async fn import_database(
 }
 
 async fn receive_import_upload(
-    state: &AppState,
+    state: &crate::state::AdminRuntime,
     request: &mut axum::http::Request<Body>,
 ) -> Result<PathBuf, (StatusCode, Json<Value>)> {
     let temp_dir =
@@ -164,7 +170,8 @@ async fn receive_import_upload(
         )
     })?;
     let mut uploaded_bytes = 0_u64;
-    let upload_deadline = tokio::time::Instant::now() + Duration::from_secs(15 * 60);
+    let upload_deadline =
+        crate::state::clock::shared_tokio_deadline_after(Duration::from_secs(15 * 60));
     let body = std::mem::replace(request.body_mut(), Body::empty());
     let mut chunks = body.into_data_stream();
     loop {

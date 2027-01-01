@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import LoginPage from '../../src/features/auth/LoginPage.svelte';
-import KeyPortalPage from '../../src/features/key-portal/KeyPortalPage.svelte';
+import LoginPage from '../../src/features/auth/LoginPage';
+import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPage';
 import { KeyPortalError, keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
 import type { Translate } from '../../src/lib/format';
+import { cleanupSolid, renderSolid, renderSolidWithProps } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>
   key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
@@ -35,7 +36,7 @@ const stats: KeyPortalStats = {
     total_requests: 128,
     success_requests: 124,
     failed_requests: 4,
-    success_rate: 0.969,
+    success_rate: 96.9,
     input_tokens: 12000,
     output_tokens: 3000,
     cached_tokens: 2000,
@@ -55,21 +56,19 @@ const stats: KeyPortalStats = {
 };
 
 function renderLogin(onKeyPortalLogin = vi.fn()) {
-  const result = render(LoginPage, {
+  renderSolidWithProps(LoginPage, {
     props: {
       tr,
       preferences,
-      mustChangePassword: false,
-      currentPassword: '',
-      onLogin: vi.fn(),
-      onPasswordChanged: vi.fn(),
-      onKeyPortalLogin,
+      session: { mustChangePassword: false, currentPassword: '' },
+      actions: { onLogin: vi.fn(), onPasswordChanged: vi.fn(), onKeyPortalLogin },
     },
   });
-  return { ...result, onKeyPortalLogin };
+  return onKeyPortalLogin;
 }
 
 afterEach(() => {
+  cleanupSolid();
   vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
@@ -114,13 +113,17 @@ describe('API key login and read-only key portal', () => {
   test('portal renders KPIs, breakdown, recent requests and sign out', async () => {
     const load = vi.spyOn(keyPortalApi, 'stats').mockResolvedValue(stats);
     const onSignOut = vi.fn();
-    render(KeyPortalPage, { props: { tr, locale: 'en', session, onSignOut } });
-    expect(await screen.findByText('128')).toBeTruthy();
+    renderSolid(KeyPortalPageSolid, { tr, locale: 'en', session, onSignOut });
+    expect((await screen.findAllByText('128')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Time range')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Overview' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Requests by model' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: 'Models' }));
     expect(screen.getByRole('heading', { name: 'Model breakdown' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('tab', { name: 'Requests' }));
     expect(screen.getByRole('heading', { name: 'Recent requests' })).toBeTruthy();
     expect(screen.getAllByText('gpt-4o').length).toBeGreaterThan(0);
-    expect(screen.getByText('200')).toBeTruthy();
+    expect(screen.getAllByText('200').length).toBeGreaterThan(0);
     await fireEvent.click(screen.getByRole('button', { name: '7d' }));
     await waitFor(() => expect(load).toHaveBeenCalledWith('7d'));
     await fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));

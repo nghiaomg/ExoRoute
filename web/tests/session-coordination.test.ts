@@ -6,7 +6,7 @@ import {
   mergeFinishedRequests,
 } from '../src/features/requests/request.state';
 import { mergeProviderUsage } from '../src/features/quota/quota.state';
-import { api } from '../src/lib/api';
+import { overviewApi } from '../src/lib/api';
 import type { ProviderKey, ProviderUsageAccount, RequestLiveEvent, RequestLiveRow, RequestLog } from '../src/lib/types';
 
 export function parseRetryAfterSeconds(value: string | null): number {
@@ -62,7 +62,7 @@ test('request live SSE ignores malformed events and parses lifecycle events with
     return new Response(payload, { headers: { 'content-type': 'text/event-stream' } });
   };
   try {
-    await api.streamRequestLive((event) => {
+    await overviewApi.streamRequestLive((event) => {
       events.push(event);
       if (event.type === 'finished') controller.abort();
     }, controller.signal);

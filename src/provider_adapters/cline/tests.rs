@@ -19,7 +19,7 @@ fn test_account(access_token: &str, account_id: &str, email: &str) -> ClineAccou
 }
 
 async fn save_test_account(
-    state: &AppState,
+    state: &AdapterServices,
     provider_id: &str,
     account: ClineAccount,
 ) -> Result<(), String> {
@@ -56,7 +56,10 @@ async fn reconnecting_cline_account_overwrites_usable_and_invalid_rows() {
 
     let mut config = database.config();
     config.master_key = Some([47_u8; 32]);
-    let state = AppState::new(config, database.db.clone());
+    let state = crate::provider_adapters::AdapterServices::from_app_state(&AppState::new(
+        config,
+        database.db.clone(),
+    ));
     save_test_account(
         &state,
         "cline-provider",
@@ -96,7 +99,7 @@ async fn reconnecting_cline_account_overwrites_usable_and_invalid_rows() {
                     .get::<Record>(Table::ProviderApiKeys, &first_id)?
                     .ok_or(StorageError::NotFound)?;
                 let identity_index =
-                    crate::admin::providers::provider_api_key_identity_index_key(&key)?
+                    crate::infra::db::providers::provider_api_key_identity_index_key(&key)?
                         .ok_or(StorageError::NotFound)?;
                 transaction.delete(Table::ProviderApiKeyIndex, &identity_index)?;
                 key.insert("oauth_account_identity", Field::Null);

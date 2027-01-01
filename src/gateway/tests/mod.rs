@@ -15,17 +15,21 @@ use std::sync::{
 use tokio::sync::Mutex;
 
 mod analytics;
+mod antigravity_passthrough;
 mod api_key_scope;
 mod combo_fallback;
 mod cost_fallback;
 mod fallback_chat;
 mod fallback_messages;
+mod gemini_client;
 mod key_rotation;
 mod model_effort;
 mod nested_combo;
 mod opencode_passthrough;
+mod opencode_unknown_protocol;
 mod protocol_selection;
 mod provider_decode;
+mod provider_error_response;
 mod proxy_egress;
 mod request_logging;
 mod retry;

@@ -16,8 +16,7 @@ export interface RequestLog {
   cached_tokens?: number;
   cache_input_tokens?: number;
   reasoning_effort?: string | null;
-  // Egress proxy fields: present only when the request left through a proxy.
-  // `RequestLiveRow` extends this interface, so live SSE rows carry them too.
+
   proxy_id?: string | null;
   proxy_name?: string | null;
   cost_micro_usd?: number | null;
@@ -31,7 +30,6 @@ export interface RequestLiveRow extends RequestLog {
   started_at_ms: number;
 }
 
-/** Narrows a request row to the in-progress variant the live feed streams. */
 export function isLiveRequest(request: RequestLog | RequestLiveRow): request is RequestLiveRow {
   return 'live' in request && request.live === true;
 }
@@ -80,12 +78,24 @@ export interface RequestLogPage {
   requests: RequestLog[];
   next_cursor?: string | null;
   page_size: number;
+  page?: number;
+  total?: number;
+  page_count?: number;
+  partial?: boolean;
 }
 
 export interface RequestLogFilters {
   cursor?: string | null;
+  page?: number;
+  client_protocol?: string;
   api_key_id?: string;
   model?: string;
   provider_id?: string;
-  status?: 'success' | 'failure' | '';
+  route_id?: string;
+  route_alias?: string;
+  status?: 'success' | 'failure' | '2xx' | '4xx' | '5xx' | string;
+  created_after?: string;
+  created_before?: string;
+  q?: string;
+  limit?: number;
 }

@@ -44,7 +44,8 @@ function statistics(overrides: Partial<RequestStatistics> = {}): RequestStatisti
     total_requests: 100,
     successes: 95,
     failures: 5,
-    success_rate: 0.95,
+    // Backend scale is 0-100 (queries.rs multiplies by 100).
+    success_rate: 95,
     average_latency_ms: 300,
     input_tokens: 0,
     output_tokens: 0,
@@ -77,28 +78,28 @@ function statistics(overrides: Partial<RequestStatistics> = {}): RequestStatisti
 }
 
 test('shouldAlertFailureRate fires only below the floor with enough volume', () => {
-  assert.equal(shouldAlertFailureRate({ success_rate: 0.95, total_requests: 100 }), false, 'healthy');
-  assert.equal(shouldAlertFailureRate({ success_rate: 0.9, total_requests: 100 }), false, 'exactly at the floor');
-  assert.equal(shouldAlertFailureRate({ success_rate: 0.89, total_requests: 100 }), true, 'below floor');
-  assert.equal(shouldAlertFailureRate({ success_rate: 0.5, total_requests: 19 }), false, 'too little volume');
-  assert.equal(shouldAlertFailureRate({ success_rate: 0.5, total_requests: 20 }), true, 'minimum volume');
+  assert.equal(shouldAlertFailureRate({ success_rate: 95, total_requests: 100 }), false, 'healthy');
+  assert.equal(shouldAlertFailureRate({ success_rate: 90, total_requests: 100 }), false, 'exactly at the floor');
+  assert.equal(shouldAlertFailureRate({ success_rate: 89, total_requests: 100 }), true, 'below floor');
+  assert.equal(shouldAlertFailureRate({ success_rate: 50, total_requests: 19 }), false, 'too little volume');
+  assert.equal(shouldAlertFailureRate({ success_rate: 50, total_requests: 20 }), true, 'minimum volume');
   assert.equal(shouldAlertFailureRate({ success_rate: Number.NaN, total_requests: 100 }), false, 'NaN never alerts');
-  assert.equal(shouldAlertFailureRate({ success_rate: 0.5, total_requests: Number.POSITIVE_INFINITY }), false, 'non-finite volume never alerts');
+  assert.equal(shouldAlertFailureRate({ success_rate: 50, total_requests: Number.POSITIVE_INFINITY }), false, 'non-finite volume never alerts');
 });
 
 test('checkFailureRate returns the incident for a bad rate and null for a healthy one', async () => {
   installStorage();
   const bad = await checkFailureRate({
-    stats: async () => statistics({ success_rate: 0.62, failures: 38, total_requests: 100 }),
+    stats: async () => statistics({ success_rate: 62, failures: 38, total_requests: 100 }),
   });
   assert.deepEqual(bad, {
     incidentId: '2026-11-06 12:00:00',
-    successRate: 0.62,
+    successRate: 62,
     failures: 38,
     total: 100,
   });
 
-  const healthy = await checkFailureRate({ stats: async () => statistics({ success_rate: 0.99 }) });
+  const healthy = await checkFailureRate({ stats: async () => statistics({ success_rate: 99 }) });
   assert.equal(healthy, null);
 });
 
@@ -112,14 +113,14 @@ test('checkFailureRate stays silent when the statistics fetch fails', async () =
 
 test('a dismissed incident stays dismissed; a new snapshot re-notifies', async () => {
   const storage = installStorage();
-  const bad = () => statistics({ success_rate: 0.62, failures: 38, total_requests: 100 });
+  const bad = () => statistics({ success_rate: 62, failures: 38, total_requests: 100 });
   dismissFailureAlert('2026-11-06 12:00:00');
 
   const suppressed = await checkFailureRate({ stats: async () => bad() });
   assert.equal(suppressed, null, 'the dismissed window stays silent');
 
   const fresh = await checkFailureRate({
-    stats: async () => statistics({ success_rate: 0.62, failures: 38, total_requests: 100, as_of: '2026-11-06 13:00:00' }),
+    stats: async () => statistics({ success_rate: 62, failures: 38, total_requests: 100, as_of: '2026-11-06 13:00:00' }),
   });
   assert.equal(fresh?.incidentId, '2026-11-06 13:00:00', 'a newer snapshot re-notifies');
 

@@ -27,9 +27,11 @@ fn operational_defaults_and_limits_are_validated() {
     assert_eq!(defaults.request_timeout, Duration::from_secs(300));
     assert_eq!(defaults.gateway_max_in_flight, 64);
     assert_eq!(defaults.upstream.server_retry_max_attempts, 3);
-    assert_eq!(defaults.upstream.continuity_replay_bytes_per_run, 8 * MIB);
+    assert_eq!(defaults.upstream.continuity_replay_bytes_per_run, MIB);
+    assert_eq!(defaults.upstream.continuity_replay_bytes_total, 4 * MIB);
+    assert_eq!(defaults.upstream.continuity_retained_runs, 16);
     assert_eq!(defaults.upstream.usage_response_max_bytes, 256 * KIB);
-    assert_eq!(defaults.upstream.provider_client_cache_max_entries, 256);
+    assert_eq!(defaults.upstream.provider_client_cache_max_entries, 32);
     assert!(defaults.validate().is_ok());
 
     assert!(
@@ -67,7 +69,7 @@ fn operational_defaults_and_limits_are_validated() {
     assert!(
         OperationalSettings {
             upstream: UpstreamSettings {
-                continuity_replay_bytes_total: 4 * MIB,
+                continuity_replay_bytes_total: 0,
                 ..defaults.upstream
             },
             ..defaults
@@ -97,10 +99,22 @@ fn relative_data_paths_are_resolved_from_the_app_directory() {
         resolve_path(&app_dir, "data".to_owned()),
         app_dir.join("data")
     );
-    let absolute_path = env::temp_dir().join("exoroute-override.lmdb");
+    let absolute_path = env::temp_dir().join("exoroute-override.sqlite3");
     assert_eq!(
         resolve_path(&app_dir, absolute_path.to_string_lossy().into_owned()),
         absolute_path
+    );
+}
+
+#[test]
+fn legacy_lmdb_database_paths_map_to_the_sqlite_file_beside_them() {
+    assert_eq!(
+        map_legacy_database_path(PathBuf::from("/data/exoroute.lmdb")),
+        PathBuf::from("/data/exoroute.sqlite3")
+    );
+    assert_eq!(
+        map_legacy_database_path(PathBuf::from("/data/custom.db")),
+        PathBuf::from("/data/custom.db")
     );
 }
 
@@ -217,7 +231,9 @@ fn missing_admin_key_is_generated_and_persisted() {
     let (first, generated) = ensure_admin_key(&env_path, None).expect("generate admin key");
     assert!(generated);
     assert!(first.len() >= 32);
-    assert!(!crate::admin::password_needs_change(&first));
+    assert!(!crate::security::password_policy::password_needs_change(
+        &first
+    ));
     assert!(
         fs::read_to_string(&env_path)
             .expect("read env")
