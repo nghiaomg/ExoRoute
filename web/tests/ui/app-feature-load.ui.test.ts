@@ -130,6 +130,7 @@ describe('dashboard feature loading', () => {
     renderSolid(App, {});
 
     expect(await screen.findByRole('heading', { name: 'Quota' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('tab', { name: 'By provider' }));
     await waitFor(() => expect(screen.getByText('No providers configured.')).toBeTruthy());
     expect(loadFeature).toHaveBeenCalledWith('quota');
   });

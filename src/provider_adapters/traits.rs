@@ -1,6 +1,6 @@
 //! Capability traits for provider adapters (I-01).
 //!
-//! [`ProviderAdapter`](super::ProviderAdapter) is the small facade every
+//! [`super::ProviderAdapter`] is the small facade every
 //! registered adapter implements: identity plus the gateway lifecycle hooks
 //! (endpoint, body preparation, request auth, local transport) that exist
 //! for all 45 adapters. Behaviour only some adapters have lives in one of
@@ -228,7 +228,7 @@ pub trait ProbeAdapter: ProbeSeal {
     /// healthy credential as failing, so those adapters opt in and the probe
     /// validates the first event stream instead of a JSON body.
     ///
-    /// Deliberately separate from [`EventStreamAdapter::wants_event_stream`]:
+    /// Deliberately separate from [`GatewayAttemptAdapter::wants_event_stream`]:
     /// an adapter can require a streaming probe without owning gateway-side
     /// aggregation of event-stream responses.
     fn probe_requires_event_stream(&self) -> bool {

@@ -15,7 +15,7 @@ import { pageAfterLogin, pagePaths, type DashboardPage, type DashboardPageRoute,
 import type { Translate } from './lib/format';
 import { applyThemePreference, getStoredThemePreference, isThemePreference, resolveTheme, themeScheme, type ThemeId, type ThemePreference } from './lib/theme';
 
-export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
+type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 
 export function createAppStore() {
   const state = createMutable({
@@ -371,5 +371,3 @@ export function createAppStore() {
     set providerOAuthNoticeTone(value: typeof state.providerOAuthNoticeTone) { state.providerOAuthNoticeTone = value; },
   };
 }
-
-export type AppStore = ReturnType<typeof createAppStore>;

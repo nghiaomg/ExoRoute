@@ -301,5 +301,3 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     get costValue() { return formatCostMicroUsd(state.stats?.cost.cost_reported_micro_usd ?? 0, getLocale()); }, KEY_RANGES, EMPTY_METRICS,
   };
 }
-
-export type ApiKeysStore = ReturnType<typeof createApiKeysStore>;

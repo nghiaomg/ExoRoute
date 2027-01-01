@@ -1,8 +1,7 @@
 import { DASHBOARD_VERSION } from './version';
 import { storageGet, storageSet } from './storage';
 
-export const RELEASE_API_URL = 'https://api.github.com/repos/nghiaomg/ExoRoute/releases/latest';
-export const RELEASES_PAGE_URL = 'https://github.com/nghiaomg/ExoRoute/releases';
+const RELEASE_API_URL = 'https://api.github.com/repos/nghiaomg/ExoRoute/releases/latest';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8_000;
@@ -60,7 +59,7 @@ function writeStoredJson(key: string, value: unknown): void {
   }
 }
 
-export function getDismissedRelease(): string | null {
+function getDismissedRelease(): string | null {
   const value = readStoredJson(DISMISSED_STORAGE_KEY);
   return typeof value === 'string' && parseVersionTag(value) !== null ? value : null;
 }
@@ -88,7 +87,7 @@ function readStoredCheck(): StoredCheck | null {
   return { checkedAt: stored.checkedAt, latest: stored.latest ?? null, url: stored.url ?? null };
 }
 
-export interface ReleaseCheckOptions {
+interface ReleaseCheckOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
   apiUrl?: string;

@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderOAuthCallbackFlowSolid from '../../src/features/providers/ProviderOAuthCallbackFlow';
+import ProviderOAuthCallbackFlowSolid from '../../src/features/providers/oauth/ProviderOAuthCallbackFlow';
 import { providerApi, setAdminAccessToken } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolid } from './ui-test-utils';

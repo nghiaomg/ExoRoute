@@ -1,4 +1,4 @@
-import type { Protocol } from './protocols';
+
 
 export type ChatThinkingMode = 'default' | 'preserve' | 'remove' | 'override';
 
@@ -31,7 +31,7 @@ export interface WorkspaceChatInput {
   max_tokens?: number | null;
 }
 
-export interface WorkspaceChatUsage {
+interface WorkspaceChatUsage {
   input_tokens: number;
   output_tokens: number;
 }
@@ -72,5 +72,3 @@ export interface ChatConversationMessage {
   
   edited?: boolean;
 }
-
-export type ChatClientProtocol = Protocol;

@@ -478,3 +478,525 @@ async fn get_presets_and_reload_endpoint_reflect_catalog_overlay() {
             .contains(&"reloaded-go-model".to_owned())
     );
 }
+
+async fn seeded_admin_state(
+    password: &str,
+) -> (
+    crate::support::test_support::TestDatabase,
+    crate::state::AppState,
+) {
+    let database = crate::support::test_support::TestDatabase::open().await;
+    let hash = hash_admin_password(password).expect("hash admin password");
+    database
+        .db
+        .write(move |transaction| {
+            transaction.put(
+                crate::infra::storage::Table::AdminAuth,
+                "singleton",
+                &crate::infra::storage::Record::new()
+                    .with(
+                        "password_hash",
+                        crate::infra::storage::Field::Text(hash.clone()),
+                    )
+                    .with(
+                        "must_change_password",
+                        crate::infra::storage::Field::Bool(false),
+                    ),
+            )
+        })
+        .await
+        .expect("seed admin credential");
+    let state = crate::state::AppState::new(database.config(), database.db.clone());
+    (database, state)
+}
+
+fn password_change_request(token: &str, current: &str) -> axum::http::Request<axum::body::Body> {
+    axum::http::Request::builder()
+        .method("PUT")
+        .uri("/api/v1/admin/settings/admin-password")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(axum::body::Body::from(
+            json!({"current_password": current, "new_password": "another-strong-passphrase-2026"})
+                .to_string(),
+        ))
+        .expect("password change request")
+}
+
+#[tokio::test]
+async fn password_change_guesses_share_the_admin_login_limit() {
+    use tower::ServiceExt;
+    let (_database, state) = seeded_admin_state("the-current-admin-passphrase").await;
+    let token = super::sessions::issue_admin_session(&state.admin, false)
+        .await
+        .expect("session")
+        .access_token;
+    let app = crate::app::router(state.clone());
+    let mut statuses = Vec::new();
+    let mut retry_after = None;
+    for _ in 0..40 {
+        let response = app
+            .clone()
+            .oneshot(password_change_request(&token, "guess-of-the-password"))
+            .await
+            .expect("response");
+        statuses.push(response.status());
+        if response.status() == axum::http::StatusCode::TOO_MANY_REQUESTS {
+            retry_after = response.headers().get("retry-after").cloned();
+            break;
+        }
+    }
+    let unauthorized = statuses
+        .iter()
+        .filter(|status| **status == axum::http::StatusCode::UNAUTHORIZED)
+        .count();
+    assert_eq!(
+        statuses.last(),
+        Some(&axum::http::StatusCode::TOO_MANY_REQUESTS)
+    );
+    assert_eq!(
+        unauthorized, 5,
+        "the login bucket allows 5 attempts before 429: {statuses:?}"
+    );
+    assert!(retry_after.is_some(), "429 carries Retry-After");
+}
+
+#[tokio::test]
+async fn password_change_refuses_oversized_current_password_and_accepts_a_valid_change() {
+    use tower::ServiceExt;
+    let (_database, state) = seeded_admin_state("the-current-admin-passphrase").await;
+    let token = super::sessions::issue_admin_session(&state.admin, false)
+        .await
+        .expect("session")
+        .access_token;
+    let app = crate::app::router(state.clone());
+
+    let oversized = "x".repeat(129);
+    let refused = app
+        .clone()
+        .oneshot(password_change_request(&token, &oversized))
+        .await
+        .expect("oversized response");
+    assert_eq!(refused.status(), axum::http::StatusCode::BAD_REQUEST);
+
+    let accepted = app
+        .oneshot(password_change_request(
+            &token,
+            "the-current-admin-passphrase",
+        ))
+        .await
+        .expect("valid change response");
+    assert_eq!(accepted.status(), axum::http::StatusCode::OK);
+}
+
+#[tokio::test]
+async fn concurrent_wrong_guesses_do_not_block_correct_logins() {
+    use axum::body::Body;
+    let password = "the-current-admin-passphrase";
+    let (_database, state) = seeded_admin_state(password).await;
+    let login = |attempt: &'static str| {
+        let admin = state.admin.clone();
+        tokio::spawn(async move {
+            let request = axum::http::Request::builder()
+                .method("POST")
+                .uri("/api/v1/admin/auth/login")
+                .header("content-type", "application/json")
+                .body(Body::from(json!({"password": attempt}).to_string()))
+                .expect("login request");
+            super::auth::admin_login(axum::extract::State(admin), request)
+                .await
+                .map(|response| response.status())
+                .unwrap_or_else(|(status, _)| status)
+        })
+    };
+    let mut wrong = Vec::new();
+    let mut right = Vec::new();
+    for _ in 0..6 {
+        wrong.push(login("wrong-guess-passphrase"));
+    }
+    for _ in 0..20 {
+        right.push(login(password));
+    }
+    let mut wrong_statuses = Vec::new();
+    for task in wrong {
+        wrong_statuses.push(task.await.expect("wrong task"));
+    }
+    let mut right_statuses = Vec::new();
+    for task in right {
+        right_statuses.push(task.await.expect("right task"));
+    }
+    assert!(
+        wrong_statuses
+            .iter()
+            .all(|status| *status == axum::http::StatusCode::UNAUTHORIZED),
+        "{wrong_statuses:?}"
+    );
+    assert_eq!(
+        right_statuses
+            .iter()
+            .filter(|status| **status == axum::http::StatusCode::OK)
+            .count(),
+        20,
+        "every correct login succeeds: {right_statuses:?}"
+    );
+}
+
+fn admin_login_http(
+    content_type: &str,
+    origin: Option<&str>,
+    body: String,
+) -> axum::http::Request<axum::body::Body> {
+    let mut builder = axum::http::Request::builder()
+        .method("POST")
+        .uri("/api/v1/admin/auth/login")
+        .header("host", "localhost:8686")
+        .header("content-type", content_type);
+    if let Some(origin) = origin {
+        builder = builder.header("origin", origin);
+    }
+    builder
+        .body(axum::body::Body::from(body))
+        .expect("login request")
+}
+
+#[tokio::test]
+async fn cross_site_admin_logins_are_refused_without_spending_the_login_limit() {
+    use tower::ServiceExt;
+    let password = "the-current-admin-passphrase";
+    let (_database, state) = seeded_admin_state(password).await;
+    let app = crate::app::router(state.clone());
+    let body = json!({"password": password}).to_string();
+
+    for _ in 0..5 {
+        let text_plain = app
+            .clone()
+            .oneshot(admin_login_http(
+                "text/plain",
+                Some("http://localhost:8686"),
+                body.clone(),
+            ))
+            .await
+            .expect("text/plain response");
+        assert_eq!(
+            text_plain.status(),
+            axum::http::StatusCode::UNSUPPORTED_MEDIA_TYPE
+        );
+        assert!(text_plain.headers().get("set-cookie").is_none());
+
+        let foreign = app
+            .clone()
+            .oneshot(admin_login_http(
+                "application/json",
+                Some("https://evil.example"),
+                body.clone(),
+            ))
+            .await
+            .expect("foreign origin response");
+        assert_eq!(foreign.status(), axum::http::StatusCode::FORBIDDEN);
+        assert!(foreign.headers().get("set-cookie").is_none());
+    }
+
+    // Five refused requests did not use up the limit: the correct login
+    // still succeeds, and a non-browser client with no Origin is accepted.
+    let browser = app
+        .clone()
+        .oneshot(admin_login_http(
+            "application/json",
+            Some("http://localhost:8686"),
+            body.clone(),
+        ))
+        .await
+        .expect("same-origin response");
+    assert_eq!(browser.status(), axum::http::StatusCode::OK);
+    assert!(browser.headers().get("set-cookie").is_some());
+
+    let client = app
+        .oneshot(admin_login_http("application/json", None, body))
+        .await
+        .expect("client response");
+    assert_eq!(client.status(), axum::http::StatusCode::OK);
+}
+
+#[tokio::test]
+async fn key_portal_login_refuses_cross_site_posts_and_unknown_fields() {
+    use tower::ServiceExt;
+    let (_database, state) = seeded_admin_state("the-current-admin-passphrase").await;
+    let app = crate::app::router(state.clone());
+    let portal = |content_type: &str, origin: Option<&str>, body: &str| {
+        let mut builder = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/v1/key-portal/login")
+            .header("host", "localhost:8686")
+            .header("content-type", content_type);
+        if let Some(origin) = origin {
+            builder = builder.header("origin", origin);
+        }
+        builder
+            .body(axum::body::Body::from(body.to_owned()))
+            .expect("portal request")
+    };
+    let key_body = json!({"api_key": "exo_not-a-real-key"}).to_string();
+
+    let text_plain = app
+        .clone()
+        .oneshot(portal(
+            "text/plain",
+            Some("http://localhost:8686"),
+            &key_body,
+        ))
+        .await
+        .expect("text/plain response");
+    assert_eq!(
+        text_plain.status(),
+        axum::http::StatusCode::UNSUPPORTED_MEDIA_TYPE
+    );
+    assert!(text_plain.headers().get("set-cookie").is_none());
+
+    let foreign = app
+        .clone()
+        .oneshot(portal(
+            "application/json",
+            Some("https://evil.example"),
+            &key_body,
+        ))
+        .await
+        .expect("foreign origin response");
+    assert_eq!(foreign.status(), axum::http::StatusCode::FORBIDDEN);
+    assert!(foreign.headers().get("set-cookie").is_none());
+
+    let extra_field = json!({"api_key": "exo_not-a-real-key", "role": "admin"}).to_string();
+    let unknown = app
+        .oneshot(portal(
+            "application/json",
+            Some("http://localhost:8686"),
+            &extra_field,
+        ))
+        .await
+        .expect("unknown field response");
+    assert_eq!(unknown.status(), axum::http::StatusCode::BAD_REQUEST);
+}
+
+fn admin_login_over_proxy(
+    origin: &str,
+    forwarded_proto: Option<&str>,
+    trusted: bool,
+) -> axum::http::Request<axum::body::Body> {
+    let host = origin
+        .split_once("://")
+        .map_or(origin, |(_, authority)| authority);
+    let mut builder = axum::http::Request::builder()
+        .method("POST")
+        .uri("/api/v1/admin/auth/login")
+        .header("host", host)
+        .header("origin", origin)
+        .header("content-type", "application/json");
+    if let Some(proto) = forwarded_proto {
+        builder = builder.header("x-forwarded-proto", proto);
+    }
+    let mut request = builder
+        .body(axum::body::Body::from(
+            json!({"password": "the-current-admin-passphrase"}).to_string(),
+        ))
+        .expect("proxied login request");
+    let peer = if trusted {
+        std::net::SocketAddr::from(([127, 0, 0, 1], 40_000))
+    } else {
+        std::net::SocketAddr::from(([203, 0, 113, 7], 40_000))
+    };
+    request
+        .extensions_mut()
+        .insert(axum::extract::ConnectInfo(peer));
+    request
+}
+
+/// Status, Set-Cookie (if any) and body text of a login response.
+async fn login_outcome(
+    response: axum::response::Response,
+) -> (axum::http::StatusCode, Option<String>, String) {
+    let status = response.status();
+    let cookie = response
+        .headers()
+        .get("set-cookie")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .expect("login body");
+    (status, cookie, String::from_utf8_lossy(&body).into_owned())
+}
+
+#[tokio::test]
+async fn https_origin_over_plain_http_gets_no_cookie_and_correct_proxy_gets_secure() {
+    use tower::ServiceExt;
+    let (database, _) = seeded_admin_state("the-current-admin-passphrase").await;
+    // The public name is served through a proxy, so it must be in the allowlist.
+    let mut config = database.config();
+    config.allowed_hosts = vec!["admin.example.test".to_owned()];
+    let state = crate::state::AppState::new(config, database.db.clone());
+
+    let (status, cookie, body) = login_outcome(
+        crate::app::router(state.clone())
+            .oneshot(admin_login_over_proxy(
+                "https://admin.example.test",
+                None,
+                false,
+            ))
+            .await
+            .expect("misconfigured proxy response"),
+    )
+    .await;
+    assert_eq!(status, axum::http::StatusCode::FORBIDDEN, "{body}");
+    assert!(cookie.is_none());
+    assert!(body.contains("X-Forwarded-Proto"), "{body}");
+
+    let mut config = database.config();
+    config.trust_proxy_headers = true;
+    config.allowed_hosts = vec!["admin.example.test".to_owned()];
+    let trusted = crate::state::AppState::new(config, database.db.clone());
+    let (status, cookie, body) = login_outcome(
+        crate::app::router(trusted.clone())
+            .oneshot(admin_login_over_proxy(
+                "https://admin.example.test",
+                Some("https"),
+                true,
+            ))
+            .await
+            .expect("correct proxy response"),
+    )
+    .await;
+    assert_eq!(status, axum::http::StatusCode::OK, "{body}");
+    let cookie = cookie.expect("refresh cookie");
+    assert!(cookie.contains("Secure"), "{cookie}");
+
+    let (status, cookie, body) = login_outcome(
+        crate::app::router(state)
+            .oneshot(admin_login_over_proxy("http://localhost:8686", None, false))
+            .await
+            .expect("loopback response"),
+    )
+    .await;
+    assert_eq!(status, axum::http::StatusCode::OK, "{body}");
+    let cookie = cookie.expect("loopback cookie");
+    assert!(!cookie.contains("Secure"), "{cookie}");
+}
+
+/// Writer that appends every log line to a shared buffer.
+#[derive(Clone, Default)]
+struct LogCapture(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogCapture {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// One process-wide capture for every test that reads log output. A scoped
+/// subscriber would change callsite interest while other tests run in parallel
+/// and drop events; a single global subscriber keeps interest stable.
+fn global_log_capture() -> &'static LogCapture {
+    static CAPTURE: std::sync::OnceLock<LogCapture> = std::sync::OnceLock::new();
+    CAPTURE.get_or_init(|| {
+        let capture = LogCapture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer({
+                let capture = capture.clone();
+                move || capture.clone()
+            })
+            .with_ansi(false)
+            .finish();
+        tracing::subscriber::set_global_default(subscriber)
+            .expect("no other test installs a global subscriber");
+        capture
+    })
+}
+
+#[tokio::test]
+async fn refused_admin_logins_are_counted_and_logged_without_secrets() {
+    use tower::ServiceExt;
+    let capture = global_log_capture();
+
+    let (_database, state) = seeded_admin_state("the-current-admin-passphrase").await;
+    let guess = "a-wrong-admin-passphrase-2026";
+    for _ in 0..4 {
+        let mut request = admin_login_http(
+            "application/json",
+            Some("http://localhost:8686"),
+            json!({"password": guess}).to_string(),
+        );
+        request
+            .extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+                [203, 0, 113, 7],
+                40_000,
+            ))));
+        let refused = crate::app::router(state.clone())
+            .oneshot(request)
+            .await
+            .expect("refused login response");
+        assert_eq!(refused.status(), axum::http::StatusCode::UNAUTHORIZED);
+    }
+
+    let logs = String::from_utf8(
+        capture
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone(),
+    )
+    .expect("utf-8 logs");
+    assert!(logs.contains("admin credential request refused"), "{logs}");
+    assert!(logs.contains("flow=\"login\""), "{logs}");
+    assert!(logs.contains("reason=\"invalid_credentials\""), "{logs}");
+    assert!(logs.contains("client=203.0.113.7"), "{logs}");
+    assert!(!logs.contains(guess), "log must not carry the guess");
+    assert!(
+        !logs.contains("the-current-admin-passphrase"),
+        "log must not carry the stored password"
+    );
+    // The first refusal from this client is logged; the rest inside the
+    // interval are only counted. Other tests share the capture, so lines are
+    // matched on this test's client address.
+    let this_client_lines = logs
+        .lines()
+        .filter(|line| {
+            line.contains("admin credential request refused") && line.contains("client=203.0.113.7")
+        })
+        .count();
+    assert_eq!(this_client_lines, 1, "{logs}");
+    let rendered = state.admin.auth_refusals.render();
+    assert!(
+        rendered.contains(
+            "exoroute_admin_auth_refusals_total{flow=\"login\",reason=\"invalid_credentials\"} 4"
+        ),
+        "{rendered}"
+    );
+}
+
+#[tokio::test]
+async fn global_failure_slowdown_delays_but_never_refuses_a_valid_admin() {
+    use tower::ServiceExt;
+    let (_database, state) = seeded_admin_state("the-current-admin-passphrase").await;
+    let counters = state.admin.auth_refusals.clone();
+    for _ in 0..crate::state::GLOBAL_FAILURE_SLOWDOWN_THRESHOLD {
+        counters.note_global_failure(1_000);
+    }
+    assert!(counters.slowdown_active(1_001));
+    assert!(!counters.slowdown_active(1_000 + 61), "the window resets");
+
+    // While slowed down, the correct password still logs in.
+    let started = std::time::Instant::now();
+    let response = crate::app::router(state.clone())
+        .oneshot(admin_login_over_proxy("http://localhost:8686", None, false))
+        .await
+        .expect("login response");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    assert!(started.elapsed() < std::time::Duration::from_secs(30));
+}

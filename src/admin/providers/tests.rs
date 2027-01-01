@@ -8,6 +8,12 @@ use super::*;
 use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::storage::{Field, Record, Table};
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider, seed_route};
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::{HeaderMap, StatusCode},
+};
+use serde_json::json;
 
 async fn seed_test_provider(database: &TestDatabase, adapter_id: &'static str) -> AppState {
     seed_provider(
@@ -614,4 +620,227 @@ async fn quota_overview_marks_adapters_without_usage_reporting_as_unsupported() 
     assert_eq!(provider["status"], "unsupported");
     assert_eq!(provider["known_keys"], 0);
     assert!(provider["best_headroom_percent"].is_null());
+}
+
+fn key_probe_input(
+    adapter_id: &str,
+    base_url: &str,
+    api_key: &str,
+) -> key_probe::ProviderKeyProbeInput {
+    serde_json::from_value(json!({
+        "adapter_id": adapter_id,
+        "base_url": base_url,
+        "auth_type": "bearer",
+        "preferred_protocol": "chat_completions",
+        "api_key": api_key,
+    }))
+    .expect("probe input")
+}
+
+#[tokio::test]
+async fn key_probe_rejects_invalid_input_before_contacting_upstream() {
+    let cases = [
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "https://provider.example/v1",
+            "   ",
+            "API key must not be empty",
+        ),
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "https://provider.example/v1",
+            &"k".repeat(4097),
+            "API key is too long",
+        ),
+        (
+            "no-such-adapter",
+            "https://provider.example/v1",
+            "key",
+            "unknown provider adapter",
+        ),
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "ftp://provider.example/v1",
+            "key",
+            "Provider URL must use http or https",
+        ),
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "https://127.0.0.1:9/v1",
+            "key",
+            "local",
+        ),
+    ];
+    for (adapter_id, base_url, api_key, expected) in cases {
+        let database = TestDatabase::open().await;
+        let state = AppState::new(database.config(), database.db.clone());
+        let result = test_provider_key(
+            State(state.admin.clone()),
+            State(state.gates.clone()),
+            Json(key_probe_input(adapter_id, base_url, api_key)),
+        )
+        .await;
+        let (status, body) = result.expect_err("invalid probe input must be rejected");
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let message = body.0["error"]["message"].as_str().unwrap_or_default();
+        assert!(
+            message.contains(expected),
+            "{message} should contain {expected}"
+        );
+        assert!(!message.contains("kkkk"), "error must not echo the API key");
+    }
+}
+
+fn provider_update_input(base_url: &str, name: &str) -> ProviderInput {
+    serde_json::from_value(json!({
+        "id": "provider",
+        "name": name,
+        "base_url": base_url,
+        "auth_type": "bearer",
+        "preferred_protocol": "chat_completions",
+        "supported_protocols": ["chat_completions"],
+        "enabled": true,
+        "api_keys": []
+    }))
+    .expect("provider request")
+}
+
+async fn seed_public_provider(database: &TestDatabase) -> AppState {
+    seed_provider(
+        &database.db,
+        ProviderSeed {
+            id: "provider",
+            name: "Mock provider",
+            base_url: "https://api.mistral.ai/v1",
+            adapter_id: crate::provider_adapters::GENERIC_ADAPTER_ID,
+            auth_type: "bearer",
+            model_prefix: "mock",
+            preferred_protocol: "chat_completions",
+            supported_protocols: &["chat_completions"],
+        },
+    )
+    .await
+    .expect("seed provider");
+    AppState::new(database.config(), database.db.clone())
+}
+
+async fn stored_base_url(state: &AppState) -> String {
+    state
+        .db()
+        .read(|transaction| {
+            let record = transaction
+                .get::<Record>(Table::Providers, "provider")?
+                .ok_or(crate::infra::storage::StorageError::NotFound)?;
+            Ok(record.text("base_url")?.to_owned())
+        })
+        .await
+        .expect("stored provider")
+}
+
+#[tokio::test]
+async fn provider_origin_change_requires_a_single_use_step_up() {
+    use crate::state::{AdminRequestContext, AdminStepUpScope};
+    let database = TestDatabase::open().await;
+    let state = seed_public_provider(&database).await;
+    let context = Some(axum::Extension(AdminRequestContext {
+        family_id: "family-a".to_owned(),
+    }));
+    let change = || provider_update_input("https://api.openai.com/v1", "Mock provider");
+
+    // No proof: refused, and the stored origin is untouched.
+    let refused = update_provider(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".into()),
+        HeaderMap::new(),
+        context.clone(),
+        Json(change()),
+    )
+    .await;
+    assert_eq!(
+        refused.err().map(|(status, _)| status),
+        Some(StatusCode::FORBIDDEN)
+    );
+    assert_eq!(stored_base_url(&state).await, "https://api.mistral.ai/v1");
+
+    // A proof for another scope is refused as well.
+    let wrong_scope = state
+        .issue_admin_step_up_proof("family-a".to_owned(), AdminStepUpScope::DatabaseExport)
+        .await
+        .expect("proof");
+    let mut headers = HeaderMap::new();
+    headers.insert("x-exoroute-step-up", wrong_scope.parse().expect("header"));
+    let refused = update_provider(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".into()),
+        headers,
+        context.clone(),
+        Json(change()),
+    )
+    .await;
+    assert_eq!(
+        refused.err().map(|(status, _)| status),
+        Some(StatusCode::FORBIDDEN)
+    );
+    assert_eq!(stored_base_url(&state).await, "https://api.mistral.ai/v1");
+
+    // A matching proof is accepted once, and the origin is then updated.
+    let proof = state
+        .issue_admin_step_up_proof(
+            "family-a".to_owned(),
+            AdminStepUpScope::ProviderEndpointChange,
+        )
+        .await
+        .expect("proof");
+    let mut headers = HeaderMap::new();
+    headers.insert("x-exoroute-step-up", proof.parse().expect("header"));
+    let Json(_) = update_provider(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".into()),
+        headers.clone(),
+        context.clone(),
+        Json(change()),
+    )
+    .await
+    .expect("authorized origin change succeeds");
+    assert_eq!(stored_base_url(&state).await, "https://api.openai.com/v1");
+
+    // The same proof cannot be replayed for another change.
+    let replay = update_provider(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".into()),
+        headers,
+        context.clone(),
+        Json(provider_update_input(
+            "https://api.mistral.ai/v1",
+            "Mock provider",
+        )),
+    )
+    .await;
+    assert_eq!(
+        replay.err().map(|(status, _)| status),
+        Some(StatusCode::FORBIDDEN)
+    );
+}
+
+#[tokio::test]
+async fn provider_rename_without_route_change_needs_no_step_up() {
+    let database = TestDatabase::open().await;
+    let state = seed_public_provider(&database).await;
+    let Json(_) = update_provider(
+        State(state.admin.clone()),
+        State(state.gates.clone()),
+        Path("provider".into()),
+        HeaderMap::new(),
+        None,
+        Json(provider_update_input(
+            "https://api.mistral.ai/v1",
+            "Renamed",
+        )),
+    )
+    .await
+    .expect("rename does not need step-up");
 }

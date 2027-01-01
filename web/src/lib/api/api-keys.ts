@@ -6,20 +6,19 @@ import type {
   GatewayApiKeySummaries,
   RequestStatistics,
 } from '../types';
-import { getIntlLocale, type Locale } from '../i18n';
 import { parseUtcTimestamp } from '../format';
 import { TRANSFER_API_REQUEST_TIMEOUT_MS, getAdminAccessToken, request } from './core';
 
 export type ApiKeyExportFormat = 'csv' | 'json';
 export type ApiKeyExportRange = '24h' | '7d' | '30d';
 
-export interface ApiKeyBudgetFields {
+interface ApiKeyBudgetFields {
   max_cost_micro_usd?: number | null;
   expires_at?: string | null;
   rpm?: number | null;
 }
 
-export type ApiKeyExtendedScopeInput = GatewayApiKeyScopeInput & ApiKeyBudgetFields;
+type ApiKeyExtendedScopeInput = GatewayApiKeyScopeInput & ApiKeyBudgetFields;
 
 export function usdToMicros(value: string | number | null | undefined): number | null {
   if (value == null || (typeof value === 'string' && value.trim() === '')) return null;
@@ -52,17 +51,6 @@ export function localInputToIso(value: string): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) throw new Error('Invalid expiration date.');
   return date.toISOString();
-}
-
-export function formatUsd(micros: number | null | undefined, locale?: Locale): string {
-  if (micros == null || !Number.isFinite(micros)) return '—';
-  const intlLocale = locale ? getIntlLocale(locale) : 'en-US';
-  return new Intl.NumberFormat(intlLocale, {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(micros / 1_000_000);
 }
 
 export const apiKeyApi = {

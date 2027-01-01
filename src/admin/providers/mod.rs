@@ -1,31 +1,35 @@
 use super::*;
 
-pub(crate) mod budgets;
-pub(crate) mod crud_create;
-pub(crate) mod crud_update;
-pub(crate) mod custom_headers;
-pub(crate) mod deletion;
-pub(crate) mod indexing;
-pub(crate) mod keys;
-pub(crate) mod lifecycle;
-pub(crate) mod models_import;
-pub(crate) mod models_list;
-pub(crate) mod models_manual;
-pub(crate) mod models_quota;
-pub(crate) mod models_routing;
-pub(crate) mod models_store;
-pub(crate) mod openrouter_routing;
-pub(crate) mod overview;
-pub(crate) mod probes;
-pub(crate) mod provider_keys;
-pub(crate) mod provider_view;
-pub(crate) mod quota_overview;
-pub(crate) mod quota_refresh;
+pub(crate) mod catalog;
+pub(crate) mod key_management;
+pub(crate) mod management;
+pub(crate) mod usage_and_quota;
+
+pub(crate) use catalog::models_import;
+pub(crate) use catalog::models_list;
+pub(crate) use catalog::models_manual;
+pub(crate) use catalog::models_quota;
+pub(crate) use catalog::models_routing;
+pub(crate) use catalog::models_store;
+pub(crate) use catalog::openrouter_routing;
+pub(crate) use key_management::custom_headers;
+pub(crate) use key_management::key_probe;
+pub(crate) use key_management::keys;
+pub(crate) use key_management::probes;
+pub(crate) use management::crud_create;
+pub(crate) use management::crud_update;
+pub(crate) use management::deletion;
+pub(crate) use management::lifecycle;
+pub(crate) use management::provider_view;
+pub(crate) use usage_and_quota::budgets;
+pub(crate) use usage_and_quota::overview;
+pub(crate) use usage_and_quota::quota_overview;
+pub(crate) use usage_and_quota::quota_refresh;
 #[cfg(test)]
 mod tests;
-pub(crate) mod usage;
-pub(crate) mod usage_fetch;
-pub(crate) mod validation;
+pub(crate) use key_management::validation;
+pub(crate) use usage_and_quota::usage;
+pub(crate) use usage_and_quota::usage_fetch;
 
 const MAX_PROVIDER_KEYS_PER_REQUEST: usize = 8;
 const MAX_PROVIDER_KEY_BYTES: usize = 4096;
@@ -71,6 +75,7 @@ pub(crate) use custom_headers::validate_custom_header_entries;
 pub(crate) use deletion::{
     delete_provider, provider_deletion_recovery_worker, retire_unregistered_provider_adapters,
 };
+pub(crate) use key_probe::test_provider_key;
 pub(crate) use keys::{
     add_provider_key_with_id, create_provider_key, delete_provider_key, list_provider_keys,
     swap_provider_key_order, update_provider_key,

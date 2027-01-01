@@ -32,5 +32,3 @@ export function createQuotaOverviewStore(getTr: () => Translate) {
     loadMore: () => (state.nextCursor ? fetchPage(state.nextCursor) : Promise.resolve()),
   };
 }
-
-export type QuotaOverviewStore = ReturnType<typeof createQuotaOverviewStore>;

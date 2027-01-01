@@ -3,7 +3,7 @@ import type { Translate } from '../../lib/format';
 import type { SettingsAuditEntry } from '../../lib/types';
 import { createSettingsHistoryStore } from './settings-history.store';
 
-export interface SettingsHistoryPanelProps {
+interface SettingsHistoryPanelProps {
   tr: Translate;
 }
 

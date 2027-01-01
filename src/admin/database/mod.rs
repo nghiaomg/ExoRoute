@@ -252,7 +252,7 @@ fn preflight_backup_payload(bytes: &[u8]) -> Result<(), &'static str> {
     let mut offset = 0;
     let storage_version = take_u32(bytes, &mut offset)?;
     if !crate::infra::storage::is_readable_storage_version(storage_version) {
-        return Err("This LMDB storage format version is not supported by this ExoRoute build.");
+        return Err("This storage format version is not supported by this ExoRoute build.");
     }
     let entry_count = usize::try_from(take_u64(bytes, &mut offset)?)
         .map_err(|_| "The backup contains too many records.")?;

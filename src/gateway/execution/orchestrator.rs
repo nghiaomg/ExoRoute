@@ -125,6 +125,7 @@ impl Orchestrator {
             log.set_reasoning_effort(attempt.effective_effort.clone());
             log.set_proxy_id(attempt.proxy_id.clone());
             failures.request_encodable = true;
+            failures.selected_provider_id = Some(attempt.provider.id.clone());
             let mut rotation =
                 match CredentialRotation::start(&scope.state, &attempt.provider).await {
                     Ok(rotation) => rotation,

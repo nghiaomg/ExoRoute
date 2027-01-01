@@ -37,7 +37,9 @@ function provider(id: string, apiKeyCount = 1): Provider {
 }
 
 function renderPage() {
-  return renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
+  const container = renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
+  (container.querySelector('#quota-tab-by-provider') as HTMLButtonElement).click();
+  return container;
 }
 
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
@@ -69,8 +71,8 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    await waitFor(() => expect(document.body.textContent).toContain('usage data'));
-    expect(document.querySelector('article[id^="quota-card-"]')).toBeNull();
+    await waitFor(() => expect(document.body.textContent).toContain('No quota data reported yet'));
+    expect(document.querySelector('article[id^="quota-card-"]')).toBeTruthy();
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });
 

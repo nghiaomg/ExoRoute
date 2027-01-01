@@ -168,7 +168,7 @@ describe('production requests page', () => {
     const successRow = screen.getByText('ocg/minimax-m3').closest('tr');
     const warningRow = screen.getByText('openai/gpt-5').closest('tr');
     const criticalRow = screen.getByText('anthropic/claude').closest('tr');
-    expect(successRow?.querySelector('.badge--ok')).not.toBeNull();
+    expect(successRow?.querySelector('.badge--off')).not.toBeNull();
     expect(warningRow?.querySelector('.badge--warn')).not.toBeNull();
     expect(criticalRow?.querySelector('.badge--fail')).not.toBeNull();
 

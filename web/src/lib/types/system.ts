@@ -1,4 +1,4 @@
-export type UpdateCheckStatus = 'up_to_date' | 'update_available' | 'unavailable';
+type UpdateCheckStatus = 'up_to_date' | 'update_available' | 'unavailable';
 
 export interface UpdateCheckResult {
   status: UpdateCheckStatus;

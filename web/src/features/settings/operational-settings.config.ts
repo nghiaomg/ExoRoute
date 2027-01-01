@@ -184,7 +184,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     request_log_retention_days: {
       titleKey: 'Request log retention',
       descKey: 'Days request telemetry and logs are kept before pruning.',
-      violationKey: 'Logs older than threshold are pruned permanently in LMDB.',
+      violationKey: 'Logs older than threshold are pruned permanently in SQLite.',
       httpStatus: 'System Pruning',
       errorCode: 'log_retention_expired',
       defaultVal: '30 days',
@@ -293,7 +293,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     { key: 'request_log_max_rows', id: 'operational-log-rows', labelKey: 'Maximum request log rows', min: 1, max: 100_000, unitKey: 'rows', hintKey: 'The maximum remains 100000 rows.' },
   ];
 
-  export type UpstreamField = {
+  type UpstreamField = {
     key: UpstreamKey;
     label: string;
     unit: string;

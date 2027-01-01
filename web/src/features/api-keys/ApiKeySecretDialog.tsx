@@ -3,8 +3,9 @@ import { Copy } from 'lucide-solid';
 import { modalLayer } from '../../lib/modal-layer';
 import { buttonClass } from '../../components/ui/button-classes';
 import { gatewayBaseUrl, type Translate } from '../../lib/format';
+import '../../styles/dialog.css';
 
-export interface ApiKeySecretDialogProps {
+interface ApiKeySecretDialogProps {
   tr: Translate;
   open: boolean;
   name: string;

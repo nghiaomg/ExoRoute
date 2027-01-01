@@ -4,7 +4,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPageSolid from '../../src/features/providers/DashboardProvidersPage';
 import { providerApi, statisticsApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
-import type { Provider, ProviderPreset, Translate } from '../../src/lib/types';
+import type { Provider, ProviderPreset } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 
@@ -63,7 +64,6 @@ describe('Solid providers route', () => {
     await waitFor(() => expect(screen.queryAllByText('Alpha Cloud')).toHaveLength(0));
     expect(screen.getAllByText('Backup Cloud').length).toBeGreaterThan(0);
     chooseOption(screen.getByLabelText('Filter by status'), 'All statuses');
-    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
     expect(document.querySelectorAll('thead th')).toHaveLength(8);
     expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
   });
@@ -84,10 +84,10 @@ describe('Solid providers route', () => {
     const update = vi.spyOn(providerApi, 'updateProvider').mockResolvedValue({ ok: true });
     setup();
     await screen.findAllByText('Alpha Cloud');
-    const card = document.querySelector('article') as HTMLElement;
-    fireEvent.click(within(card).getByRole('button', { name: 'Pause' }));
+    const row = document.querySelector('tbody tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Pause' }));
     await waitFor(() => expect(update).toHaveBeenCalledWith('alpha-main', { enabled: false }));
-    expect(within(card).getByRole('button', { name: 'Enable' })).toBeTruthy();
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Enable' })).toBeTruthy());
   });
 
   test('opens provider details from a table row with Enter', async () => {
@@ -95,7 +95,6 @@ describe('Solid providers route', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     setup(onNavigate);
     await screen.findAllByText('Alpha Cloud');
-    fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
     const row = document.querySelector('tbody tr[data-clickable="true"]') as HTMLElement;
     fireEvent.keyDown(row, { key: 'Enter' });
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('provider-detail:alpha-main'));

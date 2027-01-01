@@ -4,7 +4,7 @@ import { keyPortalApi, KeyPortalError, type KeyPortalSession } from '../../lib/a
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 
-export type LoginMode = 'admin' | 'key';
+type LoginMode = 'admin' | 'key';
 
 export function createLoginStore(getTr: () => Translate, onLogin: (result: AdminLoginResult, enteredPassword: string) => void, onKeyPortalLogin: (session: KeyPortalSession) => void) {
   const tr: Translate = (key, vars) => getTr()(key, vars);
@@ -65,5 +65,3 @@ export function createLoginStore(getTr: () => Translate, onLogin: (result: Admin
     get errorMessage() { return errorMessage(); },
   };
 }
-
-export type LoginStore = ReturnType<typeof createLoginStore>;

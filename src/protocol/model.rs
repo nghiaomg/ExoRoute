@@ -58,7 +58,7 @@ impl UpstreamProtocol {
         }
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub fn all() -> &'static [Self] {
         &[
             Self::ChatCompletions,
@@ -68,7 +68,7 @@ impl UpstreamProtocol {
         ]
     }
 
-    #[allow(dead_code)]
+    #[cfg(test)]
     pub fn as_str_list() -> &'static [&'static str] {
         &[
             "chat_completions",

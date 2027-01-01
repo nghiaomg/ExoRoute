@@ -7,6 +7,7 @@ pub(crate) mod api_key_scope;
 pub(crate) mod client_ip;
 mod credential_secrets;
 pub(crate) mod egress;
+pub(crate) mod host_allowlist;
 pub(crate) mod password_policy;
 pub(crate) mod provider_errors;
 pub(crate) mod rate_limit;

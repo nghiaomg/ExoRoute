@@ -15,10 +15,12 @@ fn bind_test_config(bind: std::net::SocketAddr) -> Config {
         bind,
         data_dir: std::path::PathBuf::new(),
         database_path: std::path::PathBuf::new(),
+        backup_dir: std::path::PathBuf::new(),
         admin_key: Some("a-strong-admin-password-for-tests".to_owned()),
         master_key: None,
         allow_private_provider_urls: false,
         trust_proxy_headers: false,
+        allowed_hosts: Vec::new(),
         mcp_enabled: false,
         connect_timeout: std::time::Duration::from_secs(1),
         request_timeout: std::time::Duration::from_secs(1),
@@ -591,6 +593,51 @@ mod instance {
             }
         }
         #[cfg(not(target_os = "linux"))]
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        {
+            let _ = pid;
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
     }
+}
+
+#[tokio::test]
+async fn host_allowlist_refuses_unknown_hosts_and_names_the_setting() {
+    use tower::ServiceExt;
+    let database = TestDatabase::open().await;
+    let mut config = database.config();
+    config.allowed_hosts = vec!["admin.example.test".to_owned()];
+    let state = AppState::new(config, database.db.clone());
+    let health = |host: &str| {
+        axum::http::Request::builder()
+            .uri("/health")
+            .header("host", host)
+            .body(axum::body::Body::empty())
+            .expect("health request")
+    };
+
+    for host in ["localhost:8686", "127.0.0.1:8686", "admin.example.test"] {
+        let response = router(state.clone())
+            .oneshot(health(host))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK, "{host}");
+    }
+
+    let refused = router(state.clone())
+        .oneshot(health("rebind.example.net:8686"))
+        .await
+        .expect("refused response");
+    assert_eq!(
+        refused.status(),
+        axum::http::StatusCode::MISDIRECTED_REQUEST
+    );
+    let body = axum::body::to_bytes(refused.into_body(), 64 * 1024)
+        .await
+        .expect("body");
+    let text = String::from_utf8_lossy(&body);
+    assert!(text.contains("EXOROUTE_ALLOWED_HOSTS"), "{text}");
+    assert!(
+        !text.contains("rebind.example.net"),
+        "the host is not echoed: {text}"
+    );
 }

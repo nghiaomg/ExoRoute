@@ -3,7 +3,7 @@ import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
 
-export interface AppearancePanelProps {
+interface AppearancePanelProps {
   tr: Translate;
   theme: ThemeId;
   themePreference: ThemePreference;
@@ -22,7 +22,7 @@ export default function AppearancePanel(props: AppearancePanelProps) {
   const fieldGroup = 'grid min-w-0 content-start gap-1.5';
   const fieldLabel = 'text-xs font-medium text-muted';
   const segment = 'inline-flex max-w-full flex-wrap overflow-hidden rounded-lg border border-rule bg-surface [&>button+button]:border-s [&>button+button]:border-rule';
-  const segmentButton = 'h-[30px] border-0 bg-transparent px-3 text-body text-muted hover:text-ink aria-pressed:bg-ink aria-pressed:text-surface';
+  const segmentButton = 'h-[30px] border-0 bg-transparent px-3 text-body text-muted hover:text-ink aria-pressed:bg-hover aria-pressed:font-semibold aria-pressed:text-ink';
   const themeOption = 'flex items-start gap-2.5 rounded-[var(--radius)] border border-rule bg-surface p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-tint has-[:checked]:ring-1 has-[:checked]:ring-accent-tint';
   const sectionHeader = (title: string, description: string) => <header class="mb-4"><h2 class="m-0 text-base font-semibold text-ink">{title}</h2><p class="mt-1 text-body text-muted">{description}</p></header>;
 

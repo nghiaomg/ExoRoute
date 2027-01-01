@@ -2,7 +2,8 @@ import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
-import type { GatewayApiKey, Translate } from '../../src/lib/types';
+import type { GatewayApiKey } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 

@@ -1,6 +1,6 @@
 import { createUniqueId, Show } from 'solid-js';
 
-export interface FormFieldInputAttrs {
+interface FormFieldInputAttrs {
   type?: string;
   placeholder?: string;
   required?: boolean;
@@ -11,7 +11,7 @@ export interface FormFieldInputAttrs {
   maxlength?: number;
 }
 
-export interface FormFieldSolidProps {
+interface FormFieldSolidProps {
   label: string;
   value: string | number;
   input: FormFieldInputAttrs;

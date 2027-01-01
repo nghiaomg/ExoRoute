@@ -177,9 +177,6 @@ export function createSseEventCoalescer(
   return { handle, flush, dispose };
 }
 
-export const coalesceSseEvents = createSseEventCoalescer;
-export const coalesceAdminEvents = createSseEventCoalescer;
-export const createSseCoalescer = createSseEventCoalescer;
 
 export async function streamAdminEvents(
   path: string,

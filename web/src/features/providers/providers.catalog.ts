@@ -3,7 +3,7 @@
 import type { Provider, ProviderPreset } from '../../lib/types';
 
 export const CATEGORY_ORDER = ['custom', 'cloud_api', 'gateway', 'oauth'] as const;
-export type ProviderGroupKey = (typeof CATEGORY_ORDER)[number];
+type ProviderGroupKey = (typeof CATEGORY_ORDER)[number];
 export const CATEGORY_LABEL_KEYS: Record<ProviderGroupKey, string> = {
   cloud_api: 'Cloud API',
   gateway: 'Gateway',
@@ -19,6 +19,7 @@ export interface ProviderCatalogEntry {
 
 export interface ProviderMetric {
   requests: number;
+  failures: number;
   latency: number;
   errorRate: number;
 }
@@ -74,17 +75,4 @@ export function filterProviderCatalog(
     return CATEGORY_ORDER.indexOf(presetCategory(a.preset)) - CATEGORY_ORDER.indexOf(presetCategory(b.preset))
       || nameOf(a).localeCompare(nameOf(b));
   });
-}
-
-export function groupProviderCatalog(
-  filtered: readonly ProviderCatalogEntry[],
-  translate: (key: string) => string,
-) {
-  const buckets: Record<ProviderGroupKey, ProviderCatalogEntry[]> = { cloud_api: [], gateway: [], oauth: [], custom: [] };
-  for (const entry of filtered) buckets[presetCategory(entry.preset)].push(entry);
-  return CATEGORY_ORDER.map((key) => ({
-    key,
-    label: translate(CATEGORY_LABEL_KEYS[key]),
-    items: buckets[key].sort((a, b) => a.preset.name.localeCompare(b.preset.name)),
-  }));
 }

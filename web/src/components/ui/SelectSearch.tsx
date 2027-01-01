@@ -1,14 +1,14 @@
 import { createSignal, For, onCleanup, onMount, Show, type Accessor } from 'solid-js';
 import { Check, ChevronDown, X } from 'lucide-solid';
 
-export interface SelectSearchItem {
+interface SelectSearchItem {
   label: string;
   value: string;
   hint?: string;
   keywords?: string;
 }
 
-export interface SelectSearchDisplay {
+interface SelectSearchDisplay {
   placeholder?: string;
   label?: string;
   disabled?: boolean;

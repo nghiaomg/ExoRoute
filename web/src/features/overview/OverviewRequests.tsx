@@ -1,8 +1,8 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { formatCount, formatTokenCount, type Translate } from '../../lib/format';
+import { formatCostMicroUsd, formatCount, formatDate, formatTokenCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { DashboardPage } from '../../lib/navigation';
-import type { RequestLog } from '../../lib/types';
+import type { Provider, RequestLog } from '../../lib/types';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
 import { filterRequests, type RequestFilter } from './overview.data';
 
@@ -11,18 +11,20 @@ const SEG = 'inline-flex max-w-full flex-wrap overflow-hidden rounded-[8px] bord
 const SEG_BUTTON = 'h-[30px] border-0 bg-transparent px-3 text-body text-muted hover:text-ink [&+button]:border-l [&+button]:border-rule aria-pressed:bg-solid aria-pressed:text-[var(--solid-ink)]';
 const PANEL = 'min-w-0 max-w-full';
 const SEC_HEAD = 'mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-4 gap-y-2';
-const SEC_TITLE = 'text-[16px] font-semibold';
+const SEC_TITLE = 'text-[15px] font-semibold';
 const SEC_SUB = 'mt-0.5 text-body text-muted';
 const TEXT_LINK = 'border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
 const FILTERS = 'mb-3 flex min-w-0 max-w-full flex-wrap items-center gap-2.5 [&>*]:min-w-0 [&>*]:max-w-full';
 const TABLE_WRAP = 'w-full min-w-0 max-w-full overflow-x-auto';
 const MONO = 'font-[family-name:var(--mono)] text-[13px]';
+const VISIBLE_ROWS = 10;
 
 interface OverviewRequestsSolidProps {
   tr: Translate;
   locale: Locale;
   requests: RequestLog[];
   totalRequests?: number;
+  providers?: Provider[];
   onNavigate: (page: DashboardPage) => void;
 }
 
@@ -35,6 +37,8 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
   const rowKey = (request: RequestLog, index: number) => `${request.id ?? request.request_id ?? ''}:${request.created_at}:${index}`;
   const statusText = (request: RequestLog) => request.status ? String(request.status) : '…';
   const outcome = (request: RequestLog) => request.status != null && request.status >= 200 && request.status < 300 ? 'ok' : 'fail';
+  const providerNames = createMemo(() => new Map((props.providers ?? []).map((provider) => [provider.id, provider.name])));
+  const providerName = (request: RequestLog) => request.provider_id ? providerNames().get(request.provider_id) ?? request.provider_id : null;
   const latency = (request: RequestLog) => request.duration_ms == null
     ? '—'
     : request.duration_ms >= 1000
@@ -70,20 +74,21 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
             placeholder={props.tr('Filter by model')}
           />
         </div>
-        <div class={TABLE_WRAP}>
+        <div class={`${TABLE_WRAP} stack-table`}>
           <table>
             <thead>
               <tr>
+                <th scope="col">{props.tr('Time')}</th>
                 <th scope="col">{props.tr('Status')}</th>
                 <th scope="col">{props.tr('Model')}</th>
-                <th scope="col">{props.tr('Combo')}</th>
-                <th scope="col" class="text-right tabular-nums">{props.tr('Tokens')}</th>
+                <th scope="col">{props.tr('Provider')}</th>
+                <th scope="col" class="text-right tabular-nums">{props.tr('Tokens (in / out)')}</th>
+                <th scope="col" class="text-right tabular-nums">{props.tr('Cost')}</th>
                 <th scope="col" class="text-right tabular-nums">{props.tr('Latency')}</th>
-                <th scope="col">{props.tr('Cache')}</th>
               </tr>
             </thead>
             <tbody>
-              <For each={visible()}>{(request, index) => (
+              <For each={visible().slice(0, VISIBLE_ROWS)}>{(request, index) => (
                 <tr
                   data-clickable
                   data-row-key={rowKey(request, index())}
@@ -96,17 +101,21 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
                     }
                   }}
                 >
-                  <td><span class={`inline-block min-w-9 font-[family-name:var(--mono)] text-[13px] font-medium ${outcome(request) === 'ok' ? 'text-ok' : 'text-fail'}`}>{statusText(request)}</span></td>
-                  <td class={MONO}>{request.model}</td>
-                  <td class={MONO}>{request.route_alias ?? '—'}</td>
-                  <td class="text-right tabular-nums">{formatTokenCount(request.input_tokens, props.locale)} / {formatTokenCount(request.output_tokens, props.locale)}</td>
-                  <td class="text-right tabular-nums">{latency(request)}</td>
-                  <td>{(request.cached_tokens ?? 0) > 0 ? props.tr('Cache hit') : '—'}</td>
+                  <td data-label={props.tr('Time')} class="stack-wide whitespace-nowrap tabular-nums">{formatDate(request.created_at, props.locale)}</td>
+                  <td data-label={props.tr('Status')}><span class={`inline-block min-w-9 font-[family-name:var(--mono)] text-[13px] font-medium ${outcome(request) === 'ok' ? 'text-ink-2' : 'text-fail'}`}>{statusText(request)}</span></td>
+                  <td class={`${MONO} stack-wide break-all`}>{request.model}</td>
+                  <td data-label={props.tr('Provider')}>{providerName(request) ?? '—'}</td>
+                  <td data-label={props.tr('Tokens (in / out)')} class="text-right tabular-nums">
+                    {formatTokenCount(request.input_tokens, props.locale)} / {formatTokenCount(request.output_tokens, props.locale)}
+                    <Show when={(request.cached_tokens ?? 0) > 0}><span class="block text-xs text-muted">{props.tr('Cached')} {formatTokenCount(request.cached_tokens ?? 0, props.locale)}</span></Show>
+                  </td>
+                  <td data-label={props.tr('Cost')} class="text-right tabular-nums">{formatCostMicroUsd(request.cost_micro_usd, props.locale)}</td>
+                  <td data-label={props.tr('Latency')} class="text-right tabular-nums">{latency(request)}</td>
                 </tr>
               )}</For>
               <Show when={!visible().length}>
                 <tr>
-                  <td colSpan={6} class="px-0 py-5 text-center text-muted">
+                  <td colSpan={7} class="stack-wide px-0 py-5 text-center text-muted">
                     {totalRequests() === 0 ? props.tr('No requests recorded yet') : props.tr('No requests match your filter')}
                   </td>
                 </tr>
@@ -115,7 +124,7 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
           </table>
         </div>
       </section>
-      <RequestDetailDrawerSolid row={selected()} tr={props.tr} locale={props.locale} onClose={() => setSelected(null)} />
+      <RequestDetailDrawerSolid row={selected()} providerName={selected() ? providerName(selected()!) ?? undefined : undefined} tr={props.tr} locale={props.locale} onClose={() => setSelected(null)} />
     </>
   );
 }

@@ -73,6 +73,11 @@ pub(crate) fn storage_error_response(
             "database_capacity_exceeded",
             "The database has reached its configured storage capacity.",
         ),
+        StorageError::Corrupt(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "database_corrupt",
+            "The database failed an integrity check. Writes are stopped until it is restored from a backup.",
+        ),
         StorageError::Io(_) | StorageError::Backend(_) | StorageError::Task(_) => (
             StatusCode::SERVICE_UNAVAILABLE,
             "database_unavailable",

@@ -23,8 +23,6 @@ export function storageSetBestEffort(key: string, value: string): boolean {
   }
 }
 
-export function storageFailures(): readonly string[] { return storageFailureLog; }
-
 export function storageSet(key: string, value: string): void {
   try {
     if (typeof localStorage === 'undefined') return;
@@ -51,8 +49,4 @@ export function storageGetJson<T>(key: string): T | null {
   } catch {
     return null;
   }
-}
-
-export function storageSetJson(key: string, value: unknown): void {
-  storageSet(key, JSON.stringify(value));
 }

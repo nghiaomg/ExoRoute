@@ -17,34 +17,64 @@ pub(super) struct AdminLoginInput {
     password: String,
 }
 
-pub(super) async fn admin_login(
-    State(state): State<crate::state::AdminRuntime>,
-    mut request: Request<Body>,
-) -> Result<Response, (StatusCode, Json<Value>)> {
-    let input = parse_auth_json::<AdminLoginInput>(&mut request).await?;
-    let _auth_guard = state.admin_auth_lock.try_lock().map_err(|_| {
-        fail(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "Admin authentication is busy; retry shortly.",
-        )
-    })?;
-    let _login_permit = state
-        .admin_login_in_flight
+/// Delay added to every login while failed attempts run high across all clients.
+const GLOBAL_FAILURE_SLOWDOWN_DELAY: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// How long a login or password change waits for a password-work permit or
+/// the admin-auth lock before it answers 503.
+const ADMIN_AUTH_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+fn admin_auth_busy() -> (StatusCode, Json<Value>) {
+    fail(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Admin authentication is busy; retry shortly.",
+    )
+}
+
+/// Waits, in a bounded queue and for a bounded time, for one of the permits
+/// that limit how many Argon2 verifications run at once.
+pub(super) async fn acquire_password_work(
+    state: &crate::state::AdminRuntime,
+) -> Result<tokio::sync::OwnedSemaphorePermit, (StatusCode, Json<Value>)> {
+    let waiter = state
+        .admin_login_waiters
         .clone()
         .try_acquire_owned()
-        .map_err(|_| {
-            fail(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "admin login is busy; retry shortly",
-            )
-        })?;
-    if input.password.is_empty() || input.password.chars().count() > 128 {
-        return Err(fail(
-            StatusCode::UNAUTHORIZED,
-            "admin authentication required",
-        ));
-    }
+        .map_err(|_| admin_auth_busy())?;
+    let permit = tokio::time::timeout(
+        ADMIN_AUTH_WAIT,
+        state.admin_login_in_flight.clone().acquire_owned(),
+    )
+    .await
+    .map_err(|_| admin_auth_busy())?
+    .map_err(|_| admin_auth_busy())?;
+    drop(waiter);
+    Ok(permit)
+}
 
+/// Takes the admin-auth lock, waiting for at most [`ADMIN_AUTH_WAIT`].
+pub(super) async fn lock_admin_auth(
+    state: &crate::state::AdminRuntime,
+) -> Result<tokio::sync::MutexGuard<'_, ()>, (StatusCode, Json<Value>)> {
+    tokio::time::timeout(ADMIN_AUTH_WAIT, state.admin_auth_lock.lock())
+        .await
+        .map_err(|_| admin_auth_busy())
+}
+
+/// A password that matched the stored credential, and the credential it matched.
+struct VerifiedLogin {
+    password_hash: String,
+    must_change_password: bool,
+}
+
+/// Checks the password against the stored credential, bootstrapping the
+/// credential from the configured admin key on first use. Runs without the
+/// admin-auth lock: Argon2 is the slow part, and the caller re-checks the
+/// credential under the lock before it issues a session.
+async fn verify_login_credential(
+    state: &crate::state::AdminRuntime,
+    password: &str,
+) -> Result<VerifiedLogin, (StatusCode, Json<Value>)> {
     let stored = state
         .db
         .read(|transaction| {
@@ -61,110 +91,158 @@ pub(super) async fn admin_login(
         .await
         .map_err(internal)?;
 
-    let must_change_password = if let Some((password_hash, must_change)) = stored {
-        if !verify_admin_password_async(password_hash, input.password.clone())
+    if let Some((password_hash, must_change)) = stored {
+        if !verify_admin_password_async(password_hash.clone(), password.to_owned())
             .await
-            .map_err(|_| {
-                fail(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "admin authentication is busy",
-                )
-            })?
+            .map_err(|_| admin_auth_busy())?
         {
             return Err(fail(
                 StatusCode::UNAUTHORIZED,
                 "admin authentication required",
             ));
         }
-        must_change
-            || password_needs_change_async(input.password.clone())
+        let must_change_password = must_change
+            || password_needs_change_async(password.to_owned())
                 .await
-                .map_err(|_| {
-                    fail(
-                        StatusCode::SERVICE_UNAVAILABLE,
-                        "admin authentication is busy",
-                    )
-                })?
-    } else {
-        let configured_password = state.admin_key_handle.read().await.clone();
-        let Some(configured_password) = configured_password else {
-            return Err(fail(
-                StatusCode::UNAUTHORIZED,
-                "admin authentication is not configured",
-            ));
-        };
-        if !secure_eq(configured_password.as_bytes(), input.password.as_bytes()) {
-            return Err(fail(
-                StatusCode::UNAUTHORIZED,
-                "admin authentication required",
-            ));
-        }
+                .map_err(|_| admin_auth_busy())?;
+        return Ok(VerifiedLogin {
+            password_hash,
+            must_change_password,
+        });
+    }
 
-        let password_hash = hash_admin_password_async(input.password.clone())
-            .await
-            .map_err(|_| {
-                fail(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "could not initialize admin authentication",
-                )
-            })?;
-        let forced_change = password_needs_change_async(input.password.clone())
-            .await
-            .map_err(|_| {
-                fail(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "could not initialize admin authentication",
-                )
-            })?;
-        let bootstrap_record = Record::new()
-            .with("password_hash", Field::Text(password_hash))
-            .with("must_change_password", Field::Bool(forced_change))
-            .with(
-                "updated_at",
-                Field::Text(crate::infra::db::utc_timestamp_now().map_err(internal)?),
-            );
-        state
-            .db
-            .write(move |transaction| {
-                if transaction.admin_auth_record()?.is_none() {
-                    transaction.put_admin_auth_if_absent(&bootstrap_record)?;
-                }
-                Ok(())
-            })
-            .await
-            .map_err(internal)?;
-
-        let (canonical_hash, canonical_must_change) = state
-            .db
-            .read(|transaction| {
-                let record = transaction.admin_auth_record()?.ok_or_else(|| {
-                    crate::infra::storage::StorageError::Invalid(
-                        "admin authentication record is missing after initialization".to_owned(),
-                    )
-                })?;
-                Ok((
-                    record.text("password_hash")?.to_owned(),
-                    record.boolean("must_change_password")?,
-                ))
-            })
-            .await
-            .map_err(internal)?;
-        if !verify_admin_password_async(canonical_hash, input.password.clone())
-            .await
-            .map_err(|_| {
-                fail(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "admin authentication is busy",
-                )
-            })?
-        {
-            return Err(fail(
-                StatusCode::UNAUTHORIZED,
-                "admin authentication required",
-            ));
-        }
-        canonical_must_change
+    let configured_password = state.admin_key_handle.read().await.clone();
+    let Some(configured_password) = configured_password else {
+        return Err(fail(
+            StatusCode::UNAUTHORIZED,
+            "admin authentication is not configured",
+        ));
     };
+    if !secure_eq(configured_password.as_bytes(), password.as_bytes()) {
+        return Err(fail(
+            StatusCode::UNAUTHORIZED,
+            "admin authentication required",
+        ));
+    }
+
+    let password_hash = hash_admin_password_async(password.to_owned())
+        .await
+        .map_err(|_| {
+            fail(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "could not initialize admin authentication",
+            )
+        })?;
+    let forced_change = password_needs_change_async(password.to_owned())
+        .await
+        .map_err(|_| {
+            fail(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "could not initialize admin authentication",
+            )
+        })?;
+    let bootstrap_record = Record::new()
+        .with("password_hash", Field::Text(password_hash))
+        .with("must_change_password", Field::Bool(forced_change))
+        .with(
+            "updated_at",
+            Field::Text(crate::infra::db::utc_timestamp_now().map_err(internal)?),
+        );
+    state
+        .db
+        .write(move |transaction| {
+            if transaction.admin_auth_record()?.is_none() {
+                transaction.put_admin_auth_if_absent(&bootstrap_record)?;
+            }
+            Ok(())
+        })
+        .await
+        .map_err(internal)?;
+
+    let (canonical_hash, canonical_must_change) = state
+        .db
+        .read(|transaction| {
+            let record = transaction.admin_auth_record()?.ok_or_else(|| {
+                crate::infra::storage::StorageError::Invalid(
+                    "admin authentication record is missing after initialization".to_owned(),
+                )
+            })?;
+            Ok((
+                record.text("password_hash")?.to_owned(),
+                record.boolean("must_change_password")?,
+            ))
+        })
+        .await
+        .map_err(internal)?;
+    if !verify_admin_password_async(canonical_hash.clone(), password.to_owned())
+        .await
+        .map_err(|_| admin_auth_busy())?
+    {
+        return Err(fail(
+            StatusCode::UNAUTHORIZED,
+            "admin authentication required",
+        ));
+    }
+    Ok(VerifiedLogin {
+        password_hash: canonical_hash,
+        must_change_password: canonical_must_change,
+    })
+}
+
+pub(super) async fn admin_login(
+    State(state): State<crate::state::AdminRuntime>,
+    mut request: Request<Body>,
+) -> Result<Response, (StatusCode, Json<Value>)> {
+    let input = parse_auth_json::<AdminLoginInput>(&mut request).await?;
+    if input.password.is_empty() || input.password.chars().count() > 128 {
+        return Err(fail(
+            StatusCode::UNAUTHORIZED,
+            "admin authentication required",
+        ));
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    if state.auth_refusals.slowdown_active(now) {
+        tokio::time::sleep(GLOBAL_FAILURE_SLOWDOWN_DELAY).await;
+    }
+    let verified = {
+        let _password_work = acquire_password_work(&state).await?;
+        verify_login_credential(&state, &input.password).await?
+    };
+
+    // A password change or database import may have replaced the credential
+    // while Argon2 ran. The session is issued only if the verified credential
+    // is still the stored one, so a replaced password cannot mint a session.
+    let _auth_guard = lock_admin_auth(&state).await?;
+    let current = state
+        .db
+        .read(|transaction| {
+            transaction
+                .admin_auth_record()?
+                .map(|record| {
+                    Ok::<_, crate::infra::storage::StorageError>((
+                        record.text("password_hash")?.to_owned(),
+                        record.boolean("must_change_password")?,
+                    ))
+                })
+                .transpose()
+        })
+        .await
+        .map_err(internal)?;
+    let Some((current_hash, current_must_change)) = current else {
+        return Err(fail(
+            StatusCode::UNAUTHORIZED,
+            "admin authentication required",
+        ));
+    };
+    if current_hash != verified.password_hash {
+        return Err(fail(
+            StatusCode::UNAUTHORIZED,
+            "admin authentication required",
+        ));
+    }
+    let must_change_password = current_must_change || verified.must_change_password;
 
     state
         .admin_password_change_required
@@ -264,6 +342,10 @@ async fn password_needs_change_async(password: String) -> Result<bool, String> {
         .map_err(|error| format!("password strength task failed: {error}"))
 }
 
+/// Longest password accepted in a request body. Argon2 work is bounded by
+/// this, so an oversized guess is refused before any hashing.
+const MAX_ADMIN_PASSWORD_CHARS: usize = 128;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AdminPasswordInput {
@@ -277,22 +359,14 @@ pub(super) async fn change_admin_password(
     mut request: Request<Body>,
 ) -> Result<Response, (StatusCode, Json<Value>)> {
     let input = parse_auth_json::<AdminPasswordInput>(&mut request).await?;
-    let _auth_guard = state.admin_auth_lock.try_lock().map_err(|_| {
-        fail(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "Admin authentication is busy; retry shortly.",
-        )
-    })?;
-    let _password_work_permit = state
-        .admin_login_in_flight
-        .clone()
-        .try_acquire_owned()
-        .map_err(|_| {
-            fail(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "admin password service is busy; retry shortly",
-            )
-        })?;
+    if input.current_password.chars().count() > MAX_ADMIN_PASSWORD_CHARS {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "current password is too long",
+        ));
+    }
+    let _password_work_permit = acquire_password_work(&state).await?;
+    let _auth_guard = lock_admin_auth(&state).await?;
     let password = input.new_password;
     let password_length = password.chars().count();
     if !(12..=128).contains(&password_length)

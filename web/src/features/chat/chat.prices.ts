@@ -1,6 +1,6 @@
 import { storageGet, storageSet } from '../../lib/storage';
 
-export interface ModelPrice {
+interface ModelPrice {
   
   currency: string;
   
@@ -9,7 +9,7 @@ export interface ModelPrice {
   outputPerMillion: number;
 }
 
-export type PriceTable = Record<string, ModelPrice>;
+type PriceTable = Record<string, ModelPrice>;
 
 const PRICE_STORAGE_KEY = 'exoroute.workspace-chat.prices.v1';
 const MAX_PRICE_ROWS = 500;

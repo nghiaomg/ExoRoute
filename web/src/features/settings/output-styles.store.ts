@@ -171,5 +171,3 @@ export function createOutputStylesStore(getTr: () => Translate) {
     catalog, emptyDraft, styleLevels, get selectedStyles() { return selectedStyles(); }, get styleLevelItems() { return styleLevelItems(); }, get hasChanges() { return hasChanges(); },
   };
 }
-
-export type OutputStylesStore = ReturnType<typeof createOutputStylesStore>;

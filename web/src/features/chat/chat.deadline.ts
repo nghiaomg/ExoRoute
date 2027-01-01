@@ -1,14 +1,12 @@
 
 
-export const MODEL_LIST_TIMEOUT_MS = 20_000;
-
-export type DeadlineResult<T> =
+type DeadlineResult<T> =
   | { kind: 'ok'; value: T }
   | { kind: 'error'; error: unknown }
   | { kind: 'timeout' }
   | { kind: 'cancelled' };
 
-export interface DeadlineRace<T> {
+interface DeadlineRace<T> {
   outcome: Promise<DeadlineResult<T>>;
   cancel: () => void;
 }

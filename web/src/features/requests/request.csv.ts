@@ -1,11 +1,9 @@
 import type { RequestLog } from '../../lib/types';
 import { maskTextValue, type MaskedColumnsState } from './request.mask';
 
-export interface CsvExportOptions {
+interface CsvExportOptions {
   maskedColumns?: MaskedColumnsState;
 }
-
-export const MAX_EXPORT_ROWS = 1000;
 
 const HEADER = [
   'created_at',

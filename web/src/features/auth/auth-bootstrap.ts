@@ -1,7 +1,7 @@
 import { pageAfterLogin, pageFromPath, pagePaths, isDocsPage, type DashboardPage, type DashboardPageRoute, type Page } from '../../lib/navigation';
 import { dashboardPathFor, isApiKeyDetailRoute } from '../../lib/app-router';
 
-export interface AuthBootstrapEffects {
+interface AuthBootstrapEffects {
   isChecking: () => boolean;
   setCurrentPage: (page: Page | DashboardPageRoute) => void;
   resetTransient: () => void;
@@ -54,7 +54,7 @@ export function signedInDestinationFrom(search: string, hasToken: boolean, mustC
 import { createSessionRetryCountdown, restoreSessionOnce } from '../../lib/auth-flow';
 import { keyPortalApi, type KeyPortalSession } from '../../lib/api/keyPortal';
 
-export interface AuthInitEffects {
+interface AuthInitEffects {
   setAuthBootstrap: (value: 'checking' | 'ready' | 'unavailable') => void;
   setSessionCheckStatus: (value: 'checking' | 'rate_limited' | 'unavailable' | null) => void;
   getSessionRetryAfterSeconds: () => number;

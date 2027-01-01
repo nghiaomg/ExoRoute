@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage';
-import ProviderPresetSetupDialog from '../../src/features/providers/ProviderPresetSetupDialog';
+import ProviderPresetSetupDialog from '../../src/features/providers/dialogs/ProviderPresetSetupDialog';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderPreset } from '../../src/lib/types';
@@ -69,6 +69,7 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset, vertexPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider');
     renderPage();
+    await fireEvent.click(await screen.findByRole('button', { name: 'Browse catalog' }));
     const presetName = (await screen.findAllByText('Google Vertex AI')).find((element) => element.closest('article'));
     const card = presetName?.closest('article') as HTMLElement;
     expect(card).toBeTruthy();

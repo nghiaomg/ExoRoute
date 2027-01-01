@@ -130,10 +130,6 @@ export function formatCompactTokenTotal(value: number | null | undefined, locale
 
 const percentFormatters = new Map<string, Intl.NumberFormat>();
 
-export function formatHttpStatus(status: number, tr: Translate): string {
-  return tr('HTTP {status}', { status });
-}
-
 export function formatPercent(value: number | null | undefined, locale: Locale): string {
   if (value == null || !Number.isFinite(value)) return '—';
   const key = getIntlLocale(locale);

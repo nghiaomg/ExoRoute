@@ -29,6 +29,18 @@ export default defineConfig({
   build: {
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 500,
+    rollupOptions: {
+      output: {
+        // Framework and icon code change rarely, so they get their own cache
+        // entries instead of riding along with the application shell.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('/solid-js/')) return 'vendor-solid';
+          if (id.includes('/lucide-solid/')) return 'vendor-icons';
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     fs: {

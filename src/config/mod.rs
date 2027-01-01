@@ -41,10 +41,16 @@ pub struct Config {
     pub bind: SocketAddr,
     pub data_dir: PathBuf,
     pub database_path: PathBuf,
+    /// Directory receiving verified database snapshots. Point it at another
+    /// disk so a failed drive does not take the snapshots with it.
+    pub backup_dir: PathBuf,
     pub admin_key: Option<String>,
     pub master_key: Option<[u8; 32]>,
     pub allow_private_provider_urls: bool,
     pub trust_proxy_headers: bool,
+    /// Host names, besides loopback, that requests may address ExoRoute by.
+    /// Set with `EXOROUTE_ALLOWED_HOSTS` (comma-separated, no ports).
+    pub allowed_hosts: Vec<String>,
     /// Serves the read-only MCP endpoint at `/mcp`. Off unless `EXOROUTE_MCP_ENABLED=true`.
     pub mcp_enabled: bool,
     pub connect_timeout: Duration,
@@ -77,6 +83,10 @@ impl Config {
                 .map(|value| resolve_path(&app_dir, value))
                 .unwrap_or_else(|_| data_dir.join("exoroute.sqlite3")),
         );
+        let backup_dir = match env::var("EXOROUTE_BACKUP_DIR") {
+            Ok(value) if !value.is_empty() => resolve_path(&app_dir, value),
+            _ => crate::infra::storage::default_backup_dir(&database_path),
+        };
         let master_key = env::var("EXOROUTE_MASTER_KEY").ok().filter(|v| !v.is_empty()).map(|value| {
             let decoded = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &value).unwrap_or_else(|_| value.as_bytes().to_vec());
             decoded.try_into().map_err(|_| "EXOROUTE_MASTER_KEY must be base64 or raw data representing exactly 32 bytes".to_owned())
@@ -91,6 +101,7 @@ impl Config {
             bind,
             data_dir,
             database_path,
+            backup_dir,
             admin_key: env::var("EXOROUTE_ADMIN_KEY")
                 .ok()
                 .filter(|v| !v.is_empty()),
@@ -101,6 +112,15 @@ impl Config {
             trust_proxy_headers: env::var("EXOROUTE_TRUST_PROXY_HEADERS")
                 .map(|value| value.eq_ignore_ascii_case("true"))
                 .unwrap_or(false),
+            allowed_hosts: env::var("EXOROUTE_ALLOWED_HOSTS")
+                .map(|value| {
+                    value
+                        .split(',')
+                        .map(|host| host.trim().to_ascii_lowercase())
+                        .filter(|host| !host.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
             mcp_enabled: env::var("EXOROUTE_MCP_ENABLED")
                 .map(|value| value.eq_ignore_ascii_case("true"))
                 .unwrap_or(false),

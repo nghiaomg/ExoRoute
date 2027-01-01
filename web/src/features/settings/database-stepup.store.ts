@@ -6,7 +6,7 @@ import type { Translate } from '../../lib/format';
 export type StepUpOperation = '' | 'export' | 'import' | 'delete-logs';
 export type AuthorizedOperation = 'export' | 'import' | 'delete-logs';
 
-export interface StepUpOptions {
+interface StepUpOptions {
   getOperation: () => StepUpOperation;
   onClose: () => void;
   onAuthorized: (operation: AuthorizedOperation, proof: string) => Promise<void>;
@@ -47,5 +47,3 @@ export function createStepUpStore(getTr: () => Translate, options: StepUpOptions
     get busy() { return state.busy; }, get errorMessage() { return state.errorMessage; },
   };
 }
-
-export type StepUpStore = ReturnType<typeof createStepUpStore>;

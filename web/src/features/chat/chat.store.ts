@@ -9,8 +9,8 @@ import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { ChatAttachmentInput, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; error?: boolean; }
-export interface Session { id: number; title: string; modelLabel: string; messages: ChatMessage[]; }
+interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; error?: boolean; }
+interface Session { id: number; title: string; modelLabel: string; messages: ChatMessage[]; }
 
 interface ChatState {
   sessions: Session[];

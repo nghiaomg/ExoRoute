@@ -3,9 +3,9 @@ import type { RequestStatistics } from './types';
 import { statisticsApi } from './api/statistics';
 import { storageGet, storageSetBestEffort } from './storage';
 
-export const FAILURE_RATE_THRESHOLD = 90;
-export const FAILURE_RATE_MIN_REQUESTS = 20;
-export const FAILURE_RATE_RANGE: RequestStatistics['range'] = '1d';
+const FAILURE_RATE_THRESHOLD = 90;
+const FAILURE_RATE_MIN_REQUESTS = 20;
+const FAILURE_RATE_RANGE: RequestStatistics['range'] = '1d';
 export const FAILURE_RATE_POLL_MS = 60_000;
 
 const DISMISSED_STORAGE_KEY = 'exoroute.failure-alert-dismissed';
@@ -43,7 +43,7 @@ export function dismissFailureAlert(incidentId: string): void {
   }
 }
 
-export interface FailureCheckOptions {
+interface FailureCheckOptions {
   stats?: () => Promise<RequestStatistics>;
 }
 
@@ -64,11 +64,24 @@ export async function checkFailureRate(options: FailureCheckOptions = {}): Promi
   };
 }
 
+export const ERROR_RATE_WARN = 0.05;
+export const ERROR_RATE_FAIL = 0.5;
+
+export function errorRate(failures: number, total: number): number {
+  return total > 0 ? failures / total : 0;
+}
+
+export function errorRateTone(failures: number, total: number): 'ok' | 'warn' | 'fail' {
+  const rate = errorRate(failures, total);
+  if (rate >= ERROR_RATE_FAIL) return 'fail';
+  return rate >= ERROR_RATE_WARN ? 'warn' : 'ok';
+}
+
 export function formatFailureRate(alert: FailureAlert, locale: Locale): string {
   return new Intl.NumberFormat(getIntlLocale(locale), {
     style: 'percent',
     maximumFractionDigits: 0,
-  }).format(alert.successRate / 100);
+  }).format(errorRate(alert.failures, alert.total));
 }
 
 export function failureAlertMessage(alert: FailureAlert, locale: Locale): string {

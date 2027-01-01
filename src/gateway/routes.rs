@@ -4,6 +4,7 @@ use crate::infra::db::fields::{
     route_target_fields as rtf,
 };
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::state::BudgetReservation;
 use axum::extract::Query;
 use serde::Deserialize;
 
@@ -29,17 +30,20 @@ pub async fn readiness(
     State(db): State<crate::infra::storage::Database>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,
 ) -> Response {
-    let database_ready = tokio::time::timeout(
-        Duration::from_secs(1),
-        db.read(|transaction| {
-            transaction
-                .storage_format_version()?
-                .map(|_| ())
-                .ok_or_else(|| StorageError::Invalid("LMDB storage version is missing".to_owned()))
-        }),
-    )
-    .await
-    .is_ok_and(|result| result.is_ok());
+    let database_ready = db.is_healthy()
+        && tokio::time::timeout(
+            Duration::from_secs(1),
+            db.read(|transaction| {
+                transaction
+                    .storage_format_version()?
+                    .map(|_| ())
+                    .ok_or_else(|| {
+                        StorageError::Invalid("storage format version is missing".to_owned())
+                    })
+            }),
+        )
+        .await
+        .is_ok_and(|result| result.is_ok());
     let workers_ready = !telemetry.is_closed();
     let ready = database_ready && workers_ready;
     let status = if ready {
@@ -99,12 +103,43 @@ pub async fn require_api_key(
         );
     }
 
+    // Refuse an address that exhausted its failure budget before any key lookup.
+    let peer_ip = crate::security::client_ip::client_ip(&request, admin.config.trust_proxy_headers);
+    let blocked = gates.gateway_auth_failure_limiter.peek(&peer_ip);
+    if !blocked.allowed {
+        return rate_limited_response(blocked.retry_after);
+    }
+
     match authenticate_client(&state, request.headers()).await {
         Ok(authenticated) => {
             let AuthenticatedClient {
                 key_id: api_key_id,
                 scope,
+                rpm,
+                budgeted,
             } = authenticated;
+            let budget_reservation = if budgeted {
+                match BudgetReservation::acquire(&gates.budget_reservations, &api_key_id) {
+                    Some(reservation) => Some(reservation),
+                    None => {
+                        return rate_limited_response(Some(std::time::Duration::from_secs(1)));
+                    }
+                }
+            } else {
+                None
+            };
+            if let Some(rpm) = rpm {
+                let decision = gates.key_rpm_limiter.check_with_policy(
+                    &api_key_id,
+                    RateLimitPolicy::FixedWindow {
+                        max_requests: u32::try_from(rpm).unwrap_or(u32::MAX),
+                        window: std::time::Duration::from_secs(60),
+                    },
+                );
+                if !decision.allowed {
+                    return rate_limited_response(decision.retry_after);
+                }
+            }
             let (operational_settings, permit, rate_limit_remaining, rate_limit_limit) = {
                 let runtime = runtime
                     .operational_settings
@@ -204,6 +239,7 @@ pub async fn require_api_key(
             let body_stream = async_stream::stream! {
                 let _permit = permit;
                 let _live = live;
+                let _budget_reservation = budget_reservation;
                 let mut chunks = body.into_data_stream();
                 while let Some(chunk) = chunks.next().await {
                     yield chunk;
@@ -212,8 +248,6 @@ pub async fn require_api_key(
             Response::from_parts(parts, Body::from_stream(body_stream))
         }
         Err(response) if response.status() == StatusCode::UNAUTHORIZED => {
-            let peer_ip =
-                crate::security::client_ip::client_ip(&request, admin.config.trust_proxy_headers);
             let decision = gates.gateway_auth_failure_limiter.check(&peer_ip);
             if !decision.allowed {
                 rate_limited_response(decision.retry_after)

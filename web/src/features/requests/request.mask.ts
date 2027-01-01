@@ -1,5 +1,5 @@
 import { storageGet, storageSetBestEffort } from '../../lib/storage';
-export type MaskableRequestColumn = 'key' | 'model' | 'alias' | 'provider' | 'cost' | 'tokens' | 'status';
+type MaskableRequestColumn = 'key' | 'model' | 'alias' | 'provider' | 'cost' | 'tokens' | 'status';
 
 export interface MaskedColumnsState {
   key: boolean;
@@ -12,7 +12,7 @@ export interface MaskedColumnsState {
   sensitive: boolean;
 }
 
-export interface MaskableColumnOption {
+interface MaskableColumnOption {
   id: MaskableRequestColumn;
   labelKey: string;
 }

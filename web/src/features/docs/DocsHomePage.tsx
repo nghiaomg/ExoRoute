@@ -10,7 +10,7 @@ interface Props {
 
 const kicker = 'inline-flex items-center gap-2 text-[11px] font-semibold tracking-[.08em] uppercase text-ink-2';
 const kickerLine = 'h-px w-[22px] bg-ink-2';
-const primaryButton = 'inline-flex h-[38px] items-center gap-2 rounded-[8px] bg-accent px-4 text-[13px] font-medium text-accent-contrast no-underline';
+const primaryButton = 'inline-flex h-[38px] items-center gap-2 rounded-[8px] bg-action px-4 text-[13px] font-medium text-action-contrast no-underline';
 const visualNode = 'absolute flex items-center gap-1.5 rounded-[9px] border border-rule bg-surface px-[9px] py-1.5 text-[11px] text-ink-2';
 const visualNodeIcon = 'grid size-[22px] place-items-center rounded-[6px] bg-accent-tint text-accent';
 

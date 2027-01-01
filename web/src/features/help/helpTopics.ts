@@ -1,7 +1,7 @@
 import type { DashboardPage } from '../../lib/navigation';
 import type { Translate } from '../../lib/format';
 
-export interface HelpTopic {
+interface HelpTopic {
   id: string;
   
   keywords: string;
@@ -11,7 +11,7 @@ export interface HelpTopic {
   target?: DashboardPage;
 }
 
-export interface HelpErrorCode {
+interface HelpErrorCode {
   status: number;
   
   reason: string;
@@ -40,9 +40,9 @@ export function faqTopics(tr: Translate): HelpTopic[] {
     },
     {
       id: 'keys',
-      keywords: 'api key secret encryption lmdb storage security',
+      keywords: 'api key secret encryption sqlite storage security',
       title: tr('Are my provider API keys stored securely?'),
-      body: tr('Provider keys stay in the local LMDB environment under ~/.exoroute, encrypted with your master key. They are never returned to the browser after creation and are masked in the dashboard.'),
+      body: tr('Provider keys stay in the local SQLite database under ~/.exoroute, encrypted with your master key. They are never returned to the browser after creation and are masked in the dashboard.'),
       target: 'providers',
     },
     {
@@ -70,7 +70,7 @@ export function faqTopics(tr: Translate): HelpTopic[] {
       id: 'backup',
       keywords: 'backup export import lmdb restore master key',
       title: tr('How do I back up my configuration?'),
-      body: tr('Export an LMDB archive from Settings → Database backup. Keep EXOROUTE_MASTER_KEY separate: a restored archive needs it to decrypt provider secrets.'),
+      body: tr('Export a backup file (.exoroute) from Settings → Database backup. Keep EXOROUTE_MASTER_KEY separate: a restored backup needs it to decrypt provider secrets.'),
       target: 'settings',
     },
   ];

@@ -4,7 +4,8 @@ import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPa
 import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import { keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
-import type { GatewayApiKey, Translate } from '../../src/lib/types';
+import type { GatewayApiKey } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid, renderSolidWithProps as render } from './ui-test-utils';
 
@@ -83,6 +84,11 @@ describe('API key budget, expiry and usage export', () => {
     const exportPortal = vi.spyOn(keyPortalApi, 'export').mockResolvedValue(new Blob(['{}'], { type: 'application/json' }));
     vi.spyOn(keyPortalApi, 'stats').mockResolvedValue(portalStats);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:portal-export');
+    // The download link would navigate jsdom to the fake blob URL, which jsdom
+    // reports as an unimplemented navigation. Record the click instead.
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toMatch(/\.json$/);
+    });
     const session = {
       ...portalSession,
       key: { ...portalSession.key, max_cost_micro_usd: 25_000_000, spent_cost_micro_usd: 4_200_000, expires_at: '2027-01-15T00:00:00.000Z' },
@@ -94,5 +100,7 @@ describe('API key budget, expiry and usage export', () => {
     await fireEvent.click(screen.getByRole('button', { name: '7d' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
     await waitFor(() => expect(exportPortal).toHaveBeenCalledWith('json', '7d'));
+    await waitFor(() => expect(anchorClick).toHaveBeenCalled());
+    anchorClick.mockRestore();
   }, 20_000);
 });

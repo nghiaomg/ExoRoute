@@ -31,6 +31,15 @@ struct TableDigest {
 }
 
 pub(super) fn import_into(source: &Path, target: &Path) -> Result<ImportReport, StorageError> {
+    // A write-ahead log left by an earlier database would be applied to the
+    // imported file on its next open, so it must be moved aside first.
+    for suffix in ["-wal", "-shm"] {
+        if fs::symlink_metadata(fs_guard::sidecar(target, suffix)).is_ok() {
+            return Err(StorageError::Invalid(format!(
+                "a leftover '{suffix}' file sits beside the database path; move it aside before importing"
+            )));
+        }
+    }
     let temporary = fs_guard::sidecar(target, TEMPORARY_SUFFIX);
     remove_stale_temporary(&temporary)?;
     let report = match copy_and_verify(source, &temporary) {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import CommandCodeAuthAssistPanel from '../../src/features/providers/CommandCodeAuthAssistPanel';
+import CommandCodeAuthAssistPanel from '../../src/features/providers/oauth/CommandCodeAuthAssistPanel';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 

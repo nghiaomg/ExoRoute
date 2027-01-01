@@ -4,7 +4,8 @@ import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOve
 import { statisticsApi, comboApi, overviewApi, providerApi, requestApi, settingsApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import { statisticsFixture } from './support/statistics';
-import type { Overview, Translate } from '../../src/lib/types';
+import type { Overview } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, n) => String(vars?.[n] ?? '{'+n+'}'));

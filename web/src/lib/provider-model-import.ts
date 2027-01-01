@@ -1,5 +1,5 @@
 
-export interface ProviderModelImportMerge {
+interface ProviderModelImportMerge {
   available: boolean;
   
   authoritative: boolean;
@@ -9,7 +9,7 @@ export interface ProviderModelImportMerge {
   pruned: readonly string[];
 }
 
-export interface MergedProviderModels {
+interface MergedProviderModels {
   models: string[];
   manualModels: string[];
 }

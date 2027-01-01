@@ -1,6 +1,6 @@
 import { createEffect, createUniqueId, Show } from 'solid-js';
 
-export interface CheckboxProps {
+interface CheckboxProps {
   checked: boolean | 'indeterminate';
   disabled: boolean;
   label: string;

@@ -45,7 +45,7 @@ pub fn lock_database(path: &Path) -> io::Result<DatabaseLock> {
     fs2::FileExt::try_lock_exclusive(&file).map_err(|error| {
         io::Error::new(
             io::ErrorKind::WouldBlock,
-            format!("LMDB environment is already open by another ExoRoute process: {error}"),
+            format!("the database is already open by another ExoRoute process: {error}"),
         )
     })?;
     Ok(DatabaseLock { _file: file })
@@ -56,7 +56,7 @@ fn ensure_lock_file_is_safe(path: &Path) -> io::Result<()> {
         Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_file() => {
             Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "LMDB lock path must be a regular file, not a symlink",
+                "database lock path must be a regular file, not a symlink",
             ))
         }
         Ok(_) => crate::config::ensure_private_file(path),

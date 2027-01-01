@@ -56,5 +56,3 @@ export function createKeyPortalStore(getTr: () => Translate) {
     set errorMessage(value: string) { setErrorMessage(value); },
   };
 }
-
-export type KeyPortalStore = ReturnType<typeof createKeyPortalStore>;

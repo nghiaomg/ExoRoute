@@ -1,7 +1,7 @@
 //! Narrow per-domain store traits implemented on both transaction views.
 //!
 //! Business layers depend on these traits instead of Database::read/write
-//! plus Table:: and get::<T>. Each trait only exposes operations for its
+//! plus `Table::` and `get::<T>`. Each trait only exposes operations for its
 //! own domain, so a caller cannot accidentally touch other tables. The
 //! traits are split by domain (provider, route, access); this barrel
 //! re-exports every trait and key helper so existing

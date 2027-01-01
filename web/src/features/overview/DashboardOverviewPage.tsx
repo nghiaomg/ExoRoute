@@ -1,12 +1,13 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { ArrowRight } from 'lucide-solid';
 import { buttonClass } from '../../components/ui/button-classes';
 import { copyText } from '../../lib/clipboard';
 import { showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
-import type { Locale } from '../../lib/i18n';
+import { getIntlLocale, type Locale } from '../../lib/i18n';
+import { errorRate } from '../../lib/failure-rate';
+import { requestFailuresView } from '../../lib/request-intent';
 import type { DashboardPage } from '../../lib/navigation';
-import { BANNER, CARD, FIELD, FIELD_LABEL, FORM_ERROR, INPUT, MONO, SEC_HEAD, SEC_SUB, SEC_TITLE, SUB_TEXT, TABLE_WRAP } from './overview.classes';
+import { CARD, FIELD, FIELD_LABEL, FORM_ERROR, INPUT, MONO, SEC_HEAD, SEC_SUB, SEC_TITLE, SUB_TEXT, TABLE_WRAP } from './overview.classes';
 import { overviewStatus, statusGroups, topModelRows, type ProviderHealth } from './overview.data';
 import { createOverviewStore } from './overview.store';
 import OverviewHealthSolid from './OverviewHealth';
@@ -16,10 +17,11 @@ import OverviewNoticeSolid from './OverviewNotice';
 import OverviewRequestsSolid from './OverviewRequests';
 import OverviewStartSolid from './OverviewStart';
 import OverviewStatusBarSolid from './OverviewStatusBar';
+import OverviewStorageWarningSolid from './OverviewStorageWarning';
 import OverviewToolbarSolid from './OverviewToolbar';
 import OverviewTrafficChartSolid from './OverviewTrafficChart';
+import './overview.css';
 
-const TEXT_LINK_ICON = 'inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
 const EMPTY_HEALTH: ProviderHealth = { total: 0, active: 0, degraded: 0, disabled: 0, invalidKeys: 0 };
 
 export interface DashboardOverviewPageSolidProps {
@@ -44,7 +46,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
   const trafficRange = createMemo(() => store.range === 'CUSTOM' ? store.custom : { range: store.range });
   const statuses = createMemo(() => statusGroups(store.stats));
   const health = createMemo(() => store.health ?? EMPTY_HEALTH);
-  const models = createMemo(() => store.stats ? topModelRows(store.stats, store.recent) : []);
+  const models = createMemo(() => store.stats ? topModelRows(store.stats) : []);
   const modelTotals = createMemo(() => models().reduce(
     (sum, row) => ({ requests: sum.requests + row.requests, tokens: sum.tokens + row.tokens }),
     { requests: 0, tokens: 0 },
@@ -54,6 +56,30 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
     failures: store.stats?.failures ?? 0,
     health: health(),
   }));
+  const detail = createMemo(() => {
+    const parts: string[] = [];
+    const stats = store.stats;
+    if (stats && stats.failures > 0) {
+      parts.push(props.tr('{failures} of {total} requests failed ({rate})', {
+        failures: formatCount(stats.failures, props.locale),
+        total: formatCount(stats.total_requests, props.locale),
+        rate: new Intl.NumberFormat(getIntlLocale(props.locale), { style: 'percent', maximumFractionDigits: 1 })
+          .format(errorRate(stats.failures, stats.total_requests)),
+      }));
+      const codes = stats.statuses.rows
+        .filter((row) => row.status >= 400)
+        .sort((x, y) => y.requests - x.requests)
+        .slice(0, 3)
+        .map((row) => `HTTP ${row.status} × ${formatCount(row.requests, props.locale)}`);
+      parts.push(...codes);
+    }
+    parts.push(props.tr('{active} of {total} providers healthy', { active: health().active, total: health().total }));
+    return parts.join(' · ');
+  });
+  function viewFailures(): void {
+    requestFailuresView();
+    props.onNavigate('requests');
+  }
   const relativeUpdated = createMemo(() => {
     const at = store.updatedAt;
     if (!at) return '—';
@@ -91,15 +117,14 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
 
   return (
     <>
-      <div class="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div data-overview class="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
           <h1 class="text-[26px] font-semibold leading-[1.2] tracking-[-0.02em]">{props.tr('Overview')}</h1>
-          <p class="mt-1.5 max-w-[72ch] text-[15px] text-muted">{props.tr('A clear view of your gateway, at a glance.')}</p>
+          <p class="mt-1.5 max-w-[72ch] text-[15px] text-muted max-[900px]:hidden">{props.tr('A clear view of your gateway, at a glance.')}</p>
         </div>
         <div class="flex min-w-0 max-w-full flex-wrap items-center gap-3">
-          <button class={TEXT_LINK_ICON} type="button" onClick={() => props.onNavigate('requests')}>{props.tr('View requests')}<ArrowRight size={14} /></button>
           <button
-            class={buttonClass('solid')}
+            class={buttonClass()}
             type="button"
             onClick={() => { store.keySecret = ''; store.keyName = ''; store.keyOpen = true; }}
           >
@@ -110,14 +135,6 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
 
       <Show when={store.overview}>
         <div class="grid gap-3">
-          <OverviewStatusBarSolid
-            tr={props.tr}
-            tone={status().tone}
-            message={status().message}
-            detail={props.tr('{active} of {total} providers healthy', { active: health().active, total: health().total })}
-            endpoint={store.endpoint}
-            onCopy={() => void copyEndpoint()}
-          />
           <OverviewToolbarSolid
             tr={props.tr}
             ranges={store.RANGES}
@@ -144,14 +161,24 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
               <p class={FORM_ERROR} role="alert">{props.tr('Select a past range between one minute and 90 days.')}</p>
             </Show>
           </Show>
+          <OverviewStatusBarSolid
+            tr={props.tr}
+            tone={status().tone}
+            message={status().message}
+            detail={detail()}
+            failures={store.stats?.failures ?? 0}
+            onViewFailures={viewFailures}
+            endpoint={store.endpoint}
+            onCopy={() => void copyEndpoint()}
+          />
         </div>
       </Show>
 
       <Show when={store.errorMessage}>
-        <div class={`${BANNER} border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-fail`} role="alert">
-          <div class="min-w-0">
-            <strong class="font-semibold">{props.tr('Could not load overview')}</strong>
-            <p class="opacity-90">{store.errorMessage}</p>
+        <div class="app-alert app-alert--fail" role="alert">
+          <div class="min-w-0 flex-1">
+            <strong class="app-alert__title">{props.tr('Could not load overview')}</strong>
+            <p class="app-alert__body">{store.errorMessage}</p>
           </div>
           <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
@@ -159,6 +186,9 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
 
       <Show when={!store.errorMessage}>
         <div class="grid gap-5">
+          <Show when={store.overview?.storage_healthy === false}>
+            <OverviewStorageWarningSolid tr={props.tr} />
+          </Show>
           <Show when={store.partial && !store.noticeDismissed}>
             <OverviewNoticeSolid
               tr={props.tr}
@@ -209,6 +239,17 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                     selection={trafficRange()}
                   />
                 </section>
+              </div>
+              <OverviewHealthSolid
+                tr={props.tr}
+                health={health()}
+                combos={store.combosRollup}
+                comboCount={store.overview?.combo_count ?? 0}
+                loaded={store.stats !== null}
+                onNavigate={props.onNavigate}
+              />
+            </div>
+
                 <Show when={store.stats}>
                 <section class={CARD}>
                   <div class={SEC_HEAD}>
@@ -217,7 +258,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                       <p class={SEC_SUB}>{props.tr('Busiest models in the selected range.')}</p>
                     </div>
                   </div>
-                  <div class={TABLE_WRAP}>
+                  <div class={`${TABLE_WRAP} stack-table`}>
                     <table>
                       <thead>
                         <tr>
@@ -233,12 +274,12 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                         <Show when={models().length} fallback={<tr><td colSpan={6} class="text-muted">{props.tr('No models used in this range.')}</td></tr>}>
                           <For each={models()}>{(model) => (
                             <tr>
-                              <td class={MONO}>{model.model}</td>
-                              <td>{model.provider}</td>
-                              <td class="text-right tabular-nums">{formatCount(model.requests, props.locale)}</td>
-                              <td class="text-right tabular-nums">{model.successRate}%</td>
-                              <td class="text-right tabular-nums">{formatCompactTokenTotal(model.tokens, props.locale)}</td>
-                              <td class="text-right tabular-nums">{model.latencyMs === null ? '—' : `${formatCount(model.latencyMs, props.locale)} ms`}</td>
+                              <td class={`${MONO} stack-wide`}>{model.model}</td>
+                              <td data-label={props.tr('Provider')}>{model.provider}</td>
+                              <td data-label={props.tr('Requests')} class="text-right tabular-nums">{formatCount(model.requests, props.locale)}</td>
+                              <td data-label={props.tr('Success Rate')} class="text-right tabular-nums">{model.successRate}%</td>
+                              <td data-label={props.tr('Tokens')} class="text-right tabular-nums">{formatCompactTokenTotal(model.tokens, props.locale)}</td>
+                              <td data-label={props.tr('Average latency')} class="text-right tabular-nums">{model.latencyMs === null ? '—' : `${formatCount(model.latencyMs, props.locale)} ms`}</td>
                             </tr>
                           )}</For>
                         </Show>
@@ -257,16 +298,6 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                   </div>
                 </section>
                 </Show>
-              </div>
-              <OverviewHealthSolid
-                tr={props.tr}
-                health={health()}
-                combos={store.combosRollup}
-                comboCount={store.overview?.combo_count ?? 0}
-                loaded={store.stats !== null}
-                onNavigate={props.onNavigate}
-              />
-            </div>
 
             <Show when={store.stats}>
               <section class={CARD}>
@@ -274,6 +305,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                   tr={props.tr}
                   locale={props.locale}
                   requests={store.recent}
+                  providers={store.providers}
                   totalRequests={store.stats?.total_requests}
                   onNavigate={props.onNavigate}
                 />

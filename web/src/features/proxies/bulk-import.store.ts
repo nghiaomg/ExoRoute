@@ -56,5 +56,3 @@ export function createBulkProxyImportStore(getTr: () => Translate, onImported: (
     get completed() { return state.completed; },
   };
 }
-
-export type BulkProxyImportStore = ReturnType<typeof createBulkProxyImportStore>;

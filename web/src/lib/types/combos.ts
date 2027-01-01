@@ -1,4 +1,4 @@
-import type { ComboProtocol, Protocol, UpstreamProtocol } from './protocols';
+import type { ComboProtocol, UpstreamProtocol } from './protocols';
 
 export interface ComboTarget {
   provider_id: string;
@@ -10,8 +10,6 @@ export interface ComboTarget {
   enabled: boolean;
   weight?: number | null;
 }
-
-export type RouteTarget = ComboTarget;
 
 export interface GatewayCombo {
   id: string;
@@ -31,15 +29,6 @@ export interface GatewayCombo {
   targets: ComboTarget[];
 }
 
-export type GatewayRoute = GatewayCombo;
-
-export interface GatewayModel {
-  id?: string;
-  model: string;
-  provider_id: string;
-  provider_name?: string;
-  enabled?: boolean;
-}
 
 export interface ModelTestTarget {
   provider_id: string;

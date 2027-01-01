@@ -11,7 +11,7 @@ export interface PasswordInputAttrs {
   maxlength?: number;
 }
 
-export interface PasswordInputSolidProps {
+interface PasswordInputSolidProps {
   label: string;
   value: string;
   input: PasswordInputAttrs;

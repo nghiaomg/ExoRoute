@@ -149,7 +149,7 @@ pub(crate) fn decode_backup(bytes: &[u8]) -> Result<BackupPayload, &'static str>
         return Err("The database file exceeds the 512 MB upload limit.");
     }
     if bytes.len() < header_size || !bytes.starts_with(BACKUP_MAGIC) {
-        return Err("This is not a valid ExoRoute LMDB backup. SQLite backups are not supported.");
+        return Err("This is not a valid ExoRoute backup file. SQLite backups are not supported.");
     }
     let version_start = BACKUP_MAGIC.len();
     let version_end = version_start + 4;
@@ -159,7 +159,7 @@ pub(crate) fn decode_backup(bytes: &[u8]) -> Result<BackupPayload, &'static str>
             .map_err(|_| "The backup header is invalid.")?,
     );
     if version != BACKUP_FORMAT_VERSION {
-        return Err("This LMDB backup format version is not supported by this ExoRoute build.");
+        return Err("This backup format version is not supported by this ExoRoute build.");
     }
     let size_end = version_end + 8;
     let payload_size = u64::from_le_bytes(
@@ -188,7 +188,7 @@ pub(crate) fn decode_backup(bytes: &[u8]) -> Result<BackupPayload, &'static str>
         .deserialize::<BackupPayload>(payload_bytes)
         .map_err(|_| "The database backup payload is invalid or truncated.")?;
     if !crate::infra::storage::is_readable_storage_version(payload.storage_format_version) {
-        return Err("This LMDB storage format version is not supported by this ExoRoute build.");
+        return Err("This storage format version is not supported by this ExoRoute build.");
     }
     Ok(payload)
 }
@@ -206,13 +206,13 @@ pub(crate) fn decode_backup_file(path: &Path) -> Result<BackupPayload, &'static 
         .len()
         .saturating_add(4 + 8 + BACKUP_CHECKSUM_BYTES);
     if file_len < header_len as u64 {
-        return Err("This is not a valid ExoRoute LMDB backup. SQLite backups are not supported.");
+        return Err("This is not a valid ExoRoute backup file. SQLite backups are not supported.");
     }
     let mut header = vec![0_u8; header_len];
     file.read_exact(&mut header)
         .map_err(|_| "The backup header is invalid.")?;
     if !header.starts_with(BACKUP_MAGIC) {
-        return Err("This is not a valid ExoRoute LMDB backup. SQLite backups are not supported.");
+        return Err("This is not a valid ExoRoute backup file. SQLite backups are not supported.");
     }
     let version_start = BACKUP_MAGIC.len();
     let version_end = version_start + 4;
@@ -222,7 +222,7 @@ pub(crate) fn decode_backup_file(path: &Path) -> Result<BackupPayload, &'static 
             .map_err(|_| "The backup header is invalid.")?,
     );
     if version != BACKUP_FORMAT_VERSION {
-        return Err("This LMDB backup format version is not supported by this ExoRoute build.");
+        return Err("This backup format version is not supported by this ExoRoute build.");
     }
     let size_end = version_end + 8;
     let payload_len = u64::from_le_bytes(
@@ -267,7 +267,7 @@ pub(crate) fn decode_backup_file(path: &Path) -> Result<BackupPayload, &'static 
         .deserialize_from(file.take(payload_len))
         .map_err(|_| "The database backup payload is invalid or truncated.")?;
     if !crate::infra::storage::is_readable_storage_version(payload.storage_format_version) {
-        return Err("This LMDB storage format version is not supported by this ExoRoute build.");
+        return Err("This storage format version is not supported by this ExoRoute build.");
     }
     Ok(payload)
 }

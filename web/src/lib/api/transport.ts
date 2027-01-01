@@ -2,7 +2,7 @@ import { getStoredLocale, t } from '../i18n';
 import { ApiError, announceMustChangePassword, parseRetryAfterSeconds, readErrorPayload } from './errors';
 import { ACCESS_REFRESH_SKEW_MS, API_BASE, getAdminAccessExpiresAt, getAdminAccessToken, invalidateAdminAccess, refreshAdminAccessToken } from './session';
 
-export const API_REQUEST_TIMEOUT_MS = 30_000;
+const API_REQUEST_TIMEOUT_MS = 30_000;
 export const LONG_API_REQUEST_TIMEOUT_MS = 120_000;
 export const TRANSFER_API_REQUEST_TIMEOUT_MS = 300_000;
 

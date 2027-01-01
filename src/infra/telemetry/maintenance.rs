@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 use tokio::sync::Mutex as AsyncMutex;
 
 pub(crate) async fn clear_history_in_database(db: &Database) -> Result<i64, String> {
-    db.write(|transaction| {
+    db.write_untracked(|transaction| {
         let request_count = transaction
             .get::<i64>(Table::Meta, "request_log_count")?
             .unwrap_or(0);
@@ -79,7 +79,7 @@ pub(crate) async fn persist_drop_delta(
     let delta = i64::try_from(delta).unwrap_or(i64::MAX);
     let provider_delta = i64::try_from(provider_delta).unwrap_or(i64::MAX);
     match db
-        .write(move |transaction| {
+        .write_untracked(move |transaction| {
             let mut state = transaction
                 .get::<Record>(Table::StatisticsState, "singleton")?
                 .ok_or_else(|| {

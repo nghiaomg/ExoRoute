@@ -1,7 +1,7 @@
 import { For } from 'solid-js';
 import { segmentPercent } from './key-portal.stats';
 
-export type BarTone = 'ok' | 'fail' | 'warn' | 'ink';
+type BarTone = 'ok' | 'fail' | 'warn' | 'ink';
 
 export interface StackedBarSegment {
   tone: BarTone;
@@ -16,7 +16,7 @@ export interface StackedBarRow {
 
 const toneClass: Record<BarTone, string> = { ok: 'bg-ok', fail: 'bg-fail', warn: 'bg-warn', ink: 'bg-ink' };
 
-export interface KeyPortalStackedBarsProps {
+interface KeyPortalStackedBarsProps {
   rows: StackedBarRow[];
   formatValue: (value: number) => string;
   legendLabel: string;

@@ -87,7 +87,7 @@ pub(crate) async fn import_database(
         return Err(fail(StatusCode::UNAUTHORIZED, "admin session has expired"));
     }
     telemetry.flush().await.map_err(|error| {
-        tracing::warn!(%error, "could not flush request history before LMDB import");
+        tracing::warn!(%error, "could not flush request history before import");
         fail(
             StatusCode::SERVICE_UNAVAILABLE,
             "Could not save request history before importing the backup.",
@@ -149,7 +149,7 @@ async fn receive_import_upload(
 ) -> Result<PathBuf, (StatusCode, Json<Value>)> {
     let temp_dir =
         create_private_temp_dir(&state.config.app_dir, "lmdb-import").map_err(|error| {
-            tracing::error!(%error, "could not create private LMDB import directory");
+            tracing::error!(%error, "could not create private import directory");
             fail(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Could not read the database upload.",
@@ -163,7 +163,7 @@ async fn receive_import_upload(
         options.mode(0o600);
     }
     let mut file = options.open(&import_path).await.map_err(|error| {
-        tracing::error!(%error, "could not create private LMDB import file");
+        tracing::error!(%error, "could not create private import file");
         fail(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Could not read the database upload.",
@@ -197,7 +197,7 @@ async fn receive_import_upload(
             Ok(Ok(None)) => break,
         };
         let chunk = chunk.map_err(|error| {
-            tracing::error!(%error, "error while receiving LMDB import upload");
+            tracing::error!(%error, "error while receiving import upload");
             fail(
                 StatusCode::BAD_REQUEST,
                 "Could not read the database upload.",
@@ -211,7 +211,7 @@ async fn receive_import_upload(
             ));
         }
         file.write_all(&chunk).await.map_err(|error| {
-            tracing::error!(%error, "could not write temporary LMDB import file");
+            tracing::error!(%error, "could not write temporary import file");
             fail(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Could not read the database upload.",
@@ -219,7 +219,7 @@ async fn receive_import_upload(
         })?;
     }
     file.flush().await.map_err(|error| {
-        tracing::error!(%error, "could not flush temporary LMDB import file");
+        tracing::error!(%error, "could not flush temporary import file");
         fail(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Could not read the database upload.",

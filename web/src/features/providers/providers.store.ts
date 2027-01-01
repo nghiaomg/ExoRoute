@@ -7,7 +7,7 @@ import type { Provider, ProviderPreset, RequestStatistics, UpstreamProtocol } fr
 import { buildProviderCatalog, filterProviderCatalog, presetCategory, type ProviderCatalogEntry, type ProviderMetric, type ProviderSort } from './providers.catalog';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
-export interface ProviderTestRow {
+interface ProviderTestRow {
   id: string;
   name: string;
   state: 'pending' | 'testing' | 'ok' | 'fail';
@@ -32,7 +32,6 @@ export function createProvidersStore(
     statusFilter: 'all',
     categoryFilter: 'all',
     sortBy: 'priority' as ProviderSort,
-    viewMode: 'cards' as 'cards' | 'table',
     testOpen: false,
     testRows: [] as ProviderTestRow[],
     testRunning: false,
@@ -56,6 +55,7 @@ export function createProvidersStore(
       if (!provider) continue;
       map.set(provider.id, {
         requests: row.requests,
+        failures: Math.max(0, row.requests - row.successes),
         latency: row.average_latency_ms,
         errorRate: Math.max(0, Math.round((100 - row.success_rate) * 10) / 10),
       });
@@ -286,8 +286,6 @@ export function createProvidersStore(
     set categoryFilter(value: string) { setState('categoryFilter', value); },
     get sortBy() { return state.sortBy; },
     set sortBy(value: ProviderSort) { setState('sortBy', value); },
-    get viewMode() { return state.viewMode; },
-    set viewMode(value: 'cards' | 'table') { setState('viewMode', value); },
     get testOpen() { return state.testOpen; },
     get testRows() { return state.testRows; },
     get testRunning() { return state.testRunning; },

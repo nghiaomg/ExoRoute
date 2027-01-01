@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
-import { AlertTriangle, LoaderCircle } from 'lucide-solid';
+import { LoaderCircle, X } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 
 interface OverviewNoticeSolidProps {
@@ -43,15 +43,14 @@ export default function OverviewNoticeSolid(props: OverviewNoticeSolidProps) {
   return (
     <Show when={visible()}>
       <div
-        class="overview-notice flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-warn/40 border-s-4 border-s-warn bg-[var(--warn-bg)] px-3 py-2 text-[12.5px] leading-[1.45] text-warn"
+        class="overview-notice app-alert app-alert--warn flex-wrap gap-x-3 gap-y-2"
         role="alert"
         aria-live="polite"
         aria-atomic="true"
       >
-        <AlertTriangle class="size-4.5 shrink-0 max-[560px]:hidden" size={18} aria-hidden="true" />
         <div class="min-w-0 flex-[1_1_260px] break-words">
-          <strong class="font-bold tracking-tight">{props.tr('Telemetry partially available')}</strong>
-          <p class="m-0 mt-0.5">
+          <strong class="app-alert__title">{props.tr('Telemetry partially available')}</strong>
+          <p class="app-alert__body">
             {props.message || props.tr('Live telemetry is warming up or some events were dropped, so totals may be incomplete.')}
           </p>
         </div>
@@ -60,7 +59,7 @@ export default function OverviewNoticeSolid(props: OverviewNoticeSolidProps) {
             {props.tr('Auto-dismiss in {seconds}s', { seconds: remaining() })}
           </span>
           <button
-            class="notice-retry inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded border border-warn bg-transparent px-3 py-1.5 font-semibold text-warn transition-colors hover:bg-warn hover:text-[var(--accent-ink)] focus-visible:outline-2 focus-visible:outline-warn disabled:cursor-progress disabled:opacity-65"
+            class="notice-retry app-alert__action gap-1.5 disabled:cursor-progress disabled:opacity-65"
             type="button"
             disabled={props.busy}
             onClick={props.onRefresh}
@@ -71,13 +70,13 @@ export default function OverviewNoticeSolid(props: OverviewNoticeSolidProps) {
             {props.busy ? props.tr('Retrying…') : props.tr('Retry now')}
           </button>
           <button
-            class="notice-dismiss grid size-8 place-items-center rounded border border-transparent bg-transparent text-base text-warn hover:border-warn focus-visible:outline-2 focus-visible:outline-warn"
+            class="notice-dismiss app-alert__dismiss"
             type="button"
             aria-label={props.tr('Dismiss warning')}
             title={props.tr('Dismiss')}
             onClick={dismiss}
           >
-            ×
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
         <div class="h-1 basis-full overflow-hidden rounded-full bg-warn/20" aria-hidden="true">

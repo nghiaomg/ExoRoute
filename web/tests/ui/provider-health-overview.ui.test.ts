@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from './ui-testing-library';
 import { afterEach, expect, test, vi } from 'vitest';
-import ProviderDetailRoutePage from '../../src/features/providers/ProviderDetailRoutePage';
+import ProviderDetailRoutePage from '../../src/features/providers/detail/ProviderDetailRoutePage';
 import { comboApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { Provider, ProviderBreakdown } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';

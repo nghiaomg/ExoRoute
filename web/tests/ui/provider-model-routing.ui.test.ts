@@ -1,7 +1,7 @@
 import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderModelRoutingSolid from '../../src/features/providers/ProviderModelRouting';
+import ProviderModelRoutingSolid from '../../src/features/providers/models/ProviderModelRouting';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderModelRoutingPage } from '../../src/lib/types';

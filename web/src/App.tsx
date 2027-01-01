@@ -4,7 +4,7 @@ import { Dynamic } from 'solid-js/web';
 import DashboardAppShellSolid from './components/layout/DashboardAppShell';
 import NotFoundPageSolid from './components/layout/NotFoundPage';
 import LoginPageSolid from './features/auth/LoginPage';
-import ProviderOAuthCallbackFlowSolid from './features/providers/ProviderOAuthCallbackFlow';
+import ProviderOAuthCallbackFlowSolid from './features/providers/oauth/ProviderOAuthCallbackFlow';
 import DocsRouteSolid from './features/docs/DocsRoute';
 import KeyPortalPageSolid from './features/key-portal/KeyPortalPage';
 import type { DashboardQuotaPageSolidProps } from './features/quota/DashboardQuotaPage';
@@ -13,7 +13,7 @@ import type { DashboardProxiesPageSolidProps } from './features/proxies/Dashboar
 import type { DashboardOverviewPageSolidProps } from './features/overview/DashboardOverviewPage';
 import type { DashboardCombosPageSolidProps } from './features/combos/DashboardCombosPage';
 import type { DashboardProvidersPageSolidProps } from './features/providers/DashboardProvidersPage';
-import type { ProviderDetailRoutePageSolidProps } from './features/providers/ProviderDetailRoutePage';
+import type { ProviderDetailRoutePageSolidProps } from './features/providers/detail/ProviderDetailRoutePage';
 import type { DashboardRequestsPageProps } from './features/requests/DashboardRequestsPage';
 import type { DashboardChatPageProps } from './features/chat/DashboardChatPage';
 import type { DashboardApiKeysPageProps } from './features/api-keys/DashboardApiKeysPage';
@@ -25,7 +25,7 @@ import { themeScheme } from './lib/theme';
 
 const pageActionBase = 'inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-control border px-3 py-0 text-[12px] font-medium [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease] disabled:cursor-not-allowed disabled:opacity-55';
 const pageActionDefault = 'border-rule bg-surface text-ink enabled:hover:border-rule-strong enabled:hover:bg-hover';
-const pageActionPrimary = 'border-accent bg-accent text-accent-contrast enabled:hover:border-rule-strong enabled:hover:bg-[color-mix(in_srgb,var(--accent)_88%,var(--ink))]';
+const pageActionPrimary = 'border-action bg-action text-action-contrast enabled:hover:border-rule-strong enabled:hover:bg-[color-mix(in_srgb,var(--action)_88%,var(--ink))]';
 
 export default function AppSolid() {
   const store = createAppStore();

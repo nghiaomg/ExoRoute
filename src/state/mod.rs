@@ -50,7 +50,9 @@ mod runtime;
 mod runtime_controls;
 mod runtime_gates;
 mod settings;
-pub(crate) use admin::AdminRuntime;
+#[cfg(test)]
+pub(crate) use admin::GLOBAL_FAILURE_SLOWDOWN_THRESHOLD;
+pub(crate) use admin::{AUTH_FLOWS, AUTH_REFUSAL_REASONS, AdminRuntime};
 pub(crate) use auth::{
     AdminRequestContext, AdminStepUpScope, MAX_ADMIN_STEP_UP_PROOFS, PendingProviderApiKeyAuthFlow,
     PendingProviderAuthFlow, ProviderApiKeyAuthFlowStatus, ProviderAuthFlowMethod,
@@ -58,8 +60,9 @@ pub(crate) use auth::{
 };
 pub(crate) use bundles::{CallbackRuntime, LimiterSpec, RestoreRuntime};
 pub(crate) use gateway::{
-    GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord, ProxyCheckSummary,
-    ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample, ProxyTrafficTotals,
+    BudgetReservation, GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord,
+    ProxyCheckSummary, ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample,
+    ProxyTrafficTotals,
 };
 #[cfg(test)]
 use local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;

@@ -130,3 +130,48 @@ Benchmark (to be defined with you before running):
 - SQLite single-writer throughput is bounded by commit rate. Batching mitigates this but must be measured.
 - Compression costs CPU on write and read paths. The threshold and level need the benchmark.
 - Migration risk is the main one: a bad import could lose provider data. The backup and checksum steps in section 6 exist for this reason.
+
+## 12. Data safety (implemented)
+
+- **Identity marker.** Opening a populated database writes `<database>.identity` beside it. While the marker exists, a missing or zero-byte database file is reported as `Corrupt` and is never recreated, and the legacy LMDB import does not run.
+- **Integrity check at open.** `PRAGMA quick_check` runs before any write. A failure stops startup and leaves the files untouched.
+- **Row checksums.** Each row carries `checksum`, the first eight bytes of SHA-256 over the key, encoding tag and stored bytes. Reads verify it and return `Corrupt` on a mismatch, so a changed byte that `quick_check` cannot see is still reported. The column is added with `ALTER TABLE` on existing databases, so no storage format bump is needed; rows without a checksum are filled in at open in bounded transactions.
+- **Network filesystems.** On Linux the database directory is checked with `statfs`; NFS, SMB/CIFS, Ceph and AFS are refused. Windows and macOS are not checked yet.
+- **File identity at runtime.** Every five seconds the process checks that the database path still names the file it opened (device and inode on Unix). A removed, emptied or replaced file marks the database failed: reads and writes return `Corrupt` and readiness reports not ready.
+- **Snapshots.** `VACUUM INTO` through a read-only connection writes `<backup dir>/<kind>-<millis>.sqlite3`, integrity-checked before it is renamed into place. Three kinds exist:
+  - `exoroute-` daily: taken at startup when the newest is older than 24 hours, then daily; the newest seven are kept.
+  - `config-` after a committed non-telemetry write has been quiet for 60 seconds, at most every five minutes; the newest twenty are kept. Telemetry and request-log writes use `write_untracked` and do not trigger them.
+  - `manual-` from `exoroute db backup`; never pruned.
+  A snapshot is also taken before a database import replaces data.
+- **Backup directory.** `EXOROUTE_BACKUP_DIR` moves snapshots to another disk. The default is `backups/` beside the database.
+- **Recovery commands.** `exoroute db check` runs the integrity check and counts rows per table. `exoroute db list` shows snapshots and whether each verifies. `exoroute db restore <snapshot> --yes` and `exoroute db recover --yes` replace the database files while holding the database lock; the replaced files are moved to `<backup dir>/quarantine/<millis>/`, never deleted. `recover` first salvages the readable rows of the damaged file into `salvaged.sqlite3` in that quarantine directory, then restores the newest snapshot that verifies. `exoroute db salvage <src> <dst>` copies readable rows of any file into a new database, reporting the first unreadable point per table.
+- **Dashboard.** The overview endpoint returns `storage_healthy`; the overview page shows an alert when it is false.
+- **Durability.** The writer uses `synchronous=FULL`, and `fullfsync` on macOS. Measured on one machine: single-row commit p50 0.09 ms, versus 0.03 ms with `NORMAL`.
+- **Master key.** A missing `EXOROUTE_MASTER_KEY` is generated only when no provider credential is stored.
+
+Request logs in a separate file (implemented):
+
+- `request_logs` and `request_log_index` live in `<database stem>.requests.sqlite3` beside the main file. Routing is by table in `ReadTxn` and `WriteTxn`, so callers are unchanged.
+- Each read takes one reader from each file. Each write takes the single writer gate, then begins an immediate transaction on both files and commits main first, requests second. If the second commit fails after the first succeeded, the two files can disagree about that one operation; request logs are derived telemetry and the rollups are rebuilt from them.
+- Snapshots (`VACUUM INTO`) copy only the main file. The export archive still includes request logs when the operator asks for them, because it reads through the same routing. A snapshot restore does not roll back request logs, which stay in the request-log file. A damaged request-log file is moved to quarantine by `exoroute db recover`, and the next open starts an empty one.
+- Databases written before the split are moved at open, in batches of 256 rows: each batch is committed to the request-log file, then deleted from the main file. A crash between the two steps leaves a duplicate that reads never see; the next open finishes the move.
+- Opening a database now opens two files; `exoroute db check` reports both.
+
+Windows: `GetDriveTypeW` refuses `DRIVE_REMOTE` (network drives and UNC shares). `cargo check` passes for `x86_64-pc-windows-gnu`; the code has not run on Windows.
+
+Measured: backfilling checksums on 200,000 small rows took 2.0 s on this machine (debug test build, 4 CPUs, one run). Larger or bigger values will take longer.
+
+Verified by compilation only, not by running:
+- macOS: `cargo check` and `cargo clippy -D warnings` pass for `aarch64-apple-darwin`, using zig as the C compiler for the `ring` and `zstd-sys` build scripts (`pip install ziglang`, wrapper that drops Apple-only flags). The `fullfsync` path is compiled but has not run on macOS.
+- Windows: `cargo check` passes for `x86_64-pc-windows-gnu`, including the `GetDriveTypeW` check. It has not run on Windows.
+
+Measured on one development machine (4 CPUs, not a production benchmark):
+- Checksum backfill: 200,000 small rows, 2.0 s (debug test build).
+- Request-log move at open: 100,000 rows of 1 KiB payloads, 2.1 s (release test build). The payload pattern compresses well; the main file was 32.8 MiB before the move. Real request logs may compress less.
+
+Checkpoints: after each scheduled snapshot the writer runs `PRAGMA wal_checkpoint(TRUNCATE)`. Right after that, the main file alone is a complete copy. Telemetry writes refill the log quickly, so a file-only copy taken later still misses recent commits. Use `exoroute db backup` for a consistent copy. `db check` warns when a `-wal` with data is present.
+
+Known limits:
+- Copying only the main file without its `-wal` loses recent commits silently. Removing that risk would need `journal_mode=DELETE`, which blocks readers during each commit; it was not adopted.
+- SQLite discards corrupt WAL frames without an error, and row checksums do not cover the `-wal`.
+- A checksum failure stops all writes in the process until a restore. Isolating a single bad row would need a design change.

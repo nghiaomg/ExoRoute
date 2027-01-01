@@ -4,7 +4,7 @@
 use super::*;
 use crate::infra::storage::codec;
 use crate::infra::storage::{Field, Record, Table};
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, time::Duration};
 
 fn test_root(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!(
@@ -843,4 +843,783 @@ async fn unsupported_legacy_version_fails_without_publishing_a_database() {
         "no final database may appear"
     );
     let _ = fs::remove_dir_all(root);
+}
+
+fn remove_database_files(path: &std::path::Path) {
+    for suffix in ["", "-wal", "-shm"] {
+        let _ = fs::remove_file(fs_guard::sidecar(path, suffix));
+    }
+}
+
+async fn seed_database(path: &std::path::Path) {
+    let database = Database::open(path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "seed", &1_i64))
+        .await
+        .expect("write seed row");
+}
+
+#[tokio::test]
+async fn removed_database_is_not_recreated_when_identity_marker_exists() {
+    let root = test_root("removed");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    seed_database(&path).await;
+    assert!(
+        fs_guard::sidecar(&path, ".identity").is_file(),
+        "opening a populated database writes the identity marker"
+    );
+    remove_database_files(&path);
+
+    let refused = Database::open(&path).await;
+    assert!(
+        matches!(refused, Err(StorageError::Corrupt(_))),
+        "a missing database with a marker must be reported, not recreated"
+    );
+    assert!(
+        fs::symlink_metadata(&path).is_err(),
+        "no empty database may take the place of the missing file"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn emptied_database_is_refused_and_stays_empty() {
+    let root = test_root("emptied");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    seed_database(&path).await;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .and_then(|file| file.set_len(0))
+        .expect("truncate database");
+
+    let refused = Database::open(&path).await;
+    assert!(matches!(refused, Err(StorageError::Corrupt(_))));
+    assert_eq!(fs::metadata(&path).expect("metadata").len(), 0);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn damaged_database_fails_quick_check_and_is_not_modified() {
+    let root = test_root("damaged");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    seed_database(&path).await;
+    // A leftover write-ahead log holds valid copies of the first pages, which
+    // SQLite would read in place of the damaged main file. Remove it so the
+    // damaged header is what gets checked.
+    for suffix in ["-wal", "-shm"] {
+        let _ = fs::remove_file(fs_guard::sidecar(&path, suffix));
+    }
+    let mut bytes = fs::read(&path).expect("read database");
+    bytes[..16].copy_from_slice(&[0xff; 16]);
+    fs::write(&path, &bytes).expect("damage header");
+
+    let refused = Database::open(&path).await;
+    assert!(matches!(refused, Err(StorageError::Corrupt(_))));
+    assert_eq!(
+        fs::read(&path).expect("read database"),
+        bytes,
+        "a failed check must leave the file as it was found"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn replaced_database_file_stops_reads_and_writes() {
+    let root = test_root("replaced");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "before", &1_i64))
+        .await
+        .expect("write before replacement");
+    database
+        .verify_file()
+        .await
+        .expect("opened file is current");
+
+    let moved = root.join("moved.sqlite3");
+    fs::rename(&path, &moved).expect("move database aside");
+    fs::copy(&moved, &path).expect("put a copy in place");
+
+    assert!(matches!(
+        database.verify_file().await,
+        Err(StorageError::Corrupt(_))
+    ));
+    assert!(!database.is_healthy());
+    let write = database
+        .write(|transaction| transaction.put(Table::Meta, "after", &2_i64))
+        .await;
+    assert!(matches!(write, Err(StorageError::Corrupt(_))));
+    let read = database
+        .read(|transaction| transaction.get::<i64>(Table::Meta, "seed"))
+        .await;
+    assert!(matches!(read, Err(StorageError::Corrupt(_))));
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn snapshots_are_verified_and_only_the_newest_seven_are_kept() {
+    let root = test_root("snapshots");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "snapshot_marker", &1_i64))
+        .await
+        .expect("write marker");
+
+    let mut created = Vec::new();
+    for _ in 0..9 {
+        created.push(database.backup().await.expect("create snapshot"));
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+
+    let kept = fs::read_dir(root.join("backups"))
+        .expect("read backup directory")
+        .filter(|entry| {
+            entry
+                .as_ref()
+                .is_ok_and(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        })
+        .count();
+    assert_eq!(kept, 7, "retention keeps the newest seven snapshots");
+    assert!(!created[0].exists(), "the oldest snapshot is removed");
+
+    let latest = created.last().expect("a snapshot was created");
+    let copy =
+        rusqlite::Connection::open_with_flags(latest, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .expect("open snapshot");
+    let check: String = copy
+        .query_row("PRAGMA quick_check", [], |row| row.get(0))
+        .expect("quick_check snapshot");
+    assert_eq!(check, "ok");
+    let marked: i64 = copy
+        .query_row(
+            "SELECT count(*) FROM meta WHERE key = 'snapshot_marker'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("read marker");
+    assert_eq!(marked, 1, "the snapshot carries the committed data");
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn leftover_write_ahead_log_blocks_legacy_import() {
+    let root = test_root("stale-wal");
+    fs::create_dir_all(&root).expect("create root");
+    write_legacy_store(&root.join("exoroute.lmdb"), STORAGE_FORMAT_VERSION, false);
+    let path = database_path(&root);
+    fs::write(fs_guard::sidecar(&path, "-wal"), b"stale log").expect("write stale log");
+
+    let refused = Database::open(&path).await;
+    assert!(
+        refused.is_err(),
+        "a write-ahead log from an earlier database must block the import"
+    );
+    assert!(
+        fs::symlink_metadata(&path).is_err(),
+        "the import must not publish a database"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn configuration_snapshots_keep_twenty_and_leave_daily_ones_alone() {
+    use crate::infra::storage::backup::SnapshotKind;
+    use crate::infra::storage::recovery;
+    let root = test_root("config-snapshots");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = root.join("backups");
+    let database = Database::open(&path).await.expect("open database");
+    database.backup().await.expect("daily snapshot");
+    for _ in 0..22 {
+        database
+            .snapshot(SnapshotKind::Config)
+            .await
+            .expect("config snapshot");
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    let config = crate::infra::storage::backup::snapshot_files(&backups, SnapshotKind::Config)
+        .expect("list config snapshots");
+    let daily = crate::infra::storage::backup::snapshot_files(&backups, SnapshotKind::Daily)
+        .expect("list daily snapshots");
+    assert_eq!(
+        config.len(),
+        20,
+        "configuration snapshots keep the newest twenty"
+    );
+    assert_eq!(
+        daily.len(),
+        1,
+        "daily snapshots are not pruned by config retention"
+    );
+    let listed = recovery::list_snapshots(&backups).expect("list all snapshots");
+    assert_eq!(listed.len(), 21);
+}
+
+#[tokio::test]
+async fn untracked_writes_do_not_mark_configuration_changes() {
+    let root = test_root("untracked");
+    fs::create_dir_all(&root).expect("create root");
+    let database = Database::open(&database_path(&root))
+        .await
+        .expect("open database");
+    database
+        .write_untracked(|transaction| transaction.put(Table::Meta, "telemetry_tick", &1_i64))
+        .await
+        .expect("untracked write");
+    assert!(!database.configuration_settled(Duration::ZERO));
+    database
+        .write(|transaction| transaction.put(Table::Meta, "provider_name", &1_i64))
+        .await
+        .expect("tracked write");
+    assert!(database.configuration_settled(Duration::ZERO));
+    database.clear_configuration_change();
+    assert!(!database.configuration_settled(Duration::ZERO));
+}
+
+#[tokio::test]
+async fn recover_restores_the_newest_verified_snapshot_and_quarantines_the_damaged_file() {
+    use crate::infra::storage::recovery::{self, RecoverOutcome};
+    let root = test_root("recover");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = root.join("backups");
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "kept_marker", &7_i64))
+            .await
+            .expect("write marker");
+        database.backup().await.expect("snapshot");
+    }
+    remove_database_files(&path);
+    fs::write(&path, vec![0xAB_u8; 8192]).expect("write garbage");
+
+    assert!(
+        recovery::inspect(&path)
+            .expect("inspect")
+            .integrity
+            .is_err()
+    );
+    let outcome = recovery::recover(&path, &backups, false).expect("recover");
+    let RecoverOutcome::Restored(restored) = outcome else {
+        panic!("a damaged database must be restored");
+    };
+    assert!(
+        restored
+            .quarantine
+            .join(path.file_name().expect("name"))
+            .exists()
+    );
+    assert!(restored.salvaged.is_some());
+
+    let database = Database::open(&path)
+        .await
+        .expect("reopen restored database");
+    let marker: Option<i64> = database
+        .read(|transaction| transaction.get(Table::Meta, "kept_marker"))
+        .await
+        .expect("read marker");
+    assert_eq!(marker, Some(7));
+}
+
+#[tokio::test]
+async fn salvage_copies_readable_rows_and_refuses_an_existing_destination() {
+    use crate::infra::storage::recovery;
+    let root = test_root("salvage");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "salvage_marker", &3_i64))
+            .await
+            .expect("write marker");
+    }
+    let destination = root.join("salvaged.sqlite3");
+    let tables = recovery::salvage(&path, &destination).expect("salvage");
+    let meta = tables
+        .iter()
+        .find(|table| table.table == Table::Meta.name())
+        .expect("meta report");
+    assert!(meta.rows >= 1);
+    assert!(meta.error.is_none());
+    assert!(recovery::salvage(&path, &destination).is_err());
+}
+
+#[tokio::test]
+async fn a_changed_byte_in_a_row_is_reported_as_corrupt_while_quick_check_passes() {
+    let root = test_root("row-checksum");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "checked", &12345_i64))
+            .await
+            .expect("write row");
+    }
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    let mut stored: Vec<u8> = raw
+        .query_row("SELECT value FROM meta WHERE key = 'checked'", [], |row| {
+            row.get(0)
+        })
+        .expect("read stored bytes");
+    let last = stored.len() - 1;
+    stored[last] ^= 0x01;
+    raw.execute(
+        "UPDATE meta SET value = ?1 WHERE key = 'checked'",
+        rusqlite::params![stored],
+    )
+    .expect("damage one byte");
+    drop(raw);
+
+    let database = Database::open(&path).await.expect("reopen database");
+    let read = database
+        .read(|transaction| transaction.get::<i64>(Table::Meta, "checked"))
+        .await;
+    assert!(
+        matches!(read, Err(StorageError::Corrupt(_))),
+        "a changed byte must be reported, got {read:?}"
+    );
+    assert!(
+        database.verify_file().await.is_ok(),
+        "the file itself is intact"
+    );
+}
+
+#[tokio::test]
+async fn rows_without_a_checksum_are_filled_in_on_open() {
+    let root = test_root("row-backfill");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "unsummed", &9_i64))
+            .await
+            .expect("write row");
+    }
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    raw.execute("UPDATE meta SET checksum = NULL", [])
+        .expect("clear checksums");
+    drop(raw);
+
+    let database = Database::open(&path).await.expect("reopen database");
+    let value: Option<i64> = database
+        .read(|transaction| transaction.get(Table::Meta, "unsummed"))
+        .await
+        .expect("read row");
+    assert_eq!(value, Some(9));
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    let missing: i64 = raw
+        .query_row(
+            "SELECT count(*) FROM meta WHERE checksum IS NULL",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count unsummed rows");
+    assert_eq!(missing, 0);
+}
+
+#[tokio::test]
+async fn a_database_on_a_local_directory_is_not_refused_as_network_storage() {
+    let root = test_root("local-filesystem");
+    fs::create_dir_all(&root).expect("create root");
+    Database::open(&database_path(&root))
+        .await
+        .expect("a local temporary directory is accepted");
+}
+
+#[tokio::test]
+async fn request_logs_are_stored_in_their_own_file() {
+    let root = test_root("request-log-file");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write_untracked(|transaction| transaction.put(Table::RequestLogs, "log-1", &1_i64))
+        .await
+        .expect("write request log");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "config-row", &2_i64))
+        .await
+        .expect("write configuration");
+    assert_eq!(
+        database.request_log_path(),
+        root.join("exoroute.requests.sqlite3")
+    );
+
+    let main = rusqlite::Connection::open(&path).expect("open main file");
+    let in_main: i64 = main
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count main request logs");
+    assert_eq!(
+        in_main, 0,
+        "request logs must not be written to the main file"
+    );
+    let in_logs: i64 = rusqlite::Connection::open(database.request_log_path())
+        .expect("open request-log file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count request-log file rows");
+    assert_eq!(in_logs, 1);
+
+    let read_back: Option<i64> = database
+        .read(|transaction| transaction.get(Table::RequestLogs, "log-1"))
+        .await
+        .expect("read request log");
+    assert_eq!(read_back, Some(1));
+}
+
+#[tokio::test]
+async fn request_logs_left_in_the_main_file_move_to_the_request_log_file_on_open() {
+    let root = test_root("request-log-move");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let requests_path = root.join("exoroute.requests.sqlite3");
+    drop(Database::open(&path).await.expect("create database"));
+
+    // Simulate a database written before the split: rows in the main file.
+    let raw = rusqlite::Connection::open(&path).expect("open main file");
+    for key in ["legacy-a", "legacy-b", "legacy-c"] {
+        let bytes = codec::encode_record(&5_i64).expect("encode record");
+        let (encoding, stored) =
+            codec::encode_stored(Table::RequestLogs, &bytes).expect("encode stored");
+        raw.execute(
+            "INSERT INTO request_logs (key, encoding, value, checksum) VALUES (?1, ?2, ?3, 0)",
+            rusqlite::params![key, i64::from(encoding), &*stored],
+        )
+        .expect("insert legacy row");
+    }
+    drop(raw);
+
+    let database = Database::open(&path).await.expect("reopen and migrate");
+    let moved: Option<i64> = database
+        .read(|transaction| transaction.get(Table::RequestLogs, "legacy-b"))
+        .await
+        .expect("read moved row");
+    assert_eq!(moved, Some(5));
+    let left_behind: i64 = rusqlite::Connection::open(&path)
+        .expect("open main file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count main rows");
+    assert_eq!(left_behind, 0);
+    let in_logs: i64 = rusqlite::Connection::open(&requests_path)
+        .expect("open request-log file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count request-log rows");
+    assert_eq!(in_logs, 3);
+}
+
+#[test]
+fn windows_drive_roots_are_derived_from_canonical_paths() {
+    use super::fs_guard::windows_drive_root;
+    assert_eq!(windows_drive_root(r"C:\data\x").as_deref(), Some(r"C:\"));
+    assert_eq!(windows_drive_root(r"\\?\D:\data").as_deref(), Some(r"D:\"));
+    assert_eq!(
+        windows_drive_root(r"\\?\UNC\nas\share\db").as_deref(),
+        Some(r"\\nas\share\")
+    );
+    assert_eq!(
+        windows_drive_root(r"\\nas\share\db").as_deref(),
+        Some(r"\\nas\share\")
+    );
+    assert_eq!(windows_drive_root("/unix/path"), None);
+}
+
+/// Measures how long open takes to backfill checksums on a database with many
+/// rows written before the checksum column existed. Run by hand with
+/// `cargo test backfill_timing -- --ignored --nocapture`.
+#[tokio::test]
+#[ignore = "manual timing measurement"]
+async fn backfill_timing_on_a_large_database() {
+    const ROWS: usize = 200_000;
+    let root = test_root("backfill-timing");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    drop(Database::open(&path).await.expect("create database"));
+    {
+        let mut raw = rusqlite::Connection::open(&path).expect("open raw connection");
+        let transaction = raw.transaction().expect("begin");
+        for index in 0..ROWS {
+            let key = format!("row-{index:08}");
+            let bytes = codec::encode_record(&(index as i64)).expect("encode");
+            let (encoding, stored) =
+                codec::encode_stored(Table::UsageMinutes, &bytes).expect("encode stored");
+            transaction
+                .execute(
+                    "INSERT INTO usage_minutes (key, encoding, value, checksum) VALUES (?1, ?2, ?3, NULL)",
+                    rusqlite::params![key, i64::from(encoding), &*stored],
+                )
+                .expect("insert");
+        }
+        transaction.commit().expect("commit");
+    }
+    let started = std::time::Instant::now();
+    drop(Database::open(&path).await.expect("open and backfill"));
+    let elapsed = started.elapsed();
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    let missing: i64 = raw
+        .query_row(
+            "SELECT count(*) FROM usage_minutes WHERE checksum IS NULL",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count");
+    assert_eq!(missing, 0);
+    println!("backfill of {ROWS} rows took {elapsed:?}");
+}
+
+#[tokio::test]
+async fn a_damaged_request_log_file_is_quarantined_and_the_database_is_left_alone() {
+    use crate::infra::storage::recovery::{self, RecoverOutcome};
+    let root = test_root("requests-recover");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = root.join("backups");
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "kept_marker", &11_i64))
+            .await
+            .expect("write configuration");
+        database
+            .write_untracked(|transaction| transaction.put(Table::RequestLogs, "log", &1_i64))
+            .await
+            .expect("write request log");
+    }
+    let requests = root.join("exoroute.requests.sqlite3");
+    remove_database_files(&requests);
+    fs::write(&requests, vec![0xCD_u8; 8192]).expect("damage request-log file");
+
+    let outcome = recovery::recover(&path, &backups, false).expect("recover");
+    let RecoverOutcome::RequestLogsReset(quarantine) = outcome else {
+        panic!("only the request-log file was damaged");
+    };
+    assert!(quarantine.join("exoroute.requests.sqlite3").exists());
+
+    let database = Database::open(&path).await.expect("reopen");
+    let marker: Option<i64> = database
+        .read(|transaction| transaction.get(Table::Meta, "kept_marker"))
+        .await
+        .expect("read configuration");
+    assert_eq!(marker, Some(11), "configuration is untouched");
+    let logs: Option<i64> = database
+        .read(|transaction| transaction.get(Table::RequestLogs, "log"))
+        .await
+        .expect("read request logs");
+    assert_eq!(logs, None, "the request-log file starts empty");
+}
+
+#[tokio::test]
+async fn after_a_checkpoint_the_main_file_alone_holds_every_commit() {
+    let root = test_root("checkpoint-copy");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "copied_marker", &21_i64))
+        .await
+        .expect("write configuration");
+    database.checkpoint().await.expect("checkpoint");
+
+    let copy = root.join("copy.sqlite3");
+    fs::copy(&path, &copy).expect("copy only the main file");
+    let connection =
+        rusqlite::Connection::open_with_flags(&copy, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .expect("open copy");
+    let value: i64 = connection
+        .query_row(
+            "SELECT count(*) FROM meta WHERE key = 'copied_marker'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("query copy");
+    assert_eq!(value, 1, "the checkpointed main file holds the commit");
+}
+
+/// Measures the one-time move of request logs from a database written before
+/// the split. Run by hand with
+/// `cargo test --release migration_timing -- --ignored --nocapture`.
+#[tokio::test]
+#[ignore = "manual timing measurement"]
+async fn migration_timing_for_request_logs_in_the_main_file() {
+    const ROWS: usize = 100_000;
+    const ROW_BYTES: usize = 1024;
+    let root = test_root("migration-timing");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    drop(Database::open(&path).await.expect("create database"));
+    {
+        let mut raw = rusqlite::Connection::open(&path).expect("open raw connection");
+        let transaction = raw.transaction().expect("begin");
+        for index in 0..ROWS {
+            let key = format!("log-{index:09}");
+            // Varied bytes so compression does not shrink the rows to nothing.
+            let payload: Vec<u8> = (0..ROW_BYTES)
+                .map(|offset| ((index * 31 + offset * 17) % 251) as u8)
+                .collect();
+            let bytes = codec::encode_record(&payload).expect("encode");
+            let (encoding, stored) =
+                codec::encode_stored(Table::RequestLogs, &bytes).expect("encode stored");
+            transaction
+                .execute(
+                    "INSERT INTO request_logs (key, encoding, value, checksum) VALUES (?1, ?2, ?3, NULL)",
+                    rusqlite::params![key, i64::from(encoding), &*stored],
+                )
+                .expect("insert");
+        }
+        transaction.commit().expect("commit");
+    }
+    let size_mb = fs::metadata(&path).expect("stat").len() as f64 / 1_048_576.0;
+    let started = std::time::Instant::now();
+    let database = Database::open(&path).await.expect("open and migrate");
+    let elapsed = started.elapsed();
+    let moved: i64 = rusqlite::Connection::open(database.request_log_path())
+        .expect("open request-log file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count");
+    let left: i64 = rusqlite::Connection::open(&path)
+        .expect("open main")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count");
+    assert_eq!(moved, ROWS as i64);
+    assert_eq!(left, 0);
+    println!(
+        "migration of {ROWS} rows of {ROW_BYTES} bytes (main file {size_mb:.1} MiB) took {elapsed:?}"
+    );
+}
+
+fn auth_record(password_hash: &str) -> Record {
+    let mut record = Record::default();
+    record.insert("password_hash", Field::Text(password_hash.to_owned()));
+    record.insert("must_change_password", Field::Bool(false));
+    record
+}
+
+fn key_record(label: &str) -> Record {
+    let mut record = Record::default();
+    record.insert("label", Field::Text(label.to_owned()));
+    record
+}
+
+/// Snapshot holds the old password, key-a and a live session. After it, the
+/// password changes, key-a is deleted, key-b is created and the session ends.
+/// Returns the backup directory the snapshot was written to.
+async fn snapshot_then_change_security_state(path: &std::path::Path) -> PathBuf {
+    let backups;
+    {
+        let database = Database::open(path).await.expect("open database");
+        database
+            .write(|transaction| {
+                transaction.put(Table::AdminAuth, "singleton", &auth_record("old-hash"))?;
+                transaction.put(Table::ApiKeys, "key-a", &key_record("a"))?;
+                transaction.put(Table::AdminSessionFamilies, "family", &key_record("s"))
+            })
+            .await
+            .expect("seed snapshot state");
+        database.backup().await.expect("snapshot");
+        backups = database.backup_directory().to_path_buf();
+    }
+    let database = Database::open(path).await.expect("reopen database");
+    database
+        .write(|transaction| {
+            transaction.put(Table::AdminAuth, "singleton", &auth_record("new-hash"))?;
+            transaction.delete(Table::ApiKeys, "key-a")?;
+            transaction.put(Table::ApiKeys, "key-b", &key_record("b"))
+        })
+        .await
+        .expect("change security state after the snapshot");
+    backups
+}
+
+#[tokio::test]
+async fn restore_keeps_current_credentials_and_ends_every_session() {
+    use crate::infra::storage::recovery;
+    let root = test_root("restore-current");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = snapshot_then_change_security_state(&path).await;
+
+    let snapshot = recovery::newest_verified_snapshot(&backups)
+        .expect("list snapshots")
+        .expect("a verified snapshot");
+    let outcome = recovery::restore_snapshot(&path, &backups, &snapshot.path).expect("restore");
+    assert!(
+        !outcome.key_rotation_required,
+        "the current file was readable"
+    );
+
+    let database = Database::open(&path)
+        .await
+        .expect("reopen restored database");
+    let (auth, key_a, key_b, family): (
+        Option<Record>,
+        Option<Record>,
+        Option<Record>,
+        Option<Record>,
+    ) = database
+        .read(|transaction| {
+            Ok((
+                transaction.get(Table::AdminAuth, "singleton")?,
+                transaction.get(Table::ApiKeys, "key-a")?,
+                transaction.get(Table::ApiKeys, "key-b")?,
+                transaction.get(Table::AdminSessionFamilies, "family")?,
+            ))
+        })
+        .await
+        .expect("read restored state");
+    assert_eq!(
+        auth.and_then(|record| record.text("password_hash").ok().map(str::to_owned)),
+        Some("new-hash".to_owned()),
+        "the newest admin password survives the restore"
+    );
+    assert!(key_a.is_none(), "a deleted key is not revived");
+    assert!(key_b.is_some(), "a key created after the snapshot is kept");
+    assert!(family.is_none(), "restore ends every admin session");
+}
+
+#[tokio::test]
+async fn restore_with_damaged_current_file_forces_password_change_and_key_rotation() {
+    use crate::infra::storage::recovery::{self, RecoverOutcome};
+    let root = test_root("recover-damaged");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = snapshot_then_change_security_state(&path).await;
+    remove_database_files(&path);
+    fs::write(&path, vec![0xAB_u8; 8192]).expect("write garbage");
+
+    let RecoverOutcome::Restored(restored) =
+        recovery::recover(&path, &backups, false).expect("recover")
+    else {
+        panic!("a damaged database must be restored");
+    };
+    assert!(restored.key_rotation_required);
+
+    let database = Database::open(&path)
+        .await
+        .expect("reopen restored database");
+    let (auth, family): (Option<Record>, Option<Record>) = database
+        .read(|transaction| {
+            Ok((
+                transaction.get(Table::AdminAuth, "singleton")?,
+                transaction.get(Table::AdminSessionFamilies, "family")?,
+            ))
+        })
+        .await
+        .expect("read restored state");
+    let auth = auth.expect("admin credential restored from the snapshot");
+    assert!(
+        auth.boolean("must_change_password").expect("flag"),
+        "the admin must set a new password after an unverifiable restore"
+    );
+    assert!(family.is_none(), "restore ends every admin session");
 }

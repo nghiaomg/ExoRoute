@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailRoutePageSolid from '../../src/features/providers/ProviderDetailRoutePage';
+import ProviderDetailRoutePageSolid from '../../src/features/providers/detail/ProviderDetailRoutePage';
 import { comboApi, providerApi, statisticsApi } from '../../src/lib/api';
-import type { Provider, ProviderKey, Translate } from '../../src/lib/types';
+import type { Provider, ProviderKey } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 
@@ -35,13 +36,14 @@ afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 beforeEach(() => vi.spyOn(window, 'scrollTo').mockImplementation(() => {}));
 
 describe('Solid provider details route', () => {
-  test('loads provider telemetry and renders the detail tabs', async () => {
+  test('loads provider telemetry and renders the four detail tabs', async () => {
     setup();
     expect(await screen.findByRole('heading', { name: 'OpenAI' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Health (24h)' })).toBeTruthy();
     expect(screen.getAllByText('1,200').length).toBeGreaterThanOrEqual(2);
-    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(6);
-    expect(screen.getByText(/curl https:\/\/api\.openai\.com\/v1\/chat\/completions/)).toBeTruthy();
+    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(4);
+    expect(screen.getByRole('img', { name: /Latency covers the full upstream response/ })).toBeTruthy();
+    expect(screen.getByText(/curl \S+\/v1\/chat\/completions/)).toBeTruthy();
   });
 
   test('switches detail tabs and opens the Solid key manager', async () => {

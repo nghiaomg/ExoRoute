@@ -1,8 +1,7 @@
 import type { Translate } from './format';
 import type { UpstreamProtocol } from './types/protocols';
 
-export type ProviderAuthType = 'none' | 'bearer' | 'header' | 'codex_oauth' | 'antigravity_oauth' | 'azure_api_key' | 'vertex_service_account';
-export type ComboStrategyLabel = 'priority' | 'round_robin';
+type ProviderAuthType = 'none' | 'bearer' | 'header' | 'codex_oauth' | 'antigravity_oauth' | 'azure_api_key' | 'vertex_service_account';
 
 const PROTOCOL_LABELS: Record<UpstreamProtocol, (tr: Translate) => string> = {
   chat_completions: (tr) => tr('Chat Completions'),
@@ -29,14 +28,4 @@ const AUTH_LABELS: Record<ProviderAuthType, (tr: Translate) => string> = {
 export function labelAuthType(value: string, tr: Translate): string {
   const label = AUTH_LABELS[value as ProviderAuthType];
   return label ? label(tr) : value;
-}
-
-const STRATEGY_LABELS: Record<ComboStrategyLabel, (tr: Translate) => string> = {
-  priority: (tr) => tr('Ordered fallback'),
-  round_robin: (tr) => tr('Round robin fallback'),
-};
-
-export function labelStrategy(value: string, tr: Translate): string {
-  const label = STRATEGY_LABELS[value as ComboStrategyLabel];
-  return label ? label(tr) : value.replaceAll('_', ' ');
 }

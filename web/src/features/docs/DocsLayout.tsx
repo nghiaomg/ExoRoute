@@ -121,7 +121,7 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
               {props.preferences.scheme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             </button>
             <button class={buttonClass()} type="button" onClick={copyBaseUrl}><CopyIcon size={14} /><span class="max-[560px]:sr-only">{tr('Copy base URL')}</span></button>
-            <button class={buttonClass('solid')} type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
+            <button class={buttonClass('default')} type="button" onClick={() => props.onNavigate('chat')}><Terminal size={14} />{tr('Try in Chat')}</button>
           </div>
         </header>
         <main class="mx-auto grid max-w-[1040px] grid-cols-[minmax(0,1fr)] gap-7 pt-[30px] pb-9 px-8 [@media(max-width:1023px)]:px-4 [@media(max-width:1023px)]:pt-5">

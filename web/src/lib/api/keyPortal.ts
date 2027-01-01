@@ -78,15 +78,6 @@ export class KeyPortalError extends Error {
   }
 }
 
-export function keyPortalErrorKey(error: unknown): string {
-  if (!(error instanceof KeyPortalError)) return 'Could not reach the ExoRoute API. Check that the gateway is running and try again.';
-  if (error.status === 0) return 'Could not reach the ExoRoute API. Check that the gateway is running and try again.';
-  if (error.status === 401 || error.status === 403) return 'The API key was not accepted. Check the key and try again.';
-  if (error.status === 404) return 'Usage unavailable';
-  if (error.status === 429) return 'Too many requests. Wait a moment and try again.';
-  return 'Key Portal request was rejected.';
-}
-
 async function keyPortalRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30_000);

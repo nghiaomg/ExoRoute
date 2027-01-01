@@ -1,7 +1,7 @@
 import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderConfigDialogSolid from '../../src/features/providers/ProviderConfigDialog';
+import ProviderConfigDialogSolid from '../../src/features/providers/dialogs/ProviderConfigDialog';
 import { providerApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import type { Translate } from '../../src/lib/format';
@@ -59,7 +59,7 @@ describe('Solid provider settings dialog', () => {
       base_url: 'https://custom.example/v1', model_prefix: 'custom', logo_url: 'https://assets.example/logo.svg',
       proxy_id: 'proxy-primary', custom_headers: [{ name: 'x-client-region', value: 'us-west' }],
     }));
-    expect(updateThinking).toHaveBeenCalledWith('openai-main', { mode: 'override', override_text: 'Use concise reasoning.' });
+    await waitFor(() => expect(updateThinking).toHaveBeenCalledWith('openai-main', { mode: 'override', override_text: 'Use concise reasoning.' }));
     await waitFor(() => expect(updateStrategy).toHaveBeenCalledWith('openai-main', { strategy: 'round_robin' }));
     expect(onProviderUpdated).toHaveBeenCalledWith(expect.objectContaining({ base_url: 'https://custom.example/v1', proxy_id: 'proxy-primary', key_strategy: 'round_robin' }));
     expect((await screen.findByRole('status')).textContent).toContain('Provider configurations saved.');

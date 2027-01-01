@@ -2,7 +2,7 @@ import SelectOptions from '../ui/SelectOptions';
 import { localeOptions, type Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
 
-export interface LanguageSelectSolidProps {
+interface LanguageSelectSolidProps {
   locale: Locale;
   tr: Translate;
   onLocaleChange: (locale: Locale) => void;

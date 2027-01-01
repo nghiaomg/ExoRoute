@@ -1,6 +1,6 @@
 import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/keyPortal';
 
-export interface StatusClassCounts {
+interface StatusClassCounts {
   success: number;
   clientError: number;
   serverError: number;
@@ -26,7 +26,7 @@ export function percentile(values: number[], fraction: number): number {
   return sorted[Math.min(sorted.length, Math.max(1, rank)) - 1];
 }
 
-export interface LatencySummary {
+interface LatencySummary {
   count: number;
   p50: number;
   p95: number;
@@ -58,7 +58,7 @@ export function costPerThousandTokens(costMicroUsd: number, tokens: number): num
   return costMicroUsd / tokens * 1000;
 }
 
-export interface ModelShare {
+interface ModelShare {
   model: string;
   requests: number;
   failed: number;

@@ -130,11 +130,22 @@ pub(crate) async fn logout(
         )
         .into_response();
     }
-    if let Some(payload) = session_payload(&state, request.headers()).await
-        && let Err(error) =
+    if let Some(payload) = super::session::verified_session(&state, request.headers()).await {
+        // A logout is reported as done only once the revocation is durable.
+        // Otherwise the cookie stays, so the client can retry.
+        if let Err(error) =
             super::session::revoke_key_portal_session_persisted(&state, &payload.n, payload.e).await
-    {
-        tracing::warn!(%error, "could not persist key-portal session revocation");
+        {
+            tracing::warn!(%error, "could not persist key-portal session revocation");
+            return fail(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "could not end the key portal session; retry the logout",
+            )
+            .into_response();
+        }
+        if let Err(error) = super::session::sweep_expired_revocations(&state).await {
+            tracing::warn!(%error, "could not sweep expired key-portal revocations");
+        }
     }
     let mut response = (StatusCode::OK, Json(json!({"authenticated": false}))).into_response();
     clear_cookie(&mut response, cookie_is_secure(&state, &request));

@@ -56,6 +56,9 @@ Element.prototype.scrollIntoView = () => {};
 // Dropdown panels keep the highlighted option in view with scrollIntoView and
 // may scroll their content element, neither of which jsdom implements.
 Element.prototype.scrollTo = () => {};
+// Page-level scroll resets (route changes, list reloads) call window.scrollTo,
+// which jsdom reports as an unimplemented navigation-like error.
+window.scrollTo = () => {};
 // jsdom implements dialog.close()/cancel-less semantics but not showModal(),
 // which the native-dialog system (shell delegation + Dialog replacement)
 // relies on; polyfill it as "mark open" — tests assert dialog[open].

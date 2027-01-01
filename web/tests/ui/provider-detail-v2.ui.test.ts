@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailRoutePage from '../../src/features/providers/ProviderDetailRoutePage';
+import ProviderDetailRoutePage from '../../src/features/providers/detail/ProviderDetailRoutePage';
 import { providerApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderKey, ProviderPreset } from '../../src/lib/types';
@@ -34,12 +34,13 @@ function setup(current = provider) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('v2 provider detail', () => {
-  test('renders header, metrics and six tabs', async () => {
+  test('renders header, metrics and four tabs', async () => {
     setup();
     expect(await screen.findByRole('heading', { name: 'OpenAI' })).toBeTruthy();
     expect(document.querySelectorAll('dl > div').length).toBeGreaterThanOrEqual(4);
-    expect(document.querySelectorAll('[role="tab"]').length).toBe(6);
-    expect(screen.getByText(/curl https:\/\/api\.openai\.com\/v1\/chat\/completions/)).toBeTruthy();
+    expect(document.querySelectorAll('[role="tab"]').length).toBe(4);
+    expect(screen.getByText(/curl \S+\/v1\/chat\/completions/)).toBeTruthy();
+    expect(screen.queryByText(/curl https:\/\/api\.openai\.com/)).toBeNull();
   });
 
   test('switches detail tabs', async () => {

@@ -1,6 +1,6 @@
 import { render, screen } from './ui-testing-library';
 import { describe, expect, test } from 'vitest';
-import ProviderModelTests from '../../src/features/providers/ProviderModelTests';
+import ProviderModelTests from '../../src/features/providers/models/ProviderModelTests';
 import type { Translate } from '../../src/lib/format';
 import type { Provider } from '../../src/lib/types';
 const tr: Translate = (k) => k;

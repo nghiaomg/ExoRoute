@@ -1,7 +1,7 @@
 import type { Collection, ComboPreview, ComboProviderOptionPage, ComboProtocol, GatewayCombo, Protocol } from '../types';
 import { collection, request } from './core';
 
-export type ComboStrategy = 'priority' | 'weighted' | 'lowest_cost' | 'lowest_latency' | 'highest_quota';
+type ComboStrategy = 'priority' | 'weighted' | 'lowest_cost' | 'lowest_latency' | 'highest_quota';
 
 export const COMBO_STRATEGIES: Array<{ value: ComboStrategy; label: string }> = [
   { value: 'priority', label: 'Priority' },

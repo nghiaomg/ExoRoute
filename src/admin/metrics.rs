@@ -15,6 +15,7 @@ pub(crate) async fn prometheus_metrics(
     State(runtime): State<RuntimeState>,
     State(telemetry): State<Telemetry>,
     State(process): State<ProcessStats>,
+    State(admin): State<crate::state::AdminRuntime>,
 ) -> axum::response::Response {
     let now = shared_now_instant();
     let open_circuits = gates
@@ -63,6 +64,7 @@ pub(crate) async fn prometheus_metrics(
         bypassed[2],
         bypassed[3],
     );
+    let content = format!("{content}{}", admin.auth_refusals.render());
     (
         [(
             header::CONTENT_TYPE,

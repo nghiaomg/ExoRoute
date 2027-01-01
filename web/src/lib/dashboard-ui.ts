@@ -1,4 +1,4 @@
-export interface ValueStore<T> {
+interface ValueStore<T> {
   get: () => T;
   set: (value: T) => void;
   subscribe: (listener: (value: T) => void) => () => void;
@@ -104,20 +104,8 @@ export function noteDialogClosed(): void {
   openDialogCountStore.set(openDialogCount);
 }
 
-export function hasOpenDialog(): boolean {
-  return openDialogCount > 0;
-}
-
 let confirmResolver: ((value: boolean) => void) | null = null;
 export const confirmRequest = createValueStore<{ message: string; confirmLabel: string; cancelLabel: string } | null>(null);
-
-export function confirmAction(message: string, confirmLabel = 'Confirm', cancelLabel = 'Cancel'): Promise<boolean> {
-  confirmResolver?.(false);
-  return new Promise((resolve) => {
-    confirmResolver = resolve;
-    confirmRequest.set({ message, confirmLabel, cancelLabel });
-  });
-}
 
 export function resolveConfirm(value: boolean): void {
   const resolve = confirmResolver;
@@ -128,29 +116,7 @@ export function resolveConfirm(value: boolean): void {
 
 export const pendingRequestSearch = createValueStore<string | null>(null);
 
-export const pendingRequestApiKeyId = createValueStore<string | null>(null);
-
 export function submitTopSearch(query: string): void {
   const q = query.trim();
   if (q) pendingRequestSearch.set(q);
-}
-
-export function submitTopSearchByApiKeyId(apiKeyId: string): void {
-  const id = apiKeyId.trim();
-  if (id) pendingRequestApiKeyId.set(id);
-}
-
-type NavigationGuard = () => boolean | Promise<boolean>;
-const navigationGuards = new Set<NavigationGuard>();
-
-export function registerNavigationGuard(guard: NavigationGuard): () => void {
-  navigationGuards.add(guard);
-  return () => { navigationGuards.delete(guard); };
-}
-
-export async function confirmNavigation(): Promise<boolean> {
-  for (const guard of navigationGuards) {
-    if (!await guard()) return false;
-  }
-  return true;
 }

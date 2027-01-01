@@ -46,10 +46,6 @@ export function request<T>(path: string, init: TimedRequestInit = {}): Promise<T
   return executeRequest<T>(path, init);
 }
 
-export async function requestVoid(path: string, init: TimedRequestInit = {}): Promise<void> {
-  await request<unknown>(path, init);
-}
-
 export function collection<T>(value: Collection<T> | Record<string, unknown>, resource: string): T[] {
   if (Array.isArray(value)) return value;
   const payload = value as Record<string, unknown>;

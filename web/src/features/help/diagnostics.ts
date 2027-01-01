@@ -3,7 +3,7 @@
 import type { Overview, RequestStatistics, PublicSettings } from '../../lib/types';
 import { DASHBOARD_VERSION } from '../../lib/version';
 
-export interface DiagnosticInput {
+interface DiagnosticInput {
   overview: Overview | null;
   stats: RequestStatistics | null;
   settings: PublicSettings;
@@ -31,7 +31,7 @@ export function buildDiagnosticReport(input: DiagnosticInput, tr: (key: string, 
     , `- ${tr('Requests')}: ${input.overview?.request_count ?? '?'}`
     , `- ${tr('24h success rate')}: ${input.stats ? input.stats.success_rate.toFixed(1) + '%' : '?'}`
     , `- ${tr('24h average latency')}: ${input.stats ? Math.round(input.stats.average_latency_ms) + ' ms' : '?'}`
-    , `- ${tr('Storage engine')}: LMDB`
+    , `- ${tr('Storage engine')}: SQLite`
     , `- ${tr('Request log retention')}: ${input.retention ?? '?'} ${tr('days')} · ${input.maxRows ?? '?'} ${tr('records retained')}`
     , `> ${tr('No secrets are included in this report.')}`
   ];

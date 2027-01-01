@@ -24,7 +24,7 @@ const LEDE = 'mt-1.5 max-w-[72ch] text-[15px] text-muted';
 const ACTIONS = 'flex min-w-0 max-w-full flex-wrap gap-2';
 const BANNER = 'flex items-start gap-2.5 rounded-[9px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[13px] py-[11px] text-[12.5px] leading-[1.5] text-fail';
 const BANNER_TEXT = 'min-w-0';
-const METRICS = 'grid min-w-0 max-w-full grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-rule bg-rule min-[760px]:grid-cols-4 [&>*]:min-w-0';
+const METRICS = 'grid min-w-0 max-w-full grid-cols-[repeat(auto-fit,minmax(min(160px,100%),1fr))] gap-px overflow-hidden rounded-[10px] border border-rule bg-rule [&>*]:min-w-0';
 const METRIC = 'min-w-0 bg-surface px-5 py-[18px]';
 const METRIC_LABEL = 'text-body text-muted';
 const METRIC_VALUE = 'mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]';
@@ -56,6 +56,32 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   const detailKicker = () => store.detailView?.plan ? props.tr('{plan} plan', { plan: store.detailView.plan }) : '';
   const detailQuotas = () => store.detailAccount ? store.detailAccount.quotas : store.detailView?.quotas ?? [];
   const attention = () => !store.loading && store.attentionAccounts.length > 0;
+  const [tab, setTab] = createSignal<'across' | 'by-provider'>('across');
+  const tabClass = (active: boolean) => `h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ${active ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`;
+  const TAB_IDS = ['across', 'by-provider'] as const;
+  const tabElementId = (id: (typeof TAB_IDS)[number]) => `quota-tab-${id}`;
+
+  function selectTab(id: (typeof TAB_IDS)[number]): void {
+    setTab(id);
+    document.getElementById(tabElementId(id))?.focus();
+  }
+
+  function handleTabKeys(event: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const last = TAB_IDS.length - 1;
+    const current = TAB_IDS.indexOf(tab());
+    const next = event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : event.key === 'ArrowRight' ? (current + 1) % TAB_IDS.length
+      : (current - 1 + TAB_IDS.length) % TAB_IDS.length;
+    selectTab(TAB_IDS[next]);
+  }
+
+  async function refreshAll(): Promise<void> {
+    await store.refresh();
+    await overview.load();
+  }
 
   onMount(() => {
     void overview.load();
@@ -116,9 +142,9 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
         </div>
         <div class={ACTIONS}>
           <button
-            class={buttonClass('solid')}
+            class={buttonClass('default')}
             type="button"
-            onClick={() => void store.refresh()}
+            onClick={() => void refreshAll()}
             disabled={store.loading || store.refreshing}
           >
             <RefreshCw size={15} aria-hidden="true" />
@@ -136,20 +162,29 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
           <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
       </Show>
-      <QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} />
-      <Show when={!store.errorMessage}>
+      <div class="flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Quota views')} onKeyDown={handleTabKeys}>
+        <button class={tabClass(tab() === 'across')} type="button" role="tab" id={tabElementId('across')} aria-selected={tab() === 'across'} aria-controls="quota-panel-across" tabIndex={tab() === 'across' ? 0 : -1} onClick={() => setTab('across')}>{props.tr('Across providers')}</button>
+        <button class={tabClass(tab() === 'by-provider')} type="button" role="tab" id={tabElementId('by-provider')} aria-selected={tab() === 'by-provider'} aria-controls="quota-panel-by-provider" tabIndex={tab() === 'by-provider' ? 0 : -1} onClick={() => setTab('by-provider')}>{props.tr('By provider')}</button>
+      </div>
+      <Show when={tab() === 'across'}>
+        <div role="tabpanel" id="quota-panel-across" aria-labelledby={tabElementId('across')}>
+          <QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} onRetry={() => void overview.load()} />
+        </div>
+      </Show>
+      <Show when={!store.errorMessage && tab() === 'by-provider'}>
+        <div role="tabpanel" id="quota-panel-by-provider" aria-labelledby={tabElementId('by-provider')} class="grid min-w-0 gap-6">
         <div class="@container/quota-board grid min-w-0 gap-6" aria-busy={store.loading}>
           <Show when={store.loading}>
             <span class="sr-only" role="status">{props.tr('Loading quota providers…')}</span>
           </Show>
           <dl class={METRICS}>
             <div class={METRIC}>
-              <dt class={METRIC_LABEL}>{props.tr('Providers Monitored')}</dt>
-              <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd>
+              <dt class={METRIC_LABEL}>{props.tr('Providers reporting')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading ? '—' : `${formatCount(store.reporting.length, props.locale)} / ${formatCount(store.boardViews.length, props.locale)}`}</dd>
             </div>
             <div class={METRIC}>
-              <dt class={METRIC_LABEL}>{props.tr('Avg Utilization')}</dt>
-              <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
+              <dt class={METRIC_LABEL}>{props.tr('Avg remaining')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${100 - store.avgUtil}%`}</dd>
             </div>
             <div class={METRIC}>
               <dt class={METRIC_LABEL}>{props.tr('Needs Attention')}</dt>
@@ -210,8 +245,8 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                       when={searching()}
                       fallback={
                         <>
-                          <strong>{store.views.length ? props.tr('No quota data reported') : props.tr('No providers configured.')}</strong>
-                          <p class={EMPTY_TEXT}>{props.tr('No configured provider reports usage data.')}</p>
+                          <strong>{store.views.length ? props.tr('No quota data reported yet') : props.tr('No providers configured.')}</strong>
+                          <p class={EMPTY_TEXT}>{store.views.length ? props.tr('Quota appears after an upstream reports usage for one of these providers.') : props.tr('Add a provider to start tracking quota.')}</p>
                         </>
                       }
                     >
@@ -223,6 +258,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
               </Show>
             </div>
           </section>
+        </div>
         </div>
       </Show>
 

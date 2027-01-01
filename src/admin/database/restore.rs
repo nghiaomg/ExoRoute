@@ -102,7 +102,7 @@ async fn restore_application_data_inner(
     let (mut entries, mut restored) = tokio::task::spawn_blocking(move || {
         let file_len = fs::metadata(&path)
             .map_err(|error| {
-                tracing::warn!(%error, "could not inspect LMDB backup file");
+                tracing::warn!(%error, "could not inspect backup file");
                 "The uploaded file could not be read."
             })?
             .len();
@@ -122,7 +122,7 @@ async fn restore_application_data_inner(
     })
     .await
     .map_err(|error| {
-        tracing::error!(%error, "LMDB backup validation task failed");
+        tracing::error!(%error, "backup validation task failed");
         "Database import failed. The current database was left unchanged."
     })??;
     let current_output_styles = crate::infra::db::load_output_styles_record(database)
@@ -169,11 +169,18 @@ async fn restore_application_data_inner(
                 .map_err(|_| "Database import failed. The current database was left unchanged.")?,
         });
     }
+    // A snapshot of the current data is taken before anything is replaced, so
+    // an import that goes wrong can be undone from the backup directory.
+    let safety_snapshot = database.backup().await.map_err(|error| {
+        tracing::warn!(%error, "could not create a safety snapshot before database import");
+        "Database import failed. The current database was left unchanged."
+    })?;
+    tracing::info!(path = %safety_snapshot.display(), "created a safety snapshot before database import");
     database
         .replace_snapshot_entries(entries)
         .await
         .map_err(|error| {
-            tracing::warn!(%error, "LMDB backup transaction failed; current data was retained");
+            tracing::warn!(%error, "backup transaction failed; current data was retained");
             "Database import failed. The current database was left unchanged."
         })?;
     // The imported database may carry a different request-log compression

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const providerFiles = [
@@ -25,7 +25,20 @@ const providerFiles = [
   'ProviderPresetSetupDialog.tsx',
 ];
 
-const read = (file: string) => readFileSync(resolve(process.cwd(), 'src/features/providers', file), 'utf8');
+const providerRoot = resolve(process.cwd(), 'src/features/providers');
+const findProviderFile = (dir: string, file: string): string => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = findProviderFile(path, file);
+      if (found) return found;
+    } else if (entry.name === file) {
+      return path;
+    }
+  }
+  return '';
+};
+const read = (file: string) => readFileSync(findProviderFile(providerRoot, file), 'utf8');
 
 describe('provider detail Tailwind conversion', () => {
   test('every provider detail component is Tailwind-only', () => {

@@ -1,5 +1,7 @@
 # Báo cáo tuân thủ SOLID — ExoRoute
 
+> **Lịch sử.** Báo cáo này viết khi ExoRoute còn dùng LMDB (`heed`). Hiện dữ liệu nằm trong SQLite; xem [`sqlite-storage-design.md`](sqlite-storage-design.md). Các nhận xét về LMDB ở dưới mô tả engine cũ, giữ để tham khảo.
+
 ## Kết luận nhanh
 
 Kiến trúc đạt mức **khá tốt** về SOLID. Điểm mạnh nhất là SRP và OCP ở tầng provider. Điểm yếu lớn nhất là trait adapter quá béo và phụ thuộc khắp nơi vào `AppState` cụ thể. Không nguyên tắc nào vi phạm nghiêm trọng, nhưng ISP và DIP chỉ ở mức trung bình.

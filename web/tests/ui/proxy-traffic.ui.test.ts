@@ -3,7 +3,8 @@ import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
 import { proxyApi } from '../../src/lib/api/proxies';
-import type { GatewayProxy, Translate } from '../../src/lib/types';
+import type { GatewayProxy } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) =>

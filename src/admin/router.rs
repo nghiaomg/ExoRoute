@@ -31,6 +31,10 @@ fn provider_routes() -> Router<AppState> {
             get(providers::list_providers).post(providers::create_provider),
         )
         .route(
+            "/api/v1/admin/providers/key-test",
+            post(providers::test_provider_key),
+        )
+        .route(
             "/api/v1/admin/providers/{id}/keys",
             get(providers::list_provider_keys).post(providers::create_provider_key),
         )
@@ -110,6 +114,10 @@ fn provider_routes() -> Router<AppState> {
         .route(
             "/api/v1/admin/providers/{id}/auth/{flow_id}/poll",
             post(provider_auth::provider_auth_poll),
+        )
+        .route(
+            "/api/v1/admin/providers/{id}/auth/{flow_id}/confirm",
+            post(provider_auth::confirm_provider_auth_account),
         )
         .merge(provider_auth_callback_routes())
         .route(
@@ -279,14 +287,27 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
         )
         .route(
             "/api/v1/admin/auth/reauth",
-            post(sessions::reauthenticate).route_layer(middleware::from_fn_with_state(
-                state.clone(),
-                rate_limit_admin_login,
-            )),
+            post(sessions::reauthenticate)
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    rate_limit_admin_login,
+                ))
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    gates::record_auth_refusal,
+                )),
         )
         .route(
             "/api/v1/admin/settings/admin-password",
-            put(auth::change_admin_password),
+            put(auth::change_admin_password)
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    rate_limit_admin_login,
+                ))
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    gates::record_auth_refusal,
+                )),
         )
         .route(
             "/api/v1/admin/api-keys",
@@ -325,10 +346,19 @@ pub(crate) fn router(state: AppState) -> Router<AppState> {
     Router::new()
         .route(
             "/api/v1/admin/auth/login",
-            post(auth::admin_login).route_layer(middleware::from_fn_with_state(
-                state.clone(),
-                rate_limit_admin_login,
-            )),
+            post(auth::admin_login)
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    rate_limit_admin_login,
+                ))
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    gates::require_login_origin,
+                ))
+                .route_layer(middleware::from_fn_with_state(
+                    state.clone(),
+                    gates::record_auth_refusal,
+                )),
         )
         .route("/api/v1/admin/auth/refresh", post(sessions::refresh))
         .route("/api/v1/admin/auth/logout", post(sessions::logout))

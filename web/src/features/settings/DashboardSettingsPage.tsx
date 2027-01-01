@@ -34,7 +34,7 @@ export default function DashboardSettingsPage(props: DashboardSettingsPageProps)
 
   return <div class="grid min-w-0 gap-4.5">
     <header class="-translate-y-1.5 mb-2 grid gap-1 max-[720px]:mb-0">
-      <h1 class="m-0 text-[27px] font-semibold tracking-[-0.025em] text-ink">{props.tr('Settings')}</h1>
+      <h1 class="m-0 text-[26px] font-semibold tracking-[-0.02em] text-ink">{props.tr('Settings')}</h1>
       <p class="m-0 max-w-[620px] text-[15px] leading-relaxed text-muted">{props.tr('Configure the gateway, resource limits, output styles, appearance and local database backup.')}</p>
     </header>
     <div class="flex max-w-full flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Settings groups')}>

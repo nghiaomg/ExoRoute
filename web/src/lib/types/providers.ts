@@ -1,7 +1,7 @@
 import type { UpstreamProtocol } from './protocols';
 
-export type ProviderCategory = 'custom' | 'cloud_api' | 'gateway' | 'oauth';
-export type ProviderLabel = 'free' | 'free_tier';
+type ProviderCategory = 'custom' | 'cloud_api' | 'gateway' | 'oauth';
+type ProviderLabel = 'free' | 'free_tier';
 export type ProviderThinkingMode = 'preserve' | 'override' | 'remove';
 export type ProviderKeyStrategy = 'priority' | 'round_robin';
 
@@ -104,7 +104,7 @@ export interface ProviderUsageQuota {
   reset_period?: 'daily' | 'weekly' | 'monthly' | null;
 }
 
-export interface ProviderUsageSnapshot {
+interface ProviderUsageSnapshot {
   plan?: string | null;
   limit_reached: boolean;
   reset_credits_available?: number | null;
@@ -165,7 +165,7 @@ export interface ProviderKeyPage {
   total?: number | null;
 }
 
-export interface ProviderKeyTest {
+interface ProviderKeyTest {
   index: number;
   test_passed: boolean;
   test_state?: 'completed' | 'deferred' | string | null;
@@ -178,6 +178,23 @@ export interface ProviderCreateResult {
   ok: boolean;
   id: string;
   key_tests: ProviderKeyTest[];
+}
+
+export interface ProviderKeyProbeInput {
+  adapter_id: string;
+  base_url: string;
+  auth_type: string;
+  auth_header?: string | null;
+  preferred_protocol: string;
+  api_key: string;
+}
+
+export interface ProviderKeyProbeResult {
+  test_passed: boolean;
+  test_state: string;
+  status: number | null;
+  message: string | null;
+  warning: string | null;
 }
 
 export interface ProviderUpdateResult {
@@ -216,10 +233,16 @@ export interface ProviderAuthStartResult {
 }
 
 export interface ProviderAuthStatus {
-  status: 'pending' | 'connected' | 'failed' | 'expired';
+  status: 'pending' | 'awaiting_confirmation' | 'connected' | 'failed' | 'expired';
   message?: string;
   user_code?: string | null;
   verification_url?: string | null;
+  /** Name of the account waiting for confirmation, shown before it is stored. */
+  account_name?: string | null;
+}
+
+export interface ProviderAuthConfirmResult {
+  status: 'connected' | 'failed';
 }
 
 export interface ProviderAuthPollResult {
@@ -249,9 +272,6 @@ export interface ProviderApiKeyAuthStatus {
   provider_key_id?: string | null;
   expires_at_ms?: number | null;
 }
-
-export type CodexOAuthStartResult = ProviderAuthStartResult;
-export type CodexOAuthStatus = ProviderAuthStatus;
 
 export interface ProviderKeyCreateResult {
   ok: boolean;

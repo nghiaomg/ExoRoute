@@ -10,12 +10,17 @@ describe('overview recent requests layout', () => {
     expect(component).toContain('overflow-x-auto');
   });
   test('renders status badges with tabular numbers', () => {
-    expect(component).toContain("outcome(request) === 'ok' ? 'text-ok' : 'text-fail'");
+    expect(component).toContain("outcome(request) === 'ok' ? 'text-ink-2' : 'text-fail'");
     expect(component).toContain('font-[family-name:var(--mono)]');
   });
   test('renders token and latency cells with tabular numbers', () => {
     expect(component).toContain('text-right tabular-nums');
     expect(component).toContain('const latency');
+  });
+  test('shows cached tokens and cost for each request', () => {
+    expect(component).toContain("props.tr('Cost')");
+    expect(component).toContain('formatCostMicroUsd(request.cost_micro_usd');
+    expect(component).toContain("(request.cached_tokens ?? 0) > 0");
   });
   test('offers status filters and model search', () => {
     expect(component).toContain('Filter by status');

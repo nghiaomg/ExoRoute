@@ -1,9 +1,5 @@
 import type { ChatConversationMessage } from '../../lib/types';
 
-function safeFileStamp(): string {
-  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-}
-
 export function conversationToMarkdown(
   conversation: ChatConversationMessage[],
   title: string,
@@ -32,28 +28,4 @@ export function conversationToJson(conversation: ChatConversationMessage[]): str
     null,
     2,
   );
-}
-
-export function downloadTextFile(filename: string, content: string, mime: string): void {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-}
-
-export function conversationMarkdownFilename(): string {
-  return `exoroute-chat-${safeFileStamp()}.md`;
-}
-
-export function conversationJsonFilename(): string {
-  return `exoroute-chat-${safeFileStamp()}.json`;
-}
-
-export function printConversation(): void {
-  window.print();
 }

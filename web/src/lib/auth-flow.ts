@@ -1,8 +1,5 @@
 import { restoreAdminSession, type AdminSessionRestoreResult } from './api';
 
-export type AuthBootstrapState = 'checking' | 'ready' | 'unavailable';
-export type SessionCheckStatus = 'checking' | 'rate_limited' | 'unavailable' | null;
-
 export type SessionRestoreOutcome =
   | { kind: 'unavailable'; checkStatus: 'rate_limited' | 'unavailable'; retryAfterSeconds: number }
   | { kind: 'ready'; authenticated: boolean; mustChangePassword: boolean };

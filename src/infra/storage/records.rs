@@ -17,6 +17,10 @@ pub enum StorageError {
     Busy,
     /// The storage volume has no free space left for the write.
     Full,
+    /// The database file failed its integrity check, or it is no longer the
+    /// file this process opened. Reads and writes stop until an operator
+    /// restores it from a backup.
+    Corrupt(String),
     /// A write-if-absent or compare-and-swap expectation did not hold.
     Conflict,
     /// A required record or table is missing.
@@ -48,6 +52,9 @@ impl fmt::Display for StorageError {
         match self {
             StorageError::Busy => write!(formatter, "storage is busy"),
             StorageError::Full => write!(formatter, "storage volume is full"),
+            StorageError::Corrupt(message) => {
+                write!(formatter, "database integrity failure: {message}")
+            }
             StorageError::Conflict => write!(formatter, "conflicting concurrent write"),
             StorageError::NotFound => write!(formatter, "record not found"),
             StorageError::Invalid(message) => write!(formatter, "invalid record: {message}"),
@@ -86,6 +93,9 @@ impl From<rusqlite::Error> for StorageError {
                     StorageError::Busy
                 }
                 rusqlite::ErrorCode::DiskFull => StorageError::Full,
+                rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase => {
+                    StorageError::Corrupt(error.to_string())
+                }
                 _ => StorageError::Backend(error.to_string()),
             },
             _ => StorageError::Backend(error.to_string()),
@@ -147,6 +157,12 @@ pub enum Table {
 }
 
 impl Table {
+    /// Request-log tables live in their own database file, so the high-volume
+    /// telemetry writes do not share a file with configuration.
+    pub(crate) fn in_request_log_file(self) -> bool {
+        matches!(self, Table::RequestLogs | Table::RequestLogIndex)
+    }
+
     /// Every table in environment-creation order. The order is part of the
     /// on-disk format: backup archives reference tables by this index.
     pub const ALL: &'static [Table] = &[

@@ -71,5 +71,3 @@ export function createSettingsGeneralStore(getTr: () => Translate) {
     get loading() { return state.loading; }, get saving() { return state.saving; }, get error() { return state.error; }, get dirty() { return dirty(); },
   };
 }
-
-export type SettingsGeneralStore = ReturnType<typeof createSettingsGeneralStore>;

@@ -2,6 +2,25 @@
 
 use std::collections::BTreeMap;
 
+/// Whether any provider credential is stored. Credentials are encrypted with
+/// `EXOROUTE_MASTER_KEY`, so their presence decides whether a missing key may be
+/// generated.
+pub async fn has_provider_credentials(
+    database: &crate::infra::storage::Database,
+) -> Result<bool, crate::infra::storage::StorageError> {
+    database
+        .read(|transaction| {
+            Ok(!transaction
+                .scan_prefix::<crate::infra::storage::Record>(
+                    crate::infra::storage::Table::ProviderApiKeys,
+                    "",
+                    1,
+                )?
+                .is_empty())
+        })
+        .await
+}
+
 use crate::{
     infra::{
         db::{fields::provider_fields as pf, keys as dbkeys},

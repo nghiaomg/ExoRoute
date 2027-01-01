@@ -25,6 +25,8 @@ const ACCOUNT_NAME_ROW = 'flex min-w-0 items-center justify-between gap-1.5';
 const ACCOUNT_NAME = 'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] font-[650]';
 const ROW_ICON = 'inline-grid size-[30px] flex-none cursor-pointer place-items-center rounded-control border border-rule bg-surface p-0 text-muted hover:bg-hover hover:text-ink';
 const ACCOUNT_SUMMARY = 'm-0 text-micro text-muted [overflow-wrap:anywhere]';
+const ERROR_BOX = 'mx-3 mb-3 grid justify-items-start gap-1.5 rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg p-2.5 text-[12px] leading-[1.45] text-fail';
+const NO_DATA = 'mx-3 mb-3 text-micro text-muted';
 const DETAIL_BUTTON = `${buttonClass('default', 'sm')} justify-self-start whitespace-normal`;
 
 export default function QuotaProviderCardSolid(props: Props) {
@@ -80,6 +82,17 @@ export default function QuotaProviderCardSolid(props: Props) {
           </span>
         </Show>
       </div>
+
+      <Show when={props.view.error}>
+        <div class={ERROR_BOX} role="alert">
+          <p class="m-0 font-semibold">{props.tr('Could not load usage for this provider.')}</p>
+          <p class="m-0 break-words opacity-90">{props.view.error}</p>
+          <button class={buttonClass('default', 'sm')} type="button" onClick={() => void props.store.load()}>{props.tr('Retry')}</button>
+        </div>
+      </Show>
+      <Show when={!props.view.error && !props.view.hasData}>
+        <p class={NO_DATA}>{props.tr('No quota data reported yet')}</p>
+      </Show>
 
       <div class={SUMMARY}>
         <Show when={worst()}>{(quota) => <strong>{quota().label}</strong>}</Show>

@@ -25,7 +25,7 @@ export function createSettingsStore(getTr: () => Translate) {
 
   const host = createMemo(() => String(state.settings.host ?? '127.0.0.1'));
   const port = createMemo(() => String(state.settings.port ?? '—'));
-  const dbPath = createMemo(() => String(state.settings.database_path ?? '~/.exoroute/exoroute.lmdb'));
+  const dbPath = createMemo(() => String(state.settings.database_path ?? '~/.exoroute/exoroute.sqlite3'));
   const authState = createMemo(() => state.settings.admin_password_configured ? translate('On') : '—');
 
   async function loadPublicSettings(): Promise<void> {
@@ -94,5 +94,3 @@ export function createSettingsStore(getTr: () => Translate) {
     get host() { return host(); }, get port() { return port(); }, get dbPath() { return dbPath(); }, get authState() { return authState(); },
   };
 }
-
-export type SettingsStore = ReturnType<typeof createSettingsStore>;

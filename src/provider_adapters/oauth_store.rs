@@ -8,10 +8,9 @@
 //! shape, is shared here.
 //!
 //! Adapters keep only what is genuinely theirs: decoding their account
-//! payload and extracting identity/display name. Loading a stored account
-//! ([`load_oauth_account_secret`]) and rewriting one in place
-//! ([`replace_oauth_account_secret`]) go through the same module for the
-//! same reason.
+//! payload and extracting identity/display name. Writing an account goes
+//! through [`save_oauth_account_record`], and the account codec is
+//! [`encode_oauth_account`], so every adapter shares one transaction shape.
 
 use crate::infra::db::stores::ProviderReadStore;
 use crate::{
