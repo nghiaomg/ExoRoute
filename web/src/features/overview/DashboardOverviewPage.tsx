@@ -6,7 +6,7 @@ import { showDashboardToast } from '../../lib/dashboard-ui';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { DashboardPage } from '../../lib/navigation';
-import { BANNER, CARD, FIELD, FIELD_LABEL, FORM_ERROR, INPUT, MONO, SEC_HEAD, SEC_SUB, SEC_TITLE, SUB_TEXT, TABLE_WRAP } from './overview.classes';
+import { CARD, FIELD, FIELD_LABEL, FORM_ERROR, INPUT, MONO, SEC_HEAD, SEC_SUB, SEC_TITLE, SUB_TEXT, TABLE_WRAP } from './overview.classes';
 import { overviewStatus, statusGroups, topModelRows, type ProviderHealth } from './overview.data';
 import { createOverviewStore } from './overview.store';
 import OverviewHealthSolid from './OverviewHealth';
@@ -148,10 +148,10 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
       </Show>
 
       <Show when={store.errorMessage}>
-        <div class={`${BANNER} border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-fail`} role="alert">
-          <div class="min-w-0">
-            <strong class="font-semibold">{props.tr('Could not load overview')}</strong>
-            <p class="opacity-90">{store.errorMessage}</p>
+        <div class="app-alert app-alert--fail" role="alert">
+          <div class="min-w-0 flex-1">
+            <strong class="app-alert__title">{props.tr('Could not load overview')}</strong>
+            <p class="app-alert__body">{store.errorMessage}</p>
           </div>
           <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>

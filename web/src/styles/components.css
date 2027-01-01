@@ -238,6 +238,18 @@ a { color: inherit; }
 .badge--ok { border-color: color-mix(in srgb, var(--ok) 28%, var(--rule)); background: var(--ok-bg); color: var(--ok); }
 .badge--warn { border-color: color-mix(in srgb, var(--warn) 30%, var(--rule)); background: var(--warn-bg); color: var(--warn); }
 .badge--fail { border-color: color-mix(in srgb, var(--fail) 30%, var(--rule)); background: var(--fail-bg); color: var(--fail); }
+
+/* Shared alert surface: tinted background, tone-colored border, neutral text. */
+.app-alert { --alert-tone: var(--accent); --alert-bg: var(--accent-tint); display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--alert-tone) 35%, var(--rule)); border-radius: 10px; background: var(--alert-bg); color: var(--ink); font-size: 13px; line-height: 1.5; }
+.app-alert--info { --alert-tone: var(--accent); --alert-bg: var(--accent-tint); }
+.app-alert--warn { --alert-tone: var(--warn); --alert-bg: var(--warn-bg); }
+.app-alert--fail { --alert-tone: var(--fail); --alert-bg: var(--fail-bg); }
+.app-alert__title { margin: 0; font-weight: 600; color: var(--ink); }
+.app-alert__body { margin: 2px 0 0; color: var(--ink-2); }
+.app-alert__action { display: inline-flex; flex: none; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.app-alert__action:hover { background: var(--hover); }
+.app-alert__dismiss { display: inline-grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); }
+.app-alert__dismiss:hover { background: var(--hover); color: var(--ink); }
 .badge--off { color: var(--ink-3); }
 .chip {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;

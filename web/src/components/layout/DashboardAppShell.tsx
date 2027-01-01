@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createSignal, onCleanup, type JSX } from 'solid-js';
-import { Search } from 'lucide-solid';
+import { Search, X } from 'lucide-solid';
 import { DASHBOARD_VERSION } from '../../lib/version';
 import { type Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
@@ -14,10 +14,6 @@ import './mobile/mobile-navigation.css';
 const navItemClass = 'flex w-full items-center gap-2.5 rounded-[8px] border border-transparent bg-transparent px-2.5 py-[7px] text-left text-[14px] text-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:border-rule aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink';
 const sectionLabelClass = 'px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted';
 interface NavEntry { id: string; label: string; icon: string; count?: string }
-const bannerBase = 'flex items-start gap-2.5 rounded-[9px] border px-[13px] py-[11px] text-[12.5px] leading-normal';
-const bannerInfo = 'border-[color-mix(in_srgb,var(--accent)_22%,var(--rule))] bg-accent-tint';
-const bannerFail = 'border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-fail';
-const textLink = 'border-0 bg-transparent p-0 text-body text-ink underline-offset-[3px] hover:underline';
 
 export interface ShellState {
   page: string;
@@ -172,10 +168,12 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
           </div>
         </header>
 
-        <Show when={store.updateNotice}>{(notice) => <div class={`${bannerBase} ${bannerInfo}`} role="status"><div class="min-w-0"><strong class="font-semibold">{tr()('Update available')}</strong><p class="opacity-90">{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class={textLink} href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class={buttonClass('default', 'sm')} aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}>×</button></div>}</Show>
-        <Show when={store.failureAlert}>{(alert) => <div class={`${bannerBase} ${bannerFail}`} role="alert"><div class="min-w-0"><strong class="font-semibold">{tr()('High failure rate')}</strong><p class="opacity-90">{failureAlertMessage(alert(), locale())}</p></div><a class={textLink} href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class={buttonClass('default', 'sm')} aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}>×</button></div>}</Show>
 
-        <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-10 p-8 [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-6.5 max-[900px]:px-4 max-[900px]:py-5" tabindex="-1">{props.children}</main>
+        <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-10 p-8 [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-6.5 max-[900px]:px-4 max-[900px]:py-5" tabindex="-1">
+        <Show when={store.updateNotice}>{(notice) => <div class="app-alert app-alert--info" role="status"><div class="min-w-0"><strong class="app-alert__title">{tr()('Update available')}</strong><p class="app-alert__body">{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class="app-alert__action" href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class="app-alert__dismiss" aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}><X size={15} aria-hidden="true" /></button></div>}</Show>
+        <Show when={store.failureAlert}>{(alert) => <div class="app-alert app-alert--fail" role="alert"><div class="min-w-0"><strong class="app-alert__title">{tr()('High failure rate')}</strong><p class="app-alert__body">{failureAlertMessage(alert(), locale())}</p></div><a class="app-alert__action" href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="app-alert__dismiss" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}><X size={15} aria-hidden="true" /></button></div>}</Show>
+          {props.children}
+        </main>
       </div>
 
       <nav ref={setTabBar} class="mobile-tab-bar" aria-label={tr()('Main navigation')}>
