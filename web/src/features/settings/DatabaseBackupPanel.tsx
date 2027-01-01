@@ -32,7 +32,7 @@ export default function DatabaseBackupPanel(props: DatabaseBackupPanelProps) {
     <div class="grid grid-cols-2 gap-4 max-[820px]:grid-cols-1">
       <section class={card}>
         <h3 class="m-0 text-base font-semibold text-ink">{props.tr('Export backup')}</h3>
-        <p class="m-0 text-sm text-muted">{props.tr('Create a JSON backup of providers, combos, proxies, API keys and settings.')}</p>
+        <p class="m-0 text-sm text-muted">{props.tr('Create a backup file (.exoroute) of providers, combos, proxies, API keys and settings.')}</p>
         <div class="rounded-lg border border-warn/30 bg-warn/10 p-3 text-[12.5px] leading-[1.5] text-warn"><strong class="text-body font-semibold">{props.tr('Keep the master key separate.')}</strong><p class="mb-0 mt-1"><code>EXOROUTE_MASTER_KEY</code> {props.tr('is not included in exports and cannot be restored from a backup.')}</p></div>
         <div class="grid gap-1.5"><span class="text-xs text-muted">{props.tr('Include request logs in export')}</span><Checkbox checked={store.includeRequestLogs} disabled={store.busy !== ''} label={props.tr('Include request logs')} description="" className="text-body" ariaLabel={props.tr('Include request logs')} onCheckedChange={(checked) => { store.includeRequestLogs = checked === true; }} /></div>
         <button class={solidButton} type="button" disabled={store.busy !== ''} onClick={store.requestExport}><Download size={14} aria-hidden="true" />{props.tr('Export backup')}</button>

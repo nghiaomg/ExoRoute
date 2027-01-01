@@ -67,7 +67,62 @@ fn refuse_network_filesystem(path: &Path) -> Result<(), StorageError> {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+fn refuse_network_filesystem(path: &Path) -> Result<(), StorageError> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+    const DRIVE_REMOTE: u32 = 4;
+    let directory = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let absolute = fs::canonicalize(directory)?;
+    let root = windows_drive_root(&absolute.to_string_lossy()).ok_or_else(|| {
+        StorageError::Invalid(format!(
+            "cannot find the drive root of '{}'",
+            directory.display()
+        ))
+    })?;
+    let mut wide: Vec<u16> = std::ffi::OsStr::new(&root).encode_wide().collect();
+    wide.push(0);
+    // SAFETY: `wide` is a NUL-terminated UTF-16 string that outlives the call.
+    let drive_type = unsafe { GetDriveTypeW(wide.as_ptr()) };
+    if drive_type == DRIVE_REMOTE {
+        return Err(StorageError::Invalid(format!(
+            "database directory '{}' is on a network drive; the database must be on a local disk",
+            directory.display()
+        )));
+    }
+    Ok(())
+}
+
+/// Root to pass to `GetDriveTypeW` for a canonical Windows path: `C:\` for a
+/// drive path, `\\server\share\` for a UNC path. Verbatim prefixes added by
+/// `canonicalize` are removed first.
+#[cfg(any(windows, test))]
+pub(super) fn windows_drive_root(canonical: &str) -> Option<String> {
+    if let Some(unc) = canonical.strip_prefix(r"\\?\UNC\") {
+        let mut parts = unc.split('\\');
+        let server = parts.next().filter(|part| !part.is_empty())?;
+        let share = parts.next().filter(|part| !part.is_empty())?;
+        return Some(format!(r"\\{server}\{share}\"));
+    }
+    let plain = canonical.strip_prefix(r"\\?\").unwrap_or(canonical);
+    if plain.starts_with(r"\\") {
+        let mut parts = plain.trim_start_matches('\\').split('\\');
+        let server = parts.next().filter(|part| !part.is_empty())?;
+        let share = parts.next().filter(|part| !part.is_empty())?;
+        return Some(format!(r"\\{server}\{share}\"));
+    }
+    let mut chars = plain.chars();
+    let letter = chars.next().filter(char::is_ascii_alphabetic)?;
+    if chars.next()? != ':' {
+        return None;
+    }
+    Some(format!("{letter}:\\"))
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 fn refuse_network_filesystem(_path: &Path) -> Result<(), StorageError> {
     Ok(())
 }

@@ -35,6 +35,7 @@ mod legacy_lmdb;
 mod read_txn;
 mod records;
 pub mod recovery;
+mod request_log_split;
 mod snapshot;
 mod sql;
 #[cfg(test)]
@@ -42,7 +43,7 @@ mod tests;
 mod write_txn;
 
 pub use backup::{default_backup_dir, run_backup_schedule, run_file_watch};
-pub use database::Database;
+pub use database::{Database, request_log_path_for};
 pub use keys::{validate_key, validate_prefix};
 pub use read_txn::ReadTxn;
 pub use records::{Field, Record, SnapshotEntry, StorageError, Table};

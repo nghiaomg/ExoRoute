@@ -20,7 +20,7 @@ pub(crate) fn validate_backup_payload(
     confirm_unlimited: bool,
 ) -> Result<RestoredRuntimeSettings, &'static str> {
     crate::infra::storage::validate_snapshot_entries(&payload.entries)
-        .map_err(|_| "The backup contains invalid or unsupported LMDB records.")?;
+        .map_err(|_| "The backup contains invalid or unsupported records.")?;
     let request_log_dictionary =
         crate::infra::storage::request_log_dictionary_from_entries(&payload.entries);
     let mut state = ValidationState::default();

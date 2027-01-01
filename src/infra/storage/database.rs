@@ -33,27 +33,18 @@ const CACHE_SIZE_KIB: i64 = -8 * 1024;
 /// WAL file size kept on disk after a checkpoint, in bytes.
 const JOURNAL_SIZE_LIMIT: i64 = 64 * 1024 * 1024;
 
-pub(super) struct DatabaseInner {
+/// One open SQLite file: its writer connection, its read-only pool and the
+/// identity it had when it was opened.
+pub(super) struct FileStore {
     path: PathBuf,
     /// Identity of the file opened at startup. A different file at `path` means
     /// the database was replaced underneath this process.
     file_key: fs_guard::FileKey,
-    /// Set once an integrity failure or a file replacement is seen. Every later
-    /// operation fails until the process is restarted against a restored file.
-    failed: AtomicBool,
-    backup_dir: PathBuf,
-    /// Set by a committed write that is not telemetry, i.e. a configuration
-    /// change. `last_change_ms` is the Unix time of the latest one.
-    configuration_dirty: AtomicBool,
-    last_change_ms: AtomicU64,
     writer: Mutex<Connection>,
-    writer_gate: Arc<Semaphore>,
     readers: Mutex<Vec<Connection>>,
-    reader_gate: Arc<Semaphore>,
-    operation_slots: Arc<Semaphore>,
 }
 
-impl DatabaseInner {
+impl FileStore {
     fn take_reader(&self) -> Result<Connection, StorageError> {
         self.readers
             .lock()
@@ -62,6 +53,37 @@ impl DatabaseInner {
             .ok_or(StorageError::Busy)
     }
 
+    fn return_reader(&self, connection: Connection) {
+        self.readers
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .push(connection);
+    }
+}
+
+pub(super) struct DatabaseInner {
+    /// Configuration, usage and everything except request logs.
+    main: FileStore,
+    /// Request logs and their index, in a second file beside `main`.
+    requests: FileStore,
+    /// Set once an integrity failure or a file replacement is seen. Every later
+    /// operation fails until the process is restarted against a restored file.
+    failed: AtomicBool,
+    backup_dir: PathBuf,
+    /// Set by a committed write that is not telemetry, i.e. a configuration
+    /// change. `last_change_ms` is the Unix time of the latest one.
+    configuration_dirty: AtomicBool,
+    last_change_ms: AtomicU64,
+    /// One gate serializes writes to both files, so a write that touches both
+    /// runs in a fixed order and no two writers interleave.
+    writer_gate: Arc<Semaphore>,
+    /// Bounds concurrent reads. Each read takes one reader from each file, so
+    /// the gate has one permit per pooled reader.
+    reader_gate: Arc<Semaphore>,
+    operation_slots: Arc<Semaphore>,
+}
+
+impl DatabaseInner {
     fn note_outcome<T>(&self, outcome: &Result<T, StorageError>) {
         if matches!(outcome, Err(StorageError::Corrupt(_))) {
             self.failed.store(true, Ordering::Release);
@@ -81,13 +103,6 @@ impl DatabaseInner {
             ));
         }
         Ok(())
-    }
-
-    fn return_reader(&self, connection: Connection) {
-        self.readers
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .push(connection);
     }
 }
 
@@ -123,7 +138,12 @@ impl Database {
     }
 
     pub fn path(&self) -> &Path {
-        &self.inner.path
+        &self.inner.main.path
+    }
+
+    /// Path of the request-log file.
+    pub fn request_log_path(&self) -> &Path {
+        &self.inner.requests.path
     }
 
     pub fn backup_directory(&self) -> &Path {
@@ -155,7 +175,10 @@ impl Database {
     pub async fn verify_file(&self) -> Result<(), StorageError> {
         let inner = self.inner.clone();
         task::spawn_blocking(move || {
-            let outcome = fs_guard::verify_file_key(&inner.path, inner.file_key);
+            let outcome = fs_guard::verify_file_key(&inner.main.path, inner.main.file_key)
+                .and_then(|()| {
+                    fs_guard::verify_file_key(&inner.requests.path, inner.requests.file_key)
+                });
             inner.note_outcome(&outcome);
             outcome
         })
@@ -179,7 +202,7 @@ impl Database {
             .clone()
             .try_acquire_owned()
             .map_err(|_| StorageError::Busy)?;
-        let path = self.inner.path.clone();
+        let path = self.inner.main.path.clone();
         let directory = self.inner.backup_dir.clone();
         task::spawn_blocking(move || {
             let _slot = slot;
@@ -254,18 +277,18 @@ impl Database {
         task::spawn_blocking(move || {
             let _slot = slot;
             let _reader_permit = reader_permit;
-            let mut connection = inner.take_reader()?;
-            let result = match connection.transaction_with_behavior(TransactionBehavior::Deferred) {
-                Ok(transaction) => {
-                    let view = ReadTxn {
-                        transaction: &transaction,
-                    };
-                    operation(&view)
+            let mut main = inner.main.take_reader()?;
+            let mut requests = match inner.requests.take_reader() {
+                Ok(connection) => connection,
+                Err(error) => {
+                    inner.main.return_reader(main);
+                    return Err(error);
                 }
-                Err(error) => Err(StorageError::from(error)),
             };
+            let result = read_both(&mut main, &mut requests, operation);
             inner.note_outcome(&result);
-            inner.return_reader(connection);
+            inner.main.return_reader(main);
+            inner.requests.return_reader(requests);
             result
         })
         .await
@@ -327,31 +350,17 @@ impl Database {
         task::spawn_blocking(move || {
             let _slot = slot;
             let _writer_permit = writer_permit;
-            let mut connection = inner
+            let mut main = inner
+                .main
                 .writer
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let outcome = match connection.transaction_with_behavior(TransactionBehavior::Immediate)
-            {
-                Ok(transaction) => {
-                    let result = {
-                        let mut view = WriteTxn {
-                            transaction: &transaction,
-                        };
-                        operation(&mut view)
-                    };
-                    match result {
-                        // A failed commit leaves nothing behind; dropping the
-                        // transaction rolls back any other error.
-                        Ok(value) => transaction
-                            .commit()
-                            .map(|()| value)
-                            .map_err(StorageError::from),
-                        Err(error) => Err(error),
-                    }
-                }
-                Err(error) => Err(StorageError::from(error)),
-            };
+            let mut requests = inner
+                .requests
+                .writer
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let outcome = write_both(&mut main, &mut requests, operation);
             inner.note_outcome(&outcome);
             if tracked && outcome.is_ok() {
                 inner.mark_configuration_change();
@@ -378,10 +387,76 @@ fn unix_millis_now() -> u64 {
         })
 }
 
-fn open_blocking(path: &Path, backup_dir: PathBuf) -> Result<DatabaseInner, StorageError> {
+/// Run `operation` against one read transaction per file. Both transactions
+/// are deferred and end when the function returns.
+fn read_both<R>(
+    main: &mut Connection,
+    requests: &mut Connection,
+    operation: impl FnOnce(&ReadTxn<'_, '_>) -> Result<R, StorageError>,
+) -> Result<R, StorageError> {
+    let main_tx = main.transaction_with_behavior(TransactionBehavior::Deferred)?;
+    let requests_tx = requests.transaction_with_behavior(TransactionBehavior::Deferred)?;
+    let view = ReadTxn {
+        transaction: &main_tx,
+        request_logs: &requests_tx,
+    };
+    operation(&view)
+}
+
+/// Run `operation` in one immediate transaction per file and commit both only
+/// when it succeeds. The request-log file commits second: if that commit fails
+/// after the main file committed, the error is reported and the two files may
+/// disagree about that one operation. Request logs are derived telemetry.
+fn write_both<R>(
+    main: &mut Connection,
+    requests: &mut Connection,
+    operation: impl FnOnce(&mut WriteTxn<'_, '_>) -> Result<R, StorageError>,
+) -> Result<R, StorageError> {
+    let main_tx = main.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let requests_tx = requests.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let result = {
+        let mut view = WriteTxn {
+            transaction: &main_tx,
+            request_logs: &requests_tx,
+        };
+        operation(&mut view)
+    };
+    match result {
+        // A failed commit leaves nothing behind; dropping an uncommitted
+        // transaction rolls it back.
+        Ok(value) => {
+            main_tx.commit()?;
+            requests_tx.commit()?;
+            Ok(value)
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// Path of the request-log file: the database file name with `.requests`
+/// before its extension, in the same directory.
+pub fn request_log_path_for(path: &Path) -> Result<PathBuf, StorageError> {
+    let stem = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .ok_or_else(|| StorageError::Invalid("database file name is not valid UTF-8".to_owned()))?;
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or("sqlite3");
+    Ok(path.with_file_name(format!("{stem}.requests.{extension}")))
+}
+
+/// Open one SQLite file for read and write: identity checks, integrity check,
+/// schema, checksum backfill, and the reader pool. Returns the writer, the
+/// readers and the file identity.
+fn open_file(
+    path: &Path,
+    legacy_import_allowed: bool,
+) -> Result<(Connection, Vec<Connection>, fs_guard::FileKey), StorageError> {
     fs_guard::prepare_database_path(path)?;
     fs_guard::check_identity_marker(path)?;
-    if !path.exists() {
+    if legacy_import_allowed && !path.exists() {
         legacy_lmdb::import_if_present(path)?;
     }
     let mut writer = open_connection(
@@ -393,7 +468,6 @@ fn open_blocking(path: &Path, backup_dir: PathBuf) -> Result<DatabaseInner, Stor
     configure_writer(&writer)?;
     sql::create_schema(&writer)?;
     sql::backfill_checksums(&mut writer)?;
-    bootstrap_storage_version(&mut writer)?;
     fs_guard::ensure_identity_marker(path)?;
     let file_key = fs_guard::file_key(path)?;
     let mut readers = Vec::with_capacity(READER_CONNECTIONS);
@@ -403,16 +477,35 @@ fn open_blocking(path: &Path, backup_dir: PathBuf) -> Result<DatabaseInner, Stor
         readers.push(reader);
     }
     fs_guard::secure_database_files(path)?;
+    Ok((writer, readers, file_key))
+}
+
+fn open_blocking(path: &Path, backup_dir: PathBuf) -> Result<DatabaseInner, StorageError> {
+    let requests_path = request_log_path_for(path)?;
+    let (mut main_writer, main_readers, main_key) = open_file(path, true)?;
+    // The request-log file opens second so a failure leaves both files as they
+    // were; it never imports legacy data, which belongs to the main file.
+    let (mut requests_writer, requests_readers, requests_key) = open_file(&requests_path, false)?;
+    bootstrap_storage_version(&mut main_writer)?;
+    super::request_log_split::move_legacy_rows(&mut main_writer, &mut requests_writer)?;
     Ok(DatabaseInner {
-        path: path.to_path_buf(),
-        file_key,
+        main: FileStore {
+            path: path.to_path_buf(),
+            file_key: main_key,
+            writer: Mutex::new(main_writer),
+            readers: Mutex::new(main_readers),
+        },
+        requests: FileStore {
+            path: requests_path,
+            file_key: requests_key,
+            writer: Mutex::new(requests_writer),
+            readers: Mutex::new(requests_readers),
+        },
         failed: AtomicBool::new(false),
         backup_dir,
         configuration_dirty: AtomicBool::new(false),
         last_change_ms: AtomicU64::new(0),
-        writer: Mutex::new(writer),
         writer_gate: Arc::new(Semaphore::new(1)),
-        readers: Mutex::new(readers),
         reader_gate: Arc::new(Semaphore::new(READER_CONNECTIONS)),
         operation_slots: Arc::new(Semaphore::new(MAX_DATABASE_OPERATIONS)),
     })

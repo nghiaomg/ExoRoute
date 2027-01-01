@@ -149,7 +149,19 @@ Benchmark (to be defined with you before running):
 - **Durability.** The writer uses `synchronous=FULL`, and `fullfsync` on macOS. Measured on one machine: single-row commit p50 0.09 ms, versus 0.03 ms with `NORMAL`.
 - **Master key.** A missing `EXOROUTE_MASTER_KEY` is generated only when no provider credential is stored.
 
-Not implemented yet:
-- Splitting request logs into their own database file (phase 3). Telemetry writes are marked untracked, so snapshots are not churned by them, but they still share one file.
-- Windows network-drive detection and macOS verification of the fullfsync and snapshot paths; these code paths are not compiled on those platforms in this change.
-- Damage the checks cannot see: a copy of only the main database file without its `-wal` loses committed data silently, and corrupted WAL frames are discarded by SQLite without an error. Row checksums do not cover the `-wal` file.
+Request logs in a separate file (implemented):
+
+- `request_logs` and `request_log_index` live in `<database stem>.requests.sqlite3` beside the main file. Routing is by table in `ReadTxn` and `WriteTxn`, so callers are unchanged.
+- Each read takes one reader from each file. Each write takes the single writer gate, then begins an immediate transaction on both files and commits main first, requests second. If the second commit fails after the first succeeded, the two files can disagree about that one operation; request logs are derived telemetry and the rollups are rebuilt from them.
+- Snapshots (`VACUUM INTO`) copy only the main file. The export archive still includes request logs when the operator asks for them, because it reads through the same routing. A snapshot restore does not roll back request logs, which stay in the request-log file. A damaged request-log file is moved to quarantine by `exoroute db recover`, and the next open starts an empty one.
+- Databases written before the split are moved at open, in batches of 256 rows: each batch is committed to the request-log file, then deleted from the main file. A crash between the two steps leaves a duplicate that reads never see; the next open finishes the move.
+- Opening a database now opens two files; `exoroute db check` reports both.
+
+Windows: `GetDriveTypeW` refuses `DRIVE_REMOTE` (network drives and UNC shares). `cargo check` passes for `x86_64-pc-windows-gnu`; the code has not run on Windows.
+
+Measured: backfilling checksums on 200,000 small rows took 2.0 s on this machine (debug test build, 4 CPUs, one run). Larger or bigger values will take longer.
+
+Not implemented or not verified:
+- macOS: `cargo check --target aarch64-apple-darwin` cannot run on this Linux machine because the `ring` build script needs the Apple C toolchain. The `fullfsync` path and the macOS `cfg` code are not compiled here.
+- Damage the checks cannot see: a copy of only the main database file without its `-wal` loses committed data silently. `db check` warns when a `-wal` with data is present. SQLite discards corrupt WAL frames without an error, and row checksums do not cover the `-wal`.
+- Checksum failures stop all writes for the process. Isolating a single bad row would need a design change.

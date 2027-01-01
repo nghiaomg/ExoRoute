@@ -7,7 +7,8 @@
 use crate::infra::storage::{
     StorageError, Table,
     backup::{SnapshotKind, snapshot_files},
-    database, fs_guard, sql,
+    database::{self, request_log_path_for},
+    fs_guard, sql,
 };
 use rusqlite::OpenFlags;
 use std::{
@@ -206,6 +207,13 @@ fn copy_readable_rows(
     Ok(report)
 }
 
+/// Whether a write-ahead log file beside `database` holds data. Copying only
+/// the database file then leaves out its most recent commits.
+pub fn has_pending_write_ahead_log(database: &Path) -> bool {
+    let wal = fs_guard::sidecar(database, "-wal");
+    fs::metadata(wal).is_ok_and(|metadata| metadata.len() > 0)
+}
+
 /// Snapshots in `backup_dir`, newest first, across both kinds.
 pub fn list_snapshots(backup_dir: &Path) -> Result<Vec<SnapshotInfo>, StorageError> {
     let mut found = Vec::new();
@@ -351,9 +359,18 @@ pub fn restore_snapshot(
 /// Outcome of [`recover`].
 #[derive(Debug)]
 pub enum RecoverOutcome {
-    /// The database is readable and passes its checks, so nothing changed.
+    /// Both files are readable and pass their checks, so nothing changed.
     Healthy,
+    /// Only the request-log file was damaged; it was moved to this quarantine
+    /// directory and the next open starts an empty one.
+    RequestLogsReset(PathBuf),
     Restored(RestoreOutcome),
+}
+
+/// Whether the request-log file exists and passes its integrity check.
+fn request_logs_healthy(requests: &Path) -> bool {
+    fs::symlink_metadata(requests).is_ok()
+        && inspect(requests).is_ok_and(|report| report.integrity.is_ok())
 }
 
 /// Recover a database that failed its checks, or that is missing.
@@ -368,8 +385,16 @@ pub fn recover(
     force: bool,
 ) -> Result<RecoverOutcome, StorageError> {
     let present = fs::symlink_metadata(database).is_ok();
-    if present && !force && verify_database_file(database).is_ok() {
-        return Ok(RecoverOutcome::Healthy);
+    let main_healthy = present && verify_database_file(database).is_ok();
+    let requests = request_log_path_for(database)?;
+    let requests_healthy = request_logs_healthy(&requests);
+    if main_healthy && !force {
+        if requests_healthy {
+            return Ok(RecoverOutcome::Healthy);
+        }
+        let quarantine = quarantine_directory(backup_dir)?;
+        move_aside(&requests, &quarantine)?;
+        return Ok(RecoverOutcome::RequestLogsReset(quarantine));
     }
     let snapshot = newest_verified_snapshot(backup_dir)?.ok_or_else(|| {
         StorageError::Invalid(format!(
@@ -385,6 +410,11 @@ pub fn recover(
     };
     move_aside(database, &quarantine)?;
     install_snapshot(&snapshot.path, database)?;
+    // A damaged request-log file is moved aside too; the next open starts an
+    // empty one. Its rows are telemetry and stay in quarantine.
+    if !requests_healthy {
+        move_aside(&requests, &quarantine)?;
+    }
     Ok(RecoverOutcome::Restored(RestoreOutcome {
         snapshot: snapshot.path.clone(),
         quarantine,

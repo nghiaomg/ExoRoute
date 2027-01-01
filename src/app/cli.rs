@@ -58,7 +58,7 @@ Options:
   -H, --host <ADDR>                  Bind address (default 127.0.0.1)
   -p, --port <PORT>                  Listen port (default 8686)
   -D, --data-dir <PATH>              Application data directory
-  -b, --database <PATH>              LMDB environment path
+  -b, --database <PATH>              SQLite database file path
   -l, --log-level <FILTER>           Tracing filter, overrides RUST_LOG
   -t, --trust-proxy-headers          Trust X-Forwarded-* from a reverse proxy
   -a, --allow-private-provider-urls  Permit private/loopback provider URLs

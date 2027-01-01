@@ -51,6 +51,18 @@ where
 
 pub struct ReadTxn<'view, 'env> {
     pub(super) transaction: &'view Transaction<'env>,
+    pub(super) request_logs: &'view Transaction<'env>,
+}
+
+impl<'view, 'env> ReadTxn<'view, 'env> {
+    /// The transaction of the file that stores `table`.
+    pub(super) fn tx(&self, table: Table) -> &'view Transaction<'env> {
+        if table.in_request_log_file() {
+            self.request_logs
+        } else {
+            self.transaction
+        }
+    }
 }
 
 impl ReadTxn<'_, '_> {
@@ -60,7 +72,7 @@ impl ReadTxn<'_, '_> {
         key: &str,
     ) -> Result<Option<T>, StorageError> {
         keys::validate_key(key)?;
-        sql::get_value(self.transaction, table, key)
+        sql::get_value(self.tx(table), table, key)
     }
 
     pub fn scan_prefix<T: DeserializeOwned>(
@@ -85,7 +97,7 @@ impl ReadTxn<'_, '_> {
         }
         let mut values = Vec::with_capacity(limit.min(256));
         sql::visit_rows(
-            self.transaction,
+            self.tx(table),
             table,
             prefix,
             after,
@@ -118,7 +130,7 @@ impl ReadTxn<'_, '_> {
         keys::validate_prefix(prefix)?;
         let mut acc = Some(init);
         sql::visit_rows(
-            self.transaction,
+            self.tx(table),
             table,
             prefix,
             None,
@@ -153,7 +165,7 @@ impl ReadTxn<'_, '_> {
     {
         keys::validate_prefix(prefix)?;
         sql::visit_rows(
-            self.transaction,
+            self.tx(table),
             table,
             prefix,
             None,
@@ -182,7 +194,7 @@ impl ReadTxn<'_, '_> {
         keys::validate_key(start)?;
         keys::validate_key(end)?;
         sql::visit_reverse_range(
-            self.transaction,
+            self.tx(table),
             table,
             start,
             end,
@@ -211,7 +223,7 @@ impl ReadTxn<'_, '_> {
         keys::validate_key(start)?;
         keys::validate_key(end)?;
         sql::visit_reverse_range(
-            self.transaction,
+            self.tx(table),
             table,
             start,
             end,
@@ -238,7 +250,7 @@ impl ReadTxn<'_, '_> {
         }
         let mut values = Vec::with_capacity(limit.min(256));
         sql::visit_rows(
-            self.transaction,
+            self.tx(table),
             table,
             prefix,
             after,
@@ -265,7 +277,7 @@ impl ReadTxn<'_, '_> {
                 continue;
             }
             sql::visit_rows(
-                self.transaction,
+                self.tx(table),
                 table,
                 "",
                 None,

@@ -1238,3 +1238,183 @@ async fn a_database_on_a_local_directory_is_not_refused_as_network_storage() {
         .await
         .expect("a local temporary directory is accepted");
 }
+
+#[tokio::test]
+async fn request_logs_are_stored_in_their_own_file() {
+    let root = test_root("request-log-file");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write_untracked(|transaction| transaction.put(Table::RequestLogs, "log-1", &1_i64))
+        .await
+        .expect("write request log");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "config-row", &2_i64))
+        .await
+        .expect("write configuration");
+    assert_eq!(
+        database.request_log_path(),
+        root.join("exoroute.requests.sqlite3")
+    );
+
+    let main = rusqlite::Connection::open(&path).expect("open main file");
+    let in_main: i64 = main
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count main request logs");
+    assert_eq!(
+        in_main, 0,
+        "request logs must not be written to the main file"
+    );
+    let in_logs: i64 = rusqlite::Connection::open(database.request_log_path())
+        .expect("open request-log file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count request-log file rows");
+    assert_eq!(in_logs, 1);
+
+    let read_back: Option<i64> = database
+        .read(|transaction| transaction.get(Table::RequestLogs, "log-1"))
+        .await
+        .expect("read request log");
+    assert_eq!(read_back, Some(1));
+}
+
+#[tokio::test]
+async fn request_logs_left_in_the_main_file_move_to_the_request_log_file_on_open() {
+    let root = test_root("request-log-move");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let requests_path = root.join("exoroute.requests.sqlite3");
+    drop(Database::open(&path).await.expect("create database"));
+
+    // Simulate a database written before the split: rows in the main file.
+    let raw = rusqlite::Connection::open(&path).expect("open main file");
+    for key in ["legacy-a", "legacy-b", "legacy-c"] {
+        let bytes = codec::encode_record(&5_i64).expect("encode record");
+        let (encoding, stored) =
+            codec::encode_stored(Table::RequestLogs, &bytes).expect("encode stored");
+        raw.execute(
+            "INSERT INTO request_logs (key, encoding, value, checksum) VALUES (?1, ?2, ?3, 0)",
+            rusqlite::params![key, i64::from(encoding), &*stored],
+        )
+        .expect("insert legacy row");
+    }
+    drop(raw);
+
+    let database = Database::open(&path).await.expect("reopen and migrate");
+    let moved: Option<i64> = database
+        .read(|transaction| transaction.get(Table::RequestLogs, "legacy-b"))
+        .await
+        .expect("read moved row");
+    assert_eq!(moved, Some(5));
+    let left_behind: i64 = rusqlite::Connection::open(&path)
+        .expect("open main file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count main rows");
+    assert_eq!(left_behind, 0);
+    let in_logs: i64 = rusqlite::Connection::open(&requests_path)
+        .expect("open request-log file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count request-log rows");
+    assert_eq!(in_logs, 3);
+}
+
+#[test]
+fn windows_drive_roots_are_derived_from_canonical_paths() {
+    use super::fs_guard::windows_drive_root;
+    assert_eq!(windows_drive_root(r"C:\data\x").as_deref(), Some(r"C:\"));
+    assert_eq!(windows_drive_root(r"\\?\D:\data").as_deref(), Some(r"D:\"));
+    assert_eq!(
+        windows_drive_root(r"\\?\UNC\nas\share\db").as_deref(),
+        Some(r"\\nas\share\")
+    );
+    assert_eq!(
+        windows_drive_root(r"\\nas\share\db").as_deref(),
+        Some(r"\\nas\share\")
+    );
+    assert_eq!(windows_drive_root("/unix/path"), None);
+}
+
+/// Measures how long open takes to backfill checksums on a database with many
+/// rows written before the checksum column existed. Run by hand with
+/// `cargo test backfill_timing -- --ignored --nocapture`.
+#[tokio::test]
+#[ignore = "manual timing measurement"]
+async fn backfill_timing_on_a_large_database() {
+    const ROWS: usize = 200_000;
+    let root = test_root("backfill-timing");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    drop(Database::open(&path).await.expect("create database"));
+    {
+        let mut raw = rusqlite::Connection::open(&path).expect("open raw connection");
+        let transaction = raw.transaction().expect("begin");
+        for index in 0..ROWS {
+            let key = format!("row-{index:08}");
+            let bytes = codec::encode_record(&(index as i64)).expect("encode");
+            let (encoding, stored) =
+                codec::encode_stored(Table::UsageMinutes, &bytes).expect("encode stored");
+            transaction
+                .execute(
+                    "INSERT INTO usage_minutes (key, encoding, value, checksum) VALUES (?1, ?2, ?3, NULL)",
+                    rusqlite::params![key, i64::from(encoding), &*stored],
+                )
+                .expect("insert");
+        }
+        transaction.commit().expect("commit");
+    }
+    let started = std::time::Instant::now();
+    drop(Database::open(&path).await.expect("open and backfill"));
+    let elapsed = started.elapsed();
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    let missing: i64 = raw
+        .query_row(
+            "SELECT count(*) FROM usage_minutes WHERE checksum IS NULL",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count");
+    assert_eq!(missing, 0);
+    println!("backfill of {ROWS} rows took {elapsed:?}");
+}
+
+#[tokio::test]
+async fn a_damaged_request_log_file_is_quarantined_and_the_database_is_left_alone() {
+    use crate::infra::storage::recovery::{self, RecoverOutcome};
+    let root = test_root("requests-recover");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = root.join("backups");
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "kept_marker", &11_i64))
+            .await
+            .expect("write configuration");
+        database
+            .write_untracked(|transaction| transaction.put(Table::RequestLogs, "log", &1_i64))
+            .await
+            .expect("write request log");
+    }
+    let requests = root.join("exoroute.requests.sqlite3");
+    remove_database_files(&requests);
+    fs::write(&requests, vec![0xCD_u8; 8192]).expect("damage request-log file");
+
+    let outcome = recovery::recover(&path, &backups, false).expect("recover");
+    let RecoverOutcome::RequestLogsReset(quarantine) = outcome else {
+        panic!("only the request-log file was damaged");
+    };
+    assert!(quarantine.join("exoroute.requests.sqlite3").exists());
+
+    let database = Database::open(&path).await.expect("reopen");
+    let marker: Option<i64> = database
+        .read(|transaction| transaction.get(Table::Meta, "kept_marker"))
+        .await
+        .expect("read configuration");
+    assert_eq!(marker, Some(11), "configuration is untouched");
+    let logs: Option<i64> = database
+        .read(|transaction| transaction.get(Table::RequestLogs, "log"))
+        .await
+        .expect("read request logs");
+    assert_eq!(logs, None, "the request-log file starts empty");
+}

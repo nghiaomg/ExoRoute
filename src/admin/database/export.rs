@@ -82,7 +82,7 @@ async fn export_database_inner(
         })?;
     let temp_dir =
         super::create_private_temp_dir(&state.config.app_dir, "lmdb-backup").map_err(|error| {
-            tracing::error!(%error, "could not create private LMDB backup directory");
+            tracing::error!(%error, "could not create private backup directory");
             fail(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Could not create database backup.",
@@ -99,7 +99,7 @@ async fn export_database_inner(
     })
     .await
     .map_err(|error| {
-        tracing::error!(%error, "LMDB backup writer task failed");
+        tracing::error!(%error, "backup writer task failed");
         fail(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Could not create database backup.",
@@ -109,7 +109,7 @@ async fn export_database_inner(
         BackupExportError::Normalize(message) => {
             tracing::error!(
                 error = message,
-                "could not normalize provider defaults for LMDB backup"
+                "could not normalize provider defaults for backup"
             );
             fail(
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -121,7 +121,7 @@ async fn export_database_inner(
     let file = tokio::fs::File::open(&snapshot_path)
         .await
         .map_err(|error| {
-            tracing::error!(%error, "could not open LMDB backup archive for download");
+            tracing::error!(%error, "could not open backup file for download");
             fail(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Could not create database backup.",
@@ -137,7 +137,7 @@ async fn export_database_inner(
                 Ok(0) => break,
                 Ok(read) => yield Ok::<Bytes, io::Error>(Bytes::copy_from_slice(&buffer[..read])),
                 Err(error) => {
-                    tracing::error!(%error, "error while streaming LMDB backup");
+                    tracing::error!(%error, "error while streaming backup");
                     yield Err(error);
                     break;
                 }

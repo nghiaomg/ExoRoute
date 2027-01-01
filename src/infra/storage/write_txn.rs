@@ -10,12 +10,25 @@ use serde::de::DeserializeOwned;
 
 pub struct WriteTxn<'view, 'env> {
     pub(super) transaction: &'view Transaction<'env>,
+    pub(super) request_logs: &'view Transaction<'env>,
+}
+
+impl<'view, 'env> WriteTxn<'view, 'env> {
+    /// The transaction of the file that stores `table`.
+    fn tx(&self, table: Table) -> &'view Transaction<'env> {
+        if table.in_request_log_file() {
+            self.request_logs
+        } else {
+            self.transaction
+        }
+    }
 }
 
 impl WriteTxn<'_, '_> {
     fn reader(&self) -> ReadTxn<'_, '_> {
         ReadTxn {
             transaction: self.transaction,
+            request_logs: self.request_logs,
         }
     }
 
@@ -64,7 +77,7 @@ impl WriteTxn<'_, '_> {
         value: &T,
     ) -> Result<(), StorageError> {
         keys::validate_key(key)?;
-        sql::put_value(self.transaction, table, key, value)
+        sql::put_value(self.tx(table), table, key, value)
     }
 
     pub fn put_if_absent<T: Serialize>(
@@ -75,7 +88,7 @@ impl WriteTxn<'_, '_> {
     ) -> Result<(), StorageError> {
         keys::validate_key(key)?;
         let raw = codec::encode_record(value)?;
-        sql::insert_new_raw(self.transaction, table, key, &raw)
+        sql::insert_new_raw(self.tx(table), table, key, &raw)
     }
 
     /// Write already-encoded raw bincode verbatim, bypassing typed encoding.
@@ -87,12 +100,12 @@ impl WriteTxn<'_, '_> {
         value: &[u8],
     ) -> Result<(), StorageError> {
         keys::validate_key(key)?;
-        sql::put_raw_value(self.transaction, table, key, value)
+        sql::put_raw_value(self.tx(table), table, key, value)
     }
 
     pub fn delete(&mut self, table: Table, key: &str) -> Result<bool, StorageError> {
         keys::validate_key(key)?;
-        sql::delete_key(self.transaction, table, key)
+        sql::delete_key(self.tx(table), table, key)
     }
 
     pub fn delete_prefix(&mut self, table: Table, prefix: &str) -> Result<usize, StorageError> {
@@ -102,11 +115,11 @@ impl WriteTxn<'_, '_> {
                 "deleting an entire table must use clear()".to_owned(),
             ));
         }
-        sql::delete_prefix(self.transaction, table, prefix)
+        sql::delete_prefix(self.tx(table), table, prefix)
     }
 
     pub fn clear(&mut self, table: Table) -> Result<(), StorageError> {
-        sql::clear_table(self.transaction, table)
+        sql::clear_table(self.tx(table), table)
     }
 
     pub(super) fn replace_snapshot_entries(

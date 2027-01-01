@@ -157,7 +157,7 @@ pub(crate) fn preflight_backup_reader(
     let mut offset = 0_u64;
     let storage_version = read_u32(file, &mut offset, payload_len)?;
     if !crate::infra::storage::is_readable_storage_version(storage_version) {
-        return Err("This LMDB storage format version is not supported by this ExoRoute build.");
+        return Err("This storage format version is not supported by this ExoRoute build.");
     }
     let entry_count = read_u64(file, &mut offset, payload_len)?;
     if entry_count > crate::infra::storage::MAX_SNAPSHOT_ENTRIES as u64 {

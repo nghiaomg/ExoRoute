@@ -58,7 +58,19 @@ fn check(config: &Config) -> CommandResult {
         Err(error) => println!("integrity: FAILED: {error}"),
     }
     print_tables(&report.tables);
-    if report.is_healthy() {
+    let requests_path = crate::infra::storage::request_log_path_for(path)?;
+    let requests = recovery::inspect(&requests_path)?;
+    println!("request logs: {}", requests_path.display());
+    match &requests.integrity {
+        Ok(()) => println!("integrity: ok"),
+        Err(error) => println!("integrity: FAILED: {error}"),
+    }
+    if recovery::has_pending_write_ahead_log(path) {
+        println!(
+            "note: a write-ahead log (-wal) is present. Copy files only with it, or use 'exoroute db backup'."
+        );
+    }
+    if report.is_healthy() && requests.is_healthy() {
         Ok(())
     } else {
         Err("the database failed its check; see 'exoroute db recover'".into())
@@ -119,8 +131,18 @@ fn recover(config: &Config, force: bool, yes: bool) -> CommandResult {
     if !yes {
         let healthy = config.database_path.exists()
             && recovery::verify_database_file(&config.database_path).is_ok();
+        let requests_path = crate::infra::storage::request_log_path_for(&config.database_path)?;
+        let requests_healthy = requests_path.exists()
+            && recovery::inspect(&requests_path).is_ok_and(|report| report.integrity.is_ok());
+        if healthy && requests_healthy && !force {
+            println!("database and request logs are healthy; nothing to recover");
+            return Ok(());
+        }
         if healthy && !force {
-            println!("database is healthy; nothing to recover");
+            println!(
+                "the database is healthy; a damaged request-log file would be moved to quarantine."
+            );
+            println!("Stop ExoRoute first, then run 'exoroute db recover --yes'.");
             return Ok(());
         }
         println!(
@@ -131,7 +153,18 @@ fn recover(config: &Config, force: bool, yes: bool) -> CommandResult {
     }
     let _lock = crate::infra::db::lock_database(&config.database_path)?;
     match recovery::recover(&config.database_path, &config.backup_dir, force)? {
-        RecoverOutcome::Healthy => println!("database is healthy; nothing changed"),
+        RecoverOutcome::Healthy => {
+            println!("database and request logs are healthy; nothing changed")
+        }
+        RecoverOutcome::RequestLogsReset(quarantine) => {
+            println!(
+                "request-log file was damaged and moved to {}",
+                quarantine.display()
+            );
+            println!(
+                "the database itself is healthy and unchanged; an empty request-log file is created on the next start"
+            );
+        }
         RecoverOutcome::Restored(outcome) => {
             println!("restored snapshot {}", outcome.snapshot.display());
             println!("damaged files moved to {}", outcome.quarantine.display());

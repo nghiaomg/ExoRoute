@@ -70,7 +70,7 @@ export function faqTopics(tr: Translate): HelpTopic[] {
       id: 'backup',
       keywords: 'backup export import lmdb restore master key',
       title: tr('How do I back up my configuration?'),
-      body: tr('Export an LMDB archive from Settings → Database backup. Keep EXOROUTE_MASTER_KEY separate: a restored archive needs it to decrypt provider secrets.'),
+      body: tr('Export a backup file (.exoroute) from Settings → Database backup. Keep EXOROUTE_MASTER_KEY separate: a restored backup needs it to decrypt provider secrets.'),
       target: 'settings',
     },
   ];

@@ -159,7 +159,7 @@ pub(crate) async fn async_main(
         );
     }
     if let Err(error) = crate::admin::cleanup_stale_database_temp_dirs(&config.app_dir) {
-        tracing::warn!(%error, "could not remove temporary LMDB backup directories from a previous run");
+        tracing::warn!(%error, "could not remove temporary backup directories from a previous run");
     }
     if let Err(error) = crate::config::cleanup_stale_env_temp_files(&config.app_dir) {
         tracing::warn!(%error, "could not remove orphaned temporary settings files from a previous run");

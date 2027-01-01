@@ -157,6 +157,12 @@ pub enum Table {
 }
 
 impl Table {
+    /// Request-log tables live in their own database file, so the high-volume
+    /// telemetry writes do not share a file with configuration.
+    pub(crate) fn in_request_log_file(self) -> bool {
+        matches!(self, Table::RequestLogs | Table::RequestLogIndex)
+    }
+
     /// Every table in environment-creation order. The order is part of the
     /// on-disk format: backup archives reference tables by this index.
     pub const ALL: &'static [Table] = &[
