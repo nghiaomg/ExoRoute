@@ -2065,4 +2065,9 @@ export const hi: Catalog = {
   "Upstream providers for {model}": "{model} के लिए अपस्ट्रीम प्रदाता",
   "Use OpenRouter default": "OpenRouter का डिफ़ॉल्ट उपयोग करें",
   "Use up to 32 upstream providers.": "अधिकतम 32 अपस्ट्रीम प्रदाता उपयोग करें।",
+  "{failures} of {total} requests failed ({rate})": "{total} में से {failures} अनुरोध विफल ({rate})",
+  "View failed requests": "विफल अनुरोध देखें",
+  "Active providers: {count}": "सक्रिय प्रदाता: {count}",
+  "Failed requests: {count}": "विफल अनुरोध: {count}",
+  "Tokens (in / out)": "टोकन (इनपुट / आउटपुट)",
 };

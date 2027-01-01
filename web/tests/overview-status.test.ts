@@ -29,3 +29,8 @@ test('fails when providers exist but none is active', () => {
   const none = { total: 2, active: 0, degraded: 2, disabled: 0, invalidKeys: 0 };
   assert.deepEqual(overviewStatus({ total: 50, failures: 0, health: none }), { tone: 'fail', message: 'No healthy providers' });
 });
+
+test('reports elevated errors rather than no healthy providers when the only provider is failing some requests', () => {
+  const erroring = { total: 1, active: 0, degraded: 1, disabled: 0, invalidKeys: 0, erroring: 1 };
+  assert.deepEqual(overviewStatus({ total: 42, failures: 6, health: erroring }), { tone: 'warn', message: 'Errors elevated' });
+});

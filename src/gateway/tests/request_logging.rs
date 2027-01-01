@@ -412,3 +412,29 @@ async fn statistics_totals_and_request_history_describe_the_same_requests() {
     assert_eq!(input, 22, "both requests reported their usage");
     assert_eq!(output, 10);
 }
+
+async fn rate_limited_upstream() -> StatusCode {
+    StatusCode::TOO_MANY_REQUESTS
+}
+
+/// A request that fails on every target stays attributed to the last provider
+/// tried, so the dashboard can tell which provider is failing.
+#[tokio::test]
+async fn exhausted_request_log_keeps_the_last_attempted_provider() {
+    let (database, state) =
+        logging_state(Router::new().route("/v1/chat/completions", post(rate_limited_upstream)))
+            .await;
+    let response = request_stream(&state).await;
+    assert!(!response.status().is_success());
+    to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("error response body");
+    state.telemetry().flush().await.expect("flush request logs");
+
+    let logs = stored_request_logs(&database).await;
+    assert_eq!(logs.len(), 1);
+    assert_eq!(
+        logs[0].text("provider_id").expect("log provider"),
+        "provider"
+    );
+}

@@ -398,7 +398,7 @@ pub(super) async fn final_failure_response(
             request_id: &scope.request_id,
             route: route_alias,
             route_id: None,
-            provider: None,
+            provider: failures.selected_provider_id.as_deref(),
             provider_credential_id: None,
             cost_micro_usd: None,
             model: &canonical.model,

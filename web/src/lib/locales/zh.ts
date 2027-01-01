@@ -2063,4 +2063,9 @@ export const zh: Catalog = {
   "Upstream providers for {model}": "{model} 的上游提供商",
   "Use OpenRouter default": "使用 OpenRouter 默认值",
   "Use up to 32 upstream providers.": "最多使用 32 个上游提供商。",
+  "{failures} of {total} requests failed ({rate})": "{total} 个请求中有 {failures} 个失败（{rate}）",
+  "View failed requests": "查看失败请求",
+  "Active providers: {count}": "活跃提供商：{count}",
+  "Failed requests: {count}": "失败请求：{count}",
+  "Tokens (in / out)": "令牌（输入 / 输出）",
 };

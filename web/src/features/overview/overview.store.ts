@@ -57,7 +57,7 @@ export function createOverviewStore(
   const rangeLabel = createMemo(() => state.range === 'CUSTOM' ? translate('Custom') : state.range);
   const rangeSubtitle = createMemo(() => translate('Total requests · {range}', { range: rangeLabel() }));
   const successRate = createMemo(() => state.stats ? Math.round(state.stats.success_rate * 10) / 10 : null);
-  const health = createMemo(() => state.providers.length ? providerHealth(state.providers, state.quotas) : null);
+  const health = createMemo(() => state.providers.length ? providerHealth(state.providers, state.quotas, state.stats?.providers.rows) : null);
   const combosRollup = createMemo(() => state.stats ? comboTraffic(state.stats, state.combos) : []);
   const modelsRollup = createMemo(() => state.stats ? modelTraffic(state.stats) : []);
   const latencyWarning = createMemo(() => Boolean(state.stats && state.stats.average_latency_ms > LATENCY_TARGET_MS));

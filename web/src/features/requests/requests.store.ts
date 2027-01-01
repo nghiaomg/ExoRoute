@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { takeRequestedStatus } from '../../lib/request-intent';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
 import { pendingRequestSearch, showDashboardToast } from '../../lib/dashboard-ui';
 import type { Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
@@ -36,7 +37,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
   const [liveClock, setLiveClock] = createSignal(Date.now());
   const [liveActive, setLiveActive] = createSignal(0);
   const [search, setSearch] = createSignal('');
-  const [statusFilter, setStatusFilter] = createSignal<StatusFilter>('all');
+  const [statusFilter, setStatusFilter] = createSignal<StatusFilter>(takeRequestedStatus());
   const [providerFilter, setProviderFilter] = createSignal('');
   const [modelFilter, setModelFilter] = createSignal('');
   const [keyFilter, setKeyFilter] = createSignal('');

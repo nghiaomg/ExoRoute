@@ -2055,4 +2055,9 @@ export const en = {
   "Upstream providers for {model}": "Upstream providers for {model}",
   "Use OpenRouter default": "Use OpenRouter default",
   "Use up to 32 upstream providers.": "Use up to 32 upstream providers.",
+  "{failures} of {total} requests failed ({rate})": "{failures} of {total} requests failed ({rate})",
+  "View failed requests": "View failed requests",
+  "Active providers: {count}": "Active providers: {count}",
+  "Failed requests: {count}": "Failed requests: {count}",
+  "Tokens (in / out)": "Tokens (in / out)",
 } as const;

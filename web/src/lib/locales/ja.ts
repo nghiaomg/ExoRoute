@@ -2064,4 +2064,9 @@ export const ja: Catalog = {
   "Upstream providers for {model}": "{model} の上流プロバイダー",
   "Use OpenRouter default": "OpenRouter の既定値を使用",
   "Use up to 32 upstream providers.": "上流プロバイダーは最大 32 件までです。",
+  "{failures} of {total} requests failed ({rate})": "{total} 件中 {failures} 件のリクエストが失敗（{rate}）",
+  "View failed requests": "失敗したリクエストを表示",
+  "Active providers: {count}": "稼働中のプロバイダー: {count}",
+  "Failed requests: {count}": "失敗したリクエスト: {count}",
+  "Tokens (in / out)": "トークン（入力 / 出力）",
 };

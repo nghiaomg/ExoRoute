@@ -15,23 +15,14 @@ export interface OverviewTrafficChartSolidProps {
 
 const PANEL = 'min-w-0 max-w-full';
 const SEC_HEAD = 'mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-4 gap-y-2';
-const SEC_TITLE = 'text-[16px] font-semibold';
+const SEC_TITLE = 'text-[15px] font-semibold';
 const SEC_SUB = 'mt-0.5 text-body text-muted';
 const SEG = 'inline-flex max-w-full flex-wrap overflow-hidden rounded-[8px] border border-rule bg-surface';
 const SEG_BUTTON = 'h-[30px] border-0 bg-transparent px-3 text-body text-muted hover:text-ink [&+button]:border-l [&+button]:border-rule aria-selected:bg-solid aria-selected:text-[var(--solid-ink)]';
 const SUB_TEXT = 'text-[12px] text-muted';
 
-// Series colors come from the theme tokens so the chart follows light and dark themes.
-const colors = [
-  'var(--accent)',
-  'var(--ok)',
-  'var(--warn)',
-  'var(--fail)',
-  'color-mix(in srgb, var(--accent) 50%, var(--ok))',
-  'color-mix(in srgb, var(--accent) 50%, var(--warn))',
-  'color-mix(in srgb, var(--accent) 50%, var(--fail))',
-  'color-mix(in srgb, var(--ok) 50%, var(--warn))',
-];
+// Series colors avoid the ok, warning and failure hues so a color never reads as a status.
+const colors = [1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `var(--series-${slot})`);
 
 export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSolidProps) {
   const [metric, setMetric] = createSignal<keyof TrafficPoint>('requests');
@@ -58,8 +49,10 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
   const unit = createMemo(() => props.tr(metric() === 'requests' ? 'Requests' : 'Tokens'));
   const scale = createMemo(() => Math.max(4, Math.ceil(Math.max(0, ...totals()) / 4) * 4));
   const timeFormatter = createMemo(() => new Intl.DateTimeFormat(props.locale,
-    range() === '1H' || range() === '24H'
+    range() === '1H'
       ? { hour: 'numeric', minute: '2-digit' }
+      : range() === '24H'
+        ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
       : props.selection && 'start' in props.selection && props.selection.end - props.selection.start <= 86400
         ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
         : { month: 'short', day: 'numeric' }));
@@ -160,7 +153,7 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
                   <p class={SUB_TEXT}>{props.tr('Partial data')}</p>
                 </Show>
                 <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-1.5">
-                  <div class="flex flex-col justify-between text-right text-micro text-muted" aria-hidden="true">
+                  <div class="flex flex-col justify-between text-right text-xs text-muted" aria-hidden="true">
                     <For each={[scale(), scale() * .75, scale() / 2, scale() / 4, 0]}>{(tick) => (
                       <span>{formatCount(tick, props.locale)}</span>
                     )}</For>
@@ -203,7 +196,7 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
                           class={`absolute top-1 z-[2] max-w-[calc(100%-8px)] rounded-lg border border-rule bg-surface px-2.5 py-2 shadow-lg pointer-events-none ${bucket() >= rows().starts.length / 2 ? 'left-1' : 'right-1'}`}
                           id={`${id}-detail`}
                         >
-                          <table class="text-micro">
+                          <table class="text-xs">
                             <caption class="mb-1 text-left font-semibold">{detailFormatter().format(rows().starts[bucket()] * 1000)}</caption>
                             <thead>
                               <tr><th>{props.tr('Model')}</th><th>{unit()}</th></tr>
@@ -224,7 +217,7 @@ export default function OverviewTrafficChartSolid(props: OverviewTrafficChartSol
                       );
                     }}</Show>
                   </div>
-                  <div class="col-start-2 flex justify-between text-micro text-muted" aria-hidden="true">
+                  <div class="col-start-2 flex justify-between text-xs text-muted" aria-hidden="true">
                     <For each={ticks()}>{(index) => <span>{timeFormatter().format(series()!.starts[index] * 1000)}</span>}</For>
                   </div>
                 </div>

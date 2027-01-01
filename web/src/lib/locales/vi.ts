@@ -2059,4 +2059,9 @@ export const vi: Record<TranslationKey, string> = {
   "Upstream providers for {model}": "Nhà cung cấp upstream cho {model}",
   "Use OpenRouter default": "Dùng mặc định của OpenRouter",
   "Use up to 32 upstream providers.": "Dùng tối đa 32 nhà cung cấp upstream.",
+  "{failures} of {total} requests failed ({rate})": "{failures}/{total} request thất bại ({rate})",
+  "View failed requests": "Xem request lỗi",
+  "Active providers: {count}": "Provider đang hoạt động: {count}",
+  "Failed requests: {count}": "Request thất bại: {count}",
+  "Tokens (in / out)": "Token (vào / ra)",
 };

@@ -19,14 +19,14 @@ export default function OverviewHealthSolid(props: OverviewHealthSolidProps) {
     { key: 'degraded', dot: 'bg-warn', label: props.tr('Degraded'), value: props.health.degraded },
     { key: 'disabled', dot: 'bg-muted', label: props.tr('Disabled'), value: props.health.disabled },
     { key: 'invalid', dot: 'bg-fail', label: props.tr('Invalid keys'), value: props.health.invalidKeys },
-  ];
+  ].filter((row) => row.key === 'active' || row.value > 0);
   return (
     <div class="grid content-start gap-5">
       <section class={CARD}>
         <div class={SEC_HEAD}>
           <div>
             <h2 class={SEC_TITLE}>{props.tr('Providers')}</h2>
-            <p class={SEC_SUB}>{props.tr('{count} active providers', { count: props.health.active })}</p>
+            <p class={SEC_SUB}>{props.tr('Active providers: {count}', { count: props.health.active })}</p>
           </div>
           <button class={TEXT_LINK} type="button" onClick={() => props.onNavigate('providers')}>{props.tr('View all')}</button>
         </div>
@@ -54,7 +54,7 @@ export default function OverviewHealthSolid(props: OverviewHealthSolidProps) {
         <div class={SEC_HEAD}>
           <div>
             <h2 class={SEC_TITLE}>{props.tr('Combos')}</h2>
-            <p class={SEC_SUB}>{props.comboCount} {props.tr('Combos')}</p>
+            <p class={SEC_SUB}>{props.tr('Combos')}: {props.comboCount}</p>
           </div>
           <button class={TEXT_LINK} type="button" onClick={() => props.onNavigate('combos')}>{props.tr('View all')}</button>
         </div>
@@ -76,7 +76,7 @@ export default function OverviewHealthSolid(props: OverviewHealthSolidProps) {
           <ul class="m-0 list-none p-0 text-body">
             <For each={props.combos}>{(combo) => (
               <li class="grid grid-cols-[minmax(0,1fr)_minmax(80px,1fr)_44px] items-center gap-3 border-b border-rule py-2 last:border-b-0">
-                <span class="min-w-0 truncate font-mono">{combo.label}</span>
+                <span class="min-w-0 break-all font-mono">{combo.label}</span>
                 <span class="h-1.5 overflow-hidden rounded-full bg-rule">
                   <i class="block h-full bg-accent" style={{ width: `${combo.share}%` }} />
                 </span>

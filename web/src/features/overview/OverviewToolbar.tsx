@@ -26,7 +26,7 @@ export default function OverviewToolbarSolid(props: OverviewToolbarSolidProps) {
         )}</For>
       </div>
       <div class="flex items-center gap-2.5">
-        <time class="text-body text-muted tabular-nums" title={props.updatedTitle}>{props.updatedLabel}</time>
+        <time class="text-body text-muted tabular-nums" title={props.updatedTitle}>{props.tr('Updated {time}', { time: props.updatedLabel })}</time>
         <button class={buttonClass('default', 'sm')} type="button" disabled={props.refreshing} onClick={props.onRefresh}>{props.tr('Refresh')}</button>
       </div>
     </div>

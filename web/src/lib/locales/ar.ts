@@ -2065,4 +2065,9 @@ export const ar: Catalog = {
   "Upstream providers for {model}": "مزودو المنبع لـ {model}",
   "Use OpenRouter default": "استخدام الإعداد الافتراضي لـ OpenRouter",
   "Use up to 32 upstream providers.": "استخدم 32 مزوداً للمنبع كحد أقصى.",
+  "{failures} of {total} requests failed ({rate})": "فشل {failures} من {total} من الطلبات ({rate})",
+  "View failed requests": "عرض الطلبات الفاشلة",
+  "Active providers: {count}": "المزوّدون النشطون: {count}",
+  "Failed requests: {count}": "الطلبات الفاشلة: {count}",
+  "Tokens (in / out)": "الرموز (إدخال / إخراج)",
 };

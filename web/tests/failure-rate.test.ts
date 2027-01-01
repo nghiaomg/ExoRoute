@@ -10,6 +10,7 @@ import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 import {
   checkFailureRate,
+  formatFailureRate,
   dismissFailureAlert,
   shouldAlertFailureRate,
 } from '../src/lib/failure-rate';
@@ -128,4 +129,9 @@ test('a dismissed incident stays dismissed; a new snapshot re-notifies', async (
     JSON.parse(storage.get(STORAGE_KEY)!) as unknown,
     '2026-11-06 12:00:00',
   );
+});
+
+test('the alert message reports the share of failed requests', () => {
+  const alert = { incidentId: 'x', successRate: 85.7, failures: 6, total: 42 };
+  assert.equal(formatFailureRate(alert, 'en'), '14%');
 });

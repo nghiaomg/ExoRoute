@@ -51,7 +51,7 @@ export function createShellStore(options: ShellStoreOptions) {
     { id: 'overview', label: tr()('Overview'), icon: 'i-grid', count: '' },
     { id: 'providers', label: tr()('Providers'), icon: 'i-link', count: options.getProviderCount() ? String(options.getProviderCount()) : '' },
     { id: 'combos', label: tr()('Combos'), icon: 'i-code', count: '' },
-    { id: 'proxies', label: tr()('Proxies'), icon: 'i-link', count: '' },
+    { id: 'proxies', label: tr()('Proxies'), icon: 'i-server', count: '' },
     { id: 'quota', label: tr()('Quota'), icon: 'i-chart', count: '' },
     { id: 'requests', label: tr()('Requests'), icon: 'i-clipboard', count: '' },
     { id: 'chat', label: tr()('Chat'), icon: 'i-chat', count: '' },

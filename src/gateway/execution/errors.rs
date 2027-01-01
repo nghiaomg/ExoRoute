@@ -19,6 +19,8 @@ pub(super) struct TargetLoopFailures {
     pub(super) last_adapter_sse_failure: Option<AdapterSseError>,
     /// The credential whose request produced the final outcome.
     pub(super) selected_credential_id: Option<String>,
+    /// The provider of the last target that was attempted.
+    pub(super) selected_provider_id: Option<String>,
 }
 
 impl TargetLoopFailures {
@@ -33,6 +35,7 @@ impl TargetLoopFailures {
             last_key_rejection: None,
             last_adapter_sse_failure: None,
             selected_credential_id: None,
+            selected_provider_id: None,
         }
     }
 }

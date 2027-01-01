@@ -2064,4 +2064,9 @@ export const ko: Catalog = {
   "Upstream providers for {model}": "{model}의 업스트림 제공업체",
   "Use OpenRouter default": "OpenRouter 기본값 사용",
   "Use up to 32 upstream providers.": "업스트림 제공업체는 최대 32개까지 사용할 수 있습니다.",
+  "{failures} of {total} requests failed ({rate})": "요청 {total}건 중 {failures}건 실패 ({rate})",
+  "View failed requests": "실패한 요청 보기",
+  "Active providers: {count}": "활성 제공자: {count}",
+  "Failed requests: {count}": "실패한 요청: {count}",
+  "Tokens (in / out)": "토큰 (입력 / 출력)",
 };

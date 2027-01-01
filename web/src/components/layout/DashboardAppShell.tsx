@@ -3,7 +3,8 @@ import { Search, X } from 'lucide-solid';
 import { DASHBOARD_VERSION } from '../../lib/version';
 import { type Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
-import { failureAlertMessage } from '../../lib/failure-rate';
+import { requestFailuresView } from '../../lib/request-intent';
+import { errorRateTone, failureAlertMessage } from '../../lib/failure-rate';
 import { pagePaths } from '../../lib/navigation';
 import LanguageSelectSolid from './LanguageSelect';
 import DashboardIconSpriteSolid from './DashboardIconSprite';
@@ -119,6 +120,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
     if (modified) return;
     event.preventDefault();
     store.dismissFailureNotice();
+    requestFailuresView();
     props.actions.onNavigate('requests');
   }
 
@@ -164,14 +166,14 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
           <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <LanguageSelectSolid locale={locale()} tr={tr()} onLocaleChange={props.actions.onLocaleChange} />
             <button type="button" class="grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-rule bg-surface hover:bg-hover" data-theme-toggle aria-label={themeToggleLabel()} title={themeToggleLabel()} onclick={() => props.actions.onThemeToggle?.()}>{themeIcon()}</button>
-            <div class="flex min-w-0 items-center gap-2 text-body font-semibold"><span class="grid size-[30px] place-items-center rounded-full bg-solid text-[color:var(--solid-ink)]" aria-hidden="true">A</span><strong class="min-w-0 truncate font-black">{tr()('ExoRoute Admin')}</strong></div>
+            <div class="flex min-w-0 items-center gap-2 text-body font-semibold max-[900px]:hidden"><span class="grid size-[30px] place-items-center rounded-full bg-solid text-[color:var(--solid-ink)]" aria-hidden="true">A</span><strong class="min-w-0 truncate font-black">{tr()('ExoRoute Admin')}</strong></div>
           </div>
         </header>
 
 
         <main id="main-content" class="content dashboard-main grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-10 p-8 [&>*]:min-w-0 [&>*]:max-w-full max-[900px]:gap-6.5 max-[900px]:px-4 max-[900px]:py-5" tabindex="-1">
-        <Show when={store.updateNotice}>{(notice) => <div class="app-alert app-alert--info" role="status"><div class="min-w-0"><strong class="app-alert__title">{tr()('Update available')}</strong><p class="app-alert__body">{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class="app-alert__action" href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class="app-alert__dismiss" aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}><X size={15} aria-hidden="true" /></button></div>}</Show>
-        <Show when={store.failureAlert}>{(alert) => <div class="app-alert app-alert--fail" role="alert"><div class="min-w-0"><strong class="app-alert__title">{tr()('High failure rate')}</strong><p class="app-alert__body">{failureAlertMessage(alert(), locale())}</p></div><a class="app-alert__action" href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="app-alert__dismiss" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}><X size={15} aria-hidden="true" /></button></div>}</Show>
+        <Show when={store.updateNotice}>{(notice) => <div class="app-alert app-alert--info" role="status"><div class="min-w-0 flex-1"><strong class="app-alert__title">{tr()('Update available')}</strong><p class="app-alert__body">{tr()('ExoRoute {latest} is available. You are running {current}.', { latest: notice().latest, current: DASHBOARD_VERSION })}</p></div><a class="app-alert__action" href={notice().url} target="_blank" rel="noopener noreferrer">{tr()('View release')}</a><button type="button" class="app-alert__dismiss" aria-label={tr()('Dismiss notification')} onclick={store.dismissUpdateNotice}><X size={15} aria-hidden="true" /></button></div>}</Show>
+        <Show when={store.navPage !== 'overview' && store.failureAlert}>{(alert) => <div class={`app-alert app-alert--${errorRateTone(alert().failures, alert().total)}`} role="alert"><div class="min-w-0 flex-1"><strong class="app-alert__title">{tr()('High failure rate')}</strong><p class="app-alert__body">{failureAlertMessage(alert(), locale())}</p></div><a class="app-alert__action" href={pagePaths.requests} onclick={handleFailureRequests}>{tr()('Requests')}</a><button type="button" class="app-alert__dismiss" aria-label={tr()('Dismiss notification')} onclick={store.dismissFailureNotice}><X size={15} aria-hidden="true" /></button></div>}</Show>
           {props.children}
         </main>
       </div>

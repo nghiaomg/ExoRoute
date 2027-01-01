@@ -2064,4 +2064,9 @@ export const es: Catalog = {
   "Upstream providers for {model}": "Proveedores upstream para {model}",
   "Use OpenRouter default": "Usar el valor predeterminado de OpenRouter",
   "Use up to 32 upstream providers.": "Usa hasta 32 proveedores upstream.",
+  "{failures} of {total} requests failed ({rate})": "{failures} de {total} solicitudes fallaron ({rate})",
+  "View failed requests": "Ver solicitudes fallidas",
+  "Active providers: {count}": "Proveedores activos: {count}",
+  "Failed requests: {count}": "Solicitudes fallidas: {count}",
+  "Tokens (in / out)": "Tokens (entrada / salida)",
 };

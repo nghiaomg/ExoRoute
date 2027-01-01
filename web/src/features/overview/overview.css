@@ -1,0 +1,15 @@
+main:has([data-overview]) :is(button, input):not([data-traffic-bucket]) { min-height: 32px; }
+
+@media (max-width: 900px), (pointer: coarse) {
+  main:has([data-overview]) :is(button, input, .app-alert__action):not([data-traffic-bucket]) { min-height: 44px; }
+}
+
+@media (max-width: 1100px) {
+  .stack-table table, .stack-table tbody, .stack-table tfoot { display: block; width: 100%; min-width: 0; }
+  .stack-table thead { display: none; }
+  .stack-table tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr)); gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .stack-table :is(td, th) { display: block; padding: 0; border: 0; text-align: left; }
+  .stack-table td:empty { display: none; }
+  .stack-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; }
+  .stack-table .stack-wide { grid-column: 1 / -1; }
+}

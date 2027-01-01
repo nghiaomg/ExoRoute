@@ -2064,4 +2064,9 @@ export const id: Catalog = {
   "Upstream providers for {model}": "Penyedia upstream untuk {model}",
   "Use OpenRouter default": "Gunakan default OpenRouter",
   "Use up to 32 upstream providers.": "Gunakan maksimal 32 penyedia upstream.",
+  "{failures} of {total} requests failed ({rate})": "{failures} dari {total} permintaan gagal ({rate})",
+  "View failed requests": "Lihat permintaan gagal",
+  "Active providers: {count}": "Penyedia aktif: {count}",
+  "Failed requests: {count}": "Permintaan gagal: {count}",
+  "Tokens (in / out)": "Token (masuk / keluar)",
 };
