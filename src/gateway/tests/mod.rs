@@ -17,6 +17,7 @@ use tokio::sync::Mutex;
 mod analytics;
 mod antigravity_passthrough;
 mod api_key_scope;
+mod auth_failure_budget;
 mod combo_fallback;
 mod cost_fallback;
 mod fallback_chat;

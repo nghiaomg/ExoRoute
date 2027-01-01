@@ -22,7 +22,7 @@ struct Entry {
     last_seen: Instant,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 enum QuotaState {
     FixedWindow { started_at: Instant, used: u32 },
     TokenBucket { tokens: u32, refilled_at: Instant },
@@ -111,6 +111,25 @@ impl RateLimiter {
     /// [`RateLimiter::check`].
     pub fn check_at(&self, key: &str, now: Instant) -> RateLimitDecision {
         self.check_at_internal(key, now, None)
+    }
+
+    /// The decision a `check` on `key` would return now, with the limiter's
+    /// current policy, without consuming quota. An unknown key is allowed and
+    /// its `remaining` is meaningless, so callers read only `allowed` and
+    /// `retry_after`.
+    pub fn peek(&self, key: &str) -> RateLimitDecision {
+        let now = shared_now_instant();
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match state.entries.get(key) {
+            Some(entry) => {
+                let mut quota = entry.quota.clone();
+                self.apply_policy(state.policy, &mut quota, now)
+            }
+            None => RateLimitDecision::allowed(0),
+        }
     }
 
     pub fn check_at_with_policy(
@@ -489,6 +508,27 @@ mod tests {
             limiter.check_at("client", start + Duration::from_secs(100)),
             RateLimitDecision::allowed(1)
         );
+    }
+
+    #[test]
+    fn peek_reports_the_next_decision_without_consuming_quota() {
+        let limiter = RateLimiter::new(config(
+            RateLimitPolicy::FixedWindow {
+                max_requests: 2,
+                window: Duration::from_secs(30),
+            },
+            8,
+        ))
+        .unwrap();
+        assert!(limiter.check("client").allowed);
+        // Peeking any number of times leaves the second request available.
+        for _ in 0..5 {
+            assert!(limiter.peek("client").allowed);
+        }
+        assert!(limiter.check("client").allowed);
+        assert!(!limiter.peek("client").allowed);
+        assert!(!limiter.check("client").allowed);
+        assert!(limiter.peek("unknown").allowed);
     }
 
     #[test]

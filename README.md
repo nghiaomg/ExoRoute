@@ -123,6 +123,7 @@ Local providers such as Ollama run on your own machine. Remote providers are alw
 - **Change the address or port:** set `EXOROUTE_HOST` and `EXOROUTE_PORT`, or pass `--host` and `--port`.
 - **Run in the background:** `./exoroute -d` (Linux and macOS).
 - **Move your data:** set `EXOROUTE_DATA_DIR`.
+- **Reach ExoRoute by another name:** if you open the dashboard through a reverse proxy or a LAN address, add that host name to `EXOROUTE_ALLOWED_HOSTS` (comma-separated, no port). Other Host values are refused with 421, which protects against DNS rebinding.
 - **Check your setup before starting:** `./exoroute --check`.
 - **Customize models and prices:** edit `~/.exoroute/providers.yaml`.
 - **Upgrading from an older install:** ExoRoute imports your old data once on first start and leaves the original untouched.

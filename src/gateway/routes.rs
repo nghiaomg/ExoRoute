@@ -102,6 +102,13 @@ pub async fn require_api_key(
         );
     }
 
+    // Refuse an address that exhausted its failure budget before any key lookup.
+    let peer_ip = crate::security::client_ip::client_ip(&request, admin.config.trust_proxy_headers);
+    let blocked = gates.gateway_auth_failure_limiter.peek(&peer_ip);
+    if !blocked.allowed {
+        return rate_limited_response(blocked.retry_after);
+    }
+
     match authenticate_client(&state, request.headers()).await {
         Ok(authenticated) => {
             let AuthenticatedClient {
@@ -228,8 +235,6 @@ pub async fn require_api_key(
             Response::from_parts(parts, Body::from_stream(body_stream))
         }
         Err(response) if response.status() == StatusCode::UNAUTHORIZED => {
-            let peer_ip =
-                crate::security::client_ip::client_ip(&request, admin.config.trust_proxy_headers);
             let decision = gates.gateway_auth_failure_limiter.check(&peer_ip);
             if !decision.allowed {
                 rate_limited_response(decision.retry_after)
