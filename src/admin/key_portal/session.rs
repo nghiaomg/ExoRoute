@@ -24,7 +24,16 @@ pub(super) const SESSION_TTL_SECONDS: u64 = 24 * 60 * 60;
 pub(super) const MAX_TOKEN_BYTES: usize = 2048;
 pub(super) const SESSION_DOMAIN: &[u8] = b"exoroute-key-portal-v1";
 
+/// Label that binds the cookie-signing key derived from the master key to its
+/// purpose. Credential encryption uses the master key directly and is unchanged.
+const COOKIE_KEY_INFO: &[u8] = b"exoroute-key-portal-cookie-signing-v1";
+
+/// Expired revocation rows checked per sweep, so a logout never scans the
+/// whole table.
+pub(super) const REVOCATION_SWEEP_BATCH: usize = 256;
+
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct LoginRequest {
     pub(super) api_key: Option<String>,
 }
@@ -134,7 +143,7 @@ pub(super) async fn revoke_key_portal_session_persisted(
 
 pub(super) async fn signing_secret(state: &crate::state::AdminRuntime) -> Result<[u8; 32], ()> {
     if let Some(master_key) = state.config.master_key {
-        return Ok(master_key);
+        return Ok(derive_cookie_signing_key(&master_key));
     }
     tracing::warn!(
         "key portal is signing sessions with the admin-key fallback because no master key is configured"
@@ -149,13 +158,15 @@ pub(super) async fn signing_secret(state: &crate::state::AdminRuntime) -> Result
     Ok(hasher.finalize().into())
 }
 
-pub(super) fn mac(secret: &[u8; 32], payload: &str) -> [u8; 32] {
-    // HMAC-SHA256 (RFC 2104) over the domain-separated payload. The former
-    // prefix construction SHA256(domain || secret || payload) is not used:
-    // HMAC is the standard MAC and carries no length-extension exposure.
+/// HMAC-SHA256 (RFC 2104) over the concatenation of `parts`.
+fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> [u8; 32] {
     const BLOCK_SIZE: usize = 64;
     let mut key_block = [0_u8; BLOCK_SIZE];
-    key_block[..secret.len()].copy_from_slice(secret);
+    if key.len() > BLOCK_SIZE {
+        key_block[..32].copy_from_slice(&Sha256::digest(key));
+    } else {
+        key_block[..key.len()].copy_from_slice(key);
+    }
     let mut inner_pad = [0_u8; BLOCK_SIZE];
     let mut outer_pad = [0_u8; BLOCK_SIZE];
     for index in 0..BLOCK_SIZE {
@@ -164,13 +175,25 @@ pub(super) fn mac(secret: &[u8; 32], payload: &str) -> [u8; 32] {
     }
     let mut inner = Sha256::new();
     inner.update(inner_pad);
-    inner.update(SESSION_DOMAIN);
-    inner.update(payload.as_bytes());
+    for part in parts {
+        inner.update(part);
+    }
     let inner_hash = inner.finalize();
     let mut outer = Sha256::new();
     outer.update(outer_pad);
     outer.update(inner_hash);
     outer.finalize().into()
+}
+
+/// HKDF-SHA256 (RFC 5869) for a single 32-byte output block: extract with an
+/// all-zero salt, then expand with the purpose label.
+pub(super) fn derive_cookie_signing_key(master_key: &[u8; 32]) -> [u8; 32] {
+    let pseudo_random_key = hmac_sha256(&[0_u8; 32], &[master_key]);
+    hmac_sha256(&pseudo_random_key, &[COOKIE_KEY_INFO, &[1_u8]])
+}
+
+pub(super) fn mac(secret: &[u8; 32], payload: &str) -> [u8; 32] {
+    hmac_sha256(secret, &[SESSION_DOMAIN, payload.as_bytes()])
 }
 
 pub(super) fn encode_session(
@@ -302,14 +325,24 @@ pub(super) fn missing_secret() -> (StatusCode, Json<Value>) {
     )
 }
 
-pub(super) async fn session_payload(
+/// The session named by a correctly signed, unexpired cookie. Revocation is
+/// not consulted here, so logout can still end a session it cannot read back.
+pub(super) async fn verified_session(
     state: &crate::state::AdminRuntime,
     headers: &HeaderMap,
 ) -> Option<SessionPayload> {
     let token = cookie_value(headers)?;
     let secret = signing_secret(state).await.ok()?;
-    let payload = decode_session(&token, &secret)?;
-    let _ = &payload;
+    decode_session(&token, &secret)
+}
+
+/// The session a request may use. Any failure to read the revocation state
+/// refuses the session: an unreadable list must never mean "not revoked".
+pub(super) async fn session_payload(
+    state: &crate::state::AdminRuntime,
+    headers: &HeaderMap,
+) -> Option<SessionPayload> {
+    let payload = verified_session(state, headers).await?;
     {
         let now = crate::state::clock::unix_seconds();
         let revoked = state
@@ -325,15 +358,22 @@ pub(super) async fn session_payload(
     }
     // Durable revocations recorded before a restart are absent from RAM;
     // consult the persisted table so a logged-out cookie stays rejected.
-    if is_revoked_persisted(state, &payload.n).await {
-        return None;
+    match is_revoked_persisted(state, &payload.n).await {
+        Ok(false) => Some(payload),
+        Ok(true) => None,
+        Err(error) => {
+            tracing::warn!(%error, "key-portal session refused: revocation state could not be read");
+            None
+        }
     }
-    Some(payload)
 }
 
-async fn is_revoked_persisted(admin: &crate::state::AdminRuntime, nonce: &str) -> bool {
+async fn is_revoked_persisted(
+    admin: &crate::state::AdminRuntime,
+    nonce: &str,
+) -> Result<bool, crate::infra::storage::StorageError> {
     let key = nonce.to_owned();
-    match admin
+    let record = admin
         .db
         .read(move |transaction| {
             transaction.get::<crate::infra::storage::Record>(
@@ -341,16 +381,61 @@ async fn is_revoked_persisted(admin: &crate::state::AdminRuntime, nonce: &str) -
                 &key,
             )
         })
-        .await
-    {
-        Ok(Some(record)) => {
-            let now = crate::state::clock::unix_seconds();
-            record
-                .optional_integer("expires_at")
-                .ok()
-                .flatten()
-                .is_some_and(|expires| expires > now)
-        }
-        _ => false,
-    }
+        .await?;
+    let now = crate::state::clock::unix_seconds();
+    Ok(match record {
+        Some(record) => record
+            .optional_integer("expires_at")?
+            .is_some_and(|expires| expires > now),
+        None => false,
+    })
+}
+
+/// Deletes revocation rows whose session has expired, at most
+/// [`REVOCATION_SWEEP_BATCH`] rows per call. A cursor carries the scan on to
+/// the next batch, so every row is reached over successive calls.
+pub(super) async fn sweep_expired_revocations(
+    admin: &crate::state::AdminRuntime,
+) -> Result<usize, crate::infra::storage::StorageError> {
+    let after = admin
+        .key_portal_revocation_cursor
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
+    let now = crate::state::clock::unix_seconds();
+    let (removed, next_cursor) = admin
+        .db
+        .write(move |transaction| {
+            let rows: Vec<(String, crate::infra::storage::Record)> = transaction
+                .scan_prefix_after(
+                    crate::infra::storage::Table::KeyPortalRevokedSessions,
+                    "",
+                    after.as_deref(),
+                    REVOCATION_SWEEP_BATCH,
+                )?;
+            let next_cursor = if rows.len() < REVOCATION_SWEEP_BATCH {
+                None
+            } else {
+                rows.last().map(|(key, _)| key.clone())
+            };
+            let mut removed = 0;
+            for (key, record) in rows {
+                let expired = record
+                    .optional_integer("expires_at")?
+                    .is_none_or(|expires| expires <= now);
+                if expired
+                    && transaction
+                        .delete(crate::infra::storage::Table::KeyPortalRevokedSessions, &key)?
+                {
+                    removed += 1;
+                }
+            }
+            Ok((removed, next_cursor))
+        })
+        .await?;
+    *admin
+        .key_portal_revocation_cursor
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = next_cursor;
+    Ok(removed)
 }

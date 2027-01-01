@@ -128,7 +128,7 @@ async fn valid_key_login_session_and_stats_are_scoped() {
         .flush()
         .await
         .expect("flush telemetry before stats");
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
 
     let response = login(&app, TOKEN_A).await;
     assert_eq!(response.status(), StatusCode::OK);
@@ -155,7 +155,7 @@ async fn valid_key_login_session_and_stats_are_scoped() {
 #[tokio::test]
 async fn invalid_revoked_and_disabled_keys_are_rejected() {
     let (database, state) = fixture().await;
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     assert_eq!(
         login(&app, "exo_bad").await.status(),
         StatusCode::UNAUTHORIZED
@@ -187,7 +187,7 @@ async fn invalid_revoked_and_disabled_keys_are_rejected() {
 #[tokio::test]
 async fn key_portal_cookie_cannot_reach_admin_routes() {
     let (_database, state) = fixture().await;
-    let key_portal = super::router().with_state(state.clone());
+    let key_portal = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&key_portal, TOKEN_A).await);
     let admin = admin_router(state.clone()).with_state(state.clone());
     for path in [
@@ -229,7 +229,7 @@ async fn stats_never_leak_another_keys_requests() {
         .flush()
         .await
         .expect("flush telemetry before stats");
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&app, TOKEN_A).await);
     let stats = json_body(get(&app, "/api/v1/key-portal/stats", &cookie).await).await;
     assert_eq!(stats["summary"]["total_requests"], 2);
@@ -244,7 +244,7 @@ async fn stats_never_leak_another_keys_requests() {
 #[tokio::test]
 async fn disabling_after_login_immediately_invalidates_session() {
     let (database, state) = fixture().await;
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&app, TOKEN_A).await);
     assert_eq!(
         get(&app, "/api/v1/key-portal/session", &cookie)
@@ -285,7 +285,7 @@ async fn disabling_after_login_immediately_invalidates_session() {
 #[tokio::test]
 async fn logout_clears_the_portal_cookie() {
     let (_database, state) = fixture().await;
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     let response = call(
         app,
         HttpRequest::builder()
@@ -318,7 +318,7 @@ async fn missing_signing_secret_fails_closed() {
     seed_api_key(&database.db, "key-a", "Key A", TOKEN_A)
         .await
         .expect("seed key");
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     let response = login(&app, TOKEN_A).await;
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     assert!(response.headers().get(header::SET_COOKIE).is_none());
@@ -336,7 +336,7 @@ async fn missing_signing_secret_fails_closed() {
 #[tokio::test]
 async fn logout_revokes_a_copied_cookie() {
     let (_database, state) = fixture().await;
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&app, TOKEN_A).await);
     assert_eq!(
         get(&app, "/api/v1/key-portal/session", &cookie)
@@ -374,7 +374,7 @@ async fn logout_revokes_a_copied_cookie() {
 #[tokio::test]
 async fn key_portal_rate_limit_is_independent_from_admin_login() {
     let (_database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let mut saw_limit = false;
     for _ in 0..8 {
         let status = login(&portal, "exo_bad").await.status();
@@ -394,7 +394,7 @@ async fn key_portal_rate_limit_is_independent_from_admin_login() {
 #[tokio::test]
 async fn authenticated_responses_have_no_store_and_scoped_cookie_path() {
     let (_database, state) = fixture().await;
-    let app = super::router().with_state(state.clone());
+    let app = super::router(&state).with_state(state.clone());
     let login_response = login(&app, TOKEN_A).await;
     assert_eq!(
         login_response
@@ -454,7 +454,7 @@ async fn authenticated_responses_have_no_store_and_scoped_cookie_path() {
 #[tokio::test]
 async fn rotating_an_api_key_invalidates_old_tokens_and_existing_sessions() {
     let (_database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let old_session = session_cookie(&login(&portal, TOKEN_A).await);
     assert_eq!(
         get(&portal, "/api/v1/key-portal/session", &old_session)
@@ -515,7 +515,7 @@ async fn rotating_an_api_key_invalidates_old_tokens_and_existing_sessions() {
 #[tokio::test]
 async fn invalid_or_unknown_stats_range_is_rejected() {
     let (_database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&portal, TOKEN_A).await);
     for path in [
         "/api/v1/key-portal/stats?range=1h",
@@ -537,7 +537,7 @@ async fn invalid_or_unknown_stats_range_is_rejected() {
 #[tokio::test]
 async fn missing_and_disabled_keys_return_the_same_unauthorized_response() {
     let (database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let missing = json_body(login(&portal, "exo_missing").await).await;
     let key_id = "key-a".to_owned();
     state
@@ -562,7 +562,7 @@ async fn missing_and_disabled_keys_return_the_same_unauthorized_response() {
 #[tokio::test]
 async fn expired_key_is_rejected_and_export_ignores_client_id() {
     let (_database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let key_id = "key-a".to_owned();
     state
         .db()
@@ -621,7 +621,7 @@ async fn expired_key_is_rejected_and_export_ignores_client_id() {
 #[tokio::test]
 async fn disabled_or_rotated_key_cannot_export_usage_after_login() {
     let (database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&portal, TOKEN_A).await);
     assert_eq!(
         get(
@@ -739,7 +739,7 @@ async fn export_and_recent_requests_find_rows_beyond_the_first_table_page() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["model"], "model-a-late");
 
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&portal, TOKEN_A).await);
     let stats = json_body(get(&portal, "/api/v1/key-portal/stats", &cookie).await).await;
     let recent = stats["recent_requests"].as_array().expect("recent array");
@@ -751,7 +751,7 @@ async fn export_and_recent_requests_find_rows_beyond_the_first_table_page() {
 #[tokio::test]
 async fn logged_out_cookie_stays_revoked_across_restart() {
     let (database, state) = fixture().await;
-    let portal = super::router().with_state(state.clone());
+    let portal = super::router(&state).with_state(state.clone());
     let cookie = session_cookie(&login(&portal, TOKEN_A).await);
     assert_eq!(
         get(&portal, "/api/v1/key-portal/session", &cookie)
@@ -776,11 +776,191 @@ async fn logged_out_cookie_stays_revoked_across_restart() {
     // A fresh runtime over the same database (restart) must still reject
     // the copied cookie: the revocation is durable now.
     let restarted = AppState::new(database.config(), database.db.clone());
-    let portal_after_restart = super::router().with_state(restarted);
+    let portal_after_restart = super::router(&state).with_state(restarted);
     assert_eq!(
         get(&portal_after_restart, "/api/v1/key-portal/session", &cookie)
             .await
             .status(),
         StatusCode::UNAUTHORIZED
     );
+}
+
+fn signed_cookie(secret: &[u8; 32], nonce: &str) -> String {
+    let payload = super::session::SessionPayload {
+        v: 1,
+        k: "key-a".to_owned(),
+        e: super::session::unix_seconds() + 3_600,
+        n: nonce.to_owned(),
+        t: "t".to_owned(),
+    };
+    super::session::encode_session(&payload, secret).expect("encode session")
+}
+
+fn cookie_headers(token: &str) -> axum::http::HeaderMap {
+    let mut headers = axum::http::HeaderMap::new();
+    headers.insert(
+        header::COOKIE,
+        axum::http::HeaderValue::from_str(&format!("{}={token}", super::session::COOKIE_NAME))
+            .expect("cookie"),
+    );
+    headers
+}
+
+async fn portal_state_with_master_key() -> (TestDatabase, AppState, [u8; 32]) {
+    let database = TestDatabase::open().await;
+    let master = [7_u8; 32];
+    let mut config = database.config();
+    config.master_key = Some(master);
+    let state = AppState::new(config, database.db.clone());
+    (database, state, master)
+}
+
+#[tokio::test]
+async fn cookies_signed_with_the_raw_master_key_are_no_longer_accepted() {
+    use super::session::{derive_cookie_signing_key, session_payload};
+    let (_database, state, master) = portal_state_with_master_key().await;
+    let legacy = signed_cookie(&master, "legacy-session");
+    assert!(
+        session_payload(&state.admin, &cookie_headers(&legacy))
+            .await
+            .is_none()
+    );
+    let current = signed_cookie(&derive_cookie_signing_key(&master), "current-session");
+    assert!(
+        session_payload(&state.admin, &cookie_headers(&current))
+            .await
+            .is_some()
+    );
+    assert_ne!(
+        derive_cookie_signing_key(&master),
+        master,
+        "the signing key is derived, not the master key"
+    );
+}
+
+#[tokio::test]
+async fn unreadable_revocation_state_refuses_the_session() {
+    use super::session::{derive_cookie_signing_key, session_payload};
+    let (database, state, master) = portal_state_with_master_key().await;
+    database
+        .db
+        .write(|transaction| {
+            transaction.put_raw(
+                crate::infra::storage::Table::KeyPortalRevokedSessions,
+                "broken-session",
+                &[0xff, 0x00, 0x13, 0x37],
+            )
+        })
+        .await
+        .expect("damage one revocation row");
+    let token = signed_cookie(&derive_cookie_signing_key(&master), "broken-session");
+    assert!(
+        session_payload(&state.admin, &cookie_headers(&token))
+            .await
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn a_logout_that_cannot_persist_the_revocation_does_not_report_success() {
+    use super::session::derive_cookie_signing_key;
+    let (_database, state, master) = portal_state_with_master_key().await;
+    // A nonce longer than the storage key limit makes the revocation write fail.
+    let overlong = "n".repeat(501);
+    let token = signed_cookie(&derive_cookie_signing_key(&master), &overlong);
+    let request = HttpRequest::builder()
+        .method("POST")
+        .uri("/api/v1/key-portal/logout")
+        .header(header::HOST, "localhost:8686")
+        .header(header::ORIGIN, "http://localhost:8686")
+        .header(
+            header::COOKIE,
+            format!("{}={token}", super::session::COOKIE_NAME),
+        )
+        .body(Body::empty())
+        .expect("logout request");
+    let response = super::handlers::logout(State(state.admin.clone()), request).await;
+    assert_eq!(
+        response.status(),
+        axum::http::StatusCode::SERVICE_UNAVAILABLE
+    );
+    assert!(
+        response.headers().get(header::SET_COOKIE).is_none(),
+        "the cookie stays so the logout can be retried"
+    );
+}
+
+#[tokio::test]
+async fn logout_revokes_the_session_durably_and_sweep_removes_only_expired_rows() {
+    use super::session::{derive_cookie_signing_key, session_payload, sweep_expired_revocations};
+    use crate::infra::storage::{Field, Record, Table};
+    let (database, state, master) = portal_state_with_master_key().await;
+    let token = signed_cookie(&derive_cookie_signing_key(&master), "ending-session");
+    let request = HttpRequest::builder()
+        .method("POST")
+        .uri("/api/v1/key-portal/logout")
+        .header(header::HOST, "localhost:8686")
+        .header(header::ORIGIN, "http://localhost:8686")
+        .header(
+            header::COOKIE,
+            format!("{}={token}", super::session::COOKIE_NAME),
+        )
+        .body(Body::empty())
+        .expect("logout request");
+    let response = super::handlers::logout(State(state.admin.clone()), request).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    // Even with the in-memory list cleared, the durable row keeps it rejected.
+    state
+        .admin
+        .key_portal_revoked
+        .write()
+        .expect("lock")
+        .clear();
+    assert!(
+        session_payload(&state.admin, &cookie_headers(&token))
+            .await
+            .is_none()
+    );
+
+    // 300 expired rows and 5 live rows: one sweep handles at most 256 rows.
+    database
+        .db
+        .write(|transaction| {
+            for index in 0..300 {
+                transaction.put(
+                    Table::KeyPortalRevokedSessions,
+                    &format!("expired-{index:03}"),
+                    &Record::new().with("expires_at", Field::I64(1)),
+                )?;
+            }
+            for index in 0..5 {
+                transaction.put(
+                    Table::KeyPortalRevokedSessions,
+                    &format!("live-{index}"),
+                    &Record::new().with("expires_at", Field::I64(i64::MAX / 2)),
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed revocations");
+    let first = sweep_expired_revocations(&state.admin)
+        .await
+        .expect("first sweep");
+    let second = sweep_expired_revocations(&state.admin)
+        .await
+        .expect("second sweep");
+    assert_eq!(first + second, 300);
+    let (expired_left, live_left): (Option<Record>, Option<Record>) = database
+        .db
+        .read(|transaction| {
+            Ok((
+                transaction.get(Table::KeyPortalRevokedSessions, "expired-000")?,
+                transaction.get(Table::KeyPortalRevokedSessions, "live-0")?,
+            ))
+        })
+        .await
+        .expect("read rows");
+    assert!(expired_left.is_none(), "expired rows are removed");
+    assert!(live_left.is_some(), "live revocations are kept");
 }
