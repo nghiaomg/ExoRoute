@@ -5,7 +5,6 @@ import { copyText } from '../../lib/clipboard';
 import { localizedError } from '../../lib/errors';
 import { formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import { labelAuthType, labelProtocol } from '../../lib/labels';
 import type { GatewayCombo, Provider, ProviderBreakdown } from '../../lib/types';
 import ProviderAvatarSolid from './ProviderAvatar';
 import { dangerIconClass } from '../../components/ui/button-classes';
@@ -26,17 +25,8 @@ export interface ProviderDetailHeaderSolidProps {
 }
 
 const actionClass = 'secondary-button inline-flex cursor-pointer items-center justify-center gap-1 rounded-control border border-transparent bg-transparent min-h-7.5 px-2 py-0 text-xs leading-tight font-medium text-ink no-underline transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
-const metaPill = 'inline-flex items-center gap-1 rounded-md border border-rule bg-surface-sunken px-2 py-0.75 text-xs text-muted';
 const telemetryCell = 'grid min-w-0 gap-0.75';
 const telemetryLabel = 'text-micro text-muted';
-const telemetryValue = 'text-body tabular-nums text-ink';
-
-function protocolTone(value?: string | null): string {
-  const protocol = (value ?? '').toLowerCase();
-  if (protocol.includes('messages') || protocol.includes('anthropic')) return 'border-fail/35 bg-fail/10 text-fail';
-  if (protocol.includes('responses')) return 'border-ok/35 bg-ok/10 text-ok';
-  return 'border-accent/25 bg-accent-tint text-accent';
-}
 
 export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSolidProps) {
   const [testing, setTesting] = createSignal(false);
@@ -45,12 +35,7 @@ export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSol
   const [testResult, setTestResult] = createSignal<'ok' | 'fail' | null>(null);
   const [testDetail, setTestDetail] = createSignal('');
   const isOAuth = createMemo(() => props.provider.capabilities?.oauth_accounts === true);
-  const authLabel = createMemo(() => isOAuth()
-    ? props.tr(props.provider.capabilities?.api_keys ? 'OAuth + API key' : 'OAuth 2.0')
-    : labelAuthType(props.provider.auth_type || 'none', props.tr));
-  const prefix = createMemo(() => props.provider.model_prefix || props.provider.id);
   const dependentCombos = createMemo(() => props.combos.filter((combo) => combo.targets.some((target) => target.provider_id === props.provider.id)));
-  const successRate = createMemo(() => props.stats ? `${Math.round(props.stats.success_rate * 10) / 10}%` : '—');
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => { if (copyTimer) clearTimeout(copyTimer); });
 
@@ -118,9 +103,6 @@ export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSol
               <button class="inline-grid size-7 place-items-center rounded-md border border-rule-strong bg-surface text-accent hover:bg-accent-tint" type="button" aria-label={copiedUrl() ? props.tr('URL copied') : props.tr('Copy URL')} title={copiedUrl() ? props.tr('URL copied') : props.tr('Copy URL')} onClick={() => void copyBaseUrl()}><Copy size={13} aria-hidden="true" /></button>
             </div>
             <div class="mt-2 flex flex-wrap gap-1.5">
-              <span class={`rounded-md border px-2 py-0.75 text-xs ${protocolTone(props.provider.preferred_protocol)}`}>{labelProtocol(props.provider.preferred_protocol, props.tr)}</span>
-              <span class={metaPill}>{authLabel()}</span>
-              <span class={metaPill}>{props.tr('Model prefix')}: <code class="font-mono">{prefix()}</code></span>
               <Show when={props.provider.invalid_api_key_count}><span class="inline-flex items-center gap-1 rounded-md border border-rule bg-surface-sunken px-2 py-0.75 text-xs text-accent">{props.provider.invalid_api_key_count} {props.tr(isOAuth() ? 'Invalid' : 'Invalid keys')}</span></Show>
             </div>
           </div>
@@ -137,10 +119,7 @@ export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSol
           </Show>
         </div>
         <Show when={testResult()}>{(result) => <p class={`m-0 text-xs ${result() === 'ok' ? 'text-ok' : 'text-accent'}`} role="status">{result() === 'ok' ? '✓' : '✕'} {testDetail()}</p>}</Show>
-        <div class="grid grid-cols-3 gap-2 border-t border-rule pt-2.5 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]" aria-label={props.tr('Provider telemetry')}>
-          <div class={telemetryCell}><span class={telemetryLabel}>{props.tr('Requests')}</span><strong class={telemetryValue}>{props.stats ? formatCount(props.stats.requests, props.locale) : '—'}</strong></div>
-          <div class={telemetryCell}><span class={telemetryLabel}>{props.tr('Success rate')}</span><strong class={telemetryValue}>{successRate()}</strong></div>
-          <div class={telemetryCell}><span class={`inline-flex items-center gap-1 ${telemetryLabel}`}>{props.tr('Average latency')}<span class="inline-flex cursor-help text-text-dim hover:text-accent" role="img" aria-label={props.tr('Latency covers the full upstream response, including streaming time.')} title={props.tr('Latency covers the full upstream response, including streaming time.')}><Info size={12} aria-hidden="true" /></span></span><strong class={telemetryValue}>{props.stats ? `${formatCount(Math.round(props.stats.average_latency_ms), props.locale)} ms` : '—'}</strong></div>
+        <div class="grid gap-2 border-t border-rule pt-2.5" aria-label={props.tr('Dependent combos')}>
           <div class={telemetryCell}><span class={telemetryLabel}>{props.tr('Dependent combos')}</span>
             <Show when={dependentCombos().length} fallback={<strong class="text-micro font-medium text-muted">{props.tr('No dependent combos')}</strong>}>
               <div class="flex flex-wrap gap-1"><For each={dependentCombos()}>{(combo) => <button class="inline-flex cursor-pointer items-center gap-0.75 rounded-full border border-rule bg-surface-sunken px-1.5 py-0.5 text-micro text-accent transition-colors hover:border-accent hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]" type="button" aria-label={props.tr('Open dependent combo {name}', { name: combo.name })} title={props.tr('Open dependent combo {name}', { name: combo.name })} onClick={() => props.onNavigateToCombo(combo.id)}>{combo.name}<ArrowUpRight size={11} aria-hidden="true" /></button>}</For></div>

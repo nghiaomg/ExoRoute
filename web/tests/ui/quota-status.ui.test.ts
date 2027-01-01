@@ -69,7 +69,7 @@ describe('quota status truthfulness', () => {
 
     renderPage();
 
-    await waitFor(() => expect(document.body.textContent).toContain('usage data'));
+    await waitFor(() => expect(document.body.textContent).toContain('No quota data reported yet'));
     expect(document.querySelector('article[id^="quota-card-"]')).toBeNull();
     expect(screen.queryByText('All providers healthy')).toBeNull();
   });

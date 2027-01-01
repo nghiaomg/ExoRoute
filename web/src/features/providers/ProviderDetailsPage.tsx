@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { Info } from 'lucide-solid';
 import { providerApi } from '../../lib/api';
 import { buttonClass } from '../../components/ui/button-classes';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
@@ -31,10 +32,11 @@ export interface ProviderDetailsPageSolidProps {
 }
 
 const tabLabels = {
-  overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', routing: 'Routing', settings: 'Settings',
+  overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', settings: 'Settings',
 } as const;
 type DetailTab = keyof typeof tabLabels;
 const panelClass = 'min-w-0 rounded-[var(--radius)] border border-rule bg-surface p-5';
+const sectionTitle = 'mb-2 text-base font-semibold';
 const kvRow = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-rule py-2 last:border-b-0';
 const kvLabel = 'text-xs text-muted';
 const kvValue = 'm-0 text-right text-body';
@@ -79,7 +81,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
       <dl class="grid gap-px overflow-hidden rounded-[var(--radius)] border border-rule bg-line sm:grid-cols-2 xl:grid-cols-4">
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Requests')}</dt><dd class={kpiValue}>{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class={kpiNote}>{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Token volume')}</dt><dd class={kpiValue}>{stats() ? formatCompactTokenTotal(stats()!.input_tokens + stats()!.output_tokens, props.locale) : '—'}</dd><p class={kpiNote}>{provider().model_count ?? 0} {props.tr('Models')}</p></div>
-        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Average latency')}</dt><dd class={kpiValue}>{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-base font-medium text-muted">ms</small></dd><p class={kpiNote}>{stats() ? formatCount(stats()!.successes, props.locale) : '—'} {props.tr('Successful')}</p></div>
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Average latency')}<span class="ml-1 inline-flex cursor-help align-middle text-text-dim hover:text-accent" role="img" aria-label={props.tr('Latency covers the full upstream response, including streaming time.')} title={props.tr('Latency covers the full upstream response, including streaming time.')}><Info size={12} aria-hidden="true" /></span></dt><dd class={kpiValue}>{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-base font-medium text-muted">ms</small></dd><p class={kpiNote}>{stats() ? formatCount(stats()!.successes, props.locale) : '—'} {props.tr('Successful')}</p></div>
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Error rate')}</dt><dd class={kpiValue}>{stats() ? `${Math.max(0, Math.round((100 - stats()!.success_rate) * 10) / 10)}%` : '—'}</dd><p class={kpiNote}>{stats() ? formatCount(stats()!.requests - stats()!.successes, props.locale) : '—'} {props.tr('Failed')}</p></div>
       </dl>
 
@@ -123,14 +125,42 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
             <ProviderKeysCardSolid {...providerKeysProps(isOAuthProvider() ? 'api_key' : undefined)} />
           </section>
         </Show>
-        <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={refreshProvider} /></div></Show>
-        <Show when={activeTab() === 'routing'}><div class={`${panelClass} grid gap-6`}><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /><ProviderOpenRouterRoutingSolid provider={provider()} tr={props.tr} /></div></Show>
+        <Show when={activeTab() === 'models'}>
+          <div class={`${panelClass} grid gap-5`}>
+            <ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={refreshProvider} />
+            <details class="group border-t border-rule pt-4">
+              <summary class="cursor-pointer text-base font-semibold">{props.tr('Per-model routing')}</summary>
+              <div class="mt-4 grid gap-6"><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /><ProviderOpenRouterRoutingSolid provider={provider()} tr={props.tr} /></div>
+            </details>
+          </div>
+        </Show>
         <Show when={activeTab() === 'settings'}>
-          <section class={panelClass}>
-            <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{props.tr('Provider settings')}</h2></div></div>
-            <dl class="grid"><div class={kvRow}><dt class={kvLabel}>{props.tr('Base URL')}</dt><dd class={`${kvValue} font-mono [overflow-wrap:anywhere]`}>{provider().base_url}</dd></div><div class={kvRow}><dt class={kvLabel}>{props.tr('Model prefix')}</dt><dd class={`${kvValue} font-mono`}>{provider().model_prefix ?? '—'}</dd></div></dl>
-            <button class={`${buttonClass('solid')} mt-4`} type="button" onClick={() => setConfigDialogOpen(true)}>{props.tr('Provider settings')}</button>
-          </section>
+          <div class="grid gap-4">
+            <section class={panelClass} aria-labelledby="settings-basic">
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="settings-basic" class={sectionTitle}>{props.tr('Basic settings')}</h2><button class={buttonClass('solid', 'sm')} type="button" onClick={() => setConfigDialogOpen(true)}>{props.tr('Provider settings')}</button></div>
+              <dl class="grid">
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Base URL')}</dt><dd class={`${kvValue} font-mono [overflow-wrap:anywhere]`}>{provider().base_url}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Protocol')}</dt><dd class={kvValue}>{provider().preferred_protocol}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Model prefix')}</dt><dd class={`${kvValue} font-mono`}>{provider().model_prefix ?? '—'}</dd></div>
+              </dl>
+            </section>
+            <section class={panelClass} aria-labelledby="settings-advanced">
+              <h2 id="settings-advanced" class={`${sectionTitle} mb-3`}>{props.tr('Advanced settings')}</h2>
+              <dl class="grid">
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Key rotation strategy')}</dt><dd class={kvValue}>{provider().key_strategy ?? '—'}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Thinking block handling')}</dt><dd class={kvValue}>{provider().thinking_mode ?? '—'}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Egress proxy')}</dt><dd class={kvValue}>{provider().proxy_id ?? props.tr('None')}</dd></div>
+                <div class={kvRow}><dt class={kvLabel}>{props.tr('Custom headers')}</dt><dd class={kvValue}>{provider().custom_headers?.length ?? 0}</dd></div>
+              </dl>
+            </section>
+            <Show when={provider().adapter_id === 'generic'}>
+              <section class="rounded-[var(--radius)] border border-fail/35 bg-surface p-5" aria-labelledby="settings-danger">
+                <h2 id="settings-danger" class={`${sectionTitle} text-fail`}>{props.tr('Danger zone')}</h2>
+                <p class="mt-1 text-body text-muted">{props.tr('Deleting a provider removes its keys and model routing. This cannot be undone.')}</p>
+                <button class={`${buttonClass('danger', 'sm')} mt-3`} type="button" onClick={() => setDeleteDialogOpen(true)}>{props.tr('Delete {name}', { name: provider().name })}</button>
+              </section>
+            </Show>
+          </div>
         </Show>
       </div>
 

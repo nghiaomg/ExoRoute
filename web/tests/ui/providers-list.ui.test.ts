@@ -52,20 +52,36 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('v2 providers list', () => {
-  test('renders sketch-style metrics, filters and cards', async () => {
+  test('lists configured providers in a table and keeps the catalog collapsed', async () => {
     renderPage();
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(true));
-    expect(document.querySelectorAll('article').length).toBe(2);
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(2));
     expect(document.querySelectorAll('dl')[0]?.querySelectorAll(':scope > div').length).toBe(4);
+    expect(document.querySelectorAll('table thead th').length).toBe(8);
+    expect(document.querySelectorAll('article').length).toBe(0);
+    expect(screen.getByRole('button', { name: 'Browse catalog' }).getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByPlaceholderText('Search providers...')).toBeTruthy();
   });
 
-  test('switches to the eight-column table view', async () => {
+  test('opens the catalog on demand and shows only presets that are not configured', async () => {
+    vi.mocked(providerApi.providerPresets).mockResolvedValue([preset, { ...preset, id: 'gamma', adapter_id: 'gamma', name: 'Gamma Cloud' }]);
     renderPage();
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(true));
-    await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(2));
+    await fireEvent.click(screen.getByRole('button', { name: 'Browse catalog' }));
+    await waitFor(() => expect(document.querySelectorAll('article').length).toBe(1));
+    expect(document.querySelector('article')?.textContent).toContain('Gamma Cloud');
+    await fireEvent.click(screen.getByRole('button', { name: 'Hide catalog' }));
     expect(document.querySelectorAll('article').length).toBe(0);
-    expect(document.querySelectorAll('table thead th').length).toBe(8);
+  });
+
+  test('shows a row status with its reason for an erroring provider', async () => {
+    vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
+      providers: { rows: [{ provider: 'alpha', requests: 10, successes: 7, success_rate: 70, average_latency_ms: 220, input_tokens: 0, output_tokens: 0 }], truncated: false },
+    }));
+    renderPage();
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(2));
+    const alpha = [...document.querySelectorAll<HTMLElement>('table tbody tr')].find((row) => row.textContent?.includes('Alpha Cloud'))!;
+    expect(alpha.textContent).toContain('Erroring');
+    expect(alpha.textContent).toContain('3 of 10 requests failed (30%)');
   });
 
   test('renders provider logo images in cards and table rows', async () => {
@@ -73,12 +89,7 @@ describe('v2 providers list', () => {
       provider('inferx', 'inferX', true, 1, 'https://cdn.example.com/inferx.png'),
     ]);
     renderPage();
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((item) => item.textContent?.includes('inferX'))).toBe(true));
-    const card = [...document.querySelectorAll('article')].find((item) => item.textContent?.includes('inferX'));
-    expect(card?.querySelector('img')?.getAttribute('src'))
-      .toBe('https://cdn.example.com/inferx.png');
-
-    await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(1));
     const row = document.querySelector('table tbody tr');
     expect(row?.querySelector('img')?.getAttribute('src'))
       .toBe('https://cdn.example.com/inferx.png');
@@ -86,14 +97,14 @@ describe('v2 providers list', () => {
 
   test('filters by search text and status', async () => {
     renderPage();
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(true));
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(2));
     await fireEvent.input(screen.getByPlaceholderText('Search providers...'), { target: { value: 'Beta' } });
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(false));
-    expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Beta Gateway'))).toBe(true);
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(1));
+    expect(document.querySelector('table tbody tr')?.textContent).toContain('Beta Gateway');
     await fireEvent.input(screen.getByPlaceholderText('Search providers...'), { target: { value: '' } });
     chooseOption(screen.getByLabelText('Filter by status'), 'Disabled');
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(false));
-    expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Beta Gateway'))).toBe(true);
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(1));
+    expect(document.querySelector('table tbody tr')?.textContent).toContain('Beta Gateway');
   });
 
   test('reuses a configured provider and only offers deletion for custom providers', async () => {
@@ -108,30 +119,27 @@ describe('v2 providers list', () => {
     const onNavigate = vi.fn();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     render(DashboardProvidersPage, { props: { tr, locale: 'en', onConnectionChange: () => {}, onProviderCountChange: () => {}, onNavigate } });
-    await waitFor(() => expect([...document.querySelectorAll('article')].some((card) => card.textContent?.includes('Alpha Cloud'))).toBe(true));
-    for (const selector of ['article', 'table tbody tr']) {
-      if (selector.startsWith('table')) await fireEvent.click(screen.getByRole('button', { name: 'Table view' }));
-      const rows = [...document.querySelectorAll<HTMLElement>(selector)];
-      const builtin = within(rows.find((row) => row.textContent?.includes('Alpha Cloud'))!);
-      const custom = within(rows.find((row) => row.textContent?.includes('My custom provider'))!);
-      expect(builtin.getByRole('button', { name: 'Test' })).toBeTruthy();
-      expect(builtin.getByRole('button', { name: 'Pause' })).toBeTruthy();
-      expect(builtin.queryByRole('button', { name: 'Delete' })).toBeNull();
-      expect(custom.getByRole('button', { name: 'Enable' })).toBeTruthy();
-      expect(custom.getByRole('button', { name: 'Delete' })).toBeTruthy();
-      await fireEvent.click(builtin.getByRole('button', { name: 'Details' }));
-    }
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(2));
+    const rows = [...document.querySelectorAll<HTMLElement>('table tbody tr')];
+    const builtin = within(rows.find((row) => row.textContent?.includes('Alpha Cloud'))!);
+    const custom = within(rows.find((row) => row.textContent?.includes('My custom provider'))!);
+    expect(builtin.getByRole('button', { name: 'Test' })).toBeTruthy();
+    expect(builtin.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    expect(builtin.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(custom.getByRole('button', { name: 'Enable' })).toBeTruthy();
+    expect(custom.getByRole('button', { name: 'Delete' })).toBeTruthy();
+    await fireEvent.click(builtin.getByRole('button', { name: 'Details' }));
     expect(onNavigate).toHaveBeenCalledWith('provider-detail:alpha');
     expect(create).not.toHaveBeenCalled();
   });
 
   test('sorts providers by request volume', async () => {
     renderPage();
-    await waitFor(() => expect(document.querySelectorAll('article').length).toBe(2));
+    await waitFor(() => expect(document.querySelectorAll('table tbody tr').length).toBe(2));
     chooseOption(screen.getByLabelText('Sort by'), 'Requests');
     await waitFor(() => {
-      const cards = [...document.querySelectorAll('article')].map((node) => node.querySelector('h3')?.textContent?.trim());
-      expect(cards[0]).toBe('Beta Gateway');
+      const names = [...document.querySelectorAll('table tbody tr strong')].map((node) => node.textContent?.trim());
+      expect(names[0]).toBe('Beta Gateway');
     });
   });
 

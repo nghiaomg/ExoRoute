@@ -615,3 +615,72 @@ async fn quota_overview_marks_adapters_without_usage_reporting_as_unsupported() 
     assert_eq!(provider["known_keys"], 0);
     assert!(provider["best_headroom_percent"].is_null());
 }
+
+fn key_probe_input(
+    adapter_id: &str,
+    base_url: &str,
+    api_key: &str,
+) -> key_probe::ProviderKeyProbeInput {
+    serde_json::from_value(json!({
+        "adapter_id": adapter_id,
+        "base_url": base_url,
+        "auth_type": "bearer",
+        "preferred_protocol": "chat_completions",
+        "api_key": api_key,
+    }))
+    .expect("probe input")
+}
+
+#[tokio::test]
+async fn key_probe_rejects_invalid_input_before_contacting_upstream() {
+    let cases = [
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "https://provider.example/v1",
+            "   ",
+            "API key must not be empty",
+        ),
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "https://provider.example/v1",
+            &"k".repeat(4097),
+            "API key is too long",
+        ),
+        (
+            "no-such-adapter",
+            "https://provider.example/v1",
+            "key",
+            "unknown provider adapter",
+        ),
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "ftp://provider.example/v1",
+            "key",
+            "Provider URL must use http or https",
+        ),
+        (
+            crate::provider_adapters::GENERIC_ADAPTER_ID,
+            "https://127.0.0.1:9/v1",
+            "key",
+            "local",
+        ),
+    ];
+    for (adapter_id, base_url, api_key, expected) in cases {
+        let database = TestDatabase::open().await;
+        let state = AppState::new(database.config(), database.db.clone());
+        let result = test_provider_key(
+            State(state.admin.clone()),
+            State(state.gates.clone()),
+            Json(key_probe_input(adapter_id, base_url, api_key)),
+        )
+        .await;
+        let (status, body) = result.expect_err("invalid probe input must be rejected");
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let message = body.0["error"]["message"].as_str().unwrap_or_default();
+        assert!(
+            message.contains(expected),
+            "{message} should contain {expected}"
+        );
+        assert!(!message.contains("kkkk"), "error must not echo the API key");
+    }
+}

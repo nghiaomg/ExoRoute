@@ -22,6 +22,8 @@ export type {
   ProviderKeyPage,
   ProviderKeyTest,
   ProviderCreateResult,
+  ProviderKeyProbeInput,
+  ProviderKeyProbeResult,
   ProviderUpdateResult,
   ProviderThinkingSettingsInput,
   ProviderThinkingSettingsResult,

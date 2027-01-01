@@ -69,6 +69,7 @@ describe('provider preset onboarding', () => {
     vi.spyOn(providerApi, 'providerPresets').mockResolvedValue([openAiPreset, vertexPreset]);
     const createProvider = vi.spyOn(providerApi, 'createProvider');
     renderPage();
+    await fireEvent.click(await screen.findByRole('button', { name: 'Browse catalog' }));
     const presetName = (await screen.findAllByText('Google Vertex AI')).find((element) => element.closest('article'));
     const card = presetName?.closest('article') as HTMLElement;
     expect(card).toBeTruthy();

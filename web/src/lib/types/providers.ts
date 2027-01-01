@@ -180,6 +180,23 @@ export interface ProviderCreateResult {
   key_tests: ProviderKeyTest[];
 }
 
+export interface ProviderKeyProbeInput {
+  adapter_id: string;
+  base_url: string;
+  auth_type: string;
+  auth_header?: string | null;
+  preferred_protocol: string;
+  api_key: string;
+}
+
+export interface ProviderKeyProbeResult {
+  test_passed: boolean;
+  test_state: string;
+  status: number | null;
+  message: string | null;
+  warning: string | null;
+}
+
 export interface ProviderUpdateResult {
   ok: boolean;
   key_tests: ProviderKeyTest[];

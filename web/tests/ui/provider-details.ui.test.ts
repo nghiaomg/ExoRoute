@@ -35,12 +35,13 @@ afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 beforeEach(() => vi.spyOn(window, 'scrollTo').mockImplementation(() => {}));
 
 describe('Solid provider details route', () => {
-  test('loads provider telemetry and renders the five detail tabs', async () => {
+  test('loads provider telemetry and renders the four detail tabs', async () => {
     setup();
     expect(await screen.findByRole('heading', { name: 'OpenAI' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Health (24h)' })).toBeTruthy();
     expect(screen.getAllByText('1,200').length).toBeGreaterThanOrEqual(2);
-    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(5);
+    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(4);
+    expect(screen.getByRole('img', { name: /Latency covers the full upstream response/ })).toBeTruthy();
     expect(screen.getByText(/curl \S+\/v1\/chat\/completions/)).toBeTruthy();
   });
 

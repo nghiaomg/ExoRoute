@@ -147,14 +147,18 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
               <dt class={METRIC_LABEL}>{props.tr('Providers Monitored')}</dt>
               <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd>
             </div>
-            <div class={METRIC}>
-              <dt class={METRIC_LABEL}>{props.tr('Avg Utilization')}</dt>
-              <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
-            </div>
-            <div class={METRIC}>
-              <dt class={METRIC_LABEL}>{props.tr('Needs Attention')}</dt>
-              <dd class={`${METRIC_VALUE} ${attention() ? 'text-warn' : ''}`}>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
-            </div>
+            <Show when={store.loading || store.avgUtil !== null}>
+              <div class={METRIC}>
+                <dt class={METRIC_LABEL}>{props.tr('Avg Utilization')}</dt>
+                <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
+              </div>
+            </Show>
+            <Show when={store.loading || store.avgUtil !== null}>
+              <div class={METRIC}>
+                <dt class={METRIC_LABEL}>{props.tr('Needs Attention')}</dt>
+                <dd class={`${METRIC_VALUE} ${attention() ? 'text-warn' : ''}`}>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
+              </div>
+            </Show>
             <div class={METRIC}>
               <dt class={METRIC_LABEL}>{props.tr('Accounts')}</dt>
               <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd>
@@ -210,8 +214,8 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                       when={searching()}
                       fallback={
                         <>
-                          <strong>{store.views.length ? props.tr('No quota data reported') : props.tr('No providers configured.')}</strong>
-                          <p class={EMPTY_TEXT}>{props.tr('No configured provider reports usage data.')}</p>
+                          <strong>{store.views.length ? props.tr('No quota data reported yet') : props.tr('No providers configured.')}</strong>
+                          <p class={EMPTY_TEXT}>{store.views.length ? props.tr('Quota appears after an upstream reports usage for one of these providers.') : props.tr('Add a provider to start tracking quota.')}</p>
                         </>
                       }
                     >

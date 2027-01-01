@@ -58,7 +58,7 @@ describe('provider detail UX', () => {
     expect(screen.getByText('Test failed').querySelector('svg')).not.toBeNull();
   });
 
-  test('built-in provider header protects deletion and explains latency', () => {
+  test('built-in provider header protects deletion', () => {
     render(ProviderDetailHeader, {
       props: {
         provider, tr, locale: 'en', combos: [combo], stats,
@@ -69,7 +69,6 @@ describe('provider detail UX', () => {
     expect(document.querySelector('.detail-actions-divider')).toBeNull();
     expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Manage keys' }).className).toContain('secondary-button');
-    expect(screen.getByRole('img', { name: /Latency covers the full upstream response/ })).toBeTruthy();
     globalThis.pill = screen.getByRole('button', { name: 'Open dependent combo hy4-flash' });
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(pill.getAttribute('title')).toBe('Open dependent combo hy4-flash');

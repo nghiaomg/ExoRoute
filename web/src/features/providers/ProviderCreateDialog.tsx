@@ -20,6 +20,7 @@ interface ProviderCreateDialogSolidProps {
 }
 
 const defaultProtocols: Protocol[] = ['chat_completions', 'responses', 'messages'];
+type KeyProbeState = { status: 'testing' } | { status: 'done'; passed: boolean; text: string };
 const fieldLabelClass = 'grid min-w-0 content-start gap-1.5 text-xs font-medium';
 
 export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSolidProps) {
@@ -29,6 +30,38 @@ export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSol
   const [logoUrl, setLogoUrl] = createSignal('');
   const [modelPrefix, setModelPrefix] = createSignal('');
   const [keyDrafts, setKeyDrafts] = createSignal<string[]>(['']);
+  const [keyProbes, setKeyProbes] = createSignal<Record<number, KeyProbeState>>({});
+  const clearProbe = (index: number) => setKeyProbes((current) => {
+    const next = { ...current };
+    delete next[index];
+    return next;
+  });
+  async function testKey(index: number): Promise<void> {
+    const key = keyDrafts()[index]?.trim();
+    if (!key) return;
+    setKeyProbes((current) => ({ ...current, [index]: { status: 'testing' } }));
+    try {
+      const result = await providerApi.testProviderKey({
+        adapter_id: customPreset()?.adapter_id ?? 'generic',
+        base_url: baseUrl().trim(),
+        auth_type: authType() === 'none' ? 'bearer' : authType(),
+        auth_header: authType() === 'header' ? authHeader().trim() : null,
+        preferred_protocol: protocol(),
+        api_key: key,
+      });
+      setKeyProbes((current) => ({
+        ...current,
+        [index]: result.test_passed
+          ? { status: 'done', passed: true, text: props.tr('Key works.') }
+          : { status: 'done', passed: false, text: result.message ?? props.tr('Key test failed.') },
+      }));
+    } catch (cause) {
+      setKeyProbes((current) => ({
+        ...current,
+        [index]: { status: 'done', passed: false, text: localizedError(cause, 'Could not test this key.', props.tr) },
+      }));
+    }
+  }
   const [headerDrafts, setHeaderDrafts] = createSignal<Array<{ name: string; value: string }>>([]);
   const [authType, setAuthType] = createSignal('bearer');
   const [authHeader, setAuthHeader] = createSignal('x-api-key');
@@ -130,7 +163,7 @@ export default function ProviderCreateDialogSolid(props: ProviderCreateDialogSol
 
             <section class="grid gap-2">
               <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-xs">{props.tr('API keys')} <span class="font-normal text-muted">{props.tr('Each key is tested before it is saved')}</span></strong><button class={buttonClass('default', 'sm')} type="button" onClick={() => setKeyDrafts((items) => [...items, ''])}><Plus size={13} />{props.tr('Add another key')}</button></div>
-              <For each={keyDrafts()}>{(key, index) => <div class="flex w-full min-w-0 items-center gap-1"><PasswordInputSolid label="" value={key} input={{ placeholder: props.tr('API key {index}', { index: index() + 1 }), autocomplete: 'new-password' }} visibilityToggleLabel={props.tr('Toggle API key visibility')} className="min-w-0 flex-1" ariaLabel={props.tr('API key {index}', { index: index() + 1 })} errorText="" helperText="" onValueChange={(value) => setKeyDrafts((items) => items.map((item, itemIndex) => itemIndex === index() ? value : item))} />{keyDrafts().length > 1 && <button class={buttonClass('ghost', 'icon')} type="button" aria-label={props.tr('Remove key field')} title={props.tr('Remove key field')} onClick={() => setKeyDrafts((items) => items.filter((_, itemIndex) => itemIndex !== index()))}><X size={15} /></button>}</div>}</For>
+              <For each={keyDrafts()}>{(key, index) => <div class="grid w-full min-w-0 gap-1"><div class="flex w-full min-w-0 items-center gap-1"><PasswordInputSolid label="" value={key} input={{ placeholder: props.tr('API key {index}', { index: index() + 1 }), autocomplete: 'new-password' }} visibilityToggleLabel={props.tr('Toggle API key visibility')} className="min-w-0 flex-1" ariaLabel={props.tr('API key {index}', { index: index() + 1 })} errorText="" helperText="" onValueChange={(value) => { clearProbe(index()); setKeyDrafts((items) => items.map((item, itemIndex) => itemIndex === index() ? value : item)); }} /><button class={buttonClass('default', 'sm')} type="button" disabled={!key.trim() || !baseUrl().trim() || keyProbes()[index()]?.status === 'testing'} onClick={() => void testKey(index())}>{keyProbes()[index()]?.status === 'testing' ? props.tr('Testing key…') : props.tr('Test key')}</button>{keyDrafts().length > 1 && <button class={buttonClass('ghost', 'icon')} type="button" aria-label={props.tr('Remove key field')} title={props.tr('Remove key field')} onClick={() => { setKeyProbes({}); setKeyDrafts((items) => items.filter((_, itemIndex) => itemIndex !== index())); }}><X size={15} /></button>}</div><Show when={keyProbes()[index()]?.status === 'done'}>{(() => { const probe = keyProbes()[index()]; return probe && probe.status === 'done' ? <p class={probe.passed ? 'm-0 text-xs text-ok' : 'm-0 text-xs text-fail'} role="status">{probe.passed ? '✓' : '✕'} {probe.text}</p> : null; })()}</Show></div>}</For>
               <p class="m-0 text-xs leading-normal text-muted">{props.tr('Keys are tested while saving. A failed test shows a warning, but the provider and key are still saved.')}</p>
             </section>
 

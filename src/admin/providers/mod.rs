@@ -6,6 +6,7 @@ pub(crate) mod crud_update;
 pub(crate) mod custom_headers;
 pub(crate) mod deletion;
 pub(crate) mod indexing;
+pub(crate) mod key_probe;
 pub(crate) mod keys;
 pub(crate) mod lifecycle;
 pub(crate) mod models_import;
@@ -71,6 +72,7 @@ pub(crate) use custom_headers::validate_custom_header_entries;
 pub(crate) use deletion::{
     delete_provider, provider_deletion_recovery_worker, retire_unregistered_provider_adapters,
 };
+pub(crate) use key_probe::test_provider_key;
 pub(crate) use keys::{
     add_provider_key_with_id, create_provider_key, delete_provider_key, list_provider_keys,
     swap_provider_key_order, update_provider_key,

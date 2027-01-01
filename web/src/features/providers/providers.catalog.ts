@@ -19,6 +19,7 @@ export interface ProviderCatalogEntry {
 
 export interface ProviderMetric {
   requests: number;
+  failures: number;
   latency: number;
   errorRate: number;
 }

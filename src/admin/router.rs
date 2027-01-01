@@ -31,6 +31,10 @@ fn provider_routes() -> Router<AppState> {
             get(providers::list_providers).post(providers::create_provider),
         )
         .route(
+            "/api/v1/admin/providers/key-test",
+            post(providers::test_provider_key),
+        )
+        .route(
             "/api/v1/admin/providers/{id}/keys",
             get(providers::list_provider_keys).post(providers::create_provider_key),
         )
