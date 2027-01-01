@@ -96,7 +96,7 @@ pub(crate) fn router(state: AppState) -> Router {
         .route("/health/ready", get(crate::gateway::readiness))
         .route("/ready", get(crate::gateway::readiness))
         .merge(gateway)
-        .merge(crate::admin::key_portal::router())
+        .merge(crate::admin::key_portal::router(&state))
         .merge(admin)
         .merge(crate::mcp::router(&state))
         .fallback(axum::routing::get(crate::static_assets::serve))
@@ -109,7 +109,39 @@ pub(crate) fn router(state: AppState) -> Router {
                 )
             },
         ))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            require_allowed_host,
+        ))
         .with_state(state)
+}
+
+/// Refuses requests addressed to a host that is neither loopback nor listed in
+/// `EXOROUTE_ALLOWED_HOSTS`. The refusal does not echo the host back.
+async fn require_allowed_host(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    request: axum::http::Request<axum::body::Body>,
+    next: middleware::Next,
+) -> axum::response::Response {
+    use crate::security::host_allowlist::{HostRefusal, check_host};
+    use axum::response::IntoResponse;
+    match check_host(request.headers(), &state.admin.config.allowed_hosts) {
+        Ok(()) => next.run(request).await,
+        Err(refusal) => {
+            let message = match refusal {
+                HostRefusal::Ambiguous => "the request has more than one Host header",
+                HostRefusal::NotAllowed => {
+                    "this host name is not allowed: add it to EXOROUTE_ALLOWED_HOSTS (comma-separated, without a port) and restart ExoRoute"
+                }
+            };
+            tracing::warn!(reason = ?refusal, "request refused by the Host allowlist");
+            (
+                axum::http::StatusCode::MISDIRECTED_REQUEST,
+                axum::Json(serde_json::json!({"error": {"message": message}})),
+            )
+                .into_response()
+        }
+    }
 }
 
 pub(crate) async fn shutdown_signal(state: AppState) {

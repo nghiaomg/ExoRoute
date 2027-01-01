@@ -14,6 +14,97 @@ use axum::{
 };
 use serde_json::json;
 
+/// Index of the credential flow a request path belongs to, if any.
+fn auth_flow_index(path: &str) -> Option<usize> {
+    match path {
+        "/api/v1/admin/auth/login" => Some(0),
+        "/api/v1/admin/auth/reauth" => Some(1),
+        "/api/v1/admin/settings/admin-password" => Some(2),
+        "/api/v1/key-portal/login" => Some(3),
+        _ => None,
+    }
+}
+
+/// Counts and logs refused credential requests: 401, 429, 403 and 415 on the
+/// four credential endpoints. Logs carry the flow, the refusal kind and the
+/// client address, never the submitted password or key.
+pub(crate) async fn record_auth_refusal(
+    State(state): State<AdminRuntime>,
+    request: Request<axum::body::Body>,
+    next: Next,
+) -> Response {
+    let Some(flow) = auth_flow_index(request.uri().path()) else {
+        return next.run(request).await;
+    };
+    let client =
+        crate::security::client_ip::client_address(&request, state.config.trust_proxy_headers);
+    let response = next.run(request).await;
+    let reason = match response.status() {
+        StatusCode::UNAUTHORIZED => 0,
+        StatusCode::TOO_MANY_REQUESTS => 1,
+        StatusCode::FORBIDDEN => 2,
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => 3,
+        _ => return response,
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    if reason == 0 {
+        state.auth_refusals.note_global_failure(now);
+    }
+    if state.auth_refusals.record(flow, reason, now) {
+        tracing::warn!(
+            flow = crate::state::AUTH_FLOWS[flow],
+            reason = crate::state::AUTH_REFUSAL_REASONS[reason],
+            client = %client,
+            "admin credential request refused (further refusals are counted, not logged, for a few seconds)"
+        );
+    }
+    response
+}
+
+/// Refuses a login request that a browser on another site could have sent.
+/// It runs before the login limiter, so a forged request consumes no attempt.
+/// A request with neither `Origin` nor `Sec-Fetch-Site` comes from a
+/// non-browser client, which a cross-site page cannot forge: browsers always
+/// attach `Origin` to a cross-site POST. Every login still needs a JSON body,
+/// which a cross-site simple request cannot send.
+pub(crate) async fn require_login_origin(
+    State(state): State<AdminRuntime>,
+    request: Request<axum::body::Body>,
+    next: Next,
+) -> Response {
+    let browser_initiated = request.headers().contains_key(axum::http::header::ORIGIN)
+        || request.headers().contains_key("sec-fetch-site");
+    if browser_initiated
+        && let Some(reason) = super::cookie_policy::same_origin_rejection(&state, &request)
+    {
+        let message = if reason == "origin-scheme-mismatch" {
+            "the page is served over HTTPS but ExoRoute received plain HTTP: put ExoRoute behind a TLS reverse proxy that sends X-Forwarded-Proto: https, and set EXOROUTE_TRUST_PROXY_HEADERS=true"
+        } else {
+            "cross-origin login refused"
+        };
+        return super::errors::fail(StatusCode::FORBIDDEN, message).into_response();
+    }
+    if !is_json_request(&request) {
+        return super::errors::fail(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "login requires an application/json body",
+        )
+        .into_response();
+    }
+    next.run(request).await
+}
+
+fn is_json_request(request: &Request<axum::body::Body>) -> bool {
+    request
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+}
+
 pub(crate) async fn rate_limit_admin_login(
     State(state): State<AdminRuntime>,
     request: Request<axum::body::Body>,

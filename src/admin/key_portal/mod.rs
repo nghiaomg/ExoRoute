@@ -30,9 +30,20 @@ pub(crate) use crate::infra::db::api_keys::{
 };
 pub(crate) use export::{export_rows, usage_csv};
 
-pub(crate) fn router() -> Router<AppState> {
+pub(crate) fn router(state: &AppState) -> Router<AppState> {
     Router::new()
-        .route("/api/v1/key-portal/login", post(handlers::login))
+        .route(
+            "/api/v1/key-portal/login",
+            post(handlers::login)
+                .route_layer(axum::middleware::from_fn_with_state(
+                    state.clone(),
+                    crate::admin::gates::require_login_origin,
+                ))
+                .route_layer(axum::middleware::from_fn_with_state(
+                    state.clone(),
+                    crate::admin::gates::record_auth_refusal,
+                )),
+        )
         .route("/api/v1/key-portal/logout", post(handlers::logout))
         .route("/api/v1/key-portal/session", get(handlers::session))
         .route("/api/v1/key-portal/stats", get(handlers::stats))

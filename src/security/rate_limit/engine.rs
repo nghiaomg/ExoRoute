@@ -12,6 +12,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const PRUNE_BATCH_SIZE: usize = 1_024;
+/// Key of the shared quota that newcomers use once the table is full. It holds
+/// a NUL byte, which no client address or key identifier can contain.
+const OVERFLOW_KEY: &str = "\u{0}overflow";
 
 #[derive(Debug)]
 struct Entry {
@@ -215,8 +218,23 @@ impl RateLimiter {
         }
 
         if state.entries.len() >= self.config.max_entries {
-            // Do not evict a live identity: doing so would reset its quota.
-            return RateLimitDecision::denied_without_estimate();
+            // Live identities are never evicted, because that would reset their
+            // quota. A new identity shares one overflow quota instead, so a full
+            // table throttles newcomers together rather than refusing all of them.
+            if let Some(entry) = state.entries.get_mut(OVERFLOW_KEY) {
+                entry.last_seen = now;
+                return self.apply_policy(policy, &mut entry.quota, now);
+            }
+            let (quota, decision) = Self::initial_quota(policy, now);
+            state.entries.insert(
+                OVERFLOW_KEY.to_owned(),
+                Entry {
+                    quota,
+                    last_seen: now,
+                },
+            );
+            state.prune_queue.push_back(OVERFLOW_KEY.to_owned());
+            return decision;
         }
 
         let (quota, decision) = Self::initial_quota(policy, now);
@@ -474,7 +492,7 @@ mod tests {
     }
 
     #[test]
-    fn full_map_denies_new_identities_without_evicting_existing_quota() {
+    fn full_map_shares_one_overflow_quota_without_evicting_existing_quota() {
         let limiter = RateLimiter::new(config(
             RateLimitPolicy::FixedWindow {
                 max_requests: 1,
@@ -485,14 +503,17 @@ mod tests {
         .unwrap();
         let start = Instant::now();
         assert!(limiter.check_at("known", start).allowed);
-        assert!(!limiter.check_at("attacker-1", start).allowed);
-        assert_eq!(limiter.entry_count(), 1);
+        // The first newcomer uses the shared overflow quota and is admitted.
+        assert!(limiter.check_at("attacker-1", start).allowed);
+        // A second newcomer shares that quota, so it is refused.
+        assert!(!limiter.check_at("attacker-2", start).allowed);
+        // The live identity keeps its own quota, which is already used up.
         assert!(
             !limiter
                 .check_at("known", start + Duration::from_secs(1))
                 .allowed
         );
-        assert_eq!(limiter.entry_count(), 1);
+        assert_eq!(limiter.entry_count(), 2);
     }
 
     #[test]
@@ -507,18 +528,20 @@ mod tests {
         .unwrap();
         let start = Instant::now();
         assert!(limiter.check_at("old", start).allowed);
+        // The table is full, so the newcomer uses the shared overflow quota.
         assert!(
-            !limiter
+            limiter
                 .check_at("new", start + Duration::from_secs(6))
                 .allowed
         );
-        // Once both the idle TTL and window have elapsed, pruning makes room.
+        assert_eq!(limiter.entry_count(), 2);
+        // Once the idle entries have pruned, the table stays bounded.
         assert!(
             limiter
                 .check_at("new", start + Duration::from_secs(11))
                 .allowed
         );
-        assert_eq!(limiter.entry_count(), 1);
+        assert!(limiter.entry_count() <= 2);
     }
 
     #[test]
