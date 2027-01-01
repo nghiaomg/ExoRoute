@@ -2,7 +2,7 @@
 //!
 //! Qoder implements a PKCE + device-token flow:
 //! 1. ExoRoute generates a PKCE pair, nonce (UUID), and machine_id (UUID) locally.
-//! 2. The user visits https://qoder.com/device/selectAccounts (or .cn) in their browser.
+//! 2. The user visits <https://qoder.com/device/selectAccounts> (or .cn) in their browser.
 //! 3. ExoRoute polls openapi.qoder.sh/api/v1/deviceToken/poll (or .cn) until authorized.
 //! 4. Upstream issues a `dt-...` device token along with user details.
 

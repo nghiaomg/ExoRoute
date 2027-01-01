@@ -2,7 +2,7 @@ import { Copy } from 'lucide-solid';
 import { Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
 import type { Translate } from '../../lib/format';
-import { CARD, MONO, TEXT_LINK } from './overview.classes';
+import { CARD, MONO } from './overview.classes';
 import type { OverviewTone } from './overview.data';
 
 export interface OverviewStatusBarSolidProps {

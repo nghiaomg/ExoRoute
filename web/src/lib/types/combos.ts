@@ -1,4 +1,4 @@
-import type { ComboProtocol, Protocol, UpstreamProtocol } from './protocols';
+import type { ComboProtocol, UpstreamProtocol } from './protocols';
 
 export interface ComboTarget {
   provider_id: string;

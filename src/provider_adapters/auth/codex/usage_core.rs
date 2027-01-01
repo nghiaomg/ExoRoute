@@ -1,6 +1,6 @@
 //! Parsing for the OpenAI Codex usage and quota response.
 //!
-//! The HTTP/authentication lifecycle stays in [`super::usage`]. This module
+//! The HTTP/authentication lifecycle stays in `super::usage`. This module
 //! owns only the provider response shape, normalization, and the bounded
 //! quota projection used by the dashboard.
 

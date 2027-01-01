@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
-import { AlertTriangle, KeyRound, LoaderCircle, RefreshCw, Trash2, UserRound } from 'lucide-solid';
+import { KeyRound, LoaderCircle, RefreshCw, Trash2, UserRound } from 'lucide-solid';
 import { providerApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';

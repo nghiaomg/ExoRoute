@@ -1,7 +1,7 @@
 //! Codex OAuth account lifecycle split by concern: account records in
 //! [`account`], the OAuth/PKCE flow in [`oauth`], token/JWT helpers in
 //! [`token`], usage HTTP fetching in [`usage`], and provider response
-//! parsing in [`usage_core`].
+//! parsing in `usage_core`.
 
 use crate::infra::storage::{Field, StorageError, Table};
 use crate::security::egress;
