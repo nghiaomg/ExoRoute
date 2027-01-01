@@ -308,11 +308,24 @@ impl ProviderUsageRuntime {
         provider_ids: &[String],
         now_unix_seconds: i64,
     ) -> HashMap<String, ProviderQuotaSummary> {
+        self.quota_summaries_at(
+            provider_ids,
+            now_unix_seconds,
+            crate::state::clock::now_instant(),
+        )
+        .await
+    }
+
+    async fn quota_summaries_at(
+        &self,
+        provider_ids: &[String],
+        now_unix_seconds: i64,
+        now: std::time::Instant,
+    ) -> HashMap<String, ProviderQuotaSummary> {
         let mut summaries: HashMap<String, ProviderQuotaSummary> = HashMap::new();
         if provider_ids.is_empty() {
             return summaries;
         }
-        let now = crate::state::clock::now_instant();
         let cache = self.cache.lock().await;
         for entry in cache.values() {
             if !provider_ids.iter().any(|id| id == &entry.provider_id) {

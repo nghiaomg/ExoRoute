@@ -31,7 +31,9 @@ pub(crate) struct Cli {
     pub(crate) command: Command,
     pub(crate) overrides: Vec<(&'static str, String)>,
     pub(crate) detach: bool,
+    #[cfg_attr(not(unix), allow(dead_code))]
     pub(crate) pid_file: Option<PathBuf>,
+    #[cfg_attr(not(unix), allow(dead_code))]
     pub(crate) pid_file_is_default: bool,
 }
 

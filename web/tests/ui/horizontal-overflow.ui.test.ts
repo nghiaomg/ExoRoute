@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const SRC = join(process.cwd(), 'src');
@@ -55,7 +55,7 @@ function declarations(rules: Rule[], selector: string, mediaFilter: (media: stri
   return out;
 }
 
-const sheets = stylesheets(SRC).map((path) => ({ path, label: relative(process.cwd(), path), rules: parseRules(readFileSync(path, 'utf8')) }));
+const sheets = stylesheets(SRC).map((path) => ({ path, label: relative(process.cwd(), path).split(sep).join('/'), rules: parseRules(readFileSync(path, 'utf8')) }));
 const v2 = sheets.find((sheet) => sheet.label === 'src/styles/components.css');
 if (!v2) throw new Error('src/styles/components.css is missing');
 const v2Rules = v2.rules;

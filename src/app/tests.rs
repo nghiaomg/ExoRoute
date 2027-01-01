@@ -297,7 +297,9 @@ async fn gateway_rate_limit_returns_retry_after_and_updates_usage_in_storage() {
 }
 
 mod cli {
-    use crate::app::cli::{Cli, Command, default_pid_file, parse};
+    #[cfg(unix)]
+    use crate::app::cli::default_pid_file;
+    use crate::app::cli::{Cli, Command, parse};
 
     fn parse_args(args: &[&str]) -> Cli {
         parse(args.iter().map(|arg| arg.to_string())).expect("arguments parse")
@@ -400,6 +402,13 @@ mod cli {
         assert!(parse_error(&["--port"]).contains("requires a value"));
     }
 
+    #[cfg(not(unix))]
+    #[test]
+    fn detach_is_rejected_where_unix_detach_is_unavailable() {
+        assert!(parse_error(&["-d"]).contains("only supported on Unix"));
+    }
+
+    #[cfg(unix)]
     #[test]
     fn detach_requires_serve_and_pid_file_requires_detach() {
         let cli = parse_args(&["--detach", "--pid-file", "/tmp/exoroute.pid"]);
@@ -415,6 +424,7 @@ mod cli {
         assert!(parse_error(&["-P", "/tmp/exoroute.pid"]).contains("--detach"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn detach_defaults_the_pid_file_into_the_app_dir() {
         let cli = parse_args(&["-d"]);
@@ -426,6 +436,7 @@ mod cli {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn pid_file_value_is_optional() {
         let short = parse_args(&["-d", "-P"]);
