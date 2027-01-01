@@ -10,7 +10,29 @@ use crate::infra::storage::{
     database::{self, request_log_path_for},
     fs_guard, sql,
 };
-use rusqlite::OpenFlags;
+use rusqlite::{OpenFlags, TransactionBehavior};
+
+/// Key of the single `admin_auth` row, as written by `infra::db`.
+const ADMIN_AUTH_KEY: &str = "singleton";
+
+/// Tables whose contents come from the file as it is now, when that file can
+/// still be read: the admin credential and gateway API keys, with their
+/// indexes, and the key-portal revocation list.
+const CURRENT_SECURITY_TABLES: [Table; 5] = [
+    Table::AdminAuth,
+    Table::ApiKeys,
+    Table::ApiKeyIndex,
+    Table::ApiKeyTokenIndex,
+    Table::KeyPortalRevokedSessions,
+];
+
+/// Tables a restore always empties: every admin session and refresh token is
+/// ended, whatever the snapshot contained.
+const SESSION_TABLES: [Table; 3] = [
+    Table::AdminSessionFamilies,
+    Table::AdminRefreshTokens,
+    Table::SessionIndex,
+];
 use std::{
     fs,
     io::Write,
@@ -336,6 +358,77 @@ pub struct RestoreOutcome {
     pub quarantine: PathBuf,
     /// Readable rows recovered from the damaged file, when one was present.
     pub salvaged: Option<Vec<TableReport>>,
+    /// True when the current file could not be read, so the restored gateway
+    /// keys may have been revoked or rotated after the snapshot and must be
+    /// rotated by the operator. The admin is also forced to change the password.
+    pub key_rotation_required: bool,
+}
+
+/// Bring the restored file up to date on everything a restore must not bring
+/// back. Sessions and refresh tokens are always ended. When `current` (the
+/// file that was moved aside) still passes its checks, the admin credential,
+/// gateway API keys and revocation list are copied from it, so a password
+/// change, key deletion, disable or rotation made after the snapshot stays in
+/// effect. Otherwise the admin must change the password, and the function
+/// returns `true` so the caller can tell the operator to rotate every key.
+fn keep_current_security_state(
+    restored: &Path,
+    current: Option<&Path>,
+) -> Result<bool, StorageError> {
+    let readable = match current {
+        Some(path) => verify_database_file(path).is_ok().then_some(path),
+        None => None,
+    };
+    let mut connection = database::open_connection(restored, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    if let Some(path) = readable {
+        connection.execute("ATTACH DATABASE ?1 AS current", [path.to_string_lossy()])?;
+    }
+    let result = apply_security_state(&mut connection, readable.is_some());
+    if readable.is_some() {
+        connection.execute("DETACH DATABASE current", [])?;
+    }
+    result
+}
+
+fn apply_security_state(
+    connection: &mut rusqlite::Connection,
+    copy_current: bool,
+) -> Result<bool, StorageError> {
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    for table in SESSION_TABLES {
+        sql::clear_table(&transaction, table)?;
+    }
+    if copy_current {
+        for table in CURRENT_SECURITY_TABLES {
+            transaction.execute(&format!("DELETE FROM main.{}", table.name()), [])?;
+            transaction.execute(
+                &format!(
+                    "INSERT INTO main.{name} (key, encoding, value, checksum) \
+                     SELECT key, encoding, value, checksum FROM current.{name}",
+                    name = table.name()
+                ),
+                [],
+            )?;
+        }
+        transaction.commit()?;
+        return Ok(false);
+    }
+    // No readable current file: the restored credential may be one that was
+    // changed or revoked since the snapshot, so it must be replaced at login.
+    let mut auth = sql::get_value::<crate::infra::storage::Record>(
+        &transaction,
+        Table::AdminAuth,
+        ADMIN_AUTH_KEY,
+    )?;
+    if let Some(record) = auth.as_mut() {
+        record.insert(
+            "must_change_password",
+            crate::infra::storage::Field::Bool(true),
+        );
+        sql::put_value(&transaction, Table::AdminAuth, ADMIN_AUTH_KEY, record)?;
+    }
+    transaction.commit()?;
+    Ok(true)
 }
 
 /// Replace the database with `snapshot`, keeping the current files in
@@ -347,12 +440,19 @@ pub fn restore_snapshot(
 ) -> Result<RestoreOutcome, StorageError> {
     verify_database_file(snapshot)?;
     let quarantine = quarantine_directory(backup_dir)?;
+    let current_readable = verify_database_file(database).is_ok();
     move_aside(database, &quarantine)?;
     install_snapshot(snapshot, database)?;
+    let current = match current_readable {
+        true => Some(quarantined_current(database, &quarantine)?),
+        false => None,
+    };
+    let key_rotation_required = keep_current_security_state(database, current.as_deref())?;
     Ok(RestoreOutcome {
         snapshot: snapshot.to_path_buf(),
         quarantine,
         salvaged: None,
+        key_rotation_required,
     })
 }
 
@@ -365,6 +465,14 @@ pub enum RecoverOutcome {
     /// directory and the next open starts an empty one.
     RequestLogsReset(PathBuf),
     Restored(RestoreOutcome),
+}
+
+/// Where [`move_aside`] put the database file itself.
+fn quarantined_current(database: &Path, quarantine: &Path) -> Result<PathBuf, StorageError> {
+    let name = database
+        .file_name()
+        .ok_or_else(|| StorageError::Invalid("database path has no file name".to_owned()))?;
+    Ok(quarantine.join(name))
 }
 
 /// Whether the request-log file exists and passes its integrity check.
@@ -408,8 +516,13 @@ pub fn recover(
     } else {
         None
     };
+    let current = match main_healthy {
+        true => Some(quarantined_current(database, &quarantine)?),
+        false => None,
+    };
     move_aside(database, &quarantine)?;
     install_snapshot(&snapshot.path, database)?;
+    let key_rotation_required = keep_current_security_state(database, current.as_deref())?;
     // A damaged request-log file is moved aside too; the next open starts an
     // empty one. Its rows are telemetry and stay in quarantine.
     if !requests_healthy {
@@ -419,5 +532,6 @@ pub fn recover(
         snapshot: snapshot.path.clone(),
         quarantine,
         salvaged,
+        key_rotation_required,
     }))
 }

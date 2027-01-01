@@ -115,6 +115,8 @@ pub enum AdminStepUpScope {
     DatabaseExport,
     DatabaseImport,
     RequestLogDeletion,
+    /// Sending a provider's stored credentials to a new origin or proxy.
+    ProviderEndpointChange,
 }
 
 #[derive(Clone)]

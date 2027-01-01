@@ -1,4 +1,6 @@
 export const en = {
+  "Changing where this provider sends its API keys needs your admin password.": "Changing where this provider sends its API keys needs your admin password.",
+  "Confirm": "Confirm",
   "Across providers": "Across providers",
   "By provider": "By provider",
   "Quota views": "Quota views",

@@ -23,6 +23,7 @@ mod fallback_chat;
 mod fallback_messages;
 mod gemini_client;
 mod key_rotation;
+mod key_rpm;
 mod model_effort;
 mod nested_combo;
 mod opencode_passthrough;

@@ -145,6 +145,7 @@ pub(crate) async fn reauthenticate(
         "database_export" => AdminStepUpScope::DatabaseExport,
         "database_import" => AdminStepUpScope::DatabaseImport,
         "request_log_deletion" => AdminStepUpScope::RequestLogDeletion,
+        "provider_endpoint_change" => AdminStepUpScope::ProviderEndpointChange,
         _ => {
             return Err(fail(
                 StatusCode::BAD_REQUEST,

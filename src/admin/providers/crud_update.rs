@@ -30,15 +30,47 @@ use crate::{
 };
 use axum::{
     Json,
-    extract::{Path, State},
-    http::StatusCode,
+    extract::{Extension, Path, State},
+    http::{HeaderMap, StatusCode},
 };
 use serde_json::json;
+
+/// Whether a provider update would send its stored credentials somewhere new:
+/// a different scheme, host or port, or a different proxy. An unparseable
+/// stored origin counts as changed, so the check fails closed.
+fn provider_route_changed(
+    stored_base_url: &str,
+    next_base_url: &str,
+    stored_proxy_id: Option<&str>,
+    proxy_update: &super::provider_view::ProxyBindingUpdate,
+) -> bool {
+    let origin_changed = match (
+        reqwest::Url::parse(stored_base_url),
+        reqwest::Url::parse(next_base_url),
+    ) {
+        (Ok(stored), Ok(next)) => {
+            stored.scheme() != next.scheme()
+                || stored.host_str() != next.host_str()
+                || stored.port_or_known_default() != next.port_or_known_default()
+        }
+        _ => true,
+    };
+    let proxy_changed = match proxy_update {
+        super::provider_view::ProxyBindingUpdate::Unchanged => false,
+        super::provider_view::ProxyBindingUpdate::Clear => stored_proxy_id.is_some(),
+        super::provider_view::ProxyBindingUpdate::Set(value) => {
+            stored_proxy_id != Some(value.trim())
+        }
+    };
+    origin_changed || proxy_changed
+}
 
 pub(crate) async fn update_provider(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,
     Path(id): Path<String>,
+    headers: HeaderMap,
+    context: Option<Extension<crate::state::AdminRequestContext>>,
     Json(input): Json<ProviderInput>,
 ) -> ApiResult {
     if id != input.id {
@@ -61,6 +93,28 @@ pub(crate) async fn update_provider(
         .map_err(internal)?
         .ok_or_else(|| fail(StatusCode::NOT_FOUND, "provider not found"))?;
     ensure_provider_not_deleting(&provider_state).map_err(internal)?;
+    let stored_base_url = provider_state
+        .text("base_url")
+        .map_err(internal)?
+        .to_owned();
+    let stored_proxy_id = provider_state
+        .optional_text("proxy_id")
+        .map_err(internal)?
+        .map(str::to_owned);
+    if provider_route_changed(
+        &stored_base_url,
+        input.base_url.trim_end_matches('/'),
+        stored_proxy_id.as_deref(),
+        &input.proxy_id,
+    ) {
+        super::super::sessions::require_step_up(
+            &state,
+            &headers,
+            context.as_ref().map(|Extension(context)| context),
+            crate::state::AdminStepUpScope::ProviderEndpointChange,
+        )
+        .await?;
+    }
     let existing_custom_headers =
         stored_custom_headers(&provider_state, state.config.master_key.as_ref())
             .map_err(|error| fail(StatusCode::INTERNAL_SERVER_ERROR, error))?;

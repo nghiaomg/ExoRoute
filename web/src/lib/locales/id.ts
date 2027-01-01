@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const id: Catalog = {
+  "Changing where this provider sends its API keys needs your admin password.": "Mengubah tujuan kunci API penyedia ini memerlukan kata sandi admin Anda.",
+  "Confirm": "Konfirmasi",
   "Across providers": "Lintas provider",
   "By provider": "Per provider",
   "Quota views": "Tampilan kuota",

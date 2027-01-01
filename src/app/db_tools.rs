@@ -124,7 +124,22 @@ fn restore(config: &Config, snapshot: Option<&str>, yes: bool) -> CommandResult 
     let outcome = recovery::restore_snapshot(&config.database_path, &config.backup_dir, snapshot)?;
     println!("restored {}", outcome.snapshot.display());
     println!("previous files moved to {}", outcome.quarantine.display());
+    print_security_notice(outcome.key_rotation_required);
     Ok(())
+}
+
+/// Sessions are always ended by a restore. Without a readable current file,
+/// the restored snapshot may hold credentials revoked after it was taken.
+fn print_security_notice(key_rotation_required: bool) {
+    println!("all admin sessions and refresh tokens were ended");
+    if key_rotation_required {
+        println!(
+            "WARNING: the current database could not be read, so the admin password must be changed at the next login."
+        );
+        println!(
+            "WARNING: gateway API keys and provider keys may have been deleted, disabled or rotated after the snapshot. Rotate every key."
+        );
+    }
 }
 
 fn recover(config: &Config, force: bool, yes: bool) -> CommandResult {
@@ -168,6 +183,7 @@ fn recover(config: &Config, force: bool, yes: bool) -> CommandResult {
         RecoverOutcome::Restored(outcome) => {
             println!("restored snapshot {}", outcome.snapshot.display());
             println!("damaged files moved to {}", outcome.quarantine.display());
+            print_security_notice(outcome.key_rotation_required);
             if let Some(tables) = outcome.salvaged {
                 println!(
                     "readable rows from the damaged database (salvaged.sqlite3 in quarantine):"

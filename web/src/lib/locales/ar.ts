@@ -3,6 +3,8 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const ar: Catalog = {
+  "Changing where this provider sends its API keys needs your admin password.": "تغيير الوجهة التي يرسل إليها هذا المزود مفاتيح API يتطلب كلمة مرور المسؤول.",
+  "Confirm": "تأكيد",
   "Across providers": "عبر المزوّدين",
   "By provider": "حسب المزوّد",
   "Quota views": "عروض الحصة",

@@ -8,9 +8,16 @@ use std::sync::Arc;
 
 /// An authenticated gateway client: the key ID used for attribution and the
 /// parsed access scope enforced before any upstream dispatch.
+/// A gateway key presented in a request is 1 to 4096 bytes of visible ASCII.
+fn is_well_formed_key_token(token: &str) -> bool {
+    !token.is_empty() && token.len() <= 4096 && token.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
 pub(super) struct AuthenticatedClient {
     pub(super) key_id: String,
     pub(super) scope: Arc<ApiKeyScope>,
+    /// The key's own requests-per-minute cap, if it has one.
+    pub(super) rpm: Option<u64>,
 }
 
 pub(super) async fn authenticate_client(
@@ -29,7 +36,8 @@ pub(super) async fn authenticate_client(
             "gateway API key required",
         )));
     };
-    if token.is_empty() || token.len() > 4096 {
+    // Malformed tokens are refused here, before the database is read.
+    if !is_well_formed_key_token(token) {
         return Err(Box::new(gateway_error(
             StatusCode::UNAUTHORIZED,
             "invalid gateway API key",
@@ -51,11 +59,21 @@ pub(super) async fn authenticate_client(
             let max_cost = record
                 .optional_integer("max_cost_micro_usd")?
                 .and_then(|v| u64::try_from(v).ok());
-            Ok(Some((id, scope, max_cost, api_key_is_expired(&record))))
+            let rpm = record
+                .optional_integer("rpm")?
+                .and_then(|v| u64::try_from(v).ok())
+                .filter(|v| *v > 0);
+            Ok(Some((
+                id,
+                scope,
+                max_cost,
+                rpm,
+                api_key_is_expired(&record),
+            )))
         })
         .await
         .map_err(gateway_database_error)?;
-    let Some((key_id, scope, max_cost, expired)) = authenticated else {
+    let Some((key_id, scope, max_cost, rpm, expired)) = authenticated else {
         return Err(Box::new(gateway_error(
             StatusCode::UNAUTHORIZED,
             "invalid gateway API key",
@@ -94,6 +112,7 @@ pub(super) async fn authenticate_client(
     Ok(AuthenticatedClient {
         key_id,
         scope: Arc::new(scope),
+        rpm,
     })
 }
 
@@ -209,5 +228,23 @@ mod tests {
         };
         assert_eq!(error.status(), StatusCode::FORBIDDEN);
         assert!(body_text(*error).await.contains("API key budget exceeded"));
+    }
+}
+
+#[cfg(test)]
+mod token_format_tests {
+    use super::is_well_formed_key_token;
+
+    #[test]
+    fn only_visible_ascii_within_the_length_bound_reaches_the_database() {
+        assert!(is_well_formed_key_token(
+            "exo_11111111-1111-4111-8111-111111111111"
+        ));
+        assert!(!is_well_formed_key_token(""));
+        assert!(!is_well_formed_key_token("exo with space"));
+        assert!(!is_well_formed_key_token("exo\tTab"));
+        assert!(!is_well_formed_key_token("é-non-ascii"));
+        assert!(!is_well_formed_key_token(&"k".repeat(4097)));
+        assert!(is_well_formed_key_token(&"k".repeat(4096)));
     }
 }

@@ -3,6 +3,8 @@ import { Check, LoaderCircle } from 'lucide-solid';
 import FormFieldSolid from '../../components/ui/FormField';
 import { modalLayer } from '../../lib/modal-layer';
 import { providerApi } from '../../lib/api';
+import PasswordInputSolid from '../../components/ui/PasswordInput';
+import { runWithEndpointStepUp } from './provider-step-up';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderKeyStrategy, ProviderThinkingMode } from '../../lib/types';
@@ -34,6 +36,20 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
   const [proxyIdDraft, setProxyIdDraft] = createSignal<string | null>(null);
   const [customHeaderDrafts, setCustomHeaderDrafts] = createSignal<HeaderDraft[]>([]);
   const [saving, setSaving] = createSignal(false);
+  const [stepUpPrompt, setStepUpPrompt] = createSignal<{ resolve: (password: string | null) => void } | null>(null);
+  const [stepUpPassword, setStepUpPassword] = createSignal('');
+  function askAdminPassword(): Promise<string | null> {
+    return new Promise((resolve) => {
+      setStepUpPassword('');
+      setStepUpPrompt({ resolve });
+    });
+  }
+  function settleStepUp(password: string | null): void {
+    const prompt = stepUpPrompt();
+    setStepUpPrompt(null);
+    setStepUpPassword('');
+    prompt?.resolve(password);
+  }
   const [dialogNotice, setDialogNotice] = createSignal('');
   const [dialogNoticeTone, setDialogNoticeTone] = createSignal<'success' | 'error'>('success');
   let providerId = '';
@@ -95,7 +111,7 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
   async function saveAll(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const currentProviderValue = currentProvider();
-    if (!currentProviderValue || saving()) return;
+    if (!currentProviderValue || saving() || stepUpPrompt()) return;
     setDialogNotice('');
 
     const replacement = thinkingModeDraft() === 'override' ? thinkingOverrideDraft().trim() : null;
@@ -148,7 +164,7 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
     setSaving(true);
     try {
       if (mainChanged) {
-        await providerApi.updateProvider(currentProviderValue.id, {
+        const providerBody = {
           id: currentProviderValue.id,
           adapter_id: currentProviderValue.adapter_id,
           name: currentProviderValue.name,
@@ -163,7 +179,13 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
           proxy_id: proxyIdDraft(),
           preferred_protocol: currentProviderValue.preferred_protocol,
           supported_protocols: currentProviderValue.supported_protocols,
-        });
+        };
+        await runWithEndpointStepUp(
+          (stepUpToken) => stepUpToken
+            ? providerApi.updateProvider(currentProviderValue.id, providerBody, stepUpToken)
+            : providerApi.updateProvider(currentProviderValue.id, providerBody),
+          askAdminPassword,
+        );
       }
       if (thinkingChanged) {
         await providerApi.updateProviderThinkingSettings(currentProviderValue.id, { mode: thinkingModeDraft(), override_text: replacement });
@@ -266,6 +288,17 @@ export default function ProviderConfigDialogSolid(props: ProviderConfigDialogSol
               {dialogNoticeTone() === 'error'
                 ? <div class="notice-fail" role="alert">{dialogNotice()}</div>
                 : <div class="rounded-lg border border-ok/35 bg-ok/10 px-3 py-2 text-xs leading-normal text-ok" role="status">{dialogNotice()}</div>}
+            </Show>
+
+            <Show when={stepUpPrompt()}>
+              <div class="grid gap-2.5 rounded-lg border border-rule p-3" role="group">
+                <p class="text-xs leading-normal text-muted">{props.tr('Changing where this provider sends its API keys needs your admin password.')}</p>
+                <PasswordInputSolid label={props.tr('Admin password')} value={stepUpPassword()} onValueChange={setStepUpPassword} visibilityToggleLabel={props.tr('Toggle password visibility')} input={{ required: true, autocomplete: 'current-password' }} className="" ariaLabel="" errorText="" helperText="" />
+                <div class="action-row">
+                  <button class={providerButtonSecondary} type="button" onClick={() => settleStepUp(null)}>{props.tr('Cancel')}</button>
+                  <button class={providerButtonPrimary} type="button" disabled={!stepUpPassword()} onClick={() => settleStepUp(stepUpPassword())}>{props.tr('Confirm')}</button>
+                </div>
+              </div>
             </Show>
 
             <div class="action-row">

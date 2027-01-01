@@ -107,7 +107,20 @@ pub async fn require_api_key(
             let AuthenticatedClient {
                 key_id: api_key_id,
                 scope,
+                rpm,
             } = authenticated;
+            if let Some(rpm) = rpm {
+                let decision = gates.key_rpm_limiter.check_with_policy(
+                    &api_key_id,
+                    RateLimitPolicy::FixedWindow {
+                        max_requests: u32::try_from(rpm).unwrap_or(u32::MAX),
+                        window: std::time::Duration::from_secs(60),
+                    },
+                );
+                if !decision.allowed {
+                    return rate_limited_response(decision.retry_after);
+                }
+            }
             let (operational_settings, permit, rate_limit_remaining, rate_limit_limit) = {
                 let runtime = runtime
                     .operational_settings

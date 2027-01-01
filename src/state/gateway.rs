@@ -114,6 +114,9 @@ pub(crate) struct GatewayGates {
     pub(crate) db: Database,
     pub(crate) gateway_auth_failure_limiter: Arc<RateLimiter>,
     pub(crate) gateway_key_limiter: Arc<RateLimiter>,
+    /// Per-key requests per minute, set on each API key (`rpm`). Its policy is
+    /// supplied per check, so a changed limit applies without a restart.
+    pub(crate) key_rpm_limiter: Arc<RateLimiter>,
     pub(crate) api_key_last_used_updates: Arc<RateLimiter>,
     pub(crate) provider_key_last_used_updates: Arc<RateLimiter>,
     pub(crate) gateway_in_flight: Arc<DynamicSemaphore>,
@@ -154,6 +157,12 @@ impl GatewayGates {
                 600,
                 60,
                 "static gateway authentication failure limiter settings are valid",
+            )
+            .build(),
+            key_rpm_limiter: crate::state::LimiterSpec::fixed(
+                1,
+                60,
+                "static key rpm limiter settings are valid",
             )
             .build(),
             gateway_key_limiter: crate::state::LimiterSpec::TokenBucket {
