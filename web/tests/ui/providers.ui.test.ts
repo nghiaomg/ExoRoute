@@ -4,7 +4,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPageSolid from '../../src/features/providers/DashboardProvidersPage';
 import { providerApi, statisticsApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
-import type { Provider, ProviderPreset, Translate } from '../../src/lib/types';
+import type { Provider, ProviderPreset } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 

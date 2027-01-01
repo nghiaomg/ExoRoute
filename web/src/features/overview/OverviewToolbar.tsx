@@ -4,7 +4,7 @@ import type { Translate } from '../../lib/format';
 import { SEG, SEG_BUTTON } from './overview.classes';
 import type { RangeKey } from './overview.data';
 
-export interface OverviewToolbarSolidProps {
+interface OverviewToolbarSolidProps {
   tr: Translate;
   ranges: ReadonlyArray<{ key: RangeKey }>;
   range: RangeKey;

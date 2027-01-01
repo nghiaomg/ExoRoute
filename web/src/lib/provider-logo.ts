@@ -57,7 +57,7 @@ const adapterLogos: Record<string, string> = {
   subq: subqLogo,
 };
 
-export function providerLogoSrc(value?: string | null): string | null {
+function providerLogoSrc(value?: string | null): string | null {
   if (!value || value.length > 2048) return null;
   try {
     const url = new URL(value);
@@ -88,7 +88,7 @@ export function providerLogoSrc(value?: string | null): string | null {
   }
 }
 
-export function providerDefaultLogo(
+function providerDefaultLogo(
   adapterId?: string | null,
   _providerId?: string | null,
   _name?: string | null,

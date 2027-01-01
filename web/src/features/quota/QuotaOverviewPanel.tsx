@@ -4,7 +4,7 @@ import { formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ProviderQuotaOverviewRow } from '../../lib/types';
 
-export interface QuotaOverviewPanelProps {
+interface QuotaOverviewPanelProps {
   tr: Translate;
   locale: Locale;
   rows: ProviderQuotaOverviewRow[];

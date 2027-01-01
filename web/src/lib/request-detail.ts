@@ -13,7 +13,7 @@ export const REQUEST_DRAWER_TABS: ReadonlyArray<{ id: RequestDrawerTab; labelKey
 
 const KEY_PLACEHOLDER = '<YOUR_EXOROUTE_API_KEY>';
 
-export function endpointFor(row: RequestLog | RequestLiveRow): string {
+function endpointFor(row: RequestLog | RequestLiveRow): string {
   const protocol = row.client_protocol ?? '';
   if (protocol.includes('messages') || protocol.includes('anthropic')) return '/v1/messages';
   if (protocol.includes('responses')) return '/v1/responses';
@@ -75,7 +75,7 @@ export function headerGroups(row: RequestLog | RequestLiveRow, providerName: str
   ];
 }
 
-export interface TimingSegment { labelKey: string; ms: number; percent: number; tone: 0 | 1 | 2 }
+interface TimingSegment { labelKey: string; ms: number; percent: number; tone: 0 | 1 | 2 }
 
 export function timingSegments(row: RequestLog | RequestLiveRow): TimingSegment[] {
   const total = Math.max(1, row.duration_ms ?? 1);

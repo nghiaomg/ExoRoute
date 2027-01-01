@@ -25,7 +25,7 @@ interface Draft {
   fallback: OpenRouterFallbackChoice;
 }
 
-export interface ProviderOpenRouterRoutingSolidProps {
+interface ProviderOpenRouterRoutingSolidProps {
   provider: Provider;
   tr: Translate;
 }

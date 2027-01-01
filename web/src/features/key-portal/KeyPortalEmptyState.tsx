@@ -1,7 +1,7 @@
 import type { Translate } from '../../lib/format';
 import { gatewayBaseUrl } from '../../lib/format';
 
-export interface KeyPortalEmptyStateProps {
+interface KeyPortalEmptyStateProps {
   tr: Translate;
   rangeLabel: string;
 }

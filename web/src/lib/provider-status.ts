@@ -1,10 +1,10 @@
 import { ERROR_RATE_FAIL, ERROR_RATE_WARN, errorRate } from './failure-rate';
 import type { Translate } from './format';
 
-export type ProviderStatusKey = 'paused' | 'unavailable' | 'erroring' | 'no-traffic' | 'active';
+type ProviderStatusKey = 'paused' | 'unavailable' | 'erroring' | 'no-traffic' | 'active';
 export type ProviderStatusTone = 'off' | 'fail' | 'warn' | 'muted' | 'ok';
 
-export interface ProviderStatusInput {
+interface ProviderStatusInput {
   enabled: boolean;
   auth_type?: string | null;
   api_key_count?: number;
@@ -13,7 +13,7 @@ export interface ProviderStatusInput {
   failures?: number;
 }
 
-export interface ProviderStatus {
+interface ProviderStatus {
   key: ProviderStatusKey;
   tone: ProviderStatusTone;
 }

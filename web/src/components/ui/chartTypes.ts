@@ -4,7 +4,7 @@ import { formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { StatisticsDimension } from '../../lib/types';
 
-export interface BarRow {
+interface BarRow {
   id: string;
   label: string;
   value: number;
@@ -14,12 +14,7 @@ export interface BarRow {
   detail?: string[];
 }
 
-export interface ChartColumn {
-  label: string;
-  numeric?: boolean;
-}
-
-export interface DimensionBarOptions {
+interface DimensionBarOptions {
   tr: Translate;
   formatCount: (value: number) => string;
   locale: Locale;

@@ -4,7 +4,7 @@ import type { RequestLogFilters } from '../../lib/types';
 const STORAGE_KEY = 'exoroute:requests:active_filters';
 const MAX_FILTER_CHARS = 256;
 
-export const EMPTY_REQUEST_FILTERS: RequestLogFilters = {
+const EMPTY_REQUEST_FILTERS: RequestLogFilters = {
   api_key_id: '',
   model: '',
   provider_id: '',

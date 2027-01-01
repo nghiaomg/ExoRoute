@@ -11,12 +11,12 @@ import type { GatewayApiKey, GatewayApiKeyStatistics, RequestLog } from '../../l
 import { formatUtcTimestamp } from '../../lib/format-utc';
 import { downloadBlobFile } from '../../lib/download';
 
-export type ApiKeyDetailRange = GatewayApiKeyStatistics['range'];
+type ApiKeyDetailRange = GatewayApiKeyStatistics['range'];
 export const DETAIL_RANGES: ApiKeyDetailRange[] = ['1d', '7d', '30d'];
 export const DETAIL_RANGE_KEYS: Record<ApiKeyDetailRange, string> = { '1d': '24 hours', '7d': '7 days', '30d': '30 days' };
 const CHART_COLORS = ['var(--accent)', 'var(--chart-good)', 'var(--info)', 'var(--mint)', 'var(--accent-strong)', 'var(--db-danger, var(--accent-strong))'];
 
-export interface ApiKeyDetailOptions {
+interface ApiKeyDetailOptions {
   getApiKey: () => GatewayApiKey | null;
   getKeyId: () => string;
   getLocale: () => Locale;
@@ -180,5 +180,3 @@ export function createApiKeyDetailStore(getTr: () => Translate, options: ApiKeyD
     get rankingMode() { return rankingMode(); }, set rankingMode(value: 'model' | 'provider') { setRankingMode(value); },
   };
 }
-
-export type ApiKeyDetailStore = ReturnType<typeof createApiKeyDetailStore>;

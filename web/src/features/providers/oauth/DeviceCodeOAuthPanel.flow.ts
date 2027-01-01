@@ -5,8 +5,8 @@ import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 
-export type DeviceState = 'idle' | 'pending' | 'connected' | 'failed' | 'expired';
-export type DeviceNoticeTone = 'info' | 'success' | 'error';
+type DeviceState = 'idle' | 'pending' | 'connected' | 'failed' | 'expired';
+type DeviceNoticeTone = 'info' | 'success' | 'error';
 
 export interface DeviceCodeOAuthPanelSolidProps {
   getProviderId: () => string;

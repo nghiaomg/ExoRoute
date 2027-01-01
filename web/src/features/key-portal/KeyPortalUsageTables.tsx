@@ -3,11 +3,11 @@ import { formatCostMicroUsd, formatCount, formatRequestTime, type Translate } fr
 import type { Locale } from '../../lib/i18n';
 import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/keyPortal';
 
-export const RECENT_REQUESTS_SHOWN = 20;
+const RECENT_REQUESTS_SHOWN = 20;
 
 const textAction = 'border-0 bg-transparent p-0 text-xs text-muted underline-offset-4 hover:text-ink hover:underline';
 
-export interface KeyPortalUsageTablesProps {
+interface KeyPortalUsageTablesProps {
   tr: Translate;
   locale: Locale;
   view: 'models' | 'requests';

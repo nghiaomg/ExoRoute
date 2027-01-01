@@ -1,9 +1,9 @@
 import type { JSX } from 'solid-js';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'action' | 'icon' | 'text' | 'custom';
-export type ButtonSize = 'default' | 'compact' | 'small';
+type ButtonVariant = 'primary' | 'secondary' | 'action' | 'icon' | 'text' | 'custom';
+type ButtonSize = 'default' | 'compact' | 'small';
 
-export interface ButtonSolidProps {
+interface ButtonSolidProps {
   variant: ButtonVariant;
   size: ButtonSize;
   buttonClass: string;

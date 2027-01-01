@@ -2,7 +2,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';
 import { comboApi, overviewApi, providerApi, requestApi, settingsApi, statisticsApi } from '../../src/lib/api';
-import type { Overview, Translate } from '../../src/lib/types';
+import type { Overview } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 

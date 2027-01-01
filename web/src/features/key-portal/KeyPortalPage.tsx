@@ -15,10 +15,10 @@ const figureValue = 'm-0 text-3xl font-semibold tabular-nums tracking-tight text
 const figureLabel = 'm-0 text-xs text-muted';
 const figureSub = 'm-0 text-xs text-muted';
 
-export type KeyPortalView = 'overview' | 'models' | 'requests';
+type KeyPortalView = 'overview' | 'models' | 'requests';
 const VIEWS: KeyPortalView[] = ['overview', 'models', 'requests'];
 
-export interface Props {
+interface Props {
   tr: Translate;
   locale?: Locale;
   session: KeyPortalSession;

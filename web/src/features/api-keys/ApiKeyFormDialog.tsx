@@ -4,7 +4,7 @@ import type { Translate } from '../../lib/format';
 import ApiKeyScopeFields from './ApiKeyScopeFields';
 import '../../styles/dialog.css';
 
-export interface ApiKeyFormDialogProps {
+interface ApiKeyFormDialogProps {
   tr: Translate;
   open: () => boolean;
   editing: boolean;

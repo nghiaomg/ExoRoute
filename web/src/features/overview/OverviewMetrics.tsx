@@ -5,11 +5,11 @@ import { errorRateTone } from '../../lib/failure-rate';
 import type { RequestStatistics } from '../../lib/types';
 import type { StatusGroups } from './overview.data';
 
-export const LOW_SAMPLE_THRESHOLD = 10;
+const LOW_SAMPLE_THRESHOLD = 10;
 
 const TONE = { ok: 'text-ok', warn: 'text-warn', fail: 'text-fail' } as const;
 
-export interface OverviewMetricsSolidProps {
+interface OverviewMetricsSolidProps {
   tr: Translate;
   locale: Locale;
   stats: RequestStatistics;

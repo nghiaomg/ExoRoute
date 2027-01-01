@@ -201,5 +201,3 @@ export function createProxiesStore(getTr: () => Translate) {
     get providerCount() { return providerCount(); }, get filtered() { return filtered(); },
   };
 }
-
-export type ProxiesStore = ReturnType<typeof createProxiesStore>;

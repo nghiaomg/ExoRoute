@@ -2,7 +2,7 @@ import { Show } from 'solid-js';
 import type { Locale } from '../../lib/i18n';
 import { formatChartTime, sparklineGeometry, type SparklineSeries } from './request.sparkline';
 
-export interface RequestsSparklineProps {
+interface RequestsSparklineProps {
   series: SparklineSeries;
   title: string;
   locale: Locale;

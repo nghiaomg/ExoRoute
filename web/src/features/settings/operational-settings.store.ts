@@ -180,5 +180,3 @@ export function createOperationalSettingsStore(getTr: () => Translate) {
     coreHelpMap, coreLimitFields, coreTimeoutFields, upstreamFields, defaults,
   };
 }
-
-export type OperationalSettingsStore = ReturnType<typeof createOperationalSettingsStore>;

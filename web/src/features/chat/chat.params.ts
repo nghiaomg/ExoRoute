@@ -10,7 +10,7 @@ export const CHAT_PARAMETER_DEFAULTS = {
   streamEnabled: true,
 };
 
-export interface ChatParameters {
+interface ChatParameters {
   temperature: number;
   maxTokens: number;
   systemPrompt: string;

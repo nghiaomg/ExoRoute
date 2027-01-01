@@ -29,7 +29,7 @@ describe('dashboard CSS contracts', () => {
   test('Solid shared button exposes the shared compact class contract', () => {
     expect(button).toContain('shared-button');
     expect(button).toContain('button-size-${props.size}');
-    expect(button).toContain("export type ButtonSize = 'default' | 'compact' | 'small'");
+    expect(button).toContain("type ButtonSize = 'default' | 'compact' | 'small'");
   });
 });
 

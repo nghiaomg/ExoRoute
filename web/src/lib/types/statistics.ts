@@ -6,7 +6,7 @@ export interface StatisticsDimension {
   percentage: number;
 }
 
-export interface ModelBreakdown {
+interface ModelBreakdown {
   average_latency_ms: number;
   model: string;
   
@@ -21,7 +21,7 @@ export interface ModelBreakdown {
   success_rate: number;
 }
 
-export interface CostFields {
+interface CostFields {
   
   cost_micro_usd: number | null;
   
@@ -42,7 +42,7 @@ export interface ProviderBreakdown extends CostFields {
   output_tokens: number;
 }
 
-export interface StatusBreakdown {
+interface StatusBreakdown {
   status: number;
   requests: number;
   successes: number;
@@ -60,7 +60,7 @@ export interface SeriesPoint extends CostFields {
   average_latency_ms: number;
 }
 
-export interface LatencySummary {
+interface LatencySummary {
   average_ms: number;
   p50_ms: number | null;
   
@@ -75,17 +75,17 @@ export interface LatencySummary {
   samples: number;
 }
 
-export interface CostSummary extends CostFields {
+interface CostSummary extends CostFields {
   requests: number;
 }
 
-export interface SeriesView {
+interface SeriesView {
   points: SeriesPoint[];
   bucket_seconds: number;
   truncated: boolean;
 }
 
-export interface RowsView<T> {
+interface RowsView<T> {
   rows: T[];
   truncated: boolean;
 }
@@ -141,7 +141,7 @@ export interface GatewayApiKeyStatistics extends Omit<RequestStatistics, 'api_ke
   api_key_name: string;
 }
 
-export interface GatewayApiKeySummary {
+interface GatewayApiKeySummary {
   api_key_id: string;
   total_requests: number;
   successes: number;
@@ -158,7 +158,7 @@ export interface GatewayApiKeySummaries {
   keys: GatewayApiKeySummary[];
 }
 
-export interface RouteBreakdown {
+interface RouteBreakdown {
   route_id?: string;
   route_alias: string;
   requests: number;
@@ -243,7 +243,7 @@ export interface TrafficSegment {
   points: TrafficPoint[];
 }
 
-export interface TrafficCoverage {
+interface TrafficCoverage {
   source: 'rollups' | 'request_logs';
   covered_from: number | null;
   complete: boolean;

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
 import { comboApi, modelTestApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
-import type { GatewayCombo, Translate } from '../../src/lib/types';
+import type { GatewayCombo } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolid } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

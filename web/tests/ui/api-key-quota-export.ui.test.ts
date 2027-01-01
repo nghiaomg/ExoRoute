@@ -4,7 +4,8 @@ import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPa
 import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
 import { keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
-import type { GatewayApiKey, Translate } from '../../src/lib/types';
+import type { GatewayApiKey } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid, renderSolidWithProps as render } from './ui-test-utils';
 

@@ -1,7 +1,7 @@
 import { storageGet, storageSet } from '../../lib/storage';
 import { nextId } from './chat.ids';
 
-export interface SavedPrompt {
+interface SavedPrompt {
   id: string;
   name: string;
   

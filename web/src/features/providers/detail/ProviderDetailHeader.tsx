@@ -9,7 +9,7 @@ import type { GatewayCombo, Provider, ProviderBreakdown } from '../../../lib/typ
 import ProviderAvatarSolid from './ProviderAvatar';
 import { dangerIconClass } from '../../../components/ui/button-classes';
 
-export interface ProviderDetailHeaderSolidProps {
+interface ProviderDetailHeaderSolidProps {
   provider: Provider;
   tr: Translate;
   locale: Locale;

@@ -10,7 +10,7 @@ const toastBase = 'fixed right-5 top-5 z-[9999] flex w-[min(400px,calc(100vw-32p
 const dismissButton = 'inline-grid size-6.5 shrink-0 place-items-center rounded-full border border-rule bg-surface-sunken text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
 const expandButton = 'w-fit border-0 bg-transparent p-0 text-xs text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
 
-export interface ProviderModelTestToastProps {
+interface ProviderModelTestToastProps {
   toast: ModelTestToast;
   tr: Translate;
   onDismiss: () => void;

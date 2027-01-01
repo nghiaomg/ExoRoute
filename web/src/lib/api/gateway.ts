@@ -1,6 +1,6 @@
 import { ApiError } from './core';
 
-export interface PingOptions {
+interface PingOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
 }

@@ -7,7 +7,7 @@ import type { Provider, ProviderPreset, RequestStatistics, UpstreamProtocol } fr
 import { buildProviderCatalog, filterProviderCatalog, presetCategory, type ProviderCatalogEntry, type ProviderMetric, type ProviderSort } from './providers.catalog';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
-export interface ProviderTestRow {
+interface ProviderTestRow {
   id: string;
   name: string;
   state: 'pending' | 'testing' | 'ok' | 'fail';

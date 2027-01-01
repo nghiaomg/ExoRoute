@@ -3,20 +3,20 @@
 import { isLiveRequest, type RequestLiveRow, type RequestLog, type RequestLogFilters } from '../../lib/types';
 import { requestDurationMs, type Translate } from '../../lib/format';
 
-export type RequestOutcome = 'active' | 'success' | 'failure';
+type RequestOutcome = 'active' | 'success' | 'failure';
 
 export function requestOutcome(request: RequestLog | RequestLiveRow): RequestOutcome {
   if (isLiveRequest(request)) return 'active';
   return request.status != null && request.status >= 200 && request.status < 300 ? 'success' : 'failure';
 }
 
-export type RequestOutcomeCounts = {
+type RequestOutcomeCounts = {
   active: number;
   success: number;
   failure: number;
 };
 
-export type RequestPageMetrics = {
+type RequestPageMetrics = {
   counts: RequestOutcomeCounts;
   total: number;
 
@@ -62,7 +62,7 @@ function percentile(sorted: number[], fraction: number): number | null {
 export const SLOW_DURATION_MS = 2000;
 export const VERY_SLOW_DURATION_MS = 8000;
 
-export type DurationTone = 'fast' | 'slow' | 'verySlow';
+type DurationTone = 'fast' | 'slow' | 'verySlow';
 
 export function durationTone(ms: number | null): DurationTone {
   if (ms != null && ms >= VERY_SLOW_DURATION_MS) return 'verySlow';
@@ -75,7 +75,7 @@ export function durationBarPercent(ms: number | null, slowestMs: number | null):
   return Math.max(6, Math.min(100, Math.round((ms / slowestMs) * 100)));
 }
 
-export type TokenRatio = {
+type TokenRatio = {
   input: number;
   output: number;
 };
@@ -110,9 +110,9 @@ export function modelAccent(value: string, buckets = 6): number {
   return ((hash % buckets) + buckets) % buckets;
 }
 
-export type RequestFilterKey = 'api_key_id' | 'model' | 'provider_id' | 'status';
+type RequestFilterKey = 'api_key_id' | 'model' | 'provider_id' | 'status';
 
-export type AppliedRequestFilter = {
+type AppliedRequestFilter = {
   key: RequestFilterKey;
   label: string;
   value: string;
@@ -120,7 +120,7 @@ export type AppliedRequestFilter = {
   title?: string;
 };
 
-export type RequestFilterLabels = {
+type RequestFilterLabels = {
   api_key_id?: string;
   provider_id?: string;
 };

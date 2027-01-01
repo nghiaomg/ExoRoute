@@ -1,7 +1,7 @@
 import { authApi } from '../../../lib/api/auth';
 import { ApiError } from '../../../lib/api/errors';
 
-export const PROVIDER_ENDPOINT_STEP_UP_SCOPE = 'provider_endpoint_change';
+const PROVIDER_ENDPOINT_STEP_UP_SCOPE = 'provider_endpoint_change';
 
 /**
  * Runs a provider update that may need a fresh admin password. The backend

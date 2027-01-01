@@ -12,7 +12,7 @@ import { dangerIconClass, compactTextButton } from '../../../components/ui/butto
 
 type ModelTestView = ModelTestResult & { phase: 'pending' | 'passed' | 'failed' };
 
-export interface ProviderModelTestsSolidProps {
+interface ProviderModelTestsSolidProps {
   provider: Provider;
   models: ModelTestTarget[];
   manualModels?: string[];

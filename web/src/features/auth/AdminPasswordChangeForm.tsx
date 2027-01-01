@@ -9,7 +9,7 @@ const sharedButton = 'inline-flex items-center justify-center min-h-[var(--contr
 const formError = 'm-0 px-[11px] py-[9px] rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-[12px] leading-[1.45] text-fail';
 const spinIcon = '[animation:spin_900ms_linear_infinite]';
 
-export interface AdminPasswordChangeFormSolidProps {
+interface AdminPasswordChangeFormSolidProps {
   tr: Translate;
   forced: boolean;
   initialCurrentPassword: string;

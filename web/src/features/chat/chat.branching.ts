@@ -1,13 +1,5 @@
 import type { ChatConversationMessage } from '../../lib/types';
 import { nextId } from './chat.ids';
-import type { ChatDraft } from './chat.draft';
-
-export type ChatBranch = {
-  
-  originId: string;
-  
-  messages: ChatConversationMessage[];
-};
 
 export function branchFromEdit(
   conversation: ChatConversationMessage[],
@@ -24,10 +16,6 @@ export function branchFromEdit(
     edited: true,
   };
   return [...conversation.slice(0, index), edited];
-}
-
-export function draftFromConversation(draft: ChatDraft, editedText: string): ChatDraft {
-  return { ...draft, message: editedText };
 }
 
 export function contextBeforeFinalUserTurn(

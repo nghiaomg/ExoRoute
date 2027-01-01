@@ -5,7 +5,7 @@ import { getQueriesForElement } from '@testing-library/dom';
 
 const cleanups: Array<() => void> = [];
 
-export interface SolidRenderResult {
+interface SolidRenderResult {
   container: HTMLElement;
   unmount: () => void;
 }

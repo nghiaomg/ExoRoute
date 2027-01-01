@@ -6,8 +6,6 @@ export const providerIconButton = 'inline-grid size-6.5 min-h-[var(--control-hei
 
 export const providerConfigControl = 'min-h-[var(--control-height)] w-full min-w-0 rounded-[var(--radius-control)] border border-rule bg-surface px-3.5 py-1.5 text-xs text-ink placeholder:text-muted transition-[border-color,outline-color] duration-150 focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-55 disabled:bg-surface-sunken';
 
-export const providerConfigSelect = 'min-h-[var(--control-height)] w-full cursor-pointer appearance-none rounded-[var(--radius-control)] border border-rule bg-surface-sunken py-1.5 ps-3 pe-9 text-ink transition-[border-color,outline-color] duration-150 hover:border-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-55';
-
 export const providerConfigSection = 'grid gap-3 border-b border-rule pb-4 last:border-b-0 last:pb-0';
 
 export const providerTextControl = 'h-[var(--control-height)] w-full min-w-0 rounded-[var(--radius-control)] border border-rule bg-surface px-3.5 text-xs text-ink placeholder:text-muted focus:border-accent-text focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]';

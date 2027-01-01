@@ -5,7 +5,7 @@ import type { KeyPortalModelRow, KeyPortalRequestRow, KeyPortalSummary } from '.
 import KeyPortalStackedBars, { type StackedBarRow } from './KeyPortalStackedBars';
 import { cacheHitRate, costPerThousandTokens, latencySummary, modelRequestShares, statusClassCounts } from './key-portal.stats';
 
-export interface KeyPortalOverviewProps {
+interface KeyPortalOverviewProps {
   tr: Translate;
   locale: Locale;
   models: KeyPortalModelRow[];

@@ -51,8 +51,3 @@ export function normalizeProxyDraft(endpoint: ProxyEndpoint): ProxyEndpoint {
   }
   return normalized;
 }
-
-export function endpointDisplay(endpoint: ProxyEndpoint): string {
-  if (endpoint.ref_proxy_id) return `Proxy group: ${endpoint.ref_proxy_id}`;
-  return endpoint.url ?? '';
-}

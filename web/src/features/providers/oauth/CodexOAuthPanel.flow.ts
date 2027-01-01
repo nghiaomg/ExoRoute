@@ -7,8 +7,8 @@ import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../../lib/dashboard-ui';
 
-export type CodexOAuthState = 'idle' | 'pending' | 'connected' | 'failed' | 'expired';
-export type CodexNoticeTone = 'info' | 'success' | 'error';
+type CodexOAuthState = 'idle' | 'pending' | 'connected' | 'failed' | 'expired';
+type CodexNoticeTone = 'info' | 'success' | 'error';
 
 export interface CodexOAuthPanelSolidProps {
   getProviderId: () => string;

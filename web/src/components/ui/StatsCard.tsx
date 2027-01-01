@@ -1,9 +1,9 @@
 import { Show } from 'solid-js';
 import Sparkline from './Sparkline';
 
-export interface StatsCardBadge { text?: string; tone?: 'pill' | 'chip' | 'success' | 'text' | 'dot' }
-export interface StatsCardSkeleton { height?: number }
-export type StatsAccent = 'blue' | 'green' | 'violet' | 'purple' | 'amber' | 'red';
+interface StatsCardBadge { text?: string; tone?: 'pill' | 'chip' | 'success' | 'text' | 'dot' }
+interface StatsCardSkeleton { height?: number }
+type StatsAccent = 'blue' | 'green' | 'violet' | 'purple' | 'amber' | 'red';
 interface StatsCardProps {
   eyebrow?: string;
   badge?: StatsCardBadge;

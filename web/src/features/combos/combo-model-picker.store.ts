@@ -3,12 +3,12 @@ import { providerApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 
-export type ComboPickerState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
-export const MODEL_PAGE_SIZE = 50;
+type ComboPickerState = 'idle' | 'loading' | 'ready' | 'empty' | 'error';
+const MODEL_PAGE_SIZE = 50;
 const MODEL_SEARCH_DEBOUNCE_MS = 200;
 const MIN_MODEL_SEARCH_LENGTH = 2;
 
-export interface ComboModelPickerOptions {
+interface ComboModelPickerOptions {
   getProviderId: () => string;
   getValue: () => string;
   isEnabled: () => boolean;
@@ -131,5 +131,3 @@ export function createComboModelPickerStore(getTr: () => Translate, options: Com
     get pickerItems() { return pickerItems(); }, get noOptionsText() { return noOptionsText(); },
   };
 }
-
-export type ComboModelPickerStore = ReturnType<typeof createComboModelPickerStore>;

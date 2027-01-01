@@ -2,7 +2,7 @@ import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { modalLayer } from '../../lib/modal-layer';
 import type { Translate } from '../../lib/format';
 
-export interface ApiKeyActionDialogProps {
+interface ApiKeyActionDialogProps {
   tr: Translate;
   open: () => boolean;
   title: () => string;

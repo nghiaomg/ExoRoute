@@ -99,7 +99,7 @@ export interface OutputStylesSnapshot {
 
 export type PublicSettings = Record<string, string | number | boolean | null>;
 
-export interface SettingsAuditChange {
+interface SettingsAuditChange {
   field: string;
   before: string | null;
   after: string | null;

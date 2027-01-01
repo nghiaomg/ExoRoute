@@ -26,7 +26,7 @@ export type Locale = (typeof LOCALES)[number]['value'];
 export const localeOptions: ReadonlyArray<{ value: Locale; label: string }> = LOCALES.map((l) => ({ value: l.value as Locale, label: l.label }));
 
 export type TranslationKey = keyof typeof en;
-export type TranslationCatalog = Partial<Record<TranslationKey, string>>;
+type TranslationCatalog = Partial<Record<TranslationKey, string>>;
 
 const catalogs: Partial<Record<Locale, TranslationCatalog>> = { en };
 

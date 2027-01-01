@@ -16,7 +16,7 @@ const navItemClass = 'flex w-full items-center gap-2.5 rounded-[8px] border bord
 const sectionLabelClass = 'px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted';
 interface NavEntry { id: string; label: string; icon: string; count?: string }
 
-export interface ShellState {
+interface ShellState {
   page: string;
   activePage?: string;
   providerCount?: number;
@@ -26,7 +26,7 @@ export interface ShellState {
   tr: Translate;
 }
 
-export interface ShellActions {
+interface ShellActions {
   onLocaleChange: (next: Locale) => void;
   onNavigate: (page: string) => void;
   onSignOut?: () => void;
@@ -34,7 +34,7 @@ export interface ShellActions {
   onTopSearch?: (query: string) => void;
 }
 
-export interface DashboardAppShellSolidProps {
+interface DashboardAppShellSolidProps {
   shell: ShellState;
   actions: ShellActions;
   children?: JSX.Element;

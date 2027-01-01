@@ -5,7 +5,7 @@ import { formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { Provider, TrafficPoint, TrafficRange, TrafficSeries } from '../../lib/types';
 
-export interface OverviewTrafficChartSolidProps {
+interface OverviewTrafficChartSolidProps {
   tr: Translate;
   locale: Locale;
   providers: Provider[];

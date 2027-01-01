@@ -8,7 +8,7 @@ import type { DashboardPageRoute } from '../../lib/navigation';
 import type { GatewayApiKey } from '../../lib/types';
 import { createApiKeyDetailStore, DETAIL_RANGES, DETAIL_RANGE_KEYS } from './api-key-detail.store';
 
-export interface ApiKeyDetailActions {
+interface ApiKeyDetailActions {
   onBack: () => void;
   onEdit: (key: GatewayApiKey) => void;
   onToggle: (key: GatewayApiKey) => void;
@@ -16,7 +16,7 @@ export interface ApiKeyDetailActions {
   onRetry: () => void;
 }
 
-export interface ApiKeyDetailPageProps {
+interface ApiKeyDetailPageProps {
   apiKey: GatewayApiKey | null;
   keyId: string;
   loading: boolean;

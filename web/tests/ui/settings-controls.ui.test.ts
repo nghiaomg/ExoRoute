@@ -8,7 +8,8 @@ import { createDatabaseBackupStore } from '../../src/features/settings/database-
 import { defaults } from '../../src/features/settings/operational-settings.config';
 import { settingsApi } from '../../src/lib/api';
 import * as browser from '../../src/lib/browser';
-import type { OperationalSettingsSnapshot, OutputStylesSnapshot, Translate } from '../../src/lib/types';
+import type { OperationalSettingsSnapshot, OutputStylesSnapshot } from '../../src/lib/types';
+import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));

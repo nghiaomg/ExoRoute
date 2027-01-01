@@ -94,5 +94,3 @@ export function createSettingsStore(getTr: () => Translate) {
     get host() { return host(); }, get port() { return port(); }, get dbPath() { return dbPath(); }, get authState() { return authState(); },
   };
 }
-
-export type SettingsStore = ReturnType<typeof createSettingsStore>;

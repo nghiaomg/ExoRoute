@@ -7,7 +7,7 @@ const MAX_VISIBLE_TARGETS = 40;
 const PROVIDER_PREFIX = 'provider:';
 const COMBO_PREFIX = 'combo:';
 
-export interface ComboTargetSelection {
+interface ComboTargetSelection {
   kind: '' | 'provider' | 'combo';
   providerId: string;
   comboId: string;

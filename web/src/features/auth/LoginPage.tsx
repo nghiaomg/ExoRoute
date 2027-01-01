@@ -14,7 +14,7 @@ import type { ThemeId, ThemeScheme } from '../../lib/theme';
 import { DASHBOARD_VERSION } from '../../lib/version';
 import { buttonClass } from '../../components/ui/button-classes';
 
-export interface LoginPreferences {
+interface LoginPreferences {
   locale: Locale;
   theme: ThemeId;
   scheme: ThemeScheme;
@@ -22,21 +22,21 @@ export interface LoginPreferences {
   toggleTheme: () => void;
 }
 
-export interface LoginActions {
+interface LoginActions {
   onLogin: (result: AdminLoginResult, enteredPassword: string) => void;
   onPasswordChanged: (result: AdminAccessResult) => void;
   onKeyPortalLogin?: (session: KeyPortalSession) => void;
   onRetrySessionCheck?: () => Promise<void>;
 }
 
-export interface LoginSessionState {
+interface LoginSessionState {
   mustChangePassword?: boolean;
   currentPassword?: string;
   sessionCheckStatus?: 'checking' | 'rate_limited' | 'unavailable' | null;
   sessionRetryAfterSeconds?: number;
 }
 
-export interface LoginPageSolidProps {
+interface LoginPageSolidProps {
   tr: Translate;
   preferences: LoginPreferences;
   session?: LoginSessionState;

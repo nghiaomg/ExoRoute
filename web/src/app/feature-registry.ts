@@ -1,7 +1,7 @@
 import { detailRoutePrefix } from '../lib/app-router';
 import type { DashboardPageRoute } from '../lib/navigation';
 
-export type FeatureLoader = () => Promise<{ default: unknown }>;
+type FeatureLoader = () => Promise<{ default: unknown }>;
 
 function asFeatureLoader(loader: () => Promise<unknown>): FeatureLoader {
   return loader as FeatureLoader;

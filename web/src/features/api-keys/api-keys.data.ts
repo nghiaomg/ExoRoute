@@ -1,7 +1,6 @@
 
 
 import { gatewayBaseUrl, parseUtcTimestamp } from '../../lib/format';
-import { apiKeyApi } from '../../lib/api';
 import type { GatewayApiKey, GatewayApiKeyStatistics, RequestStatistics } from '../../lib/types';
 
 export type KeyRange = '1d' | '7d' | '30d';
@@ -10,7 +9,7 @@ export const KEY_RANGES: ReadonlyArray<{ key: KeyRange; label: string }> = [
   { key: '7d', label: '7D' },
   { key: '30d', label: '30D' },
 ];
-export const STALE_DAYS = 14;
+const STALE_DAYS = 14;
 export const KEY_PLACEHOLDER = '<YOUR_EXOROUTE_API_KEY>';
 
 export type KeyStatus = 'active' | 'paused' | 'expired' | 'erroring' | 'stale' | 'never';
@@ -39,7 +38,7 @@ export function isExpired(key: GatewayApiKey, now = Date.now()): boolean {
   return date !== null && date.valueOf() <= now;
 }
 
-export function relativeIdle(key: GatewayApiKey, now = Date.now()): { value: number; unit: 'days ago' | 'hours ago' | 'minutes ago' | 'just now' | 'Never used' } {
+function relativeIdle(key: GatewayApiKey, now = Date.now()): { value: number; unit: 'days ago' | 'hours ago' | 'minutes ago' | 'just now' | 'Never used' } {
   if (!key.last_used_at) return { value: 0, unit: 'Never used' };
   const date = parseUtc(key.last_used_at);
   if (!date) return { value: 0, unit: 'Never used' };
@@ -111,7 +110,7 @@ export async function loadKeyMetrics(
   return { metrics: next, partialError };
 }
 
-export interface KeyFilters {
+interface KeyFilters {
   query: string;
   status: KeyStatus | 'all';
   scope: KeyScopeFilter;
@@ -141,23 +140,7 @@ export function filterAndSortKeys(keys: GatewayApiKey[], filters: KeyFilters, me
   });
 }
 
-export function keyBreakdown(keys: GatewayApiKey[], metrics: Record<string, KeyMetrics>, limit = 6) {
-  const total = keys.reduce((sum, key) => sum + (metrics[key.id]?.requests ?? 0), 0);
-  return keys
-    .filter((key) => metrics[key.id]?.loaded)
-    .sort((a, b) => (metrics[b.id]?.requests ?? 0) - (metrics[a.id]?.requests ?? 0))
-    .slice(0, limit)
-    .map((key) => ({
-      id: key.id,
-      name: key.name,
-      requests: metrics[key.id]?.requests ?? 0,
-      share: total > 0 ? Math.round(((metrics[key.id]?.requests ?? 0) / total) * 1000) / 10 : 0,
-      failures: metrics[key.id]?.failures ?? 0,
-      tokens: metrics[key.id]?.tokens ?? 0,
-    }));
-}
-
-export type SnippetKind = 'curl' | 'openai' | 'anthropic';
+type SnippetKind = 'curl' | 'openai' | 'anthropic';
 
 export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string = gatewayBaseUrl()): string {
   const url = baseUrl.replace(/\/+$/, '');
@@ -169,8 +152,4 @@ export function connectSnippet(kind: SnippetKind, model: string, baseUrl: string
   ].join('\n');
   if (kind === 'openai') return `from openai import OpenAI\n\nclient = OpenAI(base_url="${url}", api_key="${KEY_PLACEHOLDER}")\nresponse = client.chat.completions.create(\n    model="${model}",\n    messages=[{"role": "user", "content": "Hello"}],\n)`;
   return `import Anthropic from '@anthropic-ai/sdk';\n\nconst client = new Anthropic({ baseURL: '${url}', apiKey: '${KEY_PLACEHOLDER}' });\nconst message = await client.messages.create({\n  model: '${model}',\n  max_tokens: 1024,\n  messages: [{ role: 'user', content: 'Hello' }],\n});`;
-}
-
-export function fetchApiKeyStatistics(id: string, r: KeyRange, signal?: AbortSignal) {
-  return apiKeyApi.apiKeyStatistics(id, r, signal);
 }

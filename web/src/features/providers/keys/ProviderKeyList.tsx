@@ -6,7 +6,7 @@ import type { ProviderKey } from '../../../lib/types';
 import { providerIconButton, providerPlainInput } from '../dialogs/provider-dialog.classes';
 import { dangerIconClass } from '../../../components/ui/button-classes';
 
-export interface ProviderKeyListPagingSolid {
+interface ProviderKeyListPagingSolid {
   busyId?: string;
   deletingId?: string;
   positionOffset?: number;
@@ -14,14 +14,14 @@ export interface ProviderKeyListPagingSolid {
   hasNextPage?: boolean;
 }
 
-export interface ProviderKeyListActionsSolid {
+interface ProviderKeyListActionsSolid {
   onRemove: (key: ProviderKey) => void;
   onRename?: (key: ProviderKey, name: string) => void;
   onToggle?: (key: ProviderKey, enabled: boolean) => void;
   onMove?: (key: ProviderKey, delta: number) => void;
 }
 
-export interface ProviderKeyListSolidProps {
+interface ProviderKeyListSolidProps {
   keys: ProviderKey[];
   tr: Translate;
   locale: Locale;

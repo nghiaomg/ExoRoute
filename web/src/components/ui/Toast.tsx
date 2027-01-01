@@ -2,7 +2,7 @@ import { createEffect, createSignal, onCleanup, Show, type Accessor } from 'soli
 import { AlertTriangle, CheckCircle2, X } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 
-export interface ToastMessage { tone: 'success' | 'error'; title: string; message?: string }
+interface ToastMessage { tone: 'success' | 'error'; title: string; message?: string }
 interface ToastProps {
   toast?: ToastMessage | null | Accessor<ToastMessage | null | undefined>;
   tr: Translate;

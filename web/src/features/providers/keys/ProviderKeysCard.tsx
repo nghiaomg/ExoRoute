@@ -9,7 +9,7 @@ import { modalLayer } from '../../../lib/modal-layer';
 import { buttonClass } from '../../../components/ui/button-classes';
 import ProviderKeyListSolid from './ProviderKeyList';
 
-export interface ProviderKeysCardSolidProps {
+interface ProviderKeysCardSolidProps {
   provider: Provider;
   tr: Translate;
   locale: Locale;

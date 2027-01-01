@@ -1,5 +1,5 @@
-export type ButtonTone = 'default' | 'solid' | 'ghost' | 'danger';
-export type ButtonSize = 'default' | 'sm' | 'icon';
+type ButtonTone = 'default' | 'solid' | 'ghost' | 'danger';
+type ButtonSize = 'default' | 'sm' | 'icon';
 
 const BASE = 'inline-flex items-center justify-center py-0 font-medium no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] rounded-control border disabled:cursor-not-allowed disabled:opacity-50';
 

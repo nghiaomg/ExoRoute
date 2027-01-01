@@ -36,7 +36,7 @@ export function streamingAssistantMessage(): ChatConversationMessage {
   return { id: nextId(), role: 'assistant', text: '' };
 }
 
-export interface CompareColumn {
+interface CompareColumn {
   modelId: string;
   text: string;
   reasoning: string;

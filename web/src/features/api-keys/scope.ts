@@ -1,8 +1,8 @@
 import type { Translate } from '../../lib/format';
 import type { Provider } from '../../lib/types';
 
-export const MAX_MODEL_RULES = 64;
-export const MAX_MODEL_RULE_BYTES = 128;
+const MAX_MODEL_RULES = 64;
+const MAX_MODEL_RULE_BYTES = 128;
 
 export const MAX_VISIBLE_SCOPE_PROVIDERS = 30;
 
@@ -44,7 +44,7 @@ export function validateModelRules(text: string, tr: Translate): string {
   return '';
 }
 
-export interface AddableScopeProviders {
+interface AddableScopeProviders {
   options: Array<Pick<Provider, 'id' | 'name'>>;
   truncated: boolean;
 }

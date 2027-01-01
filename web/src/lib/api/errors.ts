@@ -1,4 +1,4 @@
-export type ErrorPayload = { detail: string; code: string; mustChangePassword: boolean };
+type ErrorPayload = { detail: string; code: string; mustChangePassword: boolean };
 
 export function announceMustChangePassword(path: string, payload: ErrorPayload): void {
   if (typeof window !== 'undefined' && path !== '/auth/login' && payload.mustChangePassword) {

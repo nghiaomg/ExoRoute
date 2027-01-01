@@ -14,7 +14,7 @@ const compactButton = `${compactTextButton} gap-[7px] text-caption`;
 const tableHead = 'eyebrow border-b border-rule px-3 py-2 text-left';
 const tableCell = 'border-b border-rule px-3 py-2 align-middle text-xs';
 
-export interface ProviderModelRoutingSolidProps {
+interface ProviderModelRoutingSolidProps {
   provider: Provider;
   tr: Translate;
 }

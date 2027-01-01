@@ -2,7 +2,7 @@ import { createEffect, For, onCleanup, Show } from 'solid-js';
 import type { Translate } from '../../lib/format';
 import type { GatewayApiKey } from '../../lib/types';
 
-export interface ApiKeyRowMenuProps {
+interface ApiKeyRowMenuProps {
   tr: Translate;
   apiKey: GatewayApiKey;
   open: boolean;

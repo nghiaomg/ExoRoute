@@ -104,7 +104,7 @@ export function modelTraffic(stats: RequestStatistics): TrafficRow[] {
     }));
 }
 
-export type TopModelRow = {
+type TopModelRow = {
   key: string;
   model: string;
   provider: string;
@@ -147,40 +147,6 @@ export function statusGroups(stats: RequestStatistics | null): StatusGroups {
   return groups;
 }
 
-export type TrendPoint = {
-  label: string;
-  requests: number;
-  tokens: number;
-  latencyMs: number;
-  successes: number;
-  failures: number;
-  inputTokens: number;
-  outputTokens: number;
-};
-
-export function trendPoints(stats: RequestStatistics): TrendPoint[] {
-  const points = stats.series.points;
-  if (!points.length) return [];
-  const step = Math.max(1, Math.ceil(points.length / 12));
-  const result: TrendPoint[] = [];
-  for (let i = 0; i < points.length; i += step) {
-    const slice = points.slice(i, i + step);
-    const inputTokens = slice.reduce((sum, p) => sum + p.input_tokens, 0);
-    const outputTokens = slice.reduce((sum, p) => sum + p.output_tokens, 0);
-    result.push({
-      label: slice[0]?.start.slice(5, 16) ?? '',
-      requests: slice.reduce((sum, p) => sum + p.requests, 0),
-      tokens: inputTokens + outputTokens,
-      latencyMs: Math.round(slice.reduce((sum, p) => sum + p.average_latency_ms, 0) / slice.length),
-      successes: slice.reduce((sum, p) => sum + p.successes, 0),
-      failures: slice.reduce((sum, p) => sum + p.failures, 0),
-      inputTokens,
-      outputTokens,
-    });
-  }
-  return result;
-}
-
 export type RequestFilter = 'all' | 'success' | 'errors';
 
 export function filterRequests(rows: RequestLog[], filter: RequestFilter, model: string): RequestLog[] {
@@ -196,12 +162,11 @@ export function filterRequests(rows: RequestLog[], filter: RequestFilter, model:
 
 export type OverviewTone = 'ok' | 'warn' | 'fail' | 'idle';
 
-export interface OverviewStatus {
+interface OverviewStatus {
   tone: OverviewTone;
   message: string;
 }
 
-export { ERROR_RATE_FAIL, ERROR_RATE_WARN };
 
 export function overviewStatus(input: { total: number; failures: number; health: ProviderHealth }): OverviewStatus {
   if (input.total === 0) return { tone: 'idle', message: 'No traffic in this range' };

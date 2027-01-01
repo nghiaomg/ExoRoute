@@ -1,6 +1,6 @@
 
 
-export interface StatisticsLiveRefresherOptions {
+interface StatisticsLiveRefresherOptions {
   
   minIntervalMs: number;
   
@@ -13,7 +13,7 @@ export interface StatisticsLiveRefresherOptions {
   onVisibilityChange?: (handler: () => void) => () => void;
 }
 
-export interface StatisticsLiveRefresher {
+interface StatisticsLiveRefresher {
   
   schedule: () => void;
   

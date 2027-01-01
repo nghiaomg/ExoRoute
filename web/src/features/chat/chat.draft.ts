@@ -4,7 +4,6 @@ import type {
   ChatThinkingMode,
   WorkspaceChatInput,
 } from '../../lib/types';
-import { nextId } from './chat.ids';
 import { buildChatHistory } from './chat.history';
 import {
   MAX_CHAT_ATTACHMENTS,
@@ -16,7 +15,7 @@ import {
 } from './chat.limits';
 import { splitModelId } from './chat.models';
 
-export interface ChatDraft {
+interface ChatDraft {
   
   providerId: string;
   modelId: string;
@@ -46,7 +45,7 @@ export function emptyDraft(): ChatDraft {
   };
 }
 
-export type GenerationOptions =
+type GenerationOptions =
   | { ok: true; temperature: number | null; top_p: number | null; max_tokens: number | null }
   | { ok: false; errorKey: string };
 
@@ -88,7 +87,7 @@ export function totalAttachmentBytes(attachments: ChatAttachmentInput[]): number
   }, 0);
 }
 
-export type DraftValidation =
+type DraftValidation =
   | { ok: true; input: WorkspaceChatInput }
   | { ok: false; errorKey: string };
 
@@ -138,44 +137,4 @@ export function validateDraft(
       max_tokens: options.max_tokens,
     },
   };
-}
-
-export function userMessageFromDraft(draft: ChatDraft): ChatConversationMessage {
-  return {
-    id: nextId(),
-    role: 'user',
-    text: draft.message,
-    attachmentCount: draft.attachments.length,
-  };
-}
-
-export function assistantMessageFromResult(
-  result: import('../../lib/types').WorkspaceChatResult,
-): ChatConversationMessage {
-  return {
-    id: nextId(),
-    role: 'assistant',
-    text: result.reply,
-    reasoning: result.reasoning ?? null,
-    model: result.model,
-    finish_reason: result.finish_reason,
-    usage: result.usage ?? null,
-    duration_ms: result.duration_ms,
-  };
-}
-
-export function errorMessage(text: string): ChatConversationMessage {
-  return {
-    id: nextId(),
-    role: 'assistant',
-    text: '',
-    error: text,
-  };
-}
-
-export function removeAttachment(
-  attachments: ChatAttachmentInput[],
-  index: number,
-): ChatAttachmentInput[] {
-  return attachments.filter((_, position) => position !== index);
 }

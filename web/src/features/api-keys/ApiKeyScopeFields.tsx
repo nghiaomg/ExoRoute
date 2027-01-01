@@ -5,7 +5,7 @@ import { addableScopeProviders, MAX_VISIBLE_SCOPE_PROVIDERS, parseModelRules, to
 
 interface ProviderOption { id: string; name: string; }
 
-export interface ApiKeyScopeFieldsProps {
+interface ApiKeyScopeFieldsProps {
   tr: Translate;
   providers?: ProviderOption[];
   selectedProviderIds: string[];

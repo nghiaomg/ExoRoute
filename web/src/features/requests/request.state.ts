@@ -6,16 +6,15 @@ import {
   type RequestLogFilters,
 } from '../../lib/types';
 
-export { isLiveRequest };
 
-export type RequestLiveState = {
+type RequestLiveState = {
   requests: Map<string, RequestLiveRow>;
   truncated: boolean;
   pendingFinished: Map<string, RequestLog>;
   activeCount: number;
 };
 
-export type RequestLiveEventResult = {
+type RequestLiveEventResult = {
   state: RequestLiveState;
   finished: RequestLog | null;
 };
@@ -29,11 +28,7 @@ export function createRequestLiveState(): RequestLiveState {
   };
 }
 
-export function hasRequestFilters(value: RequestLogFilters): boolean {
-  return Boolean(value.api_key_id?.trim() || value.model?.trim() || value.provider_id?.trim() || value.status);
-}
-
-export function matchesRequestFilters(request: RequestLog, filters: RequestLogFilters): boolean {
+function matchesRequestFilters(request: RequestLog, filters: RequestLogFilters): boolean {
   const apiKeyFilter = filters.api_key_id?.trim();
   if (apiKeyFilter) {
     if (apiKeyFilter.toLowerCase() === 'unknown') {

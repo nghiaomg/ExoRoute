@@ -1,8 +1,8 @@
 // Pure helpers for the OpenRouter per-model routing editor. The server
 // validates again; these checks only keep obvious mistakes out of the request.
 
-export const OPENROUTER_MAX_UPSTREAM_PROVIDERS = 32;
-export const OPENROUTER_MAX_SLUG_LENGTH = 128;
+const OPENROUTER_MAX_UPSTREAM_PROVIDERS = 32;
+const OPENROUTER_MAX_SLUG_LENGTH = 128;
 
 export type OpenRouterFallbackChoice = 'default' | 'allow' | 'deny';
 
@@ -20,7 +20,7 @@ export function parseUpstreamProviders(text: string): string[] {
   return slugs;
 }
 
-export type UpstreamProvidersProblem = 'too_many' | 'invalid_slug' | null;
+type UpstreamProvidersProblem = 'too_many' | 'invalid_slug' | null;
 
 export function upstreamProvidersProblem(slugs: string[]): UpstreamProvidersProblem {
   if (slugs.length > OPENROUTER_MAX_UPSTREAM_PROVIDERS) return 'too_many';

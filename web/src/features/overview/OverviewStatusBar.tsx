@@ -5,7 +5,7 @@ import type { Translate } from '../../lib/format';
 import { CARD, MONO } from './overview.classes';
 import type { OverviewTone } from './overview.data';
 
-export interface OverviewStatusBarSolidProps {
+interface OverviewStatusBarSolidProps {
   tr: Translate;
   tone: OverviewTone;
   message: string;

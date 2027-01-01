@@ -4,7 +4,7 @@ import { checkForReleaseUpdate, dismissRelease, type ReleaseUpdate } from '../..
 import { focusElementById } from '../../lib/browser';
 import { confirmRequest, dashboardToast, dismissDashboardToast, openDialogCountStore, pauseDashboardToast, resolveConfirm, resumeDashboardToast, submitTopSearch, type DashboardToast } from '../../lib/dashboard-ui';
 
-export interface ShellStoreOptions {
+interface ShellStoreOptions {
   getPage: () => string;
   getActivePage: () => string | undefined;
   getProviderCount: () => number;
@@ -142,5 +142,3 @@ export function createShellStore(options: ShellStoreOptions) {
     get toastState() { return toastState(); },
   };
 }
-
-export type ShellStore = ReturnType<typeof createShellStore>;

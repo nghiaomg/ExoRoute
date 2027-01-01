@@ -6,7 +6,7 @@ import type { BackupOperation } from './database-backup.store';
 import { createDatabaseBackupStore } from './database-backup.store';
 import DatabaseStepUpDialog from './DatabaseStepUpDialog';
 
-export interface DatabaseBackupPanelProps {
+interface DatabaseBackupPanelProps {
   tr: Translate;
   dbPath?: string;
   onAuthenticationReset: () => void;

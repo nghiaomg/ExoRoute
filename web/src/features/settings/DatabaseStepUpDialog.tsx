@@ -4,7 +4,7 @@ import { Check, LoaderCircle } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 import { createStepUpStore, type AuthorizedOperation, type StepUpOperation } from './database-stepup.store';
 
-export interface DatabaseStepUpDialogProps {
+interface DatabaseStepUpDialogProps {
   open: boolean;
   operation: StepUpOperation;
   tr: Translate;

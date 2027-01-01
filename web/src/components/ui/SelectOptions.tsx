@@ -1,8 +1,8 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show, type Accessor } from 'solid-js';
 import { Check, ChevronDown, X } from 'lucide-solid';
 
-export interface SelectOption { label: string; value: string; disabled?: boolean }
-export interface SelectOptionsDisplay {
+interface SelectOption { label: string; value: string; disabled?: boolean }
+interface SelectOptionsDisplay {
   placeholder?: string;
   label?: string;
   ariaLabel?: string;

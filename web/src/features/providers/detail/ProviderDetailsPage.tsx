@@ -20,7 +20,7 @@ import DeviceCodeOAuthPanelSolid from '../oauth/DeviceCodeOAuthPanel';
 import '../../../styles/dialog.css';
 import { errorRateTone } from '../../../lib/failure-rate';
 
-export interface ProviderDetailsPageSolidProps {
+interface ProviderDetailsPageSolidProps {
   provider: Provider;
   health: ProviderHealthStateSolid;
   combos: GatewayCombo[];

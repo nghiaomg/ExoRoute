@@ -215,5 +215,3 @@ export function createHelpStore(getTr: () => Translate, getLocale: () => Locale)
     DASHBOARD_VERSION,
   };
 }
-
-export type HelpStore = ReturnType<typeof createHelpStore>;

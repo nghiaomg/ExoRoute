@@ -5,8 +5,6 @@ export type {
   ComboProtocol,
 } from './protocols';
 export type {
-  ProviderCategory,
-  ProviderLabel,
   ProviderThinkingMode,
   ProviderKeyStrategy,
   ProviderAdapterCapabilities,
@@ -15,12 +13,10 @@ export type {
   ProviderCustomHeaderInput,
   ProviderKey,
   ProviderUsageQuota,
-  ProviderUsageSnapshot,
   ProviderUsageAccount,
   ProviderUsageResult,
   ProviderKeyUsageResult,
   ProviderKeyPage,
-  ProviderKeyTest,
   ProviderCreateResult,
   ProviderKeyProbeInput,
   ProviderKeyProbeResult,
@@ -36,8 +32,6 @@ export type {
   ProviderAuthCompletionResult,
   ProviderApiKeyAuthStartResult,
   ProviderApiKeyAuthStatus,
-  CodexOAuthStartResult,
-  CodexOAuthStatus,
   ProviderKeyCreateResult,
   ProviderQuotaResult,
   ProviderQuotaOverviewPage,
@@ -46,10 +40,7 @@ export type {
 export type {
   ComboTarget,
   ComboPreview,
-  RouteTarget,
   GatewayCombo,
-  GatewayRoute,
-  GatewayModel,
   ModelTestTarget,
   ModelTestResult,
   ModelTestResponse,
@@ -64,7 +55,6 @@ export type {
   ProxyEndpoint,
   GatewayProxy,
   ProxyProviderOption,
-  ProxyTrafficStats,
   ProxyTrafficStatsResponse,
 } from './proxies';
 export type {
@@ -78,24 +68,14 @@ export type {
 export { isLiveRequest } from './requests';
 export type {
   StatisticsDimension,
-  ModelBreakdown,
   ProviderBreakdown,
-  StatusBreakdown,
   SeriesPoint,
-  LatencySummary,
-  CostSummary,
-  CostFields,
-  SeriesView,
-  RowsView,
   RequestStatistics,
-  TrafficCoverage,
   TrafficPoint,
   TrafficSeries,
   TrafficRange,
   GatewayApiKeyStatistics,
-  GatewayApiKeySummary,
   GatewayApiKeySummaries,
-  RouteBreakdown,
   GatewayApiKey,
   GatewayApiKeyPage,
   GatewayApiKeyScopeInput,
@@ -108,7 +88,6 @@ export type {
   OperationalSettingsValues,
   OperationalUpstreamSettingsValues,
   OperationalSettingsSnapshot,
-  SettingsAuditChange,
   SettingsAuditEntry,
   SettingsAuditPage,
   OutputStyleId,
@@ -118,7 +97,6 @@ export type {
   PublicSettings,
 } from './settings';
 export type {
-  UpdateCheckStatus,
   UpdateCheckResult,
 } from './system';
 export type {
@@ -126,10 +104,8 @@ export type {
   ChatAttachmentInput,
   WorkspaceChatInput,
   WorkspaceChatHistoryMessage,
-  WorkspaceChatUsage,
   WorkspaceChatResult,
   WorkspaceChatModelOption,
   WorkspaceChatModelsResult,
   ChatConversationMessage,
-  ChatClientProtocol,
 } from './chat';

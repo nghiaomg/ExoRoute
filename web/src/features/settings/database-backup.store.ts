@@ -6,10 +6,10 @@ import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 
 export type BackupOperation = '' | 'export' | 'import';
-export type AuthorizedOperation = 'export' | 'import' | 'delete-logs';
-export const MAX_DATABASE_BYTES = 512 * 1024 * 1024;
+type AuthorizedOperation = 'export' | 'import' | 'delete-logs';
+const MAX_DATABASE_BYTES = 512 * 1024 * 1024;
 
-export interface DatabaseBackupOptions {
+interface DatabaseBackupOptions {
   onAuthenticationReset: () => void;
   onImported: () => void;
 }
@@ -83,5 +83,3 @@ export function createDatabaseBackupStore(getTr: () => Translate, options: Datab
     get stepUpOperation() { return state.stepUpOperation; }, set stepUpOperation(value: BackupOperation) { state.stepUpOperation = value; },
   };
 }
-
-export type DatabaseBackupStore = ReturnType<typeof createDatabaseBackupStore>;

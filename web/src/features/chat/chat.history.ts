@@ -6,7 +6,7 @@ import { MAX_HISTORY_CHARS, MAX_HISTORY_TURNS } from './chat.limits';
 
 const HISTORY_WARNING_RATIO = 0.8;
 
-export interface ChatHistorySlice {
+interface ChatHistorySlice {
   history: WorkspaceChatHistoryMessage[];
   turns: number;
   characters: number;

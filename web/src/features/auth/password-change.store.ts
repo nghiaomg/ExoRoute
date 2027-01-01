@@ -3,7 +3,7 @@ import { settingsApi, type AdminAccessResult } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 
-export interface PasswordChangeOptions {
+interface PasswordChangeOptions {
   getForced: () => boolean;
   getInitialCurrentPassword: () => string;
   onComplete: (result: AdminAccessResult) => void;
@@ -59,5 +59,3 @@ export function createPasswordChangeStore(getTr: () => Translate, options: Passw
     get errorMessage() { return errorMessage(); },
   };
 }
-
-export type PasswordChangeStore = ReturnType<typeof createPasswordChangeStore>;

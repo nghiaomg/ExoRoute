@@ -1,8 +1,6 @@
 import type { JSX } from 'solid-js';
 
-export type InputVariant = 'native' | 'combobox' | 'password' | 'field';
-
-export interface InputSolidProps {
+interface InputSolidProps {
   type: JSX.InputHTMLAttributes<HTMLInputElement>['type'];
   value: string | number | undefined;
   checked: boolean;

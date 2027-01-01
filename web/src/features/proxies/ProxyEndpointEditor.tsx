@@ -9,7 +9,7 @@ import type { ProxyEndpoint, ProxyProviderOption } from '../../lib/types/proxies
 const fieldBlock = 'block min-w-0 [&>span]:text-[12px] [&>span]:text-ink-2';
 const textInput = 'w-full min-w-0 h-[34px] rounded-[8px] border border-rule bg-surface px-2.5 text-ink outline-none [transition:border-color_120ms_ease] placeholder:text-ink-3 focus:border-ink';
 
-export interface ProxyEndpointOptionsState {
+interface ProxyEndpointOptionsState {
   options: ProxyProviderOption[];
   loading: boolean;
   query: string;
@@ -18,7 +18,7 @@ export interface ProxyEndpointOptionsState {
   onMore: () => void;
 }
 
-export interface ProxyEndpointEditorSolidProps {
+interface ProxyEndpointEditorSolidProps {
   endpoint: ProxyEndpoint;
   index: number;
   tr: Translate;

@@ -1,7 +1,7 @@
 import { buttonClass } from '../../components/ui/button-classes';
 import type { Translate } from '../../lib/format';
 
-export interface OverviewStartSolidProps {
+interface OverviewStartSolidProps {
   tr: Translate;
 }
 

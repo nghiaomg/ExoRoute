@@ -153,5 +153,3 @@ export function createOAuthCallbackStore(
     get noticeTone() { return getNoticeTone(); },
   };
 }
-
-export type OAuthCallbackStore = ReturnType<typeof createOAuthCallbackStore>;

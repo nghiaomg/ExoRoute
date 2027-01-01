@@ -11,8 +11,6 @@ export interface ComboTarget {
   weight?: number | null;
 }
 
-export type RouteTarget = ComboTarget;
-
 export interface GatewayCombo {
   id: string;
   name: string;
@@ -31,15 +29,6 @@ export interface GatewayCombo {
   targets: ComboTarget[];
 }
 
-export type GatewayRoute = GatewayCombo;
-
-export interface GatewayModel {
-  id?: string;
-  model: string;
-  provider_id: string;
-  provider_name?: string;
-  enabled?: boolean;
-}
 
 export interface ModelTestTarget {
   provider_id: string;

@@ -3,7 +3,7 @@
 import type { Overview, RequestStatistics, PublicSettings } from '../../lib/types';
 import { DASHBOARD_VERSION } from '../../lib/version';
 
-export interface DiagnosticInput {
+interface DiagnosticInput {
   overview: Overview | null;
   stats: RequestStatistics | null;
   settings: PublicSettings;

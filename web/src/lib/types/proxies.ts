@@ -55,7 +55,7 @@ export interface ProxyProviderOption {
   enabled: boolean;
 }
 
-export interface ProxyTrafficStats {
+interface ProxyTrafficStats {
   proxy_id: string;
   received_bytes: number;
   sent_bytes: number;

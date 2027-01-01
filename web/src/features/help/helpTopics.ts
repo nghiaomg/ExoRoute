@@ -1,7 +1,7 @@
 import type { DashboardPage } from '../../lib/navigation';
 import type { Translate } from '../../lib/format';
 
-export interface HelpTopic {
+interface HelpTopic {
   id: string;
   
   keywords: string;
@@ -11,7 +11,7 @@ export interface HelpTopic {
   target?: DashboardPage;
 }
 
-export interface HelpErrorCode {
+interface HelpErrorCode {
   status: number;
   
   reason: string;

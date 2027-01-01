@@ -8,7 +8,7 @@ import '../../styles/dialog.css';
 import { BANNER, FIELD, FIELD_LABEL, INPUT } from './overview.classes';
 import type { OverviewStore } from './overview.store';
 
-export interface OverviewKeyDialogSolidProps {
+interface OverviewKeyDialogSolidProps {
   tr: Translate;
   store: OverviewStore;
 }

@@ -11,7 +11,7 @@ export interface SparklineSeries {
   starts: string[];
 }
 
-export interface SparklineGeometry {
+interface SparklineGeometry {
   line: string;
   area: string;
   min: number;

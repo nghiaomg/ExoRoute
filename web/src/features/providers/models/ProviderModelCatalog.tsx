@@ -13,7 +13,7 @@ type ImportState = 'loading' | 'success' | 'empty' | 'unsupported' | 'truncated'
 interface ImportFeedback { state: ImportState; message: string }
 interface FeedbackMessage { message: string; tone: 'success' | 'warning' | 'error'; role: 'alert' | 'status' }
 
-export interface ProviderModelCatalogSolidProps {
+interface ProviderModelCatalogSolidProps {
   provider: Provider;
   open?: boolean;
   tr: Translate;

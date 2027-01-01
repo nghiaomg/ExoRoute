@@ -1,4 +1,4 @@
-import type { Collection, ProxyEndpoint, ProxyProviderOption, GatewayProxy, ProxyTrafficStatsResponse } from '../types';
+import type { Collection, ProxyProviderOption, GatewayProxy, ProxyTrafficStatsResponse } from '../types';
 import type { ProxyCheckResponse } from '../types/proxies';
 import { LONG_API_REQUEST_TIMEOUT_MS, collection, request } from './core';
 
@@ -23,5 +23,3 @@ export const proxyApi = {
   bulkCreateProxies: (proxies: Array<Omit<GatewayProxy, 'id' | 'created_at' | 'updated_at' | 'provider_count'>>) =>
     request<{ ok: boolean; created: number; ids: string[] }>('/proxies/bulk', { method: 'POST', body: JSON.stringify({ proxies }), timeoutMs: LONG_API_REQUEST_TIMEOUT_MS }),
 };
-
-export type ProxyEndpointDraft = ProxyEndpoint;

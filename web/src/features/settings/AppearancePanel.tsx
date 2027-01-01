@@ -3,7 +3,7 @@ import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
 
-export interface AppearancePanelProps {
+interface AppearancePanelProps {
   tr: Translate;
   theme: ThemeId;
   themePreference: ThemePreference;

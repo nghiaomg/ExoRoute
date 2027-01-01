@@ -4,7 +4,7 @@ import type { Translate } from '../../lib/format';
 import { CARD, SEC_HEAD, SEC_SUB, SEC_TITLE, SUB_TEXT, TEXT_LINK } from './overview.classes';
 import type { ProviderHealth, TrafficRow } from './overview.data';
 
-export interface OverviewHealthSolidProps {
+interface OverviewHealthSolidProps {
   tr: Translate;
   health: ProviderHealth;
   combos: TrafficRow[];

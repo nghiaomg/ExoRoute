@@ -1,7 +1,7 @@
 import type { Collection, Provider, ProviderKeyProbeInput, ProviderKeyProbeResult, ProviderApiKeyAuthStartResult, ProviderApiKeyAuthStatus, ProviderAuthCompletionResult, ProviderAuthConfirmResult, ProviderAuthPollResult, ProviderAuthStartResult, ProviderAuthStatus, ProviderCreateResult, ProviderCustomHeaderInput, ProviderKey, ProviderKeyCreateResult, ProviderKeyPage, ProviderKeyStrategyInput, ProviderKeyStrategyResult, ProviderModelCatalog, ProviderModelImportResult, ProviderModelRoutingPage, ProviderPreset, ProviderThinkingSettingsInput, ProviderThinkingSettingsResult, ProviderUpdateResult, UpstreamProtocol } from '../types';
 import { LONG_API_REQUEST_TIMEOUT_MS, collection, request } from './core';
 
-export interface ProviderPresetsReloadResult {
+interface ProviderPresetsReloadResult {
   reloaded: boolean;
   provider_count: number;
   overlaid_providers: string[];
