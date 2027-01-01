@@ -72,7 +72,7 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--paper); }
+html { background: var(--surface); }
 :where(:root, .dashboard-app *) {
   scrollbar-width: thin;
   scrollbar-color: var(--ink-3) transparent;
@@ -80,7 +80,7 @@ html { background: var(--paper); }
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
   font: 14px/1.55 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -139,7 +139,7 @@ a { color: inherit; }
 .main-col { min-width: 0; }
 .topbar {
   display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 32px; border-bottom: 1px solid var(--rule); background: var(--paper);
+  padding: 14px 32px; border-bottom: 1px solid var(--rule); background: var(--surface);
 }
 .search {
   display: flex; align-items: center; gap: 8px;

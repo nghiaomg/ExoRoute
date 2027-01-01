@@ -158,7 +158,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
       </aside>
 
       <div class="min-w-0 max-w-full">
-        <header class="topbar flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 border-b border-rule bg-paper px-8 py-3.5 max-[900px]:static max-[900px]:px-4 max-[900px]:py-3">
+        <header class="topbar flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 border-b border-rule bg-surface px-8 py-3.5 max-[900px]:static max-[900px]:px-4 max-[900px]:py-3">
           <label class="relative flex h-[34px] min-w-[180px] flex-[0_1_340px] items-center gap-2 rounded-[8px] border border-rule bg-surface px-3 text-muted focus-within:border-ink max-[900px]:order-3 max-[900px]:basis-full [&_svg]:size-[15px] [&_svg]:flex-none">
             <Search size={15} aria-hidden="true" />
             <input type="search" class="min-w-0 flex-1 border-0 bg-transparent outline-0 placeholder:text-muted" placeholder={tr()('Search requests...')} aria-label={tr()('Search requests')} value={store.searchQuery} onInput={(event) => { store.searchQuery = event.currentTarget.value; }} onKeyDown={(event) => { if (event.key === 'Enter') store.handleTopSearch(); }} />
