@@ -4,8 +4,8 @@
 //! `client_id`/`client_secret` captured at device authorization; social and
 //! imported accounts refresh through the Kiro auth service, which only needs
 //! the refresh token.
+use super::MAX_TOKEN_BYTES;
 use super::account::{KiroAccount, email_from_jwt, unix_now};
-use super::{MAX_ACCOUNT_BYTES, MAX_TOKEN_BYTES};
 use crate::provider_adapters::AdapterServices;
 use crate::security::egress;
 use serde_json::{Value, json};
@@ -334,10 +334,4 @@ pub(crate) async fn import_refresh_token(
         "profile_arn": account.profile_arn,
         "email": account.email,
     }))
-}
-
-/// Account size guard shared with the store module.
-#[allow(dead_code)]
-pub(crate) fn account_size_limit() -> usize {
-    MAX_ACCOUNT_BYTES
 }

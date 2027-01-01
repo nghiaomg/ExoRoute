@@ -39,7 +39,6 @@ pub(crate) async fn save_qoder_account(
 }
 
 /// The endpoint the credential's provider is configured with.
-#[allow(dead_code)]
 pub(crate) async fn provider_base_url(
     state: &AdapterServices,
     credential_id: &str,

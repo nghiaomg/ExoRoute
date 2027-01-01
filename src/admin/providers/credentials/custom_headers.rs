@@ -63,14 +63,6 @@ pub(crate) fn normalize_custom_headers(
     Ok(normalized)
 }
 
-#[allow(dead_code)]
-pub(crate) fn normalize_custom_headers_for_tests(
-    headers: &[ProviderCustomHeaderInput],
-    existing: &BTreeMap<String, String>,
-) -> Result<BTreeMap<String, String>, &'static str> {
-    normalize_custom_headers(headers, existing)
-}
-
 pub(crate) fn encrypt_custom_headers(
     headers: &BTreeMap<String, String>,
     record_id: &str,

@@ -36,7 +36,6 @@ pub struct AdapterCapabilities {
 pub enum ProviderCategory {
     Custom,
     // Reserved for a first-party provider preset; the catalog currently has none.
-    #[allow(dead_code)]
     CloudApi,
     Gateway,
     Oauth,
@@ -46,9 +45,7 @@ pub enum ProviderCategory {
 #[serde(rename_all = "snake_case")]
 pub enum ProviderLabel {
     // Labels are opt-in metadata; no built-in preset is currently verified for these tags.
-    #[allow(dead_code)]
     Free,
-    #[allow(dead_code)]
     FreeTier,
 }
 

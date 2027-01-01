@@ -15,12 +15,9 @@ pub(crate) mod instruction;
 mod tests;
 
 pub use apply::{ApplyResult, Metrics, apply};
-#[allow(unused_imports)]
+#[cfg(test)]
 pub use bypass::should_bypass;
-#[allow(unused_imports)]
 pub use catalog::{
-    MAX_INSTRUCTION_BYTES, MAX_STYLE_SELECTIONS, MAX_STYLES_PAYLOAD_BYTES,
-    OUTPUT_STYLE_FORMAT_VERSION, OUTPUT_STYLE_MARKER, OutputStyleId, OutputStyleLevel,
-    OutputStyleSelection, OutputStylesSnapshot, SHARED_BOUNDARIES, normalize_styles,
-    validate_styles,
+    MAX_STYLE_SELECTIONS, MAX_STYLES_PAYLOAD_BYTES, OUTPUT_STYLE_FORMAT_VERSION, OutputStyleId,
+    OutputStyleLevel, OutputStyleSelection, OutputStylesSnapshot, validate_styles,
 };
