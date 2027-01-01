@@ -61,6 +61,7 @@ pub use provider_deletion::{
     PendingProviderDeletionStore, ProviderDeletionApiKeyStore, ProviderDeletionIdentityStore,
     ProviderDeletionModelStore, ProviderDeletionRouteTargetStore,
 };
+pub use providers::has_provider_credentials;
 pub use request_logs::RequestLogStore;
 pub use request_logs::prune_request_logs_batch;
 

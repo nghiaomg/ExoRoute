@@ -49,7 +49,7 @@ async fn export_database_inner(
         })?;
     if options.include_request_logs {
         telemetry.flush().await.map_err(|error| {
-            tracing::warn!(%error, "could not flush request history before LMDB export");
+            tracing::warn!(%error, "could not flush request history before database export");
             fail(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "Could not save request history before creating the backup.",
@@ -64,12 +64,21 @@ async fn export_database_inner(
             MAX_DATABASE_IMPORT_BYTES as usize,
         )
         .await
-        .map_err(|error| {
-            tracing::warn!(%error, "could not read a bounded LMDB backup snapshot");
-            fail(
-                StatusCode::PAYLOAD_TOO_LARGE,
-                "The database exceeds the 512 MB backup limit.",
-            )
+        .map_err(|error| match error {
+            crate::infra::storage::StorageError::Invalid(_) => {
+                tracing::warn!(%error, "database backup snapshot exceeds its bounds");
+                fail(
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    "The database exceeds the 512 MB backup limit.",
+                )
+            }
+            other => {
+                tracing::error!(error = %other, "could not read a database backup snapshot");
+                fail(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Could not create database backup. Check the ExoRoute logs.",
+                )
+            }
         })?;
     let temp_dir =
         super::create_private_temp_dir(&state.config.app_dir, "lmdb-backup").map_err(|error| {

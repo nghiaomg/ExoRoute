@@ -29,17 +29,20 @@ pub async fn readiness(
     State(db): State<crate::infra::storage::Database>,
     State(telemetry): State<crate::infra::telemetry::Telemetry>,
 ) -> Response {
-    let database_ready = tokio::time::timeout(
-        Duration::from_secs(1),
-        db.read(|transaction| {
-            transaction
-                .storage_format_version()?
-                .map(|_| ())
-                .ok_or_else(|| StorageError::Invalid("LMDB storage version is missing".to_owned()))
-        }),
-    )
-    .await
-    .is_ok_and(|result| result.is_ok());
+    let database_ready = db.is_healthy()
+        && tokio::time::timeout(
+            Duration::from_secs(1),
+            db.read(|transaction| {
+                transaction
+                    .storage_format_version()?
+                    .map(|_| ())
+                    .ok_or_else(|| {
+                        StorageError::Invalid("storage format version is missing".to_owned())
+                    })
+            }),
+        )
+        .await
+        .is_ok_and(|result| result.is_ok());
     let workers_ready = !telemetry.is_closed();
     let ready = database_ready && workers_ready;
     let status = if ready {

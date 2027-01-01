@@ -4,7 +4,7 @@
 use super::*;
 use crate::infra::storage::codec;
 use crate::infra::storage::{Field, Record, Table};
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, time::Duration};
 
 fn test_root(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!(
@@ -841,6 +841,190 @@ async fn unsupported_legacy_version_fails_without_publishing_a_database() {
     assert!(
         fs::symlink_metadata(&path).is_err(),
         "no final database may appear"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+fn remove_database_files(path: &std::path::Path) {
+    for suffix in ["", "-wal", "-shm"] {
+        let _ = fs::remove_file(fs_guard::sidecar(path, suffix));
+    }
+}
+
+async fn seed_database(path: &std::path::Path) {
+    let database = Database::open(path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "seed", &1_i64))
+        .await
+        .expect("write seed row");
+}
+
+#[tokio::test]
+async fn removed_database_is_not_recreated_when_identity_marker_exists() {
+    let root = test_root("removed");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    seed_database(&path).await;
+    assert!(
+        fs_guard::sidecar(&path, ".identity").is_file(),
+        "opening a populated database writes the identity marker"
+    );
+    remove_database_files(&path);
+
+    let refused = Database::open(&path).await;
+    assert!(
+        matches!(refused, Err(StorageError::Corrupt(_))),
+        "a missing database with a marker must be reported, not recreated"
+    );
+    assert!(
+        fs::symlink_metadata(&path).is_err(),
+        "no empty database may take the place of the missing file"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn emptied_database_is_refused_and_stays_empty() {
+    let root = test_root("emptied");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    seed_database(&path).await;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .and_then(|file| file.set_len(0))
+        .expect("truncate database");
+
+    let refused = Database::open(&path).await;
+    assert!(matches!(refused, Err(StorageError::Corrupt(_))));
+    assert_eq!(fs::metadata(&path).expect("metadata").len(), 0);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn damaged_database_fails_quick_check_and_is_not_modified() {
+    let root = test_root("damaged");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    seed_database(&path).await;
+    // A leftover write-ahead log holds valid copies of the first pages, which
+    // SQLite would read in place of the damaged main file. Remove it so the
+    // damaged header is what gets checked.
+    for suffix in ["-wal", "-shm"] {
+        let _ = fs::remove_file(fs_guard::sidecar(&path, suffix));
+    }
+    let mut bytes = fs::read(&path).expect("read database");
+    bytes[..16].copy_from_slice(&[0xff; 16]);
+    fs::write(&path, &bytes).expect("damage header");
+
+    let refused = Database::open(&path).await;
+    assert!(matches!(refused, Err(StorageError::Corrupt(_))));
+    assert_eq!(
+        fs::read(&path).expect("read database"),
+        bytes,
+        "a failed check must leave the file as it was found"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn replaced_database_file_stops_reads_and_writes() {
+    let root = test_root("replaced");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "before", &1_i64))
+        .await
+        .expect("write before replacement");
+    database
+        .verify_file()
+        .await
+        .expect("opened file is current");
+
+    let moved = root.join("moved.sqlite3");
+    fs::rename(&path, &moved).expect("move database aside");
+    fs::copy(&moved, &path).expect("put a copy in place");
+
+    assert!(matches!(
+        database.verify_file().await,
+        Err(StorageError::Corrupt(_))
+    ));
+    assert!(!database.is_healthy());
+    let write = database
+        .write(|transaction| transaction.put(Table::Meta, "after", &2_i64))
+        .await;
+    assert!(matches!(write, Err(StorageError::Corrupt(_))));
+    let read = database
+        .read(|transaction| transaction.get::<i64>(Table::Meta, "seed"))
+        .await;
+    assert!(matches!(read, Err(StorageError::Corrupt(_))));
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn snapshots_are_verified_and_only_the_newest_seven_are_kept() {
+    let root = test_root("snapshots");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "snapshot_marker", &1_i64))
+        .await
+        .expect("write marker");
+
+    let mut created = Vec::new();
+    for _ in 0..9 {
+        created.push(database.backup().await.expect("create snapshot"));
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+
+    let kept = fs::read_dir(root.join("backups"))
+        .expect("read backup directory")
+        .filter(|entry| {
+            entry
+                .as_ref()
+                .is_ok_and(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        })
+        .count();
+    assert_eq!(kept, 7, "retention keeps the newest seven snapshots");
+    assert!(!created[0].exists(), "the oldest snapshot is removed");
+
+    let latest = created.last().expect("a snapshot was created");
+    let copy =
+        rusqlite::Connection::open_with_flags(latest, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .expect("open snapshot");
+    let check: String = copy
+        .query_row("PRAGMA quick_check", [], |row| row.get(0))
+        .expect("quick_check snapshot");
+    assert_eq!(check, "ok");
+    let marked: i64 = copy
+        .query_row(
+            "SELECT count(*) FROM meta WHERE key = 'snapshot_marker'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("read marker");
+    assert_eq!(marked, 1, "the snapshot carries the committed data");
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn leftover_write_ahead_log_blocks_legacy_import() {
+    let root = test_root("stale-wal");
+    fs::create_dir_all(&root).expect("create root");
+    write_legacy_store(&root.join("exoroute.lmdb"), STORAGE_FORMAT_VERSION, false);
+    let path = database_path(&root);
+    fs::write(fs_guard::sidecar(&path, "-wal"), b"stale log").expect("write stale log");
+
+    let refused = Database::open(&path).await;
+    assert!(
+        refused.is_err(),
+        "a write-ahead log from an earlier database must block the import"
+    );
+    assert!(
+        fs::symlink_metadata(&path).is_err(),
+        "the import must not publish a database"
     );
     let _ = fs::remove_dir_all(root);
 }

@@ -45,7 +45,7 @@ pub fn lock_database(path: &Path) -> io::Result<DatabaseLock> {
     fs2::FileExt::try_lock_exclusive(&file).map_err(|error| {
         io::Error::new(
             io::ErrorKind::WouldBlock,
-            format!("LMDB environment is already open by another ExoRoute process: {error}"),
+            format!("the database is already open by another ExoRoute process: {error}"),
         )
     })?;
     Ok(DatabaseLock { _file: file })

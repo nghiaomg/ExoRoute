@@ -130,3 +130,14 @@ Benchmark (to be defined with you before running):
 - SQLite single-writer throughput is bounded by commit rate. Batching mitigates this but must be measured.
 - Compression costs CPU on write and read paths. The threshold and level need the benchmark.
 - Migration risk is the main one: a bad import could lose provider data. The backup and checksum steps in section 6 exist for this reason.
+
+## 12. Data safety (implemented)
+
+- **Identity marker.** Opening a populated database writes `<database>.identity` beside it. While the marker exists, a missing or zero-byte database file is reported as `Corrupt` and is never recreated, and the legacy LMDB import does not run.
+- **Integrity check at open.** `PRAGMA quick_check` runs before any write. A failure stops startup and leaves the files untouched. It does not detect a changed value inside an intact page; per-record checksums are not implemented yet.
+- **File identity at runtime.** Every five seconds the process checks that the database path still names the file it opened (device and inode on Unix). A removed, emptied or replaced file marks the database failed: reads and writes return `Corrupt` and readiness reports not ready.
+- **Snapshots.** `VACUUM INTO` through a read-only connection writes `backups/exoroute-<millis>.sqlite3`. The snapshot is integrity-checked before it is renamed into place. A snapshot is taken at startup when the newest one is older than 24 hours, then daily, and the newest seven are kept. A snapshot is also taken before a database import replaces data.
+- **Durability.** The writer uses `synchronous=FULL`, and `fullfsync` on macOS. Measured on one machine: single-row commit p50 0.09 ms, versus 0.03 ms with `NORMAL`.
+- **Master key.** A missing `EXOROUTE_MASTER_KEY` is generated only when no provider credential is stored.
+
+Not implemented yet: recovery commands, snapshots on every configuration change, an off-disk backup directory setting, a dashboard warning, and Windows and macOS verification of the new paths.

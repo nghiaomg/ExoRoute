@@ -12,6 +12,7 @@
 //! owns filesystem checks; `records` owns the typed record model; and
 //! `legacy_lmdb` owns the one-time import of an older LMDB store.
 
+mod backup;
 mod codec;
 /// Decode for snapshot request-log bytes: accepts both the compressed frame
 /// format and raw bincode, using an explicit dictionary. Exposed for the backup
@@ -39,6 +40,7 @@ mod sql;
 mod tests;
 mod write_txn;
 
+pub use backup::{run_backup_schedule, run_file_watch};
 pub use database::Database;
 pub use keys::{validate_key, validate_prefix};
 pub use read_txn::ReadTxn;

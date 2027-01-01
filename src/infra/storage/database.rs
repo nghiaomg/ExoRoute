@@ -7,14 +7,15 @@
 //! `read_txn.rs` and `write_txn.rs`; filesystem checks live in `fs_guard.rs`.
 
 use crate::infra::storage::{
-    ReadTxn, StorageError, Table, WriteTxn, fs_guard, legacy_lmdb, snapshot, sql,
+    ReadTxn, StorageError, Table, WriteTxn, backup, fs_guard, legacy_lmdb, snapshot, sql,
 };
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
-#[cfg(test)]
-use std::path::PathBuf;
 use std::{
-    path::Path,
-    sync::{Arc, Mutex},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 use tokio::{sync::Semaphore, task};
@@ -31,8 +32,13 @@ const CACHE_SIZE_KIB: i64 = -8 * 1024;
 const JOURNAL_SIZE_LIMIT: i64 = 64 * 1024 * 1024;
 
 pub(super) struct DatabaseInner {
-    #[cfg(test)]
     path: PathBuf,
+    /// Identity of the file opened at startup. A different file at `path` means
+    /// the database was replaced underneath this process.
+    file_key: fs_guard::FileKey,
+    /// Set once an integrity failure or a file replacement is seen. Every later
+    /// operation fails until the process is restarted against a restored file.
+    failed: AtomicBool,
     writer: Mutex<Connection>,
     writer_gate: Arc<Semaphore>,
     readers: Mutex<Vec<Connection>>,
@@ -47,6 +53,21 @@ impl DatabaseInner {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .pop()
             .ok_or(StorageError::Busy)
+    }
+
+    fn note_outcome<T>(&self, outcome: &Result<T, StorageError>) {
+        if matches!(outcome, Err(StorageError::Corrupt(_))) {
+            self.failed.store(true, Ordering::Release);
+        }
+    }
+
+    fn ensure_healthy(&self) -> Result<(), StorageError> {
+        if self.failed.load(Ordering::Acquire) {
+            return Err(StorageError::Corrupt(
+                "the database stopped after an integrity failure; restart ExoRoute after restoring a backup".to_owned(),
+            ));
+        }
+        Ok(())
     }
 
     fn return_reader(&self, connection: Connection) {
@@ -78,9 +99,47 @@ impl Database {
         })
     }
 
-    #[cfg(test)]
     pub fn path(&self) -> &Path {
         &self.inner.path
+    }
+
+    /// False once an integrity failure or a file replacement has been seen.
+    /// Readiness reports not-ready while this is false.
+    pub fn is_healthy(&self) -> bool {
+        !self.inner.failed.load(Ordering::Acquire)
+    }
+
+    /// Check that the database path still names the file opened at startup.
+    /// Marks the database failed when it does not.
+    pub async fn verify_file(&self) -> Result<(), StorageError> {
+        let inner = self.inner.clone();
+        task::spawn_blocking(move || {
+            let outcome = fs_guard::verify_file_key(&inner.path, inner.file_key);
+            inner.note_outcome(&outcome);
+            outcome
+        })
+        .await
+        .map_err(|error| StorageError::Task(format!("file identity check failed: {error}")))?
+    }
+
+    /// Write a verified snapshot of the database into the backup directory
+    /// beside it. The snapshot is read through its own read-only connection, so
+    /// writes keep running while it is taken.
+    pub async fn backup(&self) -> Result<PathBuf, StorageError> {
+        self.inner.ensure_healthy()?;
+        let slot = self
+            .inner
+            .operation_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| StorageError::Busy)?;
+        let path = self.inner.path.clone();
+        task::spawn_blocking(move || {
+            let _slot = slot;
+            backup::create_snapshot(&path)
+        })
+        .await
+        .map_err(|error| StorageError::Task(format!("backup task failed: {error}")))?
     }
 
     /// How many storage operations currently hold an operation slot. Shutdown
@@ -143,6 +202,7 @@ impl Database {
             .acquire_owned()
             .await
             .map_err(|_| StorageError::Busy)?;
+        self.inner.ensure_healthy()?;
         let inner = self.inner.clone();
         task::spawn_blocking(move || {
             let _slot = slot;
@@ -157,6 +217,7 @@ impl Database {
                 }
                 Err(error) => Err(StorageError::from(error)),
             };
+            inner.note_outcome(&result);
             inner.return_reader(connection);
             result
         })
@@ -187,6 +248,7 @@ impl Database {
             .acquire_owned()
             .await
             .map_err(|_| StorageError::Busy)?;
+        self.inner.ensure_healthy()?;
         let inner = self.inner.clone();
         task::spawn_blocking(move || {
             let _slot = slot;
@@ -195,22 +257,29 @@ impl Database {
                 .writer
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let transaction =
-                connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            let result = {
-                let mut view = WriteTxn {
-                    transaction: &transaction,
-                };
-                operation(&mut view)
-            };
-            match result {
-                Ok(value) => {
-                    transaction.commit()?;
-                    Ok(value)
+            let outcome = match connection.transaction_with_behavior(TransactionBehavior::Immediate)
+            {
+                Ok(transaction) => {
+                    let result = {
+                        let mut view = WriteTxn {
+                            transaction: &transaction,
+                        };
+                        operation(&mut view)
+                    };
+                    match result {
+                        // A failed commit leaves nothing behind; dropping the
+                        // transaction rolls back any other error.
+                        Ok(value) => transaction
+                            .commit()
+                            .map(|()| value)
+                            .map_err(StorageError::from),
+                        Err(error) => Err(error),
+                    }
                 }
-                // Dropping the transaction rolls it back.
-                Err(error) => Err(error),
-            }
+                Err(error) => Err(StorageError::from(error)),
+            };
+            inner.note_outcome(&outcome);
+            outcome
         })
         .await
         .map_err(|error| StorageError::Task(format!("database writer task failed: {error}")))?
@@ -226,6 +295,7 @@ impl Database {
 
 fn open_blocking(path: &Path) -> Result<DatabaseInner, StorageError> {
     fs_guard::prepare_database_path(path)?;
+    fs_guard::check_identity_marker(path)?;
     if !path.exists() {
         legacy_lmdb::import_if_present(path)?;
     }
@@ -233,9 +303,13 @@ fn open_blocking(path: &Path) -> Result<DatabaseInner, StorageError> {
         path,
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE,
     )?;
+    // Checked before any write, so a damaged file is reported and left as it is.
+    check_integrity(&writer)?;
     configure_writer(&writer)?;
     sql::create_schema(&writer)?;
     bootstrap_storage_version(&mut writer)?;
+    fs_guard::ensure_identity_marker(path)?;
+    let file_key = fs_guard::file_key(path)?;
     let mut readers = Vec::with_capacity(READER_CONNECTIONS);
     for _ in 0..READER_CONNECTIONS {
         let reader = open_connection(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
@@ -244,8 +318,9 @@ fn open_blocking(path: &Path) -> Result<DatabaseInner, StorageError> {
     }
     fs_guard::secure_database_files(path)?;
     Ok(DatabaseInner {
-        #[cfg(test)]
         path: path.to_path_buf(),
+        file_key,
+        failed: AtomicBool::new(false),
         writer: Mutex::new(writer),
         writer_gate: Arc::new(Semaphore::new(1)),
         readers: Mutex::new(readers),
@@ -261,10 +336,32 @@ pub(super) fn open_connection(path: &Path, flags: OpenFlags) -> Result<Connectio
         .map_err(StorageError::from)
 }
 
+/// Run `PRAGMA quick_check` and require a single `ok`. Each row it reports is
+/// a separate fault, so the first few are included in the error.
+pub(super) fn check_integrity(connection: &Connection) -> Result<(), StorageError> {
+    let mut statement = connection.prepare("PRAGMA quick_check")?;
+    let rows = statement
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    if rows.len() == 1 && rows[0] == "ok" {
+        return Ok(());
+    }
+    let findings = rows.iter().take(3).cloned().collect::<Vec<_>>().join("; ");
+    Err(StorageError::Corrupt(format!(
+        "quick_check failed: {}",
+        findings.chars().take(300).collect::<String>()
+    )))
+}
+
 pub(super) fn configure_writer(connection: &Connection) -> Result<(), StorageError> {
     connection.busy_timeout(BUSY_TIMEOUT)?;
     connection.pragma_update(None, "journal_mode", "WAL")?;
-    connection.pragma_update(None, "synchronous", "NORMAL")?;
+    // FULL makes every commit durable across power loss. Measured on this
+    // machine, a single-row commit costs p50 0.09 ms instead of 0.03 ms.
+    connection.pragma_update(None, "synchronous", "FULL")?;
+    // macOS `fsync` does not flush the drive cache; `fullfsync` does.
+    #[cfg(target_os = "macos")]
+    connection.pragma_update(None, "fullfsync", true)?;
     connection.pragma_update(None, "journal_size_limit", JOURNAL_SIZE_LIMIT)?;
     connection.pragma_update(None, "cache_size", CACHE_SIZE_KIB)?;
     Ok(())

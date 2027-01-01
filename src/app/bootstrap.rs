@@ -142,6 +142,12 @@ pub(crate) async fn async_main(
     let _instance = crate::app::instance::claim(config.bind, &config.app_dir).await?;
     crate::config::ensure_private_dir(&config.data_dir)?;
     let _database_lock = crate::infra::db::lock_database(&config.database_path)?;
+    let db = crate::infra::db::connect(&config.database_path).await?;
+    // A new key cannot decrypt credentials written under the old one, so a
+    // missing key is generated only when nothing encrypted is stored yet.
+    if config.master_key.is_none() && crate::infra::db::has_provider_credentials(&db).await? {
+        return Err("provider credentials are stored in the database, but EXOROUTE_MASTER_KEY is not set. Restore the .env file that holds the original key; ExoRoute will not generate a replacement over existing credentials.".into());
+    }
     let (master_key, master_key_generated) =
         crate::config::ensure_master_key(&config.app_dir.join(".env"), config.master_key)?;
     config.master_key = Some(master_key);
@@ -157,7 +163,6 @@ pub(crate) async fn async_main(
     if let Err(error) = crate::config::cleanup_stale_env_temp_files(&config.app_dir) {
         tracing::warn!(%error, "could not remove orphaned temporary settings files from a previous run");
     }
-    let db = crate::infra::db::connect(&config.database_path).await?;
     let loaded = load_runtime_settings(&db).await?;
     apply_operational_settings_to_config(&mut config, loaded.operational_record.settings);
     let has_database_auth = crate::infra::db::has_admin_auth(&db).await?;
@@ -169,7 +174,16 @@ pub(crate) async fn async_main(
             "providers with an unregistered adapter were marked for deletion"
         );
     }
+    let storage_db = db.clone();
     let state = build_app_state(config, db, loaded);
+    tokio::spawn(crate::infra::storage::run_file_watch(
+        storage_db.clone(),
+        state.shutdown_receiver(),
+    ));
+    tokio::spawn(crate::infra::storage::run_backup_schedule(
+        storage_db,
+        state.shutdown_receiver(),
+    ));
     tokio::spawn(request_log_retention_worker(state.clone()));
     tokio::spawn(crate::admin::providers::quota_refresh_loop(state.clone()));
     tokio::spawn(crate::admin::providers::provider_deletion_recovery_worker(
@@ -240,7 +254,7 @@ pub(crate) async fn async_main(
     if in_flight_operations > 0 {
         tracing::warn!(
             in_flight_operations,
-            "LMDB operations were still in flight when the server stopped; the runtime shutdown deadline can abandon them before they commit"
+            "database operations were still in flight when the server stopped; the runtime shutdown deadline can abandon them before they commit"
         );
     }
     result?;
@@ -275,10 +289,7 @@ pub(crate) async fn check_configuration(config: Config) -> Result<(), Box<dyn st
     effective_operational
         .validate()
         .map_err(std::io::Error::other)?;
-    println!(
-        "✓ LMDB environment initialized: {}",
-        config.database_path.display()
-    );
+    println!("✓ Database initialized: {}", config.database_path.display());
     println!(
         "✓ Operational settings validated ({})",
         if stored_operational.overridden {

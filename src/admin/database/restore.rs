@@ -169,6 +169,13 @@ async fn restore_application_data_inner(
                 .map_err(|_| "Database import failed. The current database was left unchanged.")?,
         });
     }
+    // A snapshot of the current data is taken before anything is replaced, so
+    // an import that goes wrong can be undone from the backup directory.
+    let safety_snapshot = database.backup().await.map_err(|error| {
+        tracing::warn!(%error, "could not create a safety snapshot before database import");
+        "Database import failed. The current database was left unchanged."
+    })?;
+    tracing::info!(path = %safety_snapshot.display(), "created a safety snapshot before database import");
     database
         .replace_snapshot_entries(entries)
         .await
