@@ -9,7 +9,7 @@ export default function OutputStylesPanel(props: { tr: Translate; refreshToken?:
   const store = createOutputStylesStore(() => props.tr);
   const panel = 'rounded-[var(--radius)] border border-rule bg-surface p-5 [[data-density=compact]_&]:p-4';
   const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-rule bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-55';
-  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3 text-xs font-medium text-surface disabled:cursor-not-allowed disabled:opacity-55';
+  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-action px-3 text-xs font-medium text-action-contrast disabled:cursor-not-allowed disabled:opacity-55';
   const pill = 'rounded-full border border-rule px-2 py-0.5 text-micro text-muted';
   createEffect(() => store.setRefreshToken(props.refreshToken ?? 0));
   onMount(() => store.mount());

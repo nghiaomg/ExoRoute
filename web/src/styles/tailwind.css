@@ -36,6 +36,8 @@
   --color-danger-hover: color-mix(in srgb, var(--fail) 14%, var(--surface));
   --color-solid: var(--solid);
   --color-accent-contrast: var(--accent-ink);
+  --color-action: var(--action);
+  --color-action-contrast: var(--action-ink);
   --color-ok-bg: var(--ok-bg);
   --color-warn-bg: var(--warn-bg);
   --color-fail-bg: var(--fail-bg);

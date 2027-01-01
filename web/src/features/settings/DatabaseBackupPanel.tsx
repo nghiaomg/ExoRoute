@@ -18,14 +18,14 @@ export default function DatabaseBackupPanel(props: DatabaseBackupPanelProps) {
   const panel = 'rounded-[var(--radius)] border border-rule bg-surface p-5 [[data-density=compact]_&]:p-4';
   const card = `${panel} grid content-start gap-3`;
   const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-rule bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-55';
-  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3 text-xs font-medium text-surface disabled:cursor-not-allowed disabled:opacity-55';
-  const databasePath = () => props.dbPath ?? '~/.exoroute/exoroute.lmdb';
+  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-action px-3 text-xs font-medium text-action-contrast disabled:cursor-not-allowed disabled:opacity-55';
+  const databasePath = () => props.dbPath ?? '~/.exoroute/exoroute.sqlite3';
   const operation = () => store.stepUpOperation as BackupOperation;
   return <div class="grid gap-4.5">
     {store.errorMessage && <div class="notice-fail" role="alert">{store.errorMessage}</div>}
     {store.successMessage && <div class="rounded-lg border border-ok/30 bg-ok/10 p-3 text-xs text-ok" role="status">{store.successMessage}</div>}
     <section class={panel}>
-      <header class="mb-4"><h2 class="m-0 text-base font-semibold text-ink">{props.tr('Storage location & status')}</h2><p class="mt-1 text-body text-muted">{props.tr('ExoRoute owns one local LMDB environment; only one process may write at a time.')}</p></header>
+      <header class="mb-4"><h2 class="m-0 text-base font-semibold text-ink">{props.tr('Storage location & status')}</h2><p class="mt-1 text-body text-muted">{props.tr('ExoRoute owns one local SQLite database; only one process may write at a time.')}</p></header>
       <dl class="grid gap-0 [&>div]:items-baseline [&>div]:border-b [&>div]:border-rule [&>div]:py-2 [&>div:last-child]:border-b-0 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-body [&_dd]:text-ink"><div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 max-[480px]:grid-cols-1"><dt>{props.tr('Database path')}</dt><dd class="break-all text-right font-mono max-[480px]:text-left">{databasePath()}</dd></div><div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5"><dt>{props.tr('Status')}</dt><dd class="text-right">{props.tr('Local')}</dd></div></dl>
     </section>
 

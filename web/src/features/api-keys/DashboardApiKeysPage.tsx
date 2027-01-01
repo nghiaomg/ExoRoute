@@ -24,7 +24,7 @@ export interface DashboardApiKeysPageProps {
 
 const buttonBase = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55';
 const button = `${buttonBase} border-rule bg-surface text-ink hover:bg-surface-sunken`;
-const primaryButton = `${buttonBase} border-transparent bg-ink text-surface! hover:opacity-90`;
+const primaryButton = `${buttonBase} border-transparent bg-action text-action-contrast! hover:opacity-90`;
 const iconButton = 'grid size-7.5 place-items-center rounded-lg border border-rule bg-surface text-muted hover:bg-surface-sunken';
 const cell = 'border-b border-rule px-2.5 py-2.5 align-middle';
 const headCell = 'border-b border-rule-strong px-2.5 py-2 text-left text-micro font-medium text-muted';
@@ -77,7 +77,7 @@ export default function DashboardApiKeysPage(props: DashboardApiKeysPageProps) {
             <Show when={store.searchQuery.trim() || store.statusFilter !== 'all' || store.scopeFilter !== 'all'}><button class={`${button} h-[var(--control-height)]`} type="button" onClick={store.clearFilters}>{props.tr('Clear filters')}</button></Show>
           </div>
           <div class="hidden min-w-0 overflow-x-auto min-[721px]:block" aria-live="polite">
-            <table class="w-full min-w-270 border-collapse text-xs">
+            <table class="w-full min-w-[860px] border-collapse text-xs">
               <thead><tr><th class={headCell} scope="col">{props.tr('Key name')}</th><th class={headCell} scope="col">{props.tr('Status')}</th><th class={headCell} scope="col">{props.tr('Access scope')}</th><th class={`${headCell} text-right`} scope="col">{props.tr('RPM')}</th><th class={headCell} scope="col">{props.tr('Monthly budget')}</th><th class={headCell} scope="col">{props.tr('Expires')}</th><th class={`${headCell} text-right`} scope="col">{props.tr('Requests')}</th><th class={headCell} scope="col">{props.tr('Last used')}</th><th class={`${headCell} text-right`} scope="col">{props.tr('Actions')}</th></tr></thead>
               <tbody>
                 <For each={store.visibleKeys}>{(key) => {

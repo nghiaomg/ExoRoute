@@ -10,7 +10,7 @@ describe('overview recent requests layout', () => {
     expect(component).toContain('overflow-x-auto');
   });
   test('renders status badges with tabular numbers', () => {
-    expect(component).toContain("outcome(request) === 'ok' ? 'text-ok' : 'text-fail'");
+    expect(component).toContain("outcome(request) === 'ok' ? 'text-ink-2' : 'text-fail'");
     expect(component).toContain('font-[family-name:var(--mono)]');
   });
   test('renders token and latency cells with tabular numbers', () => {

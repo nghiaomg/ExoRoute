@@ -78,8 +78,9 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
     selectTab(TAB_IDS[next]);
   }
 
-  function refreshAll(): void {
-    void Promise.all([store.refresh(), overview.load()]);
+  async function refreshAll(): Promise<void> {
+    await store.refresh();
+    await overview.load();
   }
 
   onMount(() => {
@@ -141,9 +142,9 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
         </div>
         <div class={ACTIONS}>
           <button
-            class={buttonClass('solid')}
+            class={buttonClass('default')}
             type="button"
-            onClick={refreshAll}
+            onClick={() => void refreshAll()}
             disabled={store.loading || store.refreshing}
           >
             <RefreshCw size={15} aria-hidden="true" />

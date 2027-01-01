@@ -184,7 +184,7 @@ import type { OperationalSettingsValues, OperationalUpstreamSettingsValues } fro
     request_log_retention_days: {
       titleKey: 'Request log retention',
       descKey: 'Days request telemetry and logs are kept before pruning.',
-      violationKey: 'Logs older than threshold are pruned permanently in LMDB.',
+      violationKey: 'Logs older than threshold are pruned permanently in SQLite.',
       httpStatus: 'System Pruning',
       errorCode: 'log_retention_expired',
       defaultVal: '30 days',

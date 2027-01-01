@@ -63,17 +63,17 @@ export default function DashboardCombosPageSolid(props: DashboardCombosPageSolid
     <>
       <div class="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div><h1 class="text-[26px] font-semibold tracking-[-0.02em] leading-[1.2]">{props.tr('Combos')}</h1><p class="mt-1.5 max-w-[72ch] text-[15px] text-muted">{props.tr('Route models across providers with fallback chains and strategies.')}</p></div>
-        <div class="flex min-w-0 max-w-full flex-wrap gap-2"><button class={buttonClass('solid')} type="button" aria-label={props.tr('New combo')} onClick={() => store.openComboDialog(null)}>+ {props.tr('New combo')}</button></div>
+        <Show when={store.loading || store.combos.length > 0}><div class="flex min-w-0 max-w-full flex-wrap gap-2"><button class={buttonClass('solid')} type="button" aria-label={props.tr('New combo')} onClick={() => store.openComboDialog(null)}>+ {props.tr('New combo')}</button></div></Show>
       </div>
 
       <Show when={store.errorMessage}>
         <div class="flex items-start gap-2.5 rounded-[9px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[13px] py-[11px] text-[12.5px] leading-[1.5] text-fail" role="alert"><div class="min-w-0"><strong class="font-semibold">{props.tr('Could not load combos')}</strong><p class="[color:inherit] opacity-90">{store.errorMessage}</p></div><button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button></div>
       </Show>
       <Show when={!store.errorMessage}>
-        <dl class="metrics grid-cols-2!" aria-label={props.tr('Combos')}>
+        <Show when={store.loading || store.combos.length > 0}><dl class="metrics grid-cols-2!" aria-label={props.tr('Combos')}>
           <div class="metric"><dt>{props.tr('Total combos')}</dt><dd>{store.loading ? '—' : formatCount(store.combos.length, props.locale)}</dd><p class="mt-1.5 text-[13px] text-muted [overflow-wrap:anywhere]">{store.enabledCombos} {props.tr('Enabled')} · {store.combos.length - store.enabledCombos} {props.tr('Disabled')}</p></div>
           <div class="metric"><dt>{props.tr('Enabled')}</dt><dd>{store.loading ? '—' : formatCount(store.enabledCombos, props.locale)}</dd><p class="mt-1.5 text-[13px] text-muted [overflow-wrap:anywhere]">{props.tr('Ready to route')}</p></div>
-        </dl>
+        </dl></Show>
         <section class="min-w-0 max-w-full" aria-labelledby="combos-title">
           <div class="mb-4 flex min-w-0 max-w-full flex-wrap items-end justify-between gap-x-4 gap-y-2"><div><h2 class="text-[16px] font-semibold" id="combos-title">{props.tr('Combo list')}</h2><p class="mt-0.5 text-[13px] text-muted">{store.loading ? props.tr('Loading') : isFiltered() ? `${store.filteredCombos.length} / ${store.combos.length} ${props.tr('combos')}` : `${store.combos.length} ${props.tr('combos')}`}</p></div></div>
           <div class="mb-3.5 flex flex-wrap gap-2.5">

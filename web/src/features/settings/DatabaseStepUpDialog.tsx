@@ -21,7 +21,7 @@ export default function DatabaseStepUpDialog(props: DatabaseStepUpDialogProps) {
       : props.tr('Enter your admin password to authorize this database import.');
   const kicker = () => props.operation === 'export' ? props.tr('Database export') : props.operation === 'delete-logs' ? props.tr('Delete request logs') : props.tr('Database import');
   const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-rule bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-55';
-  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3 text-xs font-medium text-surface disabled:cursor-not-allowed disabled:opacity-55';
+  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-action px-3 text-xs font-medium text-action-contrast disabled:cursor-not-allowed disabled:opacity-55';
   return <Dialog copy={{ title: props.tr('Confirm admin password'), kicker: kicker(), closeLabel: props.tr('Close dialog') }} open={props.open} actions={{ onClose: store.close }}>
     <form class="grid gap-3.5 p-5 pt-4" onSubmit={store.verifyPassword}>
       <p class="m-0 text-body text-muted">{description()}</p>

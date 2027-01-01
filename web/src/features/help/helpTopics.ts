@@ -40,9 +40,9 @@ export function faqTopics(tr: Translate): HelpTopic[] {
     },
     {
       id: 'keys',
-      keywords: 'api key secret encryption lmdb storage security',
+      keywords: 'api key secret encryption sqlite storage security',
       title: tr('Are my provider API keys stored securely?'),
-      body: tr('Provider keys stay in the local LMDB environment under ~/.exoroute, encrypted with your master key. They are never returned to the browser after creation and are masked in the dashboard.'),
+      body: tr('Provider keys stay in the local SQLite database under ~/.exoroute, encrypted with your master key. They are never returned to the browser after creation and are masked in the dashboard.'),
       target: 'providers',
     },
     {

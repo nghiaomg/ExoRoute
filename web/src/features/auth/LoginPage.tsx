@@ -83,8 +83,8 @@ export default function LoginPageSolid(props: LoginPageSolidProps) {
         <p class="mt-1.5 text-body leading-[1.55] text-muted">{props.tr(mustChangePassword() ? 'Please set a new password to continue.' : 'Enter your admin password to continue.')}</p>
 
         <div class="mt-5 inline-flex w-full gap-1 rounded-lg border border-rule bg-surface-sunken p-1" role="group" aria-label={props.tr('Sign in method')} hidden={mustChangePassword()}>
-          <button type="button" class="h-7.5 flex-1 rounded-md border-0 bg-transparent text-xs font-semibold text-muted" aria-pressed={store.loginMode === 'admin'} onClick={() => store.switchMode('admin')}>{props.tr('Admin')}</button>
-          <button type="button" class="h-7.5 flex-1 rounded-md border-0 bg-transparent text-xs font-semibold text-muted" aria-pressed={store.loginMode === 'key'} onClick={() => store.switchMode('key')}>{props.tr('API key')}</button>
+          <button type="button" class="h-7.5 flex-1 rounded-md border-0 bg-transparent text-xs font-semibold text-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm" aria-pressed={store.loginMode === 'admin'} onClick={() => store.switchMode('admin')}>{props.tr('Admin')}</button>
+          <button type="button" class="h-7.5 flex-1 rounded-md border-0 bg-transparent text-xs font-semibold text-muted aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-sm" aria-pressed={store.loginMode === 'key'} onClick={() => store.switchMode('key')}>{props.tr('API key')}</button>
         </div>
 
         <Show when={sessionCheckStatus()}>

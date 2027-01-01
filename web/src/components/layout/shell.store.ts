@@ -53,7 +53,7 @@ export function createShellStore(options: ShellStoreOptions) {
     { id: 'combos', label: tr()('Combos'), icon: 'i-code', count: '' },
     { id: 'proxies', label: tr()('Proxies'), icon: 'i-server', count: '' },
     { id: 'quota', label: tr()('Quota'), icon: 'i-chart', count: '' },
-    { id: 'requests', label: tr()('Requests'), icon: 'i-clipboard', count: '' },
+    { id: 'requests', label: tr()('Requests'), icon: 'i-clipboard', count: failureAlert() ? String(failureAlert()!.failures) : '' },
     { id: 'chat', label: tr()('Chat'), icon: 'i-chat', count: '' },
   ];
   const bottomItems = () => [

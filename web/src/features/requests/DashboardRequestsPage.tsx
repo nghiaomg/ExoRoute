@@ -1,6 +1,7 @@
 import SelectOptions from '../../components/ui/SelectOptions';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
+import { errorRateTone } from '../../lib/failure-rate';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
 import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
@@ -27,16 +28,19 @@ interface RequestsStatsCardProps {
   value: () => string | number;
   title: string;
   accent: string;
+  valueClass?: () => string;
   sparkline?: () => SparklineSeries | undefined;
   sparklineFormat?: (value: number) => string;
   locale: Locale;
   unit?: () => string | undefined;
 }
 
+const ERROR_TONE_TEXT = { ok: '', warn: 'text-warn', fail: 'text-fail' } as const;
+
 function RequestsStatsCard(props: RequestsStatsCardProps) {
   return <div class="stats-card flex min-w-0 flex-col gap-1 rounded-[10px] border border-rule bg-surface p-4" data-accent={props.accent}>
     <div class="flex min-w-0 items-start justify-between gap-[10px]"><span class="text-[12px] text-muted">{props.eyebrow}</span></div>
-    <span class="block text-[26px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums">{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="text-[12px] text-muted">{unit()}</span>}</Show></span>
+    <span class={`block text-[26px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums ${props.valueClass?.() ?? ''}`}>{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="text-[12px] text-muted">{unit()}</span>}</Show></span>
     <p class="stat-title text-[12px] leading-[1.5] text-muted">{props.title}</p>
     <Show when={props.sparkline?.()}>{(series) => <RequestsSparkline series={series()} title={props.title} locale={props.locale} format={props.sparklineFormat ?? String} />}</Show>
   </div>;
@@ -66,7 +70,7 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
 
   return <div class="contents">
     <header class="flex min-w-0 max-w-full flex-wrap items-end justify-between gap-3">
-      <div><h1 class="m-0 text-2xl font-semibold tracking-[-0.02em] text-ink">{props.tr('Requests')}</h1><p class="mb-0 mt-1 max-w-[72ch] text-sm text-muted">{props.tr('Inspect gateway traffic and debug failures.')}</p></div>
+      <div><h1 class="m-0 text-[26px] font-semibold tracking-[-0.02em] text-ink">{props.tr('Requests')}</h1><p class="mb-0 mt-1 max-w-[72ch] text-sm text-muted">{props.tr('Inspect gateway traffic and debug failures.')}</p></div>
       <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         <button class={buttonClass('default', 'default', 'gap-2')} type="button" aria-pressed={store.autoRefresh()} onClick={() => store.setAutoRefresh(!store.autoRefresh())}><span class={`inline-block size-[7px] flex-none rounded-full ${store.autoRefresh() ? 'bg-ok [box-shadow:0_0_0_3px_color-mix(in_srgb,var(--ok)_18%,transparent)]' : 'bg-ink-3'}`} aria-hidden="true" />{props.tr('Live')}</button>
         <button class={buttonClass()} type="button" onClick={() => void store.exportCsv()}>{props.tr('Export CSV')}</button>
@@ -75,9 +79,9 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
 
     <div class="grid min-w-0 grid-cols-1 gap-4 min-[721px]:grid-cols-2 min-[1081px]:grid-cols-4">
       <RequestsStatsCard eyebrow={props.tr('Traffic')} value={() => store.stats() ? formatCount(store.stats()!.total_requests, props.locale) : '—'} title={props.tr('Requests')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.requests)} sparklineFormat={(value) => formatCount(value, props.locale)} />
-      <RequestsStatsCard eyebrow={props.tr('Reliability')} value={() => store.stats() ? `${Math.round(store.stats()!.success_rate * 10) / 10}%` : '—'} title={props.tr('Success Rate')} accent="green" locale={props.locale} sparkline={seriesOf((point) => (point.successes / point.requests) * 100, hasRequests)} sparklineFormat={(value) => formatPercent(value, props.locale)} />
+      <RequestsStatsCard eyebrow={props.tr('Reliability')} value={() => store.stats() ? `${Math.round(store.stats()!.success_rate * 10) / 10}%` : '—'} title={props.tr('Success Rate')} accent="green" valueClass={() => (store.stats() ? ERROR_TONE_TEXT[errorRateTone(100 - store.stats()!.success_rate, 100)] : '')} locale={props.locale} sparkline={seriesOf((point) => (point.successes / point.requests) * 100, hasRequests)} sparklineFormat={(value) => formatPercent(value, props.locale)} />
       <RequestsStatsCard eyebrow={props.tr('Performance')} value={() => store.stats()?.average_latency_ms ? Math.round(store.stats()!.average_latency_ms) : '—'} title={props.tr('Avg Latency')} accent="purple" locale={props.locale} sparkline={seriesOf((point) => point.average_latency_ms, hasRequests)} sparklineFormat={(value) => `${formatCount(value, props.locale)} ms`} unit={() => store.stats()?.average_latency_ms ? 'ms' : undefined} />
-      <RequestsStatsCard eyebrow={props.tr('Failures')} value={() => store.stats() ? formatCount(store.stats()!.failures, props.locale) : '—'} title={props.tr('Failed')} accent="red" locale={props.locale} sparkline={seriesOf((point) => point.failures)} sparklineFormat={(value) => formatCount(value, props.locale)} />
+      <RequestsStatsCard eyebrow={props.tr('Failures')} value={() => store.stats() ? formatCount(store.stats()!.failures, props.locale) : '—'} title={props.tr('Failed')} accent="red" valueClass={() => (store.stats() && store.stats()!.failures > 0 ? 'text-fail' : '')} locale={props.locale} sparkline={seriesOf((point) => point.failures)} sparklineFormat={(value) => formatCount(value, props.locale)} />
       <RequestsStatsCard eyebrow={props.tr('Traffic')} value={() => formatCount(store.liveActive(), props.locale)} title={props.tr('Active now')} accent="blue" locale={props.locale} />
       <RequestsStatsCard eyebrow={props.tr('Tokens')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.input_tokens, props.locale) : '—'} title={props.tr('Input tokens')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.input_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
       <RequestsStatsCard eyebrow={props.tr('Tokens')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.output_tokens, props.locale) : '—'} title={props.tr('Output tokens')} accent="green" locale={props.locale} sparkline={seriesOf((point) => point.output_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />

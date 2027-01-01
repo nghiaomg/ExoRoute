@@ -12,7 +12,7 @@ export default function OperationalSettingsPanel(props: { tr: Translate; refresh
   const input = 'h-[var(--control-height)] w-full min-w-0 rounded-control border border-rule bg-surface px-3 text-xs text-ink focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:bg-surface-sunken disabled:opacity-70';
   const fieldRow = 'grid grid-cols-3 gap-3.5 max-[760px]:grid-cols-1 [[data-density=compact]_&]:gap-2.5';
   const actionButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-rule bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-55';
-  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3 text-xs font-medium text-surface disabled:cursor-not-allowed disabled:opacity-55';
+  const solidButton = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-action px-3 text-xs font-medium text-action-contrast disabled:cursor-not-allowed disabled:opacity-55';
   const upstreamKeys: UpstreamKey[] = ['server_retry_max_attempts', 'server_retry_delay_first_ms', 'server_retry_delay_second_ms', 'continuity_replay_bytes_per_run_mib', 'continuity_replay_bytes_total_mib'];
   const upstreamFields = () => store.upstreamFields.filter((item) => upstreamKeys.includes(item.key));
   createEffect(() => store.setRefreshToken(props.refreshToken ?? 0));

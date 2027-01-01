@@ -18,6 +18,7 @@ import ProviderModelRoutingSolid from './ProviderModelRouting';
 import ProviderOpenRouterRoutingSolid from './ProviderOpenRouterRouting';
 import DeviceCodeOAuthPanelSolid from './DeviceCodeOAuthPanel';
 import '../../styles/dialog.css';
+import { errorRateTone } from '../../lib/failure-rate';
 
 export interface ProviderDetailsPageSolidProps {
   provider: Provider;
@@ -82,7 +83,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Requests')}</dt><dd class={kpiValue}>{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class={kpiNote}>{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Token volume')}</dt><dd class={kpiValue}>{stats() ? formatCompactTokenTotal(stats()!.input_tokens + stats()!.output_tokens, props.locale) : '—'}</dd><p class={kpiNote}>{provider().model_count ?? 0} {props.tr('Models')}</p></div>
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Average latency')}<span class="ml-1 inline-flex cursor-help align-middle text-text-dim hover:text-accent" role="img" aria-label={props.tr('Latency covers the full upstream response, including streaming time.')} title={props.tr('Latency covers the full upstream response, including streaming time.')}><Info size={12} aria-hidden="true" /></span></dt><dd class={kpiValue}>{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-base font-medium text-muted">ms</small></dd><p class={kpiNote}>{stats() ? formatCount(stats()!.successes, props.locale) : '—'} {props.tr('Successful')}</p></div>
-        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Error rate')}</dt><dd class={kpiValue}>{stats() ? `${Math.max(0, Math.round((100 - stats()!.success_rate) * 10) / 10)}%` : '—'}</dd><p class={kpiNote}>{stats() ? formatCount(stats()!.requests - stats()!.successes, props.locale) : '—'} {props.tr('Failed')}</p></div>
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Error rate')}</dt><dd class={`${kpiValue} ${stats() ? ({ ok: '', warn: 'text-warn', fail: 'text-fail' })[errorRateTone(stats()!.requests - stats()!.successes, stats()!.requests)] : ''}`}>{stats() ? `${Math.max(0, Math.round((100 - stats()!.success_rate) * 10) / 10)}%` : '—'}</dd><p class={kpiNote}>{stats() ? formatCount(stats()!.requests - stats()!.successes, props.locale) : '—'} {props.tr('Failed')}</p></div>
       </dl>
 
       <div class="flex max-w-full flex-wrap items-center justify-between gap-3 border-b border-rule"><div class="flex flex-wrap gap-1" role="tablist" aria-label={props.tr('Provider details')}>

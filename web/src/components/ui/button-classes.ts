@@ -5,7 +5,7 @@ const BASE = 'inline-flex items-center justify-center py-0 font-medium no-underl
 
 const TONE: Record<ButtonTone, string> = {
   default: 'border-rule bg-surface hover:bg-hover',
-  solid: 'border-accent bg-accent text-accent-contrast hover:bg-accent hover:opacity-[0.88]',
+  solid: 'border-action bg-action text-action-contrast hover:bg-action hover:opacity-[0.88]',
   ghost: 'border-transparent bg-transparent text-ink-2 hover:bg-hover hover:text-ink',
   danger: 'border-danger-line bg-fail-bg text-fail hover:bg-danger-hover',
 };

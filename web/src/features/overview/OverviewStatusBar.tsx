@@ -28,7 +28,7 @@ export default function OverviewStatusBarSolid(props: OverviewStatusBarSolidProp
           <p class={`text-[15px] font-semibold ${TEXT[props.tone]}`}>{props.tr(props.message)}</p>
           <p class="text-body text-muted">{props.detail}</p>
           <Show when={props.failures > 0}>
-            <button class={`${TEXT_LINK} justify-self-start underline`} type="button" onClick={props.onViewFailures}>{props.tr('View failed requests')}</button>
+            <button class={`${buttonClass('default', 'sm')} justify-self-start`} type="button" onClick={props.onViewFailures}>{props.tr('View failed requests')}</button>
           </Show>
         </div>
       </div>

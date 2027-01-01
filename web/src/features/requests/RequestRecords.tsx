@@ -74,7 +74,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
     if (isLiveRequest(row)) return 'badge--warn';
     const status = row.status ?? 0;
     if (!status) return '';
-    if (status >= 200 && status < 300) return 'badge--ok';
+    if (status >= 200 && status < 300) return 'badge--off';
     if (status >= 400 && status < 500) return 'badge--warn';
     return 'badge--fail';
   }
@@ -90,7 +90,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
     const logo = modelLogoSrc(modelName) ?? subqModelLogo(row.model) ?? modelLogoSrc(row.model);
     const proxy = row.proxy_name?.trim() || row.proxy_id?.trim();
     return <span class="req-model flex min-w-0 items-start gap-2">
-      <Show when={logo}>{(source) => <img class="req-model-logo size-5.5 shrink-0 object-contain" src={source()} alt="" loading="lazy" referrerpolicy="no-referrer" />}</Show>
+      <Show when={logo}>{(source) => <img class="req-model-logo size-5.5 shrink-0 object-contain grayscale opacity-80" src={source()} alt="" loading="lazy" referrerpolicy="no-referrer" />}</Show>
       <span class="req-model-text grid min-w-0 flex-1 gap-1">
         <Show when={desktop} fallback={<strong class="block min-w-0 [overflow-wrap:anywhere]">{row.model}</strong>}>
           <button type="button" class="req-model-link flex w-full min-w-0 items-center justify-between gap-1 border-0 bg-transparent p-0.5 text-start text-ink hover:text-accent hover:underline" title={props.tr('Request details')} onClick={(event) => { event.stopPropagation(); props.onOpen(row); }}>

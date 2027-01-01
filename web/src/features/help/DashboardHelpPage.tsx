@@ -6,6 +6,7 @@ import { formatUptime } from '../../lib/format';
 import { createHelpStore } from './help.store';
 import DiagnosticPreviewSolid from './DiagnosticPreview';
 import { DASHBOARD_VERSION } from '../../lib/version';
+import { errorRateTone } from '../../lib/failure-rate';
 
 export interface DashboardHelpPageSolidProps {
   tr: Translate;
@@ -20,7 +21,7 @@ const buttonBox = 'border border-transparent';
 const buttonBase = `inline-flex items-center justify-center gap-[7px] min-h-(--control-height) ${buttonBox} text-[12px] font-medium leading-none text-ink no-underline cursor-pointer py-0 ${buttonTransition} disabled:cursor-not-allowed disabled:opacity-50`;
 const button = `${buttonBase} rounded-control [background:transparent] px-2.5 enabled:hover:bg-hover`;
 const panel = 'flex min-w-0 flex-col gap-1 rounded-xl border border-rule bg-surface p-3';
-const sectionTitle = 'm-0 text-xl font-semibold leading-tight text-ink';
+const sectionTitle = 'm-0 text-base font-semibold leading-tight text-ink';
 const lead = 'm-0 text-xs leading-normal text-muted';
 const linkRow = 'group/hlink flex min-w-0 items-center gap-2.5 rounded-xl p-2 text-left no-underline transition-colors duration-150 hover:bg-surface-sunken';
 const linkTile = 'flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-accent-tint text-accent transition-colors duration-200 group-hover/hlink:bg-accent group-hover/hlink:text-surface';
@@ -66,7 +67,8 @@ function MetricTile(props: { label: string; value: string | number; note: string
 
 export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProps) {
   const store = createHelpStore(() => props.tr, () => props.locale);
-  const healthy = () => Boolean(store.health && store.health.keyless === 0 && store.health.apiKeys > 0);
+  const errorTone = () => (store.stats ? errorRateTone(100 - store.stats.success_rate, 100) : 'ok');
+  const healthy = () => Boolean(store.health && store.health.keyless === 0 && store.health.apiKeys > 0 && errorTone() === 'ok');
   const gatewayDown = () => store.gatewayStatus === 'unavailable';
 
   onMount(() => store.loadHelp());
@@ -76,7 +78,7 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
     <>
       <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div>
-          <h1 class="text-2xl font-semibold leading-tight tracking-[-0.02em]">{props.tr('Help Center')}</h1>
+          <h1 class="text-[26px] font-semibold leading-tight tracking-[-0.02em]">{props.tr('Help Center')}</h1>
           <p class="mt-1.5 max-w-[72ch] text-base text-muted">{props.tr('Guides, troubleshooting, and system status for your ExoRoute gateway.')}</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -149,7 +151,7 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
             <MetricTile
               label={props.tr('Requests')}
               value={store.overview ? store.overview.request_count.toLocaleString() : '—'}
-              note={props.tr('Request log retention stored in LMDB.')}
+              note={props.tr('Request log retention stored in SQLite.')}
             />
             <MetricTile label={props.tr('Success rate')} value={store.successRate} note={props.tr('Last 24 hours')} />
             <MetricTile label={props.tr('Average latency')} value={store.latency} note={props.tr('Last 24 hours')} warn={store.latencyWarn} />
@@ -158,7 +160,7 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
               value={store.overview ? store.overview.provider_count : '—'}
               note={store.overview ? props.tr('{count} combos configured', { count: store.overview.combo_count }) : props.tr('Configured upstreams')}
             />
-            <MetricTile label={props.tr('Storage')} value="LMDB" note={props.tr('Local embedded environment')} />
+            <MetricTile label={props.tr('Storage')} value="SQLite" note={props.tr('Local embedded database')} />
           </section>
         </div>
 
@@ -170,7 +172,7 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
           <div class="mt-2 flex flex-col">
             <button class={healthRow} type="button" onClick={() => props.onNavigate('providers')}><span>{props.tr('Providers without API keys')}</span><strong>{store.health?.keyless ?? '—'}</strong><span>{props.tr('Providers')} →</span></button>
             <button class={healthRow} type="button" onClick={() => props.onNavigate('api-keys')}><span>{props.tr('Active API keys')}</span><strong>{store.health?.apiKeys ?? '—'}</strong><span>{props.tr('API keys')} →</span></button>
-            <button class={healthRow} type="button" onClick={() => props.onNavigate('requests')}><span>{props.tr('Error rate')}</span><strong>{store.stats ? `${(100 - store.stats.success_rate).toFixed(1)}%` : '—'}</strong><span>{props.tr('Requests')} →</span></button>
+            <button class={healthRow} type="button" onClick={() => props.onNavigate('requests')}><span>{props.tr('Error rate')}</span><strong class={errorTone() === 'fail' ? 'text-fail' : errorTone() === 'warn' ? 'text-warn' : ''}>{store.stats ? `${(100 - store.stats.success_rate).toFixed(1)}%` : '—'}</strong><span>{props.tr('Requests')} →</span></button>
           </div>
         </section>
 
@@ -250,19 +252,15 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
               </div>
             </HelpCard>
 
-            <a class={`${linkRow} border border-rule bg-surface text-muted`} href="/docs">
-              <HelpLinkContent icon="i-book" title={props.tr('Documentation')} hint={props.tr('API reference and guides')} />
-            </a>
 
             <HelpCard title={props.tr('System info')}>
               <dl class="flex flex-col gap-1.5">
                 <div class={infoRow}><dt class="text-muted">{props.tr('Version')}</dt><dd class="truncate font-mono text-caption font-semibold text-ink">{DASHBOARD_VERSION}</dd></div>
                 <div class={infoRow}><dt class="text-muted">{props.tr('Endpoint')}</dt><dd class="truncate font-mono text-caption font-semibold text-ink">{store.endpointBase}</dd></div>
                 <div class={infoRow}><dt class="text-muted">{props.tr('Protocols')}</dt><dd class="truncate font-mono text-caption font-semibold text-ink">OpenAI · Anthropic</dd></div>
-                <div class={infoRow}><dt class="text-muted">{props.tr('Database')}</dt><dd class="truncate font-mono text-caption font-semibold text-ink">LMDB</dd></div>
+                <div class={infoRow}><dt class="text-muted">{props.tr('Database')}</dt><dd class="truncate font-mono text-caption font-semibold text-ink">SQLite</dd></div>
                 <div class={infoRow}><dt class="text-muted">{props.tr('Dropped request logs')}</dt><dd class="truncate font-mono text-caption font-semibold text-ink">{store.overview ? store.overview.dropped_request_logs.toLocaleString() : '—'}</dd></div>
               </dl>
-              <button class={`${button} self-start`} type="button" onClick={store.copyDiagnostics}><svg class={iconBtn} aria-hidden="true"><use href="#i-clipboard" /></svg>{props.tr('Copy diagnostics')}</button>
             </HelpCard>
           </div>
         </div>

@@ -68,7 +68,7 @@ describe('quota critique fixes', () => {
 
     renderAcrossTab();
 
-    await waitFor(() => expect(document.body.textContent).toContain('Waiting for the first reading. Press Refresh to check now.'));
+    await waitFor(() => expect(document.body.textContent).toContain('No reading yet. Refresh retries the check. If it stays empty, verify the provider keys and connection.'));
     const row = screen.getByText('provider-a', { selector: 'td' }).closest('tr') as HTMLElement;
     const cells = Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim());
     expect(cells[2]).toBe('—');

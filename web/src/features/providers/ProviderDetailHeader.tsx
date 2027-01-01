@@ -108,9 +108,9 @@ export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSol
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5 max-[720px]:[&_button]:min-h-11 max-[720px]:[&_button]:flex-1">
-          <button class={actionClass} type="button" aria-label={testing() ? props.tr('Testing connection') : props.tr('Test connection')} title={testing() ? props.tr('Testing connection') : props.tr('Test connection')} disabled={testing() || toggling()} onClick={() => void testConnection()}><PlugZap size={14} aria-hidden="true" /></button>
-          <button class={actionClass} type="button" aria-label={props.tr('Provider Configurations')} title={props.tr('Provider Configurations')} onClick={props.onEdit}><Settings size={14} aria-hidden="true" /></button>
-          <Show when={isOAuth() && props.onManageAccounts} fallback={<Show when={props.provider.capabilities?.api_keys === true}><button class={actionClass} type="button" aria-label={props.tr('Manage keys')} title={props.tr('Manage keys')} onClick={props.onManageKeys}><KeyRound size={14} aria-hidden="true" /></button></Show>}>
+          <button class={actionClass} type="button" aria-label={testing() ? props.tr('Testing connection') : props.tr('Test connection')} title={testing() ? props.tr('Testing connection') : props.tr('Test connection')} disabled={testing() || toggling()} onClick={() => void testConnection()}><PlugZap size={14} aria-hidden="true" />{props.tr('Test connection')}</button>
+          <button class={actionClass} type="button" aria-label={props.tr('Provider Configurations')} title={props.tr('Provider Configurations')} onClick={props.onEdit}><Settings size={14} aria-hidden="true" />{props.tr('Settings')}</button>
+          <Show when={isOAuth() && props.onManageAccounts} fallback={<Show when={props.provider.capabilities?.api_keys === true}><button class={actionClass} type="button" aria-label={props.tr('Manage keys')} title={props.tr('Manage keys')} onClick={props.onManageKeys}><KeyRound size={14} aria-hidden="true" />{props.tr('Manage keys')}</button></Show>}>
             <button class={actionClass} type="button" aria-label={props.tr('Manage accounts')} title={props.tr('Manage accounts')} onClick={props.onManageAccounts}><Users size={14} aria-hidden="true" /></button>
           </Show>
           <Show when={props.provider.adapter_id === 'generic'}>

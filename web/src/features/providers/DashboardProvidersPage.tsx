@@ -145,7 +145,7 @@ export default function DashboardProvidersPageSolid(props: DashboardProvidersPag
   return (
     <div class="grid min-w-0 content-start gap-9 max-[720px]:gap-6.5">
       <header class="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 class="m-0 text-[28px] font-semibold tracking-[-0.02em]">{props.tr('Providers')}</h1><p class="mt-1.5 text-sm text-muted">{props.tr('Manage upstream AI providers, credentials, and synced models.')}</p></div>
+        <div><h1 class="m-0 text-[26px] font-semibold tracking-[-0.02em]">{props.tr('Providers')}</h1><p class="mt-1.5 text-sm text-muted">{props.tr('Manage upstream AI providers, credentials, and synced models.')}</p></div>
         <div class="flex flex-wrap gap-2">
           <button class={buttonClass()} type="button" onClick={() => void store.runAllTests()} disabled={store.testRunning}>{props.tr('Test all')}</button>
           <button class={buttonClass()} type="button" disabled={store.reloadingPresets} onClick={() => void store.handleReloadProviderPresets()}>{store.reloadingPresets ? props.tr('Reloading…') : props.tr('Reload YAML')}</button>

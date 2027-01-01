@@ -27,7 +27,7 @@ function statusText(row: ProviderQuotaOverviewRow, tr: Translate): string {
 }
 
 function statusHint(row: ProviderQuotaOverviewRow, tr: Translate): string | null {
-  if (row.status === 'unknown') return tr('Waiting for the first reading. Press Refresh to check now.');
+  if (row.status === 'unknown') return tr('No reading yet. Refresh retries the check. If it stays empty, verify the provider keys and connection.');
   if (row.status === 'unsupported') return tr('Usage is not reported by this provider adapter.');
   return null;
 }
@@ -36,7 +36,15 @@ function formatStamp(value: number | null, locale: Locale): string {
   return value === null ? '—' : formatDate(new Date(value).toISOString(), locale);
 }
 
+function attentionRank(row: ProviderQuotaOverviewRow): number {
+  if (row.limit_reached_keys > 0) return 0;
+  if (row.status === 'unknown') return 1;
+  if (row.status === 'known') return 2;
+  return 3;
+}
+
 export default function QuotaOverviewPanelSolid(props: QuotaOverviewPanelProps) {
+  const sortedRows = () => [...props.rows].sort((a, b) => attentionRank(a) - attentionRank(b));
   const headroomText = (row: ProviderQuotaOverviewRow): string => (
     row.status !== 'known' || row.best_headroom_percent === null
       ? '—'
@@ -76,7 +84,7 @@ export default function QuotaOverviewPanelSolid(props: QuotaOverviewPanelProps) 
                 <td colSpan={COLUMNS} class={CELL_CLASS} role="status">{props.tr('Loading quota providers…')}</td>
               </tr>
             </Show>
-            <For each={props.rows}>{(row) => (
+            <For each={sortedRows()}>{(row) => (
               <tr class="border-b border-rule last:border-b-0">
                 <td class={CELL_CLASS}>{row.name}</td>
                 <td class={CELL_CLASS}>

@@ -118,19 +118,19 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
     <>
       <div class={pageHead}>
         <div><h1 class={pageTitle}>{props.tr('Proxies')}</h1><p class={lede}>{props.tr('Configure egress proxy groups and ordered connect fallbacks.')}</p></div>
-        <div class={actions}><BulkProxyImportDialogSolid tr={props.tr} onImported={store.onBulkImported} /><button class={solidButton} type="button" onClick={store.openCreate}>{props.tr('Add proxy')}</button></div>
+        <Show when={store.loading || store.proxies.length > 0}><div class={actions}><BulkProxyImportDialogSolid tr={props.tr} onImported={store.onBulkImported} /><button class={solidButton} type="button" onClick={store.openCreate}>{props.tr('Add proxy')}</button></div></Show>
       </div>
 
       <Show when={store.error}><div class={banner} role="alert"><div class="min-w-0"><strong class="font-semibold">{props.tr('Could not load proxies')}</strong><p class="opacity-90">{store.error}</p></div><button class={smButton} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button></div></Show>
       <Show when={!store.error}>
-        <Show when={store.loading} fallback={<dl class="metrics">
+        <Show when={store.loading || store.proxies.length > 0}><Show when={store.loading} fallback={<dl class="metrics">
           <div class="metric"><dt>{props.tr('Total proxies')}</dt><dd>{store.proxies.length}</dd></div>
           <div class="metric"><dt>{props.tr('Enabled')}</dt><dd>{store.enabledCount}</dd></div>
           <div class="metric"><dt>{props.tr('Endpoints')}</dt><dd>{store.endpointCount}</dd></div>
           <div class="metric"><dt>{props.tr('Providers')}</dt><dd>{store.providerCount}</dd></div>
         </dl>}>
           <dl class="metrics" aria-label={props.tr('Loading proxies')}>{[0, 1, 2, 3].map((item) => <div class="metric" data-skeleton={item}><dt>{props.tr('Loading')}</dt><dd>—</dd></div>)}</dl>
-        </Show>
+        </Show></Show>
         <section class={panel}>
           <div class={secHead}><div><h2 class={secTitle}>{props.tr('Proxies')}</h2><p class={secSub}>{props.tr('{proxies} proxies · {endpoints} endpoints · {providers} providers', { proxies: store.proxies.length, endpoints: store.endpointCount, providers: store.providerCount })}</p></div><button class={smButton} type="button" onClick={() => void store.load()}>{props.tr('Refresh current page')}</button></div>
           <div class="flex flex-wrap items-center gap-2.5">
@@ -139,7 +139,7 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
           </div>
           <div class="mt-4 grid grid-cols-1 gap-4 min-[760px]:grid-cols-2">
             <For each={store.filtered}>{proxyCard}</For>
-            <Show when={!store.filtered.length}><p class={emptyText}>{store.query ? props.tr('No proxies match your search.') : props.tr('No proxies configured yet.')}</p></Show>
+            <Show when={!store.filtered.length}><div class="grid justify-items-center gap-2.5"><p class={emptyText}>{store.query ? props.tr('No proxies match your search.') : props.tr('No proxies configured yet.')}</p><Show when={!store.query && store.proxies.length === 0}><button class={solidButton} type="button" onClick={store.openCreate}>{props.tr('Add proxy')}</button></Show></div></Show>
           </div>
         </section>
       </Show>
