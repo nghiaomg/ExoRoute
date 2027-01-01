@@ -1,6 +1,5 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
-import { AlertTriangle, LoaderCircle, X } from 'lucide-solid';
-import { buttonClass } from '../../components/ui/button-classes';
+import { LoaderCircle, X } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 
 interface OverviewNoticeSolidProps {
@@ -49,7 +48,6 @@ export default function OverviewNoticeSolid(props: OverviewNoticeSolidProps) {
         aria-live="polite"
         aria-atomic="true"
       >
-        <AlertTriangle class="size-4.5 shrink-0 max-[560px]:hidden" size={18} aria-hidden="true" />
         <div class="min-w-0 flex-[1_1_260px] break-words">
           <strong class="app-alert__title">{props.tr('Telemetry partially available')}</strong>
           <p class="app-alert__body">
@@ -61,7 +59,7 @@ export default function OverviewNoticeSolid(props: OverviewNoticeSolidProps) {
             {props.tr('Auto-dismiss in {seconds}s', { seconds: remaining() })}
           </span>
           <button
-            class={`notice-retry ${buttonClass('default', 'sm')} disabled:cursor-progress disabled:opacity-65`}
+            class="notice-retry app-alert__action gap-1.5 disabled:cursor-progress disabled:opacity-65"
             type="button"
             disabled={props.busy}
             onClick={props.onRefresh}
