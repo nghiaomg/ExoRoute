@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { formatCount, formatDate, formatTokenCount, type Translate } from '../../lib/format';
+import { formatCostMicroUsd, formatCount, formatDate, formatTokenCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { DashboardPage } from '../../lib/navigation';
 import type { Provider, RequestLog } from '../../lib/types';
@@ -83,6 +83,7 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
                 <th scope="col">{props.tr('Model')}</th>
                 <th scope="col">{props.tr('Provider')}</th>
                 <th scope="col" class="text-right tabular-nums">{props.tr('Tokens (in / out)')}</th>
+                <th scope="col" class="text-right tabular-nums">{props.tr('Cost')}</th>
                 <th scope="col" class="text-right tabular-nums">{props.tr('Latency')}</th>
               </tr>
             </thead>
@@ -106,14 +107,15 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
                   <td data-label={props.tr('Provider')}>{providerName(request) ?? '—'}</td>
                   <td data-label={props.tr('Tokens (in / out)')} class="text-right tabular-nums">
                     {formatTokenCount(request.input_tokens, props.locale)} / {formatTokenCount(request.output_tokens, props.locale)}
-                    <Show when={(request.cached_tokens ?? 0) > 0}><span class="block text-xs text-muted">{props.tr('Cache hit')}</span></Show>
+                    <Show when={(request.cached_tokens ?? 0) > 0}><span class="block text-xs text-muted">{props.tr('Cached')} {formatTokenCount(request.cached_tokens ?? 0, props.locale)}</span></Show>
                   </td>
+                  <td data-label={props.tr('Cost')} class="text-right tabular-nums">{formatCostMicroUsd(request.cost_micro_usd, props.locale)}</td>
                   <td data-label={props.tr('Latency')} class="text-right tabular-nums">{latency(request)}</td>
                 </tr>
               )}</For>
               <Show when={!visible().length}>
                 <tr>
-                  <td colSpan={6} class="stack-wide px-0 py-5 text-center text-muted">
+                  <td colSpan={7} class="stack-wide px-0 py-5 text-center text-muted">
                     {totalRequests() === 0 ? props.tr('No requests recorded yet') : props.tr('No requests match your filter')}
                   </td>
                 </tr>

@@ -17,6 +17,11 @@ describe('overview recent requests layout', () => {
     expect(component).toContain('text-right tabular-nums');
     expect(component).toContain('const latency');
   });
+  test('shows cached tokens and cost for each request', () => {
+    expect(component).toContain("props.tr('Cost')");
+    expect(component).toContain('formatCostMicroUsd(request.cost_micro_usd');
+    expect(component).toContain("(request.cached_tokens ?? 0) > 0");
+  });
   test('offers status filters and model search', () => {
     expect(component).toContain('Filter by status');
     expect(component).toContain('Filter by model');
