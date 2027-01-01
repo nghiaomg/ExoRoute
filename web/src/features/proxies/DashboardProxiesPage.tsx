@@ -132,14 +132,16 @@ export default function DashboardProxiesPageSolid(props: DashboardProxiesPageSol
           <dl class="metrics" aria-label={props.tr('Loading proxies')}>{[0, 1, 2, 3].map((item) => <div class="metric" data-skeleton={item}><dt>{props.tr('Loading')}</dt><dd>—</dd></div>)}</dl>
         </Show></Show>
         <section class={panel}>
+          <Show when={store.loading || store.proxies.length > 0}>
           <div class={secHead}><div><h2 class={secTitle}>{props.tr('Proxies')}</h2><p class={secSub}>{props.tr('{proxies} proxies · {endpoints} endpoints · {providers} providers', { proxies: store.proxies.length, endpoints: store.endpointCount, providers: store.providerCount })}</p></div><button class={smButton} type="button" onClick={() => void store.load()}>{props.tr('Refresh current page')}</button></div>
           <div class="flex flex-wrap items-center gap-2.5">
             <label class={searchField}><span class="sr-only">{props.tr('Search proxies')}</span><input class={textInput} type="search" value={store.query} placeholder={props.tr('Search proxies…')} onInput={(event) => { store.query = event.currentTarget.value; }} /></label>
             <label class={statusField}><span class="sr-only">{props.tr('Filter by status')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Filter by status') }} value={store.statusFilter} items={[{ value: 'all', label: props.tr('All statuses') }, { value: 'enabled', label: props.tr('Enabled') }, { value: 'disabled', label: props.tr('Disabled') }]} onValueChange={(next) => { store.statusFilter = next; }} /></label>
           </div>
+          </Show>
           <div class="mt-4 grid grid-cols-1 gap-4 min-[760px]:grid-cols-2">
             <For each={store.filtered}>{proxyCard}</For>
-            <Show when={!store.filtered.length}><div class="grid justify-items-center gap-2.5"><p class={emptyText}>{store.query ? props.tr('No proxies match your search.') : props.tr('No proxies configured yet.')}</p><Show when={!store.query && store.proxies.length === 0}><button class={solidButton} type="button" onClick={store.openCreate}>{props.tr('Add proxy')}</button></Show></div></Show>
+            <Show when={!store.filtered.length}><div class="col-span-full grid justify-items-center gap-2.5 rounded-xl border border-rule bg-surface p-8"><p class={emptyText}>{store.query ? props.tr('No proxies match your search.') : props.tr('No proxies configured yet.')}</p><Show when={!store.query && store.proxies.length === 0}><button class={solidButton} type="button" onClick={store.openCreate}>{props.tr('Add proxy')}</button></Show></div></Show>
           </div>
         </section>
       </Show>
