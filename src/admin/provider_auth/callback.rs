@@ -382,6 +382,9 @@ async fn accept_provider_auth_callback(
     callback: ParsedProviderAuthCallback,
     expected_flow: Option<(&str, &str)>,
 ) -> Result<ProviderAuthCallbackCompletion, (StatusCode, Json<Value>)> {
+    // A callback without an OAuth state is the only kind whose account needs
+    // confirmation before it is stored.
+    let requires_confirmation = callback.state.is_none();
     let claimed = {
         let mut flows = state.admin.provider_auth_flows.lock().await;
         match callback.state.as_deref() {
@@ -407,7 +410,13 @@ async fn accept_provider_auth_callback(
         newly_claimed_flow,
     } = claimed;
     if let Some(flow) = newly_claimed_flow {
-        spawn_provider_auth_completion(state.clone(), flow_id.clone(), flow, callback.code);
+        spawn_provider_auth_completion(
+            state.clone(),
+            flow_id.clone(),
+            flow,
+            callback.code,
+            requires_confirmation,
+        );
     }
     Ok(ProviderAuthCallbackCompletion {
         flow_id,
@@ -481,6 +490,12 @@ pub(crate) fn claim_provider_auth_callback_flow(
             ("pending", true)
         }
         ProviderAuthFlowStatus::Processing => ("pending", false),
+        ProviderAuthFlowStatus::AwaitingConfirmation => {
+            return Err(fail(
+                StatusCode::GONE,
+                "OAuth callback state is missing or invalid; start sign-in again",
+            ));
+        }
         ProviderAuthFlowStatus::Connected => ("connected", false),
         ProviderAuthFlowStatus::Failed => ("failed", false),
     };
@@ -549,7 +564,9 @@ pub(crate) fn claim_embedded_provider_auth_callback_flow_without_state(
             ("pending", true)
         }
         ProviderAuthFlowStatus::Processing => ("pending", false),
-        ProviderAuthFlowStatus::Connected | ProviderAuthFlowStatus::Failed => {
+        ProviderAuthFlowStatus::AwaitingConfirmation
+        | ProviderAuthFlowStatus::Connected
+        | ProviderAuthFlowStatus::Failed => {
             return Err(fail(
                 StatusCode::GONE,
                 "OAuth callback state is missing or invalid; start sign-in again",
@@ -569,6 +586,7 @@ fn spawn_provider_auth_completion(
     flow_id: String,
     flow: PendingProviderAuthFlow,
     code: String,
+    requires_confirmation: bool,
 ) {
     let mut app_shutdown = state.shutdown_receiver();
     tokio::spawn(async move {
@@ -601,12 +619,13 @@ fn spawn_provider_auth_completion(
                 .await;
                 match exchanged {
                     Ok(account) => {
-                        finish_provider_auth_flow(
-                            &state.admin, &state.gates,
+                        super::confirmation::deliver_exchanged_account(
+                            &state.admin,
+                            &state.gates,
                             &flow_id,
-                            &flow.adapter_id,
-                            &flow.provider_id,
+                            &flow,
                             account,
+                            requires_confirmation,
                         )
                         .await
                     }

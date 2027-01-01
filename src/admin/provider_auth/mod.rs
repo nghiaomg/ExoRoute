@@ -7,8 +7,11 @@ use crate::state::clock::shared_now_instant;
 
 mod antigravity_cli;
 mod callback;
+mod confirmation;
 mod device;
 mod kiro_import;
+
+pub(crate) use confirmation::confirm_provider_auth_account;
 
 pub(crate) use antigravity_cli::import_antigravity_cli_login;
 pub(crate) use callback::{
@@ -181,6 +184,7 @@ pub(crate) async fn start_provider_auth(
                 expires_at: shared_now_instant() + PROVIDER_AUTH_FLOW_TTL,
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
+                held_account: None,
             },
         )
         .await
@@ -248,6 +252,7 @@ pub(crate) async fn provider_auth_status(
     }
     let status = match flow.status {
         ProviderAuthFlowStatus::Pending | ProviderAuthFlowStatus::Processing => "pending",
+        ProviderAuthFlowStatus::AwaitingConfirmation => "awaiting_confirmation",
         ProviderAuthFlowStatus::Connected => "connected",
         ProviderAuthFlowStatus::Failed => "failed",
     };
@@ -270,11 +275,17 @@ pub(crate) async fn provider_auth_status(
         } => (Some(user_code.as_str()), Some(verification_uri.as_str())),
         ProviderAuthFlowMethod::AuthorizationCode { .. } => (None, None),
     };
+    // The account name lets the operator check whose account they confirm.
+    let account_name = flow
+        .held_account
+        .as_ref()
+        .map(|account| account.display_name.as_str());
     Ok(Json(json!({
         "status": status,
         "message": flow.message,
         "user_code": user_code,
         "verification_url": verification_url,
+        "account_name": account_name,
     })))
 }
 #[cfg(test)]
@@ -307,6 +318,7 @@ mod provider_auth_callback_listener_tests {
                 expires_at: now + Duration::from_secs(300),
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
+                held_account: None,
             },
         )]);
         assert!(
@@ -328,6 +340,7 @@ mod provider_auth_callback_listener_tests {
                 expires_at: now + Duration::from_secs(300),
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
+                held_account: None,
             },
         );
         assert!(has_active_provider_auth_flow(&flows, now));
@@ -363,6 +376,7 @@ mod provider_auth_callback_listener_tests {
                 expires_at: now + Duration::from_secs(60),
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
+                held_account: None,
             },
         );
         assert!(has_active_provider_auth_flow(&flows, now));
@@ -405,6 +419,7 @@ mod provider_auth_callback_flow_tests {
             expires_at: now + Duration::from_secs(60),
             status: ProviderAuthFlowStatus::Pending,
             message: None,
+            held_account: None,
         }
     }
 
@@ -420,6 +435,7 @@ mod provider_auth_callback_flow_tests {
             expires_at: now + Duration::from_secs(60),
             status: ProviderAuthFlowStatus::Pending,
             message: None,
+            held_account: None,
         }
     }
 
@@ -643,6 +659,7 @@ mod provider_auth_flow_lifetime_tests {
             expires_at: now + Duration::from_secs(300),
             status,
             message: None,
+            held_account: None,
         }
     }
 

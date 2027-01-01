@@ -2,6 +2,7 @@ import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { copyText } from '../../lib/clipboard';
 import { openPopup } from '../../lib/browser';
 import { providerApi } from '../../lib/api';
+import { decideHeldProviderAccount } from './provider-account-confirm';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
@@ -244,6 +245,12 @@ export function createCodexOAuthFlow(props: CodexOAuthPanelSolidProps) {
     try {
       const result = await providerApi.providerAuthStatus(id, currentFlowId);
       if (currentGeneration !== generation) return;
+      if (result.status === 'awaiting_confirmation') {
+        await decideHeldProviderAccount(props.tr, id, currentFlowId, result.account_name);
+        if (currentGeneration !== generation) return;
+        void pollStatus(id, currentFlowId, currentGeneration, deadline);
+        return;
+      }
       if (result.status === 'connected') {
         setPanelState('connected');
         setCallbackDialogOpen(false);

@@ -5,6 +5,7 @@ type Catalog = Partial<Record<TranslationKey, string>>;
 export const zh: Catalog = {
   "Changing where this provider sends its API keys needs your admin password.": "更改此提供商发送 API 密钥的地址需要重新输入管理员密码。",
   "Confirm": "确认",
+  'Connect the account "{account}"? Nothing is saved until you confirm.': '连接账户"{account}"？确认前不会保存任何内容。',
   "Across providers": "跨提供商",
   "By provider": "按提供商",
   "Quota views": "配额视图",

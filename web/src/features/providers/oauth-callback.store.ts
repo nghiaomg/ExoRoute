@@ -2,6 +2,7 @@ import { getAdminAccessToken, providerApi } from '../../lib/api';
 import { pagePaths, type DashboardPage } from '../../lib/navigation';
 import { replacePath } from '../../lib/router';
 import type { Translate } from '../../lib/format';
+import { decideHeldProviderAccount } from './provider-account-confirm';
 
 export function createOAuthCallbackStore(
   getTr: () => Translate,
@@ -40,6 +41,11 @@ export function createOAuthCallbackStore(
     }
     try {
       const result = await providerApi.providerAuthStatus(providerId, flowId);
+      if (result.status === 'awaiting_confirmation') {
+        await decideHeldProviderAccount(translate, providerId, flowId, result.account_name);
+        void poll(providerId, flowId, deadline);
+        return;
+      }
       if (result.status === 'connected') {
         showNotice(translate('Provider sign-in completed and the account is connected.'), 'success');
         return;

@@ -21,6 +21,9 @@ pub(crate) fn admin_token_digest(token: &str) -> [u8; 32] {
 pub enum ProviderAuthFlowStatus {
     Pending,
     Processing,
+    /// The account arrived without an OAuth state and is held until an
+    /// operator confirms it; nothing is stored before that.
+    AwaitingConfirmation,
     Connected,
     Failed,
 }
@@ -71,6 +74,9 @@ pub struct PendingProviderAuthFlow {
     pub expires_at: Instant,
     pub status: ProviderAuthFlowStatus,
     pub message: Option<String>,
+    /// The exchanged account while it awaits confirmation. Shared so that
+    /// status polls clone a pointer, not the credential.
+    pub held_account: Option<std::sync::Arc<crate::provider_adapters::AdapterOAuthAccount>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

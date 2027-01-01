@@ -52,6 +52,7 @@ pub(crate) async fn start_provider_device_auth(
                 expires_at: shared_now_instant() + expires_in,
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
+                held_account: None,
             },
         )
         .await
@@ -228,7 +229,9 @@ pub(crate) async fn provider_auth_poll(
         return Ok(Json(json!({"status": "expired"})));
     };
     let status = match flow.status {
-        ProviderAuthFlowStatus::Pending | ProviderAuthFlowStatus::Processing => "pending",
+        ProviderAuthFlowStatus::Pending
+        | ProviderAuthFlowStatus::Processing
+        | ProviderAuthFlowStatus::AwaitingConfirmation => "pending",
         ProviderAuthFlowStatus::Connected => "connected",
         ProviderAuthFlowStatus::Failed => "failed",
     };

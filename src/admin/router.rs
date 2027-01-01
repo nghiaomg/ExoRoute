@@ -115,6 +115,10 @@ fn provider_routes() -> Router<AppState> {
             "/api/v1/admin/providers/{id}/auth/{flow_id}/poll",
             post(provider_auth::provider_auth_poll),
         )
+        .route(
+            "/api/v1/admin/providers/{id}/auth/{flow_id}/confirm",
+            post(provider_auth::confirm_provider_auth_account),
+        )
         .merge(provider_auth_callback_routes())
         .route(
             "/api/v1/admin/providers/{id}/api-key-auth/start",

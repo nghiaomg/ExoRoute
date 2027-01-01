@@ -32,6 +32,7 @@ export type {
   ProviderAuthStartResult,
   ProviderAuthStatus,
   ProviderAuthPollResult,
+  ProviderAuthConfirmResult,
   ProviderAuthCompletionResult,
   ProviderApiKeyAuthStartResult,
   ProviderApiKeyAuthStatus,

@@ -5,6 +5,7 @@ type Catalog = Partial<Record<TranslationKey, string>>;
 export const ja: Catalog = {
   "Changing where this provider sends its API keys needs your admin password.": "このプロバイダーが API キーを送信する先を変更するには、管理者パスワードの入力が必要です。",
   "Confirm": "確認",
+  'Connect the account "{account}"? Nothing is saved until you confirm.': 'アカウント「{account}」を接続しますか？確認するまで何も保存されません。',
   "Across providers": "プロバイダー横断",
   "By provider": "プロバイダー別",
   "Quota views": "クォータ表示",

@@ -1,6 +1,7 @@
 export const en = {
   "Changing where this provider sends its API keys needs your admin password.": "Changing where this provider sends its API keys needs your admin password.",
   "Confirm": "Confirm",
+  'Connect the account "{account}"? Nothing is saved until you confirm.': 'Connect the account "{account}"? Nothing is saved until you confirm.',
   "Across providers": "Across providers",
   "By provider": "By provider",
   "Quota views": "Quota views",

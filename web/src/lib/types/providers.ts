@@ -233,10 +233,16 @@ export interface ProviderAuthStartResult {
 }
 
 export interface ProviderAuthStatus {
-  status: 'pending' | 'connected' | 'failed' | 'expired';
+  status: 'pending' | 'awaiting_confirmation' | 'connected' | 'failed' | 'expired';
   message?: string;
   user_code?: string | null;
   verification_url?: string | null;
+  /** Name of the account waiting for confirmation, shown before it is stored. */
+  account_name?: string | null;
+}
+
+export interface ProviderAuthConfirmResult {
+  status: 'connected' | 'failed';
 }
 
 export interface ProviderAuthPollResult {

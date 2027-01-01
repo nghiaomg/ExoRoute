@@ -98,6 +98,7 @@ pub struct ProviderModelPage {
     pub next_cursor: Option<String>,
 }
 
+#[derive(Clone)]
 pub struct AdapterOAuthAccount {
     pub payload: Value,
     pub display_name: String,

@@ -5,6 +5,7 @@ type Catalog = Partial<Record<TranslationKey, string>>;
 export const id: Catalog = {
   "Changing where this provider sends its API keys needs your admin password.": "Mengubah tujuan kunci API penyedia ini memerlukan kata sandi admin Anda.",
   "Confirm": "Konfirmasi",
+  'Connect the account "{account}"? Nothing is saved until you confirm.': 'Hubungkan akun "{account}"? Tidak ada yang disimpan sampai Anda mengonfirmasi.',
   "Across providers": "Lintas provider",
   "By provider": "Per provider",
   "Quota views": "Tampilan kuota",

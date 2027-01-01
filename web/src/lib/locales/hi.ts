@@ -5,6 +5,7 @@ type Catalog = Partial<Record<TranslationKey, string>>;
 export const hi: Catalog = {
   "Changing where this provider sends its API keys needs your admin password.": "इस प्रदाता की API कुंजियाँ जिस पते पर भेजी जाती हैं, उसे बदलने के लिए व्यवस्थापक पासवर्ड आवश्यक है।",
   "Confirm": "पुष्टि करें",
+  'Connect the account "{account}"? Nothing is saved until you confirm.': '"{account}" खाता कनेक्ट करें? पुष्टि करने तक कुछ भी सहेजा नहीं जाएगा।',
   "Across providers": "सभी प्रदाताओं में",
   "By provider": "प्रदाता के अनुसार",
   "Quota views": "कोटा दृश्य",

@@ -3,6 +3,7 @@ import type { TranslationKey } from '../i18n';
 export const vi: Record<TranslationKey, string> = {
   "Changing where this provider sends its API keys needs your admin password.": "Thay đổi nơi provider này gửi API key cần nhập lại mật khẩu admin.",
   "Confirm": "Xác nhận",
+  'Connect the account "{account}"? Nothing is saved until you confirm.': 'Kết nối tài khoản "{account}"? Chưa có gì được lưu cho tới khi bạn xác nhận.',
   "Across providers": "Theo nhà cung cấp",
   "By provider": "Theo từng nhà cung cấp",
   "Quota views": "Chế độ xem quota",
