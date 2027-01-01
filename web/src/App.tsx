@@ -25,7 +25,7 @@ import { themeScheme } from './lib/theme';
 
 const pageActionBase = 'inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-control border px-3 py-0 text-[12px] font-medium [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease] disabled:cursor-not-allowed disabled:opacity-55';
 const pageActionDefault = 'border-rule bg-surface text-ink enabled:hover:border-rule-strong enabled:hover:bg-hover';
-const pageActionPrimary = 'border-accent bg-accent text-accent-contrast enabled:hover:border-rule-strong enabled:hover:bg-[color-mix(in_srgb,var(--accent)_88%,var(--ink))]';
+const pageActionPrimary = 'border-action bg-action text-action-contrast enabled:hover:border-rule-strong enabled:hover:bg-[color-mix(in_srgb,var(--action)_88%,var(--ink))]';
 
 export default function AppSolid() {
   const store = createAppStore();

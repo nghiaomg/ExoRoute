@@ -49,8 +49,7 @@ export default function OverviewHealthSolid(props: OverviewHealthSolidProps) {
             </li>
           )}</For>
         </ul>
-      </section>
-      <section class={CARD}>
+      <div class="mt-5 border-t border-rule pt-5">
         <div class={SEC_HEAD}>
           <div>
             <h2 class={SEC_TITLE}>{props.tr('Combos')}</h2>
@@ -85,6 +84,7 @@ export default function OverviewHealthSolid(props: OverviewHealthSolidProps) {
             )}</For>
           </ul>
         )}
+      </div>
       </section>
     </div>
   );

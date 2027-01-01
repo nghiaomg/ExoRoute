@@ -76,7 +76,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
       <div class="chat-layout grid h-[calc(100dvh-12.5rem)] min-h-[28rem] min-w-0 grid-cols-[16rem_minmax(0,1fr)] overflow-hidden rounded-xl border border-rule bg-surface max-[680px]:h-auto max-[680px]:min-h-0 max-[680px]:grid-cols-1">
         <aside class="chat-side flex min-h-0 min-w-0 flex-col border-r border-rule bg-chat-soft max-[680px]:order-2 max-[680px]:border-r-0 max-[680px]:border-t" aria-label={props.tr('Conversations')}>
           <div class="p-3">
-            <button class="chat-new-btn inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-ink text-sm font-medium text-white transition-colors hover:bg-action" type="button" onClick={store.newChat}>
+            <button class="chat-new-btn inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-action text-sm font-medium text-action-contrast transition-colors hover:opacity-90" type="button" onClick={store.newChat}>
               <Plus size={15} aria-hidden="true" />
               <span>{props.tr('New conversation')}</span>
             </button>
@@ -156,7 +156,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
                 onKeyDown={store.onKeydown}
                 disabled={store.streaming}
               />
-              <Show when={store.streaming} fallback={<button class="chat-send grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-ink text-white transition-colors hover:bg-action disabled:cursor-not-allowed disabled:opacity-40" type="submit" title={props.tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}><Send size={15} aria-hidden="true" /></button>}>
+              <Show when={store.streaming} fallback={<button class="chat-send grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-action text-action-contrast transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" type="submit" title={props.tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}><Send size={15} aria-hidden="true" /></button>}>
                 <button class="chat-stop grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-fail text-white transition-colors hover:opacity-90" type="button" title={props.tr('Stop generating')} onClick={store.stop}><Square size={13} aria-hidden="true" /></button>
               </Show>
             </div>
@@ -203,7 +203,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
             <div class="modal-actions mt-4 flex flex-wrap justify-end gap-2 border-t border-rule pt-4">
               <button class="inline-flex h-9 items-center justify-center rounded-lg border border-rule bg-surface px-3.5 text-sm font-medium text-ink hover:bg-hover" type="button" onClick={store.resetChatParameters}>{props.tr('Reset to defaults')}</button>
               <button class="inline-flex h-9 items-center justify-center rounded-lg border border-rule bg-surface px-3.5 text-sm font-medium text-ink hover:bg-hover" type="button" onClick={closeParameters}>{props.tr('Cancel')}</button>
-              <button class="inline-flex h-9 items-center justify-center rounded-lg border-0 bg-ink px-3.5 text-sm font-medium text-white hover:bg-action" type="submit">{props.tr('Apply')}</button>
+              <button class="inline-flex h-9 items-center justify-center rounded-lg border-0 bg-action px-3.5 text-sm font-medium text-action-contrast hover:opacity-90" type="submit">{props.tr('Apply')}</button>
             </div>
           </form>
         </div>

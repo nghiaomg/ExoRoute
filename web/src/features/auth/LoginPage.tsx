@@ -43,7 +43,7 @@ export interface LoginPageSolidProps {
   actions: LoginActions;
 }
 
-const submitButtonClass = 'inline-flex h-9.5 w-full items-center justify-center gap-[7px] rounded-[8px] border border-accent bg-accent px-3.5 py-0 text-[13px] font-medium text-accent-contrast no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] hover:opacity-[0.88] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[15px] [&_svg]:w-[15px]';
+const submitButtonClass = 'inline-flex h-9.5 w-full items-center justify-center gap-[7px] rounded-[8px] border border-action bg-action px-3.5 py-0 text-[13px] font-medium text-action-contrast no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] hover:opacity-[0.88] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:h-[15px] [&_svg]:w-[15px]';
 const fieldLabel = 'grid min-w-0 gap-1.5 [&>span]:text-[12px] [&>span]:text-ink-2';
 const textInput = 'w-full min-w-0 h-[34px] rounded-[8px] border border-rule bg-surface px-2.5 text-ink outline-none [transition:border-color_120ms_ease] placeholder:text-ink-3 focus:border-ink';
 const formError = 'm-0 px-[11px] py-[9px] rounded-[8px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg text-[12px] leading-[1.45] text-fail';

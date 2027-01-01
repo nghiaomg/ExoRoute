@@ -32,7 +32,7 @@ export interface ApiKeyFormDialogProps {
 const inputClass = 'h-[var(--control-height)] w-full min-w-0 rounded-control border border-rule bg-surface px-3 text-xs text-ink placeholder:text-muted focus:border-ink-2 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-55';
 const buttonBase = 'inline-flex min-h-[var(--control-height)] items-center justify-center rounded-lg border px-3 text-xs font-medium disabled:cursor-not-allowed';
 const buttonClass = `${buttonBase} border-rule bg-surface text-ink hover:bg-surface-sunken disabled:opacity-55`;
-const primaryButtonClass = `${buttonBase} border-transparent bg-ink text-surface! hover:opacity-90 `;
+const primaryButtonClass = `${buttonBase} border-transparent bg-action text-action-contrast! hover:opacity-90 `;
 const fieldLabel = 'grid min-w-0 gap-1.5 text-xs text-muted';
 
 export default function ApiKeyFormDialog(props: ApiKeyFormDialogProps) {

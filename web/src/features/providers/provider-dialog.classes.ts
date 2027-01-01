@@ -30,7 +30,7 @@ export const providerSolidIconButton = buttonClass('solid', 'default', 'gap-1.5'
 
 const providerButtonBase = 'inline-flex items-center justify-center rounded-control border font-medium leading-none no-underline cursor-pointer [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
 
-export const providerButtonPrimary = `${providerButtonBase} min-h-[var(--control-height)] gap-1.5 border-accent bg-accent px-2.5 text-[12px] text-accent-contrast hover:not-disabled:opacity-[0.88]`;
+export const providerButtonPrimary = `${providerButtonBase} min-h-[var(--control-height)] gap-1.5 border-action bg-action px-2.5 text-[12px] text-action-contrast hover:not-disabled:opacity-[0.88]`;
 
 export const providerButtonSecondary = `${providerButtonBase} min-h-[var(--control-height)] gap-[7px] border-rule bg-surface px-2.5 text-[12px] text-ink hover:not-disabled:bg-hover`;
 

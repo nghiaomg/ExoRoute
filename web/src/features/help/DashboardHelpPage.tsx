@@ -94,6 +94,18 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
       </Show>
 
       <div class="grid gap-4.5">
+        <section class={panel} aria-label={props.tr('Configuration health')}>
+          <div class="grid gap-1">
+            <h2 class={sectionTitle}>{props.tr('Configuration health')}</h2>
+            <span class={`text-micro font-medium ${healthy() ? 'text-ok' : 'text-ink'}`}>{healthy() ? props.tr('Checks passed') : props.tr('Needs attention')}</span>
+          </div>
+          <div class="mt-2 flex flex-col">
+            <button class={healthRow} type="button" onClick={() => props.onNavigate('providers')}><span>{props.tr('Providers without API keys')}</span><strong>{store.health?.keyless ?? '—'}</strong><span>{props.tr('Providers')} →</span></button>
+            <button class={healthRow} type="button" onClick={() => props.onNavigate('api-keys')}><span>{props.tr('Active API keys')}</span><strong>{store.health?.apiKeys ?? '—'}</strong><span>{props.tr('API keys')} →</span></button>
+            <button class={healthRow} type="button" onClick={() => props.onNavigate('requests')}><span>{props.tr('Error rate')}</span><strong class={errorTone() === 'fail' ? 'text-fail' : errorTone() === 'warn' ? 'text-warn' : ''}>{store.stats ? `${(100 - store.stats.success_rate).toFixed(1)}%` : '—'}</strong><span>{props.tr('Requests')} →</span></button>
+          </div>
+        </section>
+
         <div class="grid items-start gap-4.5 min-[1001px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <section class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3.5 rounded-xl border border-rule bg-surface p-5 max-[760px]:grid-cols-[minmax(0,1fr)]" aria-label={props.tr('Gateway endpoint')}>
             <div class="grid size-10.5 place-items-center rounded-xl bg-accent-tint text-accent"><svg class={`${iconBase} size-5`} aria-hidden="true"><use href="#i-server" /></svg></div>
@@ -163,18 +175,6 @@ export default function DashboardHelpPageSolid(props: DashboardHelpPageSolidProp
             <MetricTile label={props.tr('Storage')} value="SQLite" note={props.tr('Local embedded database')} />
           </section>
         </div>
-
-        <section class={panel} aria-label={props.tr('Configuration health')}>
-          <div class="grid gap-1">
-            <h2 class={sectionTitle}>{props.tr('Configuration health')}</h2>
-            <span class={`text-micro font-medium ${healthy() ? 'text-ok' : 'text-ink'}`}>{healthy() ? props.tr('Checks passed') : props.tr('Needs attention')}</span>
-          </div>
-          <div class="mt-2 flex flex-col">
-            <button class={healthRow} type="button" onClick={() => props.onNavigate('providers')}><span>{props.tr('Providers without API keys')}</span><strong>{store.health?.keyless ?? '—'}</strong><span>{props.tr('Providers')} →</span></button>
-            <button class={healthRow} type="button" onClick={() => props.onNavigate('api-keys')}><span>{props.tr('Active API keys')}</span><strong>{store.health?.apiKeys ?? '—'}</strong><span>{props.tr('API keys')} →</span></button>
-            <button class={healthRow} type="button" onClick={() => props.onNavigate('requests')}><span>{props.tr('Error rate')}</span><strong class={errorTone() === 'fail' ? 'text-fail' : errorTone() === 'warn' ? 'text-warn' : ''}>{store.stats ? `${(100 - store.stats.success_rate).toFixed(1)}%` : '—'}</strong><span>{props.tr('Requests')} →</span></button>
-          </div>
-        </section>
 
         <div class="grid items-start gap-3 max-[1100px]:grid-cols-1 min-[1101px]:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
           <section class="flex min-w-0 flex-col rounded-xl border border-rule bg-surface p-3" aria-labelledby="help-reference-heading">

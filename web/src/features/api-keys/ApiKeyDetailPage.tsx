@@ -28,7 +28,7 @@ export interface ApiKeyDetailPageProps {
 
 const actionBase = 'grid size-7.5 place-items-center rounded-lg border';
 const actionButton = `${actionBase} border-rule bg-surface text-muted hover:bg-surface-sunken`;
-const primaryActionButton = `${actionBase} border-transparent bg-ink text-surface`;
+const primaryActionButton = `${actionBase} border-transparent bg-action text-action-contrast`;
 const fieldBase = 'h-(--control-height) w-full min-w-0 rounded-control border border-rule px-3 text-xs text-ink outline-none focus:border-accent';
 const fieldClass = `${fieldBase} bg-surface`;
 const readonlyFieldClass = `${fieldBase} bg-surface-sunken`;
@@ -178,7 +178,6 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
               <Show when={store.dailyBars.length > 0} fallback={<Show when={store.statsLoading} fallback={<p class="text-xs text-muted">{props.tr('No requests recorded yet')}</p>}><p class="text-xs text-muted" role="status">{props.tr('Loading statistics')}…</p></Show>}>
                 <div class="bars flex h-[150px] items-end gap-1 border-b border-rule" role="img" aria-label={props.tr('API key usage')}><For each={store.dailyBars}>{(bar) => <span class="flex-1 rounded-t-[3px] bg-accent/30 transition-colors hover:bg-accent" style={{ height: `${bar.percent}%` }} title={bar.label} />}</For></div>
                 <div class="mt-2 flex justify-between text-xs text-muted"><For each={visibleBars()}>{(bar) => <span>{bar.label}</span>}</For></div>
-                <div class="mt-2 flex flex-wrap gap-3 text-xs text-muted"><span>{props.tr('Requests')}: <strong class="text-ink">{formatCount(store.statistics?.total_requests ?? 0, props.locale)}</strong></span><span>{props.tr('Failed')}: <strong class="text-ink">{formatCount(failureCount(), props.locale)}</strong></span></div>
               </Show>
             </section>
 
@@ -230,7 +229,7 @@ export default function ApiKeyDetailPage(props: ApiKeyDetailPageProps) {
                 <div class="grid min-w-0 gap-3 sm:grid-cols-2"><label class="grid min-w-0 gap-1.5"><span class={mutedLabel}>{props.tr('Rate limit')}</span><input class={readonlyFieldClass} type="number" min="1" max="10000" value={apiKey.rpm ?? 60} readonly /></label><label class="grid min-w-0 gap-1.5"><span class={mutedLabel}>{props.tr('Cost')} · {props.tr('Monthly')}</span><input class={fieldClass} type="number" min="0" step="0.01" placeholder={props.tr('No limit')} value={formBudget()} onInput={(event) => setFormBudget(event.currentTarget.value)} /></label></div>
                 <label class="grid min-w-0 gap-1.5"><span class={mutedLabel}>{props.tr('Expires')}</span><input class={fieldClass} type="datetime-local" value={formExpires()} onInput={(event) => setFormExpires(event.currentTarget.value)} /></label>
                 <label class="inline-flex cursor-pointer items-center gap-2 text-body"><input class="size-4 accent-accent" type="checkbox" checked={formEnabled()} onChange={(event) => setFormEnabled(event.currentTarget.checked)} /><span>{props.tr('Key enabled')}</span></label>
-                <div class="flex flex-wrap gap-2"><button class={`${formButton} border-transparent bg-ink text-surface hover:opacity-90`} type="submit">{props.tr('Save changes')}</button><button class={`${formButton} border-rule bg-surface text-ink hover:bg-surface-sunken`} type="button" onClick={resetForm}>{props.tr('Discard changes')}</button></div>
+                <div class="flex flex-wrap gap-2"><button class={`${formButton} border-transparent bg-action text-action-contrast hover:opacity-90`} type="submit">{props.tr('Save changes')}</button><button class={`${formButton} border-rule bg-surface text-ink hover:bg-surface-sunken`} type="button" onClick={resetForm}>{props.tr('Discard changes')}</button></div>
               </form>
             </section>
           </div>

@@ -14,7 +14,7 @@ export interface ApiKeyActionDialogProps {
   onClose: () => void;
 }
 
-const confirmBase = 'inline-flex min-h-9 items-center rounded-lg border border-transparent px-3 text-xs font-medium text-white! hover:opacity-90 disabled:opacity-55';
+const confirmBase = 'inline-flex min-h-9 items-center rounded-lg border border-transparent px-3 text-xs font-medium hover:opacity-90 disabled:opacity-55';
 
 export default function ApiKeyActionDialog(props: ApiKeyActionDialogProps) {
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
@@ -46,7 +46,7 @@ export default function ApiKeyActionDialog(props: ApiKeyActionDialogProps) {
         <div class="flex items-start justify-between gap-4"><div><h2 class="m-0 text-base font-semibold text-ink" id="api-key-action-title">{props.title()}</h2><p class="mt-1 text-sm text-muted">{props.description()}</p></div><button class="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-surface-sunken" type="button" aria-label={props.tr('Close')} onClick={props.onClose}>×</button></div>
         <div class="action-row">
           <button class="inline-flex min-h-9 items-center rounded-lg border border-rule bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-sunken" type="button" onClick={props.onClose}>{props.tr('Cancel')}</button>
-          <button class={`${confirmBase} ${props.danger ? 'bg-fail' : 'bg-ink'}`} type="button" disabled={props.busy()} onClick={props.onConfirm}>{props.actionLabel()}</button>
+          <button class={`${confirmBase} ${props.danger ? 'bg-fail text-white' : 'bg-action text-action-contrast'}`} type="button" disabled={props.busy()} onClick={props.onConfirm}>{props.actionLabel()}</button>
         </div>
       </div>
     </dialog>
