@@ -18,6 +18,8 @@ pub(super) struct AuthenticatedClient {
     pub(super) scope: Arc<ApiKeyScope>,
     /// The key's own requests-per-minute cap, if it has one.
     pub(super) rpm: Option<u64>,
+    /// Whether the key has a spend cap, which admits one request at a time.
+    pub(super) budgeted: bool,
 }
 
 pub(super) async fn authenticate_client(
@@ -113,6 +115,7 @@ pub(super) async fn authenticate_client(
         key_id,
         scope: Arc::new(scope),
         rpm,
+        budgeted: max_cost.is_some_and(|cap| cap > 0),
     })
 }
 

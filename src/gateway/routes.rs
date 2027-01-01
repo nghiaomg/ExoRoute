@@ -4,6 +4,7 @@ use crate::infra::db::fields::{
     route_target_fields as rtf,
 };
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore};
+use crate::state::BudgetReservation;
 use axum::extract::Query;
 use serde::Deserialize;
 
@@ -115,7 +116,18 @@ pub async fn require_api_key(
                 key_id: api_key_id,
                 scope,
                 rpm,
+                budgeted,
             } = authenticated;
+            let budget_reservation = if budgeted {
+                match BudgetReservation::acquire(&gates.budget_reservations, &api_key_id) {
+                    Some(reservation) => Some(reservation),
+                    None => {
+                        return rate_limited_response(Some(std::time::Duration::from_secs(1)));
+                    }
+                }
+            } else {
+                None
+            };
             if let Some(rpm) = rpm {
                 let decision = gates.key_rpm_limiter.check_with_policy(
                     &api_key_id,
@@ -227,6 +239,7 @@ pub async fn require_api_key(
             let body_stream = async_stream::stream! {
                 let _permit = permit;
                 let _live = live;
+                let _budget_reservation = budget_reservation;
                 let mut chunks = body.into_data_stream();
                 while let Some(chunk) = chunks.next().await {
                     yield chunk;

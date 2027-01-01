@@ -120,6 +120,8 @@ pub(crate) struct GatewayGates {
     pub(crate) api_key_last_used_updates: Arc<RateLimiter>,
     pub(crate) provider_key_last_used_updates: Arc<RateLimiter>,
     pub(crate) gateway_in_flight: Arc<DynamicSemaphore>,
+    /// Capped keys with a request in flight; see [`BudgetReservation`].
+    pub(crate) budget_reservations: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
     pub(crate) stream_continuity_in_flight: Arc<DynamicSemaphore>,
     pub(crate) gateway_body_processing: Arc<DynamicSemaphore>,
     pub(crate) gateway_sse_processing: Arc<DynamicSemaphore>,
@@ -185,6 +187,7 @@ impl GatewayGates {
             )
             .build(),
             gateway_in_flight: Arc::new(DynamicSemaphore::new(operational.gateway_max_in_flight)),
+            budget_reservations: Arc::new(std::sync::Mutex::new(std::collections::HashSet::new())),
             stream_continuity_in_flight: Arc::new(DynamicSemaphore::new(
                 limits.stream_continuity_max_concurrency,
             )),
@@ -354,5 +357,43 @@ impl GatewayRuntime {
     ) -> crate::state::RequestLiveGuard {
         self.request_live
             .start(request_id, route_alias, model, client_protocol, api_key_id)
+    }
+}
+
+/// Exclusive use of a spend-capped key for one request. The cost of a request
+/// is known only after the upstream answers, so a capped key admits one
+/// request at a time: the remaining budget belongs to that request, and
+/// parallel requests cannot all pass the budget check together. Dropping the
+/// guard, when the response body ends or the client disconnects, releases the key.
+pub(crate) struct BudgetReservation {
+    reservations: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+    key_id: String,
+}
+
+impl BudgetReservation {
+    /// `None` when another request already holds this key.
+    pub(crate) fn acquire(
+        reservations: &Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+        key_id: &str,
+    ) -> Option<Self> {
+        let mut held = reservations
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if !held.insert(key_id.to_owned()) {
+            return None;
+        }
+        Some(Self {
+            reservations: Arc::clone(reservations),
+            key_id: key_id.to_owned(),
+        })
+    }
+}
+
+impl Drop for BudgetReservation {
+    fn drop(&mut self) {
+        self.reservations
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(&self.key_id);
     }
 }

@@ -60,8 +60,9 @@ pub(crate) use auth::{
 };
 pub(crate) use bundles::{CallbackRuntime, LimiterSpec, RestoreRuntime};
 pub(crate) use gateway::{
-    GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord, ProxyCheckSummary,
-    ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample, ProxyTrafficTotals,
+    BudgetReservation, GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord,
+    ProxyCheckSummary, ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample,
+    ProxyTrafficTotals,
 };
 #[cfg(test)]
 use local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;
