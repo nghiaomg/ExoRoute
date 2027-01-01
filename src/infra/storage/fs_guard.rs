@@ -22,7 +22,54 @@ pub(super) fn prepare_database_path(path: &Path) -> Result<(), StorageError> {
     {
         crate::config::ensure_private_dir(parent)?;
     }
+    refuse_network_filesystem(path)?;
     preflight_database_file(path)
+}
+
+/// Filesystem magic numbers from `statfs(2)` for network and cluster
+/// filesystems. SQLite's WAL locking is not reliable on these.
+#[cfg(target_os = "linux")]
+const NETWORK_FILESYSTEMS: &[(i64, &str)] = &[
+    (0x6969, "NFS"),
+    (0x517B, "SMB"),
+    (0xFE53_4D42, "SMB2"),
+    (0xFF53_4D42, "CIFS"),
+    (0x00C3_6400, "Ceph"),
+    (0x5346_414F, "AFS"),
+];
+
+#[cfg(target_os = "linux")]
+fn refuse_network_filesystem(path: &Path) -> Result<(), StorageError> {
+    use std::os::unix::ffi::OsStrExt;
+    let directory = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let c_path = std::ffi::CString::new(directory.as_os_str().as_bytes()).map_err(|_| {
+        StorageError::Invalid("database directory path contains a NUL byte".to_owned())
+    })?;
+    // SAFETY: `c_path` is a valid NUL-terminated string that outlives the call,
+    // and `stat` is a zeroed `statfs` buffer that `statfs` fills on success.
+    let mut stat: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(c_path.as_ptr(), &mut stat) } != 0 {
+        return Err(StorageError::Io(io::Error::last_os_error()));
+    }
+    let filesystem = stat.f_type as i64;
+    match NETWORK_FILESYSTEMS
+        .iter()
+        .find(|(magic, _)| *magic == filesystem)
+    {
+        Some((_, name)) => Err(StorageError::Invalid(format!(
+            "database directory '{}' is on a {name} network filesystem; the database must be on a local disk",
+            directory.display()
+        ))),
+        None => Ok(()),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn refuse_network_filesystem(_path: &Path) -> Result<(), StorageError> {
+    Ok(())
 }
 
 pub(super) fn preflight_database_file(path: &Path) -> Result<(), StorageError> {

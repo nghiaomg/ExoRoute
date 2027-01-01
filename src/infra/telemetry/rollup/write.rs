@@ -238,7 +238,7 @@ pub(crate) async fn rebuild_rollups(
 /// logs newest first. Returns true once every row in the rollup horizon has been
 /// attributed and `rollup_ready` is set.
 async fn rebuild_rollups_step(db: &Database, current_minute: i64) -> Result<bool, StorageError> {
-    db.write(move |transaction| rebuild_batch(transaction, current_minute))
+    db.write_untracked(move |transaction| rebuild_batch(transaction, current_minute))
         .await
 }
 

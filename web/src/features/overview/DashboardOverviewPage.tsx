@@ -17,6 +17,7 @@ import OverviewNoticeSolid from './OverviewNotice';
 import OverviewRequestsSolid from './OverviewRequests';
 import OverviewStartSolid from './OverviewStart';
 import OverviewStatusBarSolid from './OverviewStatusBar';
+import OverviewStorageWarningSolid from './OverviewStorageWarning';
 import OverviewToolbarSolid from './OverviewToolbar';
 import OverviewTrafficChartSolid from './OverviewTrafficChart';
 import './overview.css';
@@ -185,6 +186,9 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
 
       <Show when={!store.errorMessage}>
         <div class="grid gap-5">
+          <Show when={store.overview?.storage_healthy === false}>
+            <OverviewStorageWarningSolid tr={props.tr} />
+          </Show>
           <Show when={store.partial && !store.noticeDismissed}>
             <OverviewNoticeSolid
               tr={props.tr}

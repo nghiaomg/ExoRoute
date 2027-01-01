@@ -15,6 +15,7 @@ fn bind_test_config(bind: std::net::SocketAddr) -> Config {
         bind,
         data_dir: std::path::PathBuf::new(),
         database_path: std::path::PathBuf::new(),
+        backup_dir: std::path::PathBuf::new(),
         admin_key: Some("a-strong-admin-password-for-tests".to_owned()),
         master_key: None,
         allow_private_provider_urls: false,

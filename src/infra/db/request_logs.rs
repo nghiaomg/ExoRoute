@@ -165,7 +165,7 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
     // next startup re-enters this path (marker still stale) and restarts,
     // so the table can never be stamped complete while half-indexed.
     database
-        .write(|transaction| {
+        .write_untracked(|transaction| {
             for prefix in [
                 REQUEST_LOG_INDEX_PREFIX,
                 REQUEST_LOG_DESC_INDEX_PREFIX,
@@ -200,7 +200,7 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
     let mut indexed_total: usize = 0;
     loop {
         let progress = database
-            .write({
+            .write_untracked({
                 let cursor = cursor.clone();
                 move |transaction| {
                     let page = transaction.scan_prefix_after::<Record>(
@@ -237,7 +237,7 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
 
     let total_for_write = indexed_total;
     database
-        .write(move |transaction| {
+        .write_untracked(move |transaction| {
             let request_count = i64::try_from(total_for_write).map_err(|_| {
                 StorageError::Invalid("request log count is outside the supported range".to_owned())
             })?;
@@ -256,7 +256,7 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
 pub(super) async fn drop_legacy_descending_index(database: &Database) -> Result<(), StorageError> {
     loop {
         let deleted = database
-            .write(|transaction| {
+            .write_untracked(|transaction| {
                 let entries = transaction.scan_prefix::<String>(
                     Table::RequestLogIndex,
                     REQUEST_LOG_DESC_INDEX_PREFIX,
@@ -288,7 +288,7 @@ pub async fn prune_request_logs_batch(
         super::clock::utc_timestamp_before(Duration::from_secs(u64::from(retention_days) * 86_400))
             .map_err(|error| error.to_string())?;
     database
-        .write(move |transaction| {
+        .write_untracked(move |transaction| {
             let request_count = transaction
                 .get::<i64>(Table::Meta, "request_log_count")?
                 .ok_or_else(|| {

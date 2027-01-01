@@ -22,9 +22,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("ExoRoute {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
-        app::cli::Command::Serve | app::cli::Command::Check => {}
+        app::cli::Command::Serve | app::cli::Command::Check | app::cli::Command::Db => {}
     }
     app::cli::apply_environment(&cli);
+    if cli.command == app::cli::Command::Db {
+        return app::db_tools::run(&cli.db_args, cli.yes);
+    }
     if cli.detach && app::cli::spawn_detached(&cli)? {
         return Ok(());
     }

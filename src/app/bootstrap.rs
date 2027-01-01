@@ -142,7 +142,8 @@ pub(crate) async fn async_main(
     let _instance = crate::app::instance::claim(config.bind, &config.app_dir).await?;
     crate::config::ensure_private_dir(&config.data_dir)?;
     let _database_lock = crate::infra::db::lock_database(&config.database_path)?;
-    let db = crate::infra::db::connect(&config.database_path).await?;
+    let db = crate::infra::db::connect_with_backup_dir(&config.database_path, &config.backup_dir)
+        .await?;
     // A new key cannot decrypt credentials written under the old one, so a
     // missing key is generated only when nothing encrypted is stored yet.
     if config.master_key.is_none() && crate::infra::db::has_provider_credentials(&db).await? {
@@ -277,7 +278,8 @@ pub(crate) async fn check_configuration(config: Config) -> Result<(), Box<dyn st
         config.app_dir.join(".env").display()
     );
     println!("✓ Writable data directory: {}", config.data_dir.display());
-    let db = crate::infra::db::connect(&config.database_path).await?;
+    let db = crate::infra::db::connect_with_backup_dir(&config.database_path, &config.backup_dir)
+        .await?;
     let stored_operational = crate::infra::db::load_operational_settings(&db)
         .await
         .map_err(std::io::Error::other)?;

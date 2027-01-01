@@ -22,6 +22,8 @@ pub(crate) enum Command {
     #[default]
     Serve,
     Check,
+    /// `exoroute db <check|backup|list|restore|recover|salvage>`.
+    Db,
     Version,
     Help,
 }
@@ -31,6 +33,10 @@ pub(crate) struct Cli {
     pub(crate) command: Command,
     pub(crate) overrides: Vec<(&'static str, String)>,
     pub(crate) detach: bool,
+    /// Words after `db`, such as `restore <file>`.
+    pub(crate) db_args: Vec<String>,
+    /// Confirms a command that replaces database files.
+    pub(crate) yes: bool,
     #[cfg_attr(not(unix), allow(dead_code))]
     pub(crate) pid_file: Option<PathBuf>,
     #[cfg_attr(not(unix), allow(dead_code))]
@@ -43,6 +49,9 @@ ExoRoute - AI protocol gateway
 Usage:
   exoroute [serve] [options]
   exoroute check [options]
+  exoroute db check|backup|list|salvage <src> <dst>
+  exoroute db restore <snapshot> --yes     (server must be stopped)
+  exoroute db recover [force] --yes        (server must be stopped)
   exoroute version
 
 Options:
@@ -86,10 +95,20 @@ where
     let mut detach = false;
     let mut pid_file: Option<PathBuf> = None;
     let mut pid_file_is_default = false;
+    let mut db_args: Vec<String> = Vec::new();
+    let mut yes = false;
     let mut args = args.into_iter().map(Into::into).peekable();
 
     while let Some(raw) = args.next() {
         let arg = raw.to_string_lossy().into_owned();
+        if command == Some(Command::Db) && !arg.starts_with('-') {
+            db_args.push(arg);
+            continue;
+        }
+        if arg == "--yes" {
+            yes = true;
+            continue;
+        }
         let (flag, inline) = match arg.split_once('=') {
             Some((name, value)) => (name.to_owned(), Some(value.to_owned())),
             None => (arg, None),
@@ -104,6 +123,7 @@ where
         };
         match flag.as_str() {
             "serve" => set_command(&mut command, Command::Serve)?,
+            "db" => set_command(&mut command, Command::Db)?,
             "check" | "--check" | "-c" => set_command(&mut command, Command::Check)?,
             "version" | "-V" | "--version" => set_command(&mut command, Command::Version)?,
             "-h" | "--help" => set_command(&mut command, Command::Help)?,
@@ -154,6 +174,11 @@ where
     if detach && command != Command::Serve {
         return Err("--detach is only valid for 'serve'.".to_owned());
     }
+    if command == Command::Db && db_args.is_empty() {
+        return Err(
+            "'db' needs a subcommand: check, backup, list, restore, recover or salvage.".to_owned(),
+        );
+    }
     if detach && cfg!(not(unix)) {
         return Err(
             "--detach is only supported on Unix; use a service manager on Windows.".to_owned(),
@@ -168,6 +193,8 @@ where
     }
     Ok(Cli {
         command,
+        db_args,
+        yes,
         overrides,
         detach,
         pid_file,

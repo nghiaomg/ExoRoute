@@ -127,17 +127,29 @@ fn read_writable_stream_retained_bytes(
         .max(0))
 }
 
+#[cfg(test)]
 pub async fn connect(path: &Path) -> Result<Database, StorageError> {
-    connect_inner(path).await
+    connect_inner(path, None).await
+}
+
+/// Connect with snapshots written to `backup_dir` instead of beside the database.
+pub async fn connect_with_backup_dir(
+    path: &Path,
+    backup_dir: &Path,
+) -> Result<Database, StorageError> {
+    connect_inner(path, Some(backup_dir)).await
 }
 
 #[cfg(test)]
 pub async fn connect_for_test(path: &Path) -> Result<Database, StorageError> {
-    connect_inner(path).await
+    connect_inner(path, None).await
 }
 
-async fn connect_inner(path: &Path) -> Result<Database, StorageError> {
-    let database = Database::open(path).await?;
+async fn connect_inner(path: &Path, backup_dir: Option<&Path>) -> Result<Database, StorageError> {
+    let database = match backup_dir {
+        Some(directory) => Database::open_with_backup_dir(path, directory).await?,
+        None => Database::open(path).await?,
+    };
     // The dictionary is an attribute of Database (storage::dictionary);
     // load it before any step touches the request-log table. Test
     // connections skip it to keep the process-global copy out of parallel

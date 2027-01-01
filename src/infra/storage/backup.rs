@@ -1,45 +1,93 @@
-//! Verified snapshots of the live database, their retention, and the two
-//! background workers that keep them current and watch the database file.
+//! Verified snapshots of the live database, their retention, and the
+//! background worker that takes them and watches the database file.
 //!
 //! A snapshot is written by `VACUUM INTO` through a read-only connection, then
 //! reopened and integrity-checked before it is renamed into the backup
-//! directory. Only files this module names (`exoroute-<millis>.sqlite3`) are
-//! ever deleted by retention.
+//! directory. Retention only deletes files whose names this module creates
+//! (`exoroute-<millis>.sqlite3` for daily snapshots and
+//! `config-<millis>.sqlite3` for configuration snapshots).
 
 use crate::infra::storage::{Database, StorageError, database, fs_guard};
 use rusqlite::OpenFlags;
 use std::{
     fs,
     path::{Path, PathBuf},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::watch;
 
-/// Directory beside the database file that holds snapshots.
-const BACKUP_DIRECTORY: &str = "backups";
-const SNAPSHOT_PREFIX: &str = "exoroute-";
+/// Directory used when `EXOROUTE_BACKUP_DIR` is not set: beside the database.
+const DEFAULT_BACKUP_DIRECTORY: &str = "backups";
 const SNAPSHOT_SUFFIX: &str = ".sqlite3";
-/// Snapshots kept. Older ones are removed after a new one is verified.
-const SNAPSHOTS_KEPT: usize = 7;
-const SNAPSHOT_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+const DAILY_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+/// A configuration snapshot waits this long after the last change, so a burst
+/// of edits produces one snapshot.
+const CONFIG_DEBOUNCE: Duration = Duration::from_secs(60);
+/// Configuration snapshots are at least this far apart.
+const CONFIG_MIN_INTERVAL: Duration = Duration::from_secs(5 * 60);
+const CONFIG_POLL: Duration = Duration::from_secs(15);
 const FILE_CHECK_INTERVAL: Duration = Duration::from_secs(5);
 
-pub(crate) fn backup_directory_for(database: &Path) -> PathBuf {
+/// The two kinds of snapshot. Each kind has its own retention, so frequent
+/// configuration snapshots cannot push out the daily ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SnapshotKind {
+    Daily,
+    Config,
+    /// Taken by an operator. Retention never removes these.
+    Manual,
+}
+
+impl SnapshotKind {
+    pub fn prefix(self) -> &'static str {
+        match self {
+            SnapshotKind::Daily => "exoroute-",
+            SnapshotKind::Config => "config-",
+            SnapshotKind::Manual => "manual-",
+        }
+    }
+
+    /// Snapshots of this kind kept after each new one is verified.
+    pub fn kept(self) -> usize {
+        match self {
+            SnapshotKind::Daily => 7,
+            SnapshotKind::Config => 20,
+            SnapshotKind::Manual => usize::MAX,
+        }
+    }
+
+    pub fn from_file_name(name: &str) -> Option<(SnapshotKind, u128)> {
+        let stem = name.strip_suffix(SNAPSHOT_SUFFIX)?;
+        for kind in [
+            SnapshotKind::Daily,
+            SnapshotKind::Config,
+            SnapshotKind::Manual,
+        ] {
+            if let Some(millis) = stem.strip_prefix(kind.prefix())
+                && let Ok(millis) = millis.parse::<u128>()
+            {
+                return Some((kind, millis));
+            }
+        }
+        None
+    }
+}
+
+/// Backup directory for a database when no override is configured.
+pub fn default_backup_dir(database: &Path) -> PathBuf {
     database
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."))
-        .join(BACKUP_DIRECTORY)
+        .join(DEFAULT_BACKUP_DIRECTORY)
 }
 
-fn is_snapshot_name(name: &std::ffi::OsStr) -> bool {
-    let name = name.to_string_lossy();
-    name.starts_with(SNAPSHOT_PREFIX) && name.ends_with(SNAPSHOT_SUFFIX)
-}
-
-/// Snapshot files in the backup directory, oldest first. Names carry a
-/// zero-padded millisecond timestamp, so name order is creation order.
-fn snapshot_files(directory: &Path) -> Result<Vec<PathBuf>, StorageError> {
+/// Snapshot files of one kind, oldest first. Names carry a zero-padded
+/// millisecond timestamp, so name order is creation order.
+pub(crate) fn snapshot_files(
+    directory: &Path,
+    kind: SnapshotKind,
+) -> Result<Vec<PathBuf>, StorageError> {
     let entries = match fs::read_dir(directory) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -48,10 +96,12 @@ fn snapshot_files(directory: &Path) -> Result<Vec<PathBuf>, StorageError> {
     let mut files = Vec::new();
     for entry in entries {
         let entry = entry?;
-        if !is_snapshot_name(&entry.file_name()) {
-            continue;
-        }
-        if entry.file_type()?.is_file() {
+        let name = entry.file_name();
+        let matches = name
+            .to_str()
+            .and_then(SnapshotKind::from_file_name)
+            .is_some_and(|(found, _)| found == kind);
+        if matches && entry.file_type()?.is_file() {
             files.push(entry.path());
         }
     }
@@ -59,35 +109,41 @@ fn snapshot_files(directory: &Path) -> Result<Vec<PathBuf>, StorageError> {
     Ok(files)
 }
 
-/// Time since the newest snapshot was written, or `None` when there is none.
-fn newest_snapshot_age(directory: &Path) -> Result<Option<Duration>, StorageError> {
+/// Time since the newest snapshot of `kind` was written, if there is one.
+fn newest_snapshot_age(
+    directory: &Path,
+    kind: SnapshotKind,
+) -> Result<Option<Duration>, StorageError> {
     let mut newest: Option<SystemTime> = None;
-    for file in snapshot_files(directory)? {
+    for file in snapshot_files(directory, kind)? {
         let modified = fs::metadata(&file)?.modified()?;
         newest = Some(newest.map_or(modified, |current| current.max(modified)));
     }
     Ok(newest.and_then(|modified| SystemTime::now().duration_since(modified).ok()))
 }
 
-fn remove_oldest(directory: &Path, kept: usize) -> Result<(), StorageError> {
-    let files = snapshot_files(directory)?;
-    let excess = files.len().saturating_sub(kept);
+fn remove_oldest(directory: &Path, kind: SnapshotKind) -> Result<(), StorageError> {
+    let files = snapshot_files(directory, kind)?;
+    let excess = files.len().saturating_sub(kind.kept());
     for file in files.into_iter().take(excess) {
         fs::remove_file(file)?;
     }
     Ok(())
 }
 
-/// Write, verify and publish one snapshot of the database at `database`.
-/// Returns the path of the published snapshot.
-pub(crate) fn create_snapshot(database: &Path) -> Result<PathBuf, StorageError> {
-    let directory = backup_directory_for(database);
-    crate::config::ensure_private_dir(&directory)?;
+/// Write, verify and publish one snapshot of the database at `database`
+/// into `directory`. Returns the path of the published snapshot.
+pub(crate) fn create_snapshot(
+    database: &Path,
+    directory: &Path,
+    kind: SnapshotKind,
+) -> Result<PathBuf, StorageError> {
+    crate::config::ensure_private_dir(directory)?;
     let millis = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| StorageError::Invalid("system clock is before 1970".to_owned()))?
         .as_millis();
-    let name = format!("{SNAPSHOT_PREFIX}{millis:020}{SNAPSHOT_SUFFIX}");
+    let name = format!("{}{millis:020}{SNAPSHOT_SUFFIX}", kind.prefix());
     let destination = directory.join(&name);
     if fs::symlink_metadata(&destination).is_ok() {
         return Err(StorageError::Invalid(
@@ -105,8 +161,8 @@ pub(crate) fn create_snapshot(database: &Path) -> Result<PathBuf, StorageError> 
         return Err(error);
     }
     fs::rename(&temporary, &destination)?;
-    fs_guard::sync_directory(&directory);
-    if let Err(error) = remove_oldest(&directory, SNAPSHOTS_KEPT) {
+    fs_guard::sync_directory(directory);
+    if let Err(error) = remove_oldest(directory, kind) {
         tracing::warn!(%error, "could not remove old database snapshots");
     }
     Ok(destination)
@@ -144,33 +200,61 @@ async fn wait_or_shutdown(wait: Duration, shutdown: &mut watch::Receiver<bool>) 
     }
 }
 
-/// Take a snapshot at startup when the newest one is older than a day, then
-/// once a day until shutdown. Stops when the database is found failed, because
-/// a snapshot of a failed database would not be trustworthy.
+/// Take snapshots until shutdown:
+///
+/// - a daily snapshot at startup when the newest one is older than a day, then
+///   once a day;
+/// - a configuration snapshot once configuration writes have been quiet for a
+///   minute, at most every five minutes.
+///
+/// Stops when the database is found failed, because a snapshot of a failed
+/// database would not be trustworthy.
 pub async fn run_backup_schedule(database: Database, mut shutdown: watch::Receiver<bool>) {
+    let directory = database.backup_directory().to_path_buf();
+    let mut daily_due = match newest_snapshot_age(&directory, SnapshotKind::Daily) {
+        Ok(Some(age)) => Instant::now() + DAILY_INTERVAL.saturating_sub(age),
+        Ok(None) => Instant::now(),
+        Err(error) => {
+            tracing::warn!(%error, "could not inspect daily database snapshots");
+            Instant::now() + DAILY_INTERVAL
+        }
+    };
+    let mut last_config: Option<Instant> = None;
+    let mut poll = tokio::time::interval(CONFIG_POLL);
     loop {
-        let directory = backup_directory_for(database.path());
-        let wait = match newest_snapshot_age(&directory) {
-            Ok(Some(age)) => SNAPSHOT_INTERVAL.saturating_sub(age),
-            Ok(None) => Duration::ZERO,
-            Err(error) => {
-                tracing::warn!(%error, "could not inspect database snapshots");
-                SNAPSHOT_INTERVAL
-            }
-        };
-        if !wait_or_shutdown(wait, &mut shutdown).await {
-            return;
+        tokio::select! {
+            _ = shutdown.changed() => return,
+            _ = poll.tick() => {}
         }
         if !database.is_healthy() {
             tracing::error!("database snapshots stopped because the database failed");
             return;
         }
-        match database.backup().await {
-            Ok(path) => {
-                tracing::info!(path = %path.display(), "created a verified database snapshot")
-            }
-            Err(error) => tracing::warn!(%error, "could not create a database snapshot"),
+        if Instant::now() >= daily_due {
+            daily_due = Instant::now() + DAILY_INTERVAL;
+            log_snapshot(
+                database.snapshot(SnapshotKind::Daily).await,
+                SnapshotKind::Daily,
+            );
         }
+        let config_allowed = last_config.is_none_or(|at| at.elapsed() >= CONFIG_MIN_INTERVAL);
+        if config_allowed && database.configuration_settled(CONFIG_DEBOUNCE) {
+            database.clear_configuration_change();
+            last_config = Some(Instant::now());
+            log_snapshot(
+                database.snapshot(SnapshotKind::Config).await,
+                SnapshotKind::Config,
+            );
+        }
+    }
+}
+
+fn log_snapshot(result: Result<PathBuf, StorageError>, kind: SnapshotKind) {
+    match result {
+        Ok(path) => {
+            tracing::info!(path = %path.display(), ?kind, "created a verified database snapshot")
+        }
+        Err(error) => tracing::warn!(%error, ?kind, "could not create a database snapshot"),
     }
 }
 

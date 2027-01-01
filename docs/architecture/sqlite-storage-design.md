@@ -134,10 +134,22 @@ Benchmark (to be defined with you before running):
 ## 12. Data safety (implemented)
 
 - **Identity marker.** Opening a populated database writes `<database>.identity` beside it. While the marker exists, a missing or zero-byte database file is reported as `Corrupt` and is never recreated, and the legacy LMDB import does not run.
-- **Integrity check at open.** `PRAGMA quick_check` runs before any write. A failure stops startup and leaves the files untouched. It does not detect a changed value inside an intact page; per-record checksums are not implemented yet.
+- **Integrity check at open.** `PRAGMA quick_check` runs before any write. A failure stops startup and leaves the files untouched.
+- **Row checksums.** Each row carries `checksum`, the first eight bytes of SHA-256 over the key, encoding tag and stored bytes. Reads verify it and return `Corrupt` on a mismatch, so a changed byte that `quick_check` cannot see is still reported. The column is added with `ALTER TABLE` on existing databases, so no storage format bump is needed; rows without a checksum are filled in at open in bounded transactions.
+- **Network filesystems.** On Linux the database directory is checked with `statfs`; NFS, SMB/CIFS, Ceph and AFS are refused. Windows and macOS are not checked yet.
 - **File identity at runtime.** Every five seconds the process checks that the database path still names the file it opened (device and inode on Unix). A removed, emptied or replaced file marks the database failed: reads and writes return `Corrupt` and readiness reports not ready.
-- **Snapshots.** `VACUUM INTO` through a read-only connection writes `backups/exoroute-<millis>.sqlite3`. The snapshot is integrity-checked before it is renamed into place. A snapshot is taken at startup when the newest one is older than 24 hours, then daily, and the newest seven are kept. A snapshot is also taken before a database import replaces data.
+- **Snapshots.** `VACUUM INTO` through a read-only connection writes `<backup dir>/<kind>-<millis>.sqlite3`, integrity-checked before it is renamed into place. Three kinds exist:
+  - `exoroute-` daily: taken at startup when the newest is older than 24 hours, then daily; the newest seven are kept.
+  - `config-` after a committed non-telemetry write has been quiet for 60 seconds, at most every five minutes; the newest twenty are kept. Telemetry and request-log writes use `write_untracked` and do not trigger them.
+  - `manual-` from `exoroute db backup`; never pruned.
+  A snapshot is also taken before a database import replaces data.
+- **Backup directory.** `EXOROUTE_BACKUP_DIR` moves snapshots to another disk. The default is `backups/` beside the database.
+- **Recovery commands.** `exoroute db check` runs the integrity check and counts rows per table. `exoroute db list` shows snapshots and whether each verifies. `exoroute db restore <snapshot> --yes` and `exoroute db recover --yes` replace the database files while holding the database lock; the replaced files are moved to `<backup dir>/quarantine/<millis>/`, never deleted. `recover` first salvages the readable rows of the damaged file into `salvaged.sqlite3` in that quarantine directory, then restores the newest snapshot that verifies. `exoroute db salvage <src> <dst>` copies readable rows of any file into a new database, reporting the first unreadable point per table.
+- **Dashboard.** The overview endpoint returns `storage_healthy`; the overview page shows an alert when it is false.
 - **Durability.** The writer uses `synchronous=FULL`, and `fullfsync` on macOS. Measured on one machine: single-row commit p50 0.09 ms, versus 0.03 ms with `NORMAL`.
 - **Master key.** A missing `EXOROUTE_MASTER_KEY` is generated only when no provider credential is stored.
 
-Not implemented yet: recovery commands, snapshots on every configuration change, an off-disk backup directory setting, a dashboard warning, and Windows and macOS verification of the new paths.
+Not implemented yet:
+- Splitting request logs into their own database file (phase 3). Telemetry writes are marked untracked, so snapshots are not churned by them, but they still share one file.
+- Windows network-drive detection and macOS verification of the fullfsync and snapshot paths; these code paths are not compiled on those platforms in this change.
+- Damage the checks cannot see: a copy of only the main database file without its `-wal` loses committed data silently, and corrupted WAL frames are discarded by SQLite without an error. Row checksums do not cover the `-wal` file.

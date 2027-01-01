@@ -14,11 +14,13 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::Duration,
 };
 use tokio::{sync::Semaphore, task};
+
+use super::backup::SnapshotKind;
 
 /// Maximum storage operations (reads, writes and snapshot work) in flight at
 /// once. Beyond this the caller gets `StorageError::Busy` instead of queueing.
@@ -39,6 +41,11 @@ pub(super) struct DatabaseInner {
     /// Set once an integrity failure or a file replacement is seen. Every later
     /// operation fails until the process is restarted against a restored file.
     failed: AtomicBool,
+    backup_dir: PathBuf,
+    /// Set by a committed write that is not telemetry, i.e. a configuration
+    /// change. `last_change_ms` is the Unix time of the latest one.
+    configuration_dirty: AtomicBool,
+    last_change_ms: AtomicU64,
     writer: Mutex<Connection>,
     writer_gate: Arc<Semaphore>,
     readers: Mutex<Vec<Connection>>,
@@ -59,6 +66,12 @@ impl DatabaseInner {
         if matches!(outcome, Err(StorageError::Corrupt(_))) {
             self.failed.store(true, Ordering::Release);
         }
+    }
+
+    fn mark_configuration_change(&self) {
+        self.configuration_dirty.store(true, Ordering::Release);
+        self.last_change_ms
+            .store(unix_millis_now(), Ordering::Release);
     }
 
     fn ensure_healthy(&self) -> Result<(), StorageError> {
@@ -90,8 +103,18 @@ impl Database {
     /// does not exist yet and a legacy LMDB store sits beside it, the legacy
     /// data is imported first (see `legacy_lmdb`).
     pub async fn open(path: &Path) -> Result<Self, StorageError> {
+        let backup_dir = backup::default_backup_dir(path);
+        Self::open_with_backup_dir(path, &backup_dir).await
+    }
+
+    /// Open the database at `path` with snapshots written to `backup_dir`.
+    pub async fn open_with_backup_dir(
+        path: &Path,
+        backup_dir: &Path,
+    ) -> Result<Self, StorageError> {
         let path = path.to_path_buf();
-        let inner = task::spawn_blocking(move || open_blocking(&path))
+        let backup_dir = backup_dir.to_path_buf();
+        let inner = task::spawn_blocking(move || open_blocking(&path, backup_dir))
             .await
             .map_err(|error| StorageError::Task(format!("could not open database: {error}")))??;
         Ok(Self {
@@ -101,6 +124,24 @@ impl Database {
 
     pub fn path(&self) -> &Path {
         &self.inner.path
+    }
+
+    pub fn backup_directory(&self) -> &Path {
+        &self.inner.backup_dir
+    }
+
+    /// True once configuration writes have been quiet for `debounce`, and at
+    /// least one of them has not yet been captured by a snapshot.
+    pub fn configuration_settled(&self, debounce: Duration) -> bool {
+        self.inner.configuration_dirty.load(Ordering::Acquire)
+            && unix_millis_now().saturating_sub(self.inner.last_change_ms.load(Ordering::Acquire))
+                >= u64::try_from(debounce.as_millis()).unwrap_or(u64::MAX)
+    }
+
+    pub fn clear_configuration_change(&self) {
+        self.inner
+            .configuration_dirty
+            .store(false, Ordering::Release);
     }
 
     /// False once an integrity failure or a file replacement has been seen.
@@ -126,6 +167,11 @@ impl Database {
     /// beside it. The snapshot is read through its own read-only connection, so
     /// writes keep running while it is taken.
     pub async fn backup(&self) -> Result<PathBuf, StorageError> {
+        self.snapshot(SnapshotKind::Daily).await
+    }
+
+    /// Write a verified snapshot of the given kind. See [`Database::backup`].
+    pub async fn snapshot(&self, kind: SnapshotKind) -> Result<PathBuf, StorageError> {
         self.inner.ensure_healthy()?;
         let slot = self
             .inner
@@ -134,9 +180,10 @@ impl Database {
             .try_acquire_owned()
             .map_err(|_| StorageError::Busy)?;
         let path = self.inner.path.clone();
+        let directory = self.inner.backup_dir.clone();
         task::spawn_blocking(move || {
             let _slot = slot;
-            backup::create_snapshot(&path)
+            backup::create_snapshot(&path, &directory, kind)
         })
         .await
         .map_err(|error| StorageError::Task(format!("backup task failed: {error}")))?
@@ -226,8 +273,35 @@ impl Database {
     }
 
     /// Run a write operation in one immediate transaction on the writer
-    /// connection. The transaction commits only if `operation` succeeds.
+    /// connection. The transaction commits only if `operation` succeeds. A
+    /// committed write marks the configuration as changed for the snapshot
+    /// schedule.
     pub async fn write<R, F>(&self, operation: F) -> Result<R, StorageError>
+    where
+        R: Send + 'static,
+        F: for<'view, 'env> Fn(&mut WriteTxn<'view, 'env>) -> Result<R, StorageError>
+            + Send
+            + Sync
+            + 'static,
+    {
+        self.write_tracked(operation, true).await
+    }
+
+    /// Like [`Database::write`], for high-volume bookkeeping such as request
+    /// logs and usage counters. These writes do not trigger configuration
+    /// snapshots.
+    pub async fn write_untracked<R, F>(&self, operation: F) -> Result<R, StorageError>
+    where
+        R: Send + 'static,
+        F: for<'view, 'env> Fn(&mut WriteTxn<'view, 'env>) -> Result<R, StorageError>
+            + Send
+            + Sync
+            + 'static,
+    {
+        self.write_tracked(operation, false).await
+    }
+
+    async fn write_tracked<R, F>(&self, operation: F, tracked: bool) -> Result<R, StorageError>
     where
         R: Send + 'static,
         F: for<'view, 'env> Fn(&mut WriteTxn<'view, 'env>) -> Result<R, StorageError>
@@ -279,6 +353,9 @@ impl Database {
                 Err(error) => Err(StorageError::from(error)),
             };
             inner.note_outcome(&outcome);
+            if tracked && outcome.is_ok() {
+                inner.mark_configuration_change();
+            }
             outcome
         })
         .await
@@ -293,7 +370,15 @@ impl Database {
     }
 }
 
-fn open_blocking(path: &Path) -> Result<DatabaseInner, StorageError> {
+fn unix_millis_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
+        })
+}
+
+fn open_blocking(path: &Path, backup_dir: PathBuf) -> Result<DatabaseInner, StorageError> {
     fs_guard::prepare_database_path(path)?;
     fs_guard::check_identity_marker(path)?;
     if !path.exists() {
@@ -307,6 +392,7 @@ fn open_blocking(path: &Path) -> Result<DatabaseInner, StorageError> {
     check_integrity(&writer)?;
     configure_writer(&writer)?;
     sql::create_schema(&writer)?;
+    sql::backfill_checksums(&mut writer)?;
     bootstrap_storage_version(&mut writer)?;
     fs_guard::ensure_identity_marker(path)?;
     let file_key = fs_guard::file_key(path)?;
@@ -321,6 +407,9 @@ fn open_blocking(path: &Path) -> Result<DatabaseInner, StorageError> {
         path: path.to_path_buf(),
         file_key,
         failed: AtomicBool::new(false),
+        backup_dir,
+        configuration_dirty: AtomicBool::new(false),
+        last_change_ms: AtomicU64::new(0),
         writer: Mutex::new(writer),
         writer_gate: Arc::new(Semaphore::new(1)),
         readers: Mutex::new(readers),

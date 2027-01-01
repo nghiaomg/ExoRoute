@@ -34,13 +34,14 @@ mod keys;
 mod legacy_lmdb;
 mod read_txn;
 mod records;
+pub mod recovery;
 mod snapshot;
 mod sql;
 #[cfg(test)]
 mod tests;
 mod write_txn;
 
-pub use backup::{run_backup_schedule, run_file_watch};
+pub use backup::{default_backup_dir, run_backup_schedule, run_file_watch};
 pub use database::Database;
 pub use keys::{validate_key, validate_prefix};
 pub use read_txn::ReadTxn;

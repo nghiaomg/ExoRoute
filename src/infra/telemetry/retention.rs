@@ -56,7 +56,7 @@ pub(crate) async fn expire_statistics(
             })
             .await?;
         if expired.is_empty() {
-            db.write(move |transaction| {
+            db.write_untracked(move |transaction| {
                 let current = transaction
                     .get::<Record>(Table::UsageExpiryCursor, &window_minutes.to_string())?
                     .ok_or_else(|| {
@@ -75,7 +75,7 @@ pub(crate) async fn expire_statistics(
             .await?;
             continue;
         }
-        db.write(move |transaction| {
+        db.write_untracked(move |transaction| {
             let (last_minute, last_kind, last_id) = expired
                 .last()
                 .map(|(_, minute, kind, id, _)| (*minute, *kind, id.as_str()))
@@ -140,7 +140,7 @@ pub(crate) async fn expire_statistics(
         None => false,
     };
     if can_remove_old_minutes {
-        db.write(move |transaction| {
+        db.write_untracked(move |transaction| {
             let rows = transaction.scan_prefix(Table::UsageMinutes, "", 2_048)?;
             let mut removed = 0usize;
             for (key, record) in rows {
@@ -200,7 +200,7 @@ pub(crate) async fn expire_provider_usage(
         .await?;
     let exhausted = page.len() < MAX_PROVIDER_METER_EXPIRY_ROWS;
     let last_key = page.last().map(|(key, _)| key.clone());
-    db.write(move |transaction| {
+    db.write_untracked(move |transaction| {
         let mut removed = 0usize;
         for (key, record) in &page {
             let minute = record.integer("minute").or_else(|_| {

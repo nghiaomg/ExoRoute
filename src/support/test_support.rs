@@ -60,6 +60,7 @@ impl TestDatabase {
             bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 8686),
             data_dir: root,
             database_path: self.db.path().to_path_buf(),
+            backup_dir: self.db.backup_directory().to_path_buf(),
             admin_key: Some("a-strong-admin-password-for-tests".to_owned()),
             master_key: None,
             allow_private_provider_urls: false,

@@ -70,7 +70,7 @@ pub(super) async fn overview_snapshot(
         .await
         .map_err(internal)?;
     Ok(
-        json!({"provider_count":providers,"api_key_count":api_keys,"enabled_api_key_count":enabled_api_keys,"combo_count":combos,"route_count":combos,"request_count":requests,"dropped_request_logs":telemetry.drop_counters().request_logs(),"uptime_seconds":process.uptime_seconds()}),
+        json!({"provider_count":providers,"api_key_count":api_keys,"enabled_api_key_count":enabled_api_keys,"combo_count":combos,"route_count":combos,"request_count":requests,"dropped_request_logs":telemetry.drop_counters().request_logs(),"uptime_seconds":process.uptime_seconds(),"storage_healthy":admin.db.is_healthy()}),
     )
 }
 

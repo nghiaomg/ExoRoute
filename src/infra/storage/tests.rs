@@ -1028,3 +1028,213 @@ async fn leftover_write_ahead_log_blocks_legacy_import() {
     );
     let _ = fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn configuration_snapshots_keep_twenty_and_leave_daily_ones_alone() {
+    use crate::infra::storage::backup::SnapshotKind;
+    use crate::infra::storage::recovery;
+    let root = test_root("config-snapshots");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = root.join("backups");
+    let database = Database::open(&path).await.expect("open database");
+    database.backup().await.expect("daily snapshot");
+    for _ in 0..22 {
+        database
+            .snapshot(SnapshotKind::Config)
+            .await
+            .expect("config snapshot");
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    let config = crate::infra::storage::backup::snapshot_files(&backups, SnapshotKind::Config)
+        .expect("list config snapshots");
+    let daily = crate::infra::storage::backup::snapshot_files(&backups, SnapshotKind::Daily)
+        .expect("list daily snapshots");
+    assert_eq!(
+        config.len(),
+        20,
+        "configuration snapshots keep the newest twenty"
+    );
+    assert_eq!(
+        daily.len(),
+        1,
+        "daily snapshots are not pruned by config retention"
+    );
+    let listed = recovery::list_snapshots(&backups).expect("list all snapshots");
+    assert_eq!(listed.len(), 21);
+}
+
+#[tokio::test]
+async fn untracked_writes_do_not_mark_configuration_changes() {
+    let root = test_root("untracked");
+    fs::create_dir_all(&root).expect("create root");
+    let database = Database::open(&database_path(&root))
+        .await
+        .expect("open database");
+    database
+        .write_untracked(|transaction| transaction.put(Table::Meta, "telemetry_tick", &1_i64))
+        .await
+        .expect("untracked write");
+    assert!(!database.configuration_settled(Duration::ZERO));
+    database
+        .write(|transaction| transaction.put(Table::Meta, "provider_name", &1_i64))
+        .await
+        .expect("tracked write");
+    assert!(database.configuration_settled(Duration::ZERO));
+    database.clear_configuration_change();
+    assert!(!database.configuration_settled(Duration::ZERO));
+}
+
+#[tokio::test]
+async fn recover_restores_the_newest_verified_snapshot_and_quarantines_the_damaged_file() {
+    use crate::infra::storage::recovery::{self, RecoverOutcome};
+    let root = test_root("recover");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let backups = root.join("backups");
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "kept_marker", &7_i64))
+            .await
+            .expect("write marker");
+        database.backup().await.expect("snapshot");
+    }
+    remove_database_files(&path);
+    fs::write(&path, vec![0xAB_u8; 8192]).expect("write garbage");
+
+    assert!(
+        recovery::inspect(&path)
+            .expect("inspect")
+            .integrity
+            .is_err()
+    );
+    let outcome = recovery::recover(&path, &backups, false).expect("recover");
+    let RecoverOutcome::Restored(restored) = outcome else {
+        panic!("a damaged database must be restored");
+    };
+    assert!(
+        restored
+            .quarantine
+            .join(path.file_name().expect("name"))
+            .exists()
+    );
+    assert!(restored.salvaged.is_some());
+
+    let database = Database::open(&path)
+        .await
+        .expect("reopen restored database");
+    let marker: Option<i64> = database
+        .read(|transaction| transaction.get(Table::Meta, "kept_marker"))
+        .await
+        .expect("read marker");
+    assert_eq!(marker, Some(7));
+}
+
+#[tokio::test]
+async fn salvage_copies_readable_rows_and_refuses_an_existing_destination() {
+    use crate::infra::storage::recovery;
+    let root = test_root("salvage");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "salvage_marker", &3_i64))
+            .await
+            .expect("write marker");
+    }
+    let destination = root.join("salvaged.sqlite3");
+    let tables = recovery::salvage(&path, &destination).expect("salvage");
+    let meta = tables
+        .iter()
+        .find(|table| table.table == Table::Meta.name())
+        .expect("meta report");
+    assert!(meta.rows >= 1);
+    assert!(meta.error.is_none());
+    assert!(recovery::salvage(&path, &destination).is_err());
+}
+
+#[tokio::test]
+async fn a_changed_byte_in_a_row_is_reported_as_corrupt_while_quick_check_passes() {
+    let root = test_root("row-checksum");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "checked", &12345_i64))
+            .await
+            .expect("write row");
+    }
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    let mut stored: Vec<u8> = raw
+        .query_row("SELECT value FROM meta WHERE key = 'checked'", [], |row| {
+            row.get(0)
+        })
+        .expect("read stored bytes");
+    let last = stored.len() - 1;
+    stored[last] ^= 0x01;
+    raw.execute(
+        "UPDATE meta SET value = ?1 WHERE key = 'checked'",
+        rusqlite::params![stored],
+    )
+    .expect("damage one byte");
+    drop(raw);
+
+    let database = Database::open(&path).await.expect("reopen database");
+    let read = database
+        .read(|transaction| transaction.get::<i64>(Table::Meta, "checked"))
+        .await;
+    assert!(
+        matches!(read, Err(StorageError::Corrupt(_))),
+        "a changed byte must be reported, got {read:?}"
+    );
+    assert!(
+        database.verify_file().await.is_ok(),
+        "the file itself is intact"
+    );
+}
+
+#[tokio::test]
+async fn rows_without_a_checksum_are_filled_in_on_open() {
+    let root = test_root("row-backfill");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    {
+        let database = Database::open(&path).await.expect("open database");
+        database
+            .write(|transaction| transaction.put(Table::Meta, "unsummed", &9_i64))
+            .await
+            .expect("write row");
+    }
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    raw.execute("UPDATE meta SET checksum = NULL", [])
+        .expect("clear checksums");
+    drop(raw);
+
+    let database = Database::open(&path).await.expect("reopen database");
+    let value: Option<i64> = database
+        .read(|transaction| transaction.get(Table::Meta, "unsummed"))
+        .await
+        .expect("read row");
+    assert_eq!(value, Some(9));
+    let raw = rusqlite::Connection::open(&path).expect("open raw connection");
+    let missing: i64 = raw
+        .query_row(
+            "SELECT count(*) FROM meta WHERE checksum IS NULL",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count unsummed rows");
+    assert_eq!(missing, 0);
+}
+
+#[tokio::test]
+async fn a_database_on_a_local_directory_is_not_refused_as_network_storage() {
+    let root = test_root("local-filesystem");
+    fs::create_dir_all(&root).expect("create root");
+    Database::open(&database_path(&root))
+        .await
+        .expect("a local temporary directory is accepted");
+}

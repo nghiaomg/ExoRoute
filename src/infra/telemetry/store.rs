@@ -65,7 +65,7 @@ pub(super) async fn persist_batch(
         return Ok(());
     }
 
-    db.write(move |transaction| {
+    db.write_untracked(move |transaction| {
         let mut added = 0_i64;
         let cursors = rollup::ExpiryCursors::load(transaction)?;
         let mut rollups = rollup::RollupBatch::default();

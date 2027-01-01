@@ -224,6 +224,8 @@ export interface Overview {
   request_count: number;
   dropped_request_logs: number;
   uptime_seconds: number;
+  /** False once the database failed an integrity check; writes are then stopped. */
+  storage_healthy?: boolean;
 }
 
 export interface UpstreamLiveSnapshot {
