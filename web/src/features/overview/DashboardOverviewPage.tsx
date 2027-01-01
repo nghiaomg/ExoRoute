@@ -215,7 +215,7 @@ export default function DashboardOverviewPageSolid(props: DashboardOverviewPageS
                   stats={stats()}
                   successRate={store.successRate}
                   statuses={statuses()}
-                  providerCount={health().total - health().disabled}
+                  providerCount={health().active}
                   rangeSubtitle={store.rangeSubtitle}
                 />
               )}
