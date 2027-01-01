@@ -1,7 +1,7 @@
 use super::*;
 
 pub(crate) mod catalog;
-pub(crate) mod credentials;
+pub(crate) mod key_management;
 pub(crate) mod management;
 pub(crate) mod usage_and_quota;
 
@@ -12,10 +12,10 @@ pub(crate) use catalog::models_quota;
 pub(crate) use catalog::models_routing;
 pub(crate) use catalog::models_store;
 pub(crate) use catalog::openrouter_routing;
-pub(crate) use credentials::custom_headers;
-pub(crate) use credentials::key_probe;
-pub(crate) use credentials::keys;
-pub(crate) use credentials::probes;
+pub(crate) use key_management::custom_headers;
+pub(crate) use key_management::key_probe;
+pub(crate) use key_management::keys;
+pub(crate) use key_management::probes;
 pub(crate) use management::crud_create;
 pub(crate) use management::crud_update;
 pub(crate) use management::deletion;
@@ -27,7 +27,7 @@ pub(crate) use usage_and_quota::quota_overview;
 pub(crate) use usage_and_quota::quota_refresh;
 #[cfg(test)]
 mod tests;
-pub(crate) use credentials::validation;
+pub(crate) use key_management::validation;
 pub(crate) use usage_and_quota::usage;
 pub(crate) use usage_and_quota::usage_fetch;
 
