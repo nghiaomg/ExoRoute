@@ -1278,6 +1278,7 @@ export const id: Catalog = {
   "Key created": "Kunci dibuat",
   "Key updated": "Kunci diperbarui",
   "Keys": "Kunci",
+  "{count} with a budget limit": "{count} dengan batas anggaran",
   "Keys are stored in the local LMDB environment under": "Kunci disimpan di lingkungan LMDB lokal di",
   "Live only": "Hanya live",
   "Loading": "Memuat",

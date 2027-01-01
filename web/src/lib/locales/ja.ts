@@ -1278,6 +1278,7 @@ export const ja: Catalog = {
   "Key created": "キーを作成しました",
   "Key updated": "キーを更新しました",
   "Keys": "キー",
+  "{count} with a budget limit": "{count} 件に予算上限あり",
   "Keys are stored in the local LMDB environment under": "キーはローカルの LMDB 環境の次の場所に保存されます:",
   "Live only": "ライブのみ",
   "Loading": "読み込み中",

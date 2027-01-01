@@ -1270,6 +1270,7 @@ export const ko: Catalog = {
   "Key created": "키 생성됨",
   "Key updated": "키 업데이트됨",
   "Keys": "키",
+  "{count} with a budget limit": "{count}개 예산 한도 설정",
   "Keys are stored in the local LMDB environment under": "키는 로컬 LMDB 환경 내",
   "Live only": "라이브만",
   "Loading": "로드 중",

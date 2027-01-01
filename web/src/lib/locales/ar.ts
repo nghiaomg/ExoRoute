@@ -1270,6 +1270,7 @@ export const ar: Catalog = {
   "Key created": "تم إنشاء المفتاح",
   "Key updated": "تم تحديث المفتاح",
   "Keys": "المفاتيح",
+  "{count} with a budget limit": "{count} بحد ميزانية",
   "Keys are stored in the local LMDB environment under": "تُخزن المفاتيح في بيئة LMDB المحلية تحت",
   "Live only": "المباشر فقط",
   "Loading": "جارٍ التحميل",

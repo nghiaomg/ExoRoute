@@ -1224,6 +1224,7 @@ export const es: Catalog = {
   "Key created": "Clave creada",
   "Key updated": "Clave actualizada",
   "Keys": "Claves",
+  "{count} with a budget limit": "{count} con límite de presupuesto",
   "Keys are stored in the local LMDB environment under": "Las claves se almacenan en el entorno LMDB local en",
   "Last 24 hours": "Últimas 24 horas",
   "Live only": "Solo en vivo",

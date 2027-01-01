@@ -1361,6 +1361,7 @@ export const en = {
   "Key created": "Key created",
   "Key updated": "Key updated",
   "Keys": "Keys",
+  "{count} with a budget limit": "{count} with a budget limit",
   "Keys are stored in the local LMDB environment under": "Keys are stored in the local LMDB environment under",
   "Last 24 hours": "Last 24 hours",
   "Live only": "Live only",

@@ -1281,6 +1281,7 @@ export const vi: Record<TranslationKey, string> = {
   "Key created": "Đã tạo khoá",
   "Key updated": "Đã cập nhật khoá",
   "Keys": "Khoá",
+  "{count} with a budget limit": "{count} có giới hạn ngân sách",
   "Keys are stored in the local LMDB environment under": "Khoá được lưu trong môi trường LMDB cục bộ tại",
   "Last 24 hours": "24 giờ qua",
   "Live only": "Chỉ trực tiếp",

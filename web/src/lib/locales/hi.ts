@@ -1270,6 +1270,7 @@ export const hi: Catalog = {
   "Key created": "कुंजी बनाई गई",
   "Key updated": "कुंजी अपडेट हुई",
   "Keys": "कुंजियाँ",
+  "{count} with a budget limit": "{count} में बजट सीमा है",
   "Keys are stored in the local LMDB environment under": "कुंजियाँ स्थानीय LMDB वातावरण में इस पथ पर संग्रहीत होती हैं",
   "Live only": "केवल लाइव",
   "Loading": "लोड हो रहा है",

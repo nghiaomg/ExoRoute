@@ -1277,6 +1277,7 @@ export const zh: Catalog = {
   "Key created": "密钥已创建",
   "Key updated": "密钥已更新",
   "Keys": "密钥",
+  "{count} with a budget limit": "{count} 个有预算上限",
   "Keys are stored in the local LMDB environment under": "密钥保存在本地 LMDB 环境中，路径为",
   "Live only": "仅实时",
   "Loading": "加载中",
