@@ -37,7 +37,9 @@ function provider(id: string, apiKeyCount = 1): Provider {
 }
 
 function renderPage() {
-  return renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
+  const container = renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
+  (container.querySelector('#quota-tab-by-provider') as HTMLButtonElement).click();
+  return container;
 }
 
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });

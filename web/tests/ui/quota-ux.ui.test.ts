@@ -22,7 +22,9 @@ function  provider(id: string): Provider {
 }
 
 function  renderPage() {
-  return renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
+  const container = renderSolid(DashboardQuotaPageSolid, { tr, locale: 'en', onConnectionChange: () => {} });
+  (container.querySelector('#quota-tab-by-provider') as HTMLButtonElement).click();
+  return container;
 }
 
 function  mockQuota(name: string, status: 'fresh' | 'stale', usedPercent: number) {

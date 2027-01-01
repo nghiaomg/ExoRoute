@@ -13,8 +13,8 @@ export interface QuotaOverviewPanelProps {
   onLoadMore: () => void;
 }
 
-const HEAD_CLASS = 'px-3 py-2 text-left text-micro font-semibold uppercase tracking-wide text-ink-3';
-const CELL_CLASS = 'px-3 py-2 align-middle text-xs text-ink';
+const HEAD_CLASS = 'px-3 py-2 text-left text-xs font-medium text-muted';
+const CELL_CLASS = 'px-3 py-2 align-middle text-sm text-ink-2';
 
 function statusText(row: ProviderQuotaOverviewRow, tr: Translate): string {
   if (row.status === 'known') return tr('Known');

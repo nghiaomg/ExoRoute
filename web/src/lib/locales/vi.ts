@@ -1,6 +1,9 @@
 import type { TranslationKey } from '../i18n';
 
 export const vi: Record<TranslationKey, string> = {
+  "Across providers": "Theo nhà cung cấp",
+  "By provider": "Theo từng nhà cung cấp",
+  "Quota views": "Chế độ xem quota",
   "Add a provider to start tracking quota.": "Thêm một nhà cung cấp để bắt đầu theo dõi quota.",
   "Advanced settings": "Cài đặt nâng cao",
   "Basic settings": "Cài đặt cơ bản",

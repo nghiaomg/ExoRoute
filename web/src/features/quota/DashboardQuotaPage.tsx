@@ -24,7 +24,7 @@ const LEDE = 'mt-1.5 max-w-[72ch] text-[15px] text-muted';
 const ACTIONS = 'flex min-w-0 max-w-full flex-wrap gap-2';
 const BANNER = 'flex items-start gap-2.5 rounded-[9px] border border-[color-mix(in_srgb,var(--fail)_35%,var(--rule))] bg-fail-bg px-[13px] py-[11px] text-[12.5px] leading-[1.5] text-fail';
 const BANNER_TEXT = 'min-w-0';
-const METRICS = 'grid min-w-0 max-w-full grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-rule bg-rule min-[760px]:grid-cols-4 [&>*]:min-w-0';
+const METRICS = 'grid min-w-0 max-w-full grid-cols-[repeat(auto-fit,minmax(min(160px,100%),1fr))] gap-px overflow-hidden rounded-[10px] border border-rule bg-rule [&>*]:min-w-0';
 const METRIC = 'min-w-0 bg-surface px-5 py-[18px]';
 const METRIC_LABEL = 'text-body text-muted';
 const METRIC_VALUE = 'mt-1.5 text-[26px] font-semibold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]';
@@ -56,6 +56,8 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   const detailKicker = () => store.detailView?.plan ? props.tr('{plan} plan', { plan: store.detailView.plan }) : '';
   const detailQuotas = () => store.detailAccount ? store.detailAccount.quotas : store.detailView?.quotas ?? [];
   const attention = () => !store.loading && store.attentionAccounts.length > 0;
+  const [tab, setTab] = createSignal<'across' | 'by-provider'>('across');
+  const tabClass = (active: boolean) => `h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ${active ? 'border-accent font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`;
 
   onMount(() => {
     void overview.load();
@@ -136,8 +138,12 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
           <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
       </Show>
-      <QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} />
-      <Show when={!store.errorMessage}>
+      <div class="flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Quota views')}>
+        <button class={tabClass(tab() === 'across')} type="button" role="tab" id="quota-tab-across" aria-selected={tab() === 'across'} onClick={() => setTab('across')}>{props.tr('Across providers')}</button>
+        <button class={tabClass(tab() === 'by-provider')} type="button" role="tab" id="quota-tab-by-provider" aria-selected={tab() === 'by-provider'} onClick={() => setTab('by-provider')}>{props.tr('By provider')}</button>
+      </div>
+      <Show when={tab() === 'across'}><QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} /></Show>
+      <Show when={!store.errorMessage && tab() === 'by-provider'}>
         <div class="@container/quota-board grid min-w-0 gap-6" aria-busy={store.loading}>
           <Show when={store.loading}>
             <span class="sr-only" role="status">{props.tr('Loading quota providers…')}</span>

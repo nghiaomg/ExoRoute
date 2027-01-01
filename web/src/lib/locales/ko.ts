@@ -3,6 +3,9 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const ko: Catalog = {
+  "Across providers": "제공자 전체",
+  "By provider": "제공자별",
+  "Quota views": "할당량 보기",
   "Add a provider to start tracking quota.": "제공자를 추가하면 할당량 추적을 시작합니다.",
   "Advanced settings": "고급 설정",
   "Basic settings": "기본 설정",

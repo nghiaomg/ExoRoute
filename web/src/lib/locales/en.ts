@@ -1,4 +1,7 @@
 export const en = {
+  "Across providers": "Across providers",
+  "By provider": "By provider",
+  "Quota views": "Quota views",
   "Add a provider to start tracking quota.": "Add a provider to start tracking quota.",
   "Advanced settings": "Advanced settings",
   "Basic settings": "Basic settings",

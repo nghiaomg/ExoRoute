@@ -3,6 +3,9 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const id: Catalog = {
+  "Across providers": "Lintas provider",
+  "By provider": "Per provider",
+  "Quota views": "Tampilan kuota",
   "Add a provider to start tracking quota.": "Tambahkan provider untuk mulai melacak kuota.",
   "Advanced settings": "Pengaturan lanjutan",
   "Basic settings": "Pengaturan dasar",

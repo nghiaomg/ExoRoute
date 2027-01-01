@@ -3,6 +3,9 @@ import type { TranslationKey } from '../i18n';
 type Catalog = Partial<Record<TranslationKey, string>>;
 
 export const zh: Catalog = {
+  "Across providers": "跨提供商",
+  "By provider": "按提供商",
+  "Quota views": "配额视图",
   "Add a provider to start tracking quota.": "添加提供商以开始跟踪配额。",
   "Advanced settings": "高级设置",
   "Basic settings": "基本设置",
