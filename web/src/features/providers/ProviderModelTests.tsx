@@ -311,7 +311,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
                     <span class="grid size-9 shrink-0 place-items-center rounded-lg border border-rule bg-surface-sunken text-xs font-semibold text-muted" aria-hidden="true">{logo() ? <img src={logo() ?? undefined} class="size-5 object-contain" alt="" loading="lazy" /> : Array.from(modelName().trim()).slice(0, 2).join('').toUpperCase() || '·'}</span>
                     <div class="grid min-w-0 gap-1">
                       <strong class="truncate text-sm font-semibold text-ink" title={model.model}><For each={highlighted(model.model)}>{(part) => part.match ? <mark class="rounded-[3px] bg-accent/20 px-px font-bold text-accent">{part.text}</mark> : part.text}</For></strong>
-                      <code class="truncate font-mono text-micro text-muted" title={formattedId()}>{formattedId()}</code>
+                      <code class="break-all font-mono text-micro text-muted" title={formattedId()}>{formattedId()}</code>
                       <Show when={manualModelSet().has(model.model)}><span class="w-fit rounded-full border border-rule bg-surface-sunken px-1.5 py-0.5 text-[10px] text-muted">{props.tr('Manual')}</span></Show>
                     </div>
                   </div>

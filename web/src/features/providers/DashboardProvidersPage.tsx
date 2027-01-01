@@ -29,7 +29,7 @@ const statLabel = 'text-body text-muted';
 const statValue = 'metric-value mt-2';
 const statNote = 'mt-2 text-body text-muted';
 const iconButton = 'grid size-7.5 shrink-0 place-items-center rounded-sm border border-rule bg-surface text-muted transition-colors hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
-const viewButton = (active: boolean) => `h-7.5 px-2 text-xs ${active ? 'bg-[var(--solid)] text-white' : 'text-muted hover:text-ink'}`;
+const viewButton = (active: boolean) => `h-7.5 px-2 text-xs ${active ? 'bg-solid text-[var(--solid-ink)]' : 'bg-transparent text-muted hover:text-ink'}`;
 const chipClass = 'inline-flex items-center gap-1 rounded-[6px] border border-rule bg-surface-2 px-[7px] py-0.5 text-micro whitespace-nowrap text-ink-2';
 const badgeBase = 'inline-flex items-center gap-[5px] rounded-[999px] border px-2 py-0.5 text-micro font-medium leading-[1.55] whitespace-nowrap';
 const statusDotBase = "inline-flex items-center gap-[5px] whitespace-nowrap text-[12px] text-inherit before:content-[''] before:size-[7px] before:shrink-0 before:rounded-[50%]";
@@ -178,7 +178,7 @@ export default function DashboardProvidersPageSolid(props: DashboardProvidersPag
                       <td class="px-2 py-2.5 text-right tabular-nums">{provider()?.model_count ?? 0}</td>
                       <td class="px-2 py-2.5 text-right tabular-nums">{formatCount(metric()?.requests ?? 0, props.locale)}</td>
                       <td class="px-2 py-2.5 text-right tabular-nums">{metric()?.latency ? `${formatCount(Math.round(metric()!.latency), props.locale)} ms` : '—'}</td>
-                      <td class="px-2 py-2.5 text-right"><span class={errorClass(metric()?.errorRate ?? 0)}>{metric()?.errorRate ?? 0}%</span></td>
+                      <td class="px-2 py-2.5 text-right">{metric() && metric()!.requests > 0 ? <span class={errorClass(metric()!.errorRate)}>{metric()!.errorRate}%</span> : <span class="text-muted">—</span>}</td>
                       <td class="px-2 py-2.5"><div class="flex justify-end"><ProviderActions entry={entry} store={store} tr={props.tr} /></div></td>
                     </tr>;
                   }}</For></tbody>

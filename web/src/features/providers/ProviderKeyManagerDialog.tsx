@@ -104,7 +104,7 @@ export default function ProviderKeyManagerDialogSolid(props: ProviderKeyManagerD
         <Show when={loading()} fallback={<Show when={keys().length} fallback={<p class="m-0 text-xs leading-normal text-muted">{props.tr('No keys configured.')}</p>}>
           <For each={keys()}>{(key) => <div class="rounded-[10px] border border-rule bg-surface p-3">
             <div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-semibold">{key.name || props.tr('Unnamed key')}</div><button class={providerRemoveKeyButton} type="button" title={props.tr('Remove key')} disabled={busy()} onClick={() => void removeKey(key)}>×</button></div>
-            <p class="mt-1 text-xs text-muted">{key.enabled ? (key.invalid ? props.tr('marked invalid') : props.tr('healthy')) : props.tr('disabled')} · {lastUsed(key, props.tr)}</p>
+            <p class="mt-1 text-xs text-muted">{key.enabled ? (key.invalid ? props.tr('marked invalid') : key.last_test_passed === false ? props.tr('Test failed') : props.tr('healthy')) : props.tr('disabled')} · {lastUsed(key, props.tr)}</p>
           </div>}</For>
         </Show>}>
           <p class="m-0 text-xs leading-normal text-muted">{props.tr('Loading keys…')}</p>

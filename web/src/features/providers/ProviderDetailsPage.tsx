@@ -31,7 +31,7 @@ export interface ProviderDetailsPageSolidProps {
 }
 
 const tabLabels = {
-  overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', routing: 'Routing', test: 'Test model', settings: 'Settings',
+  overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', routing: 'Routing', settings: 'Settings',
 } as const;
 type DetailTab = keyof typeof tabLabels;
 const panelClass = 'min-w-0 rounded-[var(--radius)] border border-rule bg-surface p-5';
@@ -74,10 +74,12 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
   return (
     <div class="grid min-w-0 max-w-full gap-4.5">
 
+      <ProviderDetailHeaderSolid provider={provider()} tr={props.tr} locale={props.locale} combos={props.combos} stats={stats()} onBack={props.onBack} onToggle={async (enabled) => { await providerApi.updateProvider(provider().id, { enabled }); props.onProviderUpdated({ ...provider(), enabled }); props.onProviderChanged(); }} onEdit={() => setConfigDialogOpen(true)} onManageKeys={() => setKeysDialogOpen(true)} onManageAccounts={() => setActiveTab('accounts')} onDelete={() => setDeleteDialogOpen(true)} onNavigateToCombo={props.onNavigateToCombo} />
+
       <dl class="grid gap-px overflow-hidden rounded-[var(--radius)] border border-rule bg-line sm:grid-cols-2 xl:grid-cols-4">
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Requests')}</dt><dd class={kpiValue}>{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class={kpiNote}>{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Token volume')}</dt><dd class={kpiValue}>{stats() ? formatCompactTokenTotal(stats()!.input_tokens + stats()!.output_tokens, props.locale) : '—'}</dd><p class={kpiNote}>{provider().model_count ?? 0} {props.tr('Models')}</p></div>
-        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Average latency')}</dt><dd class={kpiValue}>{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-base font-medium text-muted">ms</small></dd><p class={kpiNote}>{provider().model_prefix ?? '—'}</p></div>
+        <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Average latency')}</dt><dd class={kpiValue}>{stats() ? formatCount(Math.round(stats()!.average_latency_ms), props.locale) : '—'}<small class="ml-0.5 text-base font-medium text-muted">ms</small></dd><p class={kpiNote}>{stats() ? formatCount(stats()!.successes, props.locale) : '—'} {props.tr('Successful')}</p></div>
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Error rate')}</dt><dd class={kpiValue}>{stats() ? `${Math.max(0, Math.round((100 - stats()!.success_rate) * 10) / 10)}%` : '—'}</dd><p class={kpiNote}>{stats() ? formatCount(stats()!.requests - stats()!.successes, props.locale) : '—'} {props.tr('Failed')}</p></div>
       </dl>
 
@@ -97,9 +99,10 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
                 <div class={kvRow}><dt class={kvLabel}>{props.tr('Auth')}</dt><dd class={kvValue}>{props.tr(isOAuthProvider() ? (supportsKeys() ? 'OAuth + API key' : 'OAuth 2.0') : provider().auth_type)}</dd></div>
                 <div class={kvRow}><dt class={kvLabel}>{props.tr('Created')}</dt><dd class={kvValue}>{(provider() as Provider & { created_at?: string }).created_at ?? '—'}</dd></div>
               </dl>
-              <Show when={!isOAuthProvider()}><div class="mt-4 overflow-auto rounded-[var(--radius)] border border-rule bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-caption leading-[1.55] text-muted">{`curl ${provider().base_url}/chat/completions
-  -H "Authorization: Bearer <key>"
-  -H "Content-Type: application/json"`}</pre></div></Show>
+              <Show when={!isOAuthProvider()}><div class="mt-4 overflow-auto rounded-[var(--radius)] border border-rule bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-caption leading-[1.55] text-muted">{`curl ${window.location.origin}/v1/chat/completions \\
+  -H "Authorization: Bearer <ExoRoute API key>" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"${provider().model_prefix ?? provider().id}/<model>","messages":[{"role":"user","content":"Hello"}]}'`}</pre></div></Show>
             </section>
             <ProviderHealthCardSolid health={props.health} tr={props.tr} locale={props.locale} onRetry={props.onProviderChanged} />
           </div>
@@ -122,7 +125,6 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         </Show>
         <Show when={activeTab() === 'models'}><div class={panelClass}><ProviderModelCatalogSolid provider={provider()} open={true} tr={props.tr} onProviderChanged={refreshProvider} /></div></Show>
         <Show when={activeTab() === 'routing'}><div class={`${panelClass} grid gap-6`}><ProviderModelRoutingSolid provider={provider()} tr={props.tr} /><ProviderOpenRouterRoutingSolid provider={provider()} tr={props.tr} /></div></Show>
-        <Show when={activeTab() === 'test'}><div class={panelClass}><h2 class="text-base font-semibold">{props.tr('Test model')}</h2><p class="mt-2 text-xs leading-normal text-muted">{props.tr('No requests recorded yet')}</p></div></Show>
         <Show when={activeTab() === 'settings'}>
           <section class={panelClass}>
             <div class="mb-4 flex flex-wrap items-end justify-between gap-2"><div><h2 class="text-base font-semibold">{props.tr('Provider settings')}</h2></div></div>
@@ -132,7 +134,6 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
         </Show>
       </div>
 
-      <ProviderDetailHeaderSolid provider={provider()} tr={props.tr} locale={props.locale} combos={props.combos} stats={stats()} onBack={props.onBack} onToggle={async (enabled) => { await providerApi.updateProvider(provider().id, { enabled }); props.onProviderUpdated({ ...provider(), enabled }); props.onProviderChanged(); }} onEdit={() => setConfigDialogOpen(true)} onManageKeys={() => setKeysDialogOpen(true)} onManageAccounts={() => setActiveTab('accounts')} onDelete={() => setDeleteDialogOpen(true)} onNavigateToCombo={props.onNavigateToCombo} />
       <ProviderConfigDialogSolid getOpen={() => configDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setConfigDialogOpen(false)} onProviderUpdated={props.onProviderUpdated} />
       <ProviderKeyManagerDialogSolid getOpen={() => keysDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setKeysDialogOpen(false)} onProviderChanged={refreshProvider} />
       <ProviderDeleteConfirmDialogSolid getOpen={() => deleteDialogOpen()} getProvider={provider} tr={props.tr} onClose={() => setDeleteDialogOpen(false)} onDeleted={props.onBack} />
