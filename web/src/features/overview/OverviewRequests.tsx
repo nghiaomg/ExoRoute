@@ -100,7 +100,7 @@ export default function OverviewRequestsSolid(props: OverviewRequestsSolidProps)
                     }
                   }}
                 >
-                  <td data-label={props.tr('Time')} class="whitespace-nowrap tabular-nums">{formatDate(request.created_at, props.locale)}</td>
+                  <td data-label={props.tr('Time')} class="stack-wide whitespace-nowrap tabular-nums">{formatDate(request.created_at, props.locale)}</td>
                   <td data-label={props.tr('Status')}><span class={`inline-block min-w-9 font-[family-name:var(--mono)] text-[13px] font-medium ${outcome(request) === 'ok' ? 'text-ok' : 'text-fail'}`}>{statusText(request)}</span></td>
                   <td class={`${MONO} stack-wide break-all`}>{request.model}</td>
                   <td data-label={props.tr('Provider')}>{providerName(request) ?? '—'}</td>
