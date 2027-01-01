@@ -57,7 +57,30 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   const detailQuotas = () => store.detailAccount ? store.detailAccount.quotas : store.detailView?.quotas ?? [];
   const attention = () => !store.loading && store.attentionAccounts.length > 0;
   const [tab, setTab] = createSignal<'across' | 'by-provider'>('across');
-  const tabClass = (active: boolean) => `h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ${active ? 'border-accent font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}`;
+  const tabClass = (active: boolean) => `h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ${active ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`;
+  const TAB_IDS = ['across', 'by-provider'] as const;
+  const tabElementId = (id: (typeof TAB_IDS)[number]) => `quota-tab-${id}`;
+
+  function selectTab(id: (typeof TAB_IDS)[number]): void {
+    setTab(id);
+    document.getElementById(tabElementId(id))?.focus();
+  }
+
+  function handleTabKeys(event: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const last = TAB_IDS.length - 1;
+    const current = TAB_IDS.indexOf(tab());
+    const next = event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : event.key === 'ArrowRight' ? (current + 1) % TAB_IDS.length
+      : (current - 1 + TAB_IDS.length) % TAB_IDS.length;
+    selectTab(TAB_IDS[next]);
+  }
+
+  function refreshAll(): void {
+    void Promise.all([store.refresh(), overview.load()]);
+  }
 
   onMount(() => {
     void overview.load();
@@ -120,7 +143,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
           <button
             class={buttonClass('solid')}
             type="button"
-            onClick={() => void store.refresh()}
+            onClick={refreshAll}
             disabled={store.loading || store.refreshing}
           >
             <RefreshCw size={15} aria-hidden="true" />
@@ -138,33 +161,34 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
           <button class={buttonClass('default', 'sm')} type="button" onClick={() => void store.load()}>{props.tr('Retry')}</button>
         </div>
       </Show>
-      <div class="flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Quota views')}>
-        <button class={tabClass(tab() === 'across')} type="button" role="tab" id="quota-tab-across" aria-selected={tab() === 'across'} onClick={() => setTab('across')}>{props.tr('Across providers')}</button>
-        <button class={tabClass(tab() === 'by-provider')} type="button" role="tab" id="quota-tab-by-provider" aria-selected={tab() === 'by-provider'} onClick={() => setTab('by-provider')}>{props.tr('By provider')}</button>
+      <div class="flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Quota views')} onKeyDown={handleTabKeys}>
+        <button class={tabClass(tab() === 'across')} type="button" role="tab" id={tabElementId('across')} aria-selected={tab() === 'across'} aria-controls="quota-panel-across" tabIndex={tab() === 'across' ? 0 : -1} onClick={() => setTab('across')}>{props.tr('Across providers')}</button>
+        <button class={tabClass(tab() === 'by-provider')} type="button" role="tab" id={tabElementId('by-provider')} aria-selected={tab() === 'by-provider'} aria-controls="quota-panel-by-provider" tabIndex={tab() === 'by-provider' ? 0 : -1} onClick={() => setTab('by-provider')}>{props.tr('By provider')}</button>
       </div>
-      <Show when={tab() === 'across'}><QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} /></Show>
+      <Show when={tab() === 'across'}>
+        <div role="tabpanel" id="quota-panel-across" aria-labelledby={tabElementId('across')}>
+          <QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} onRetry={() => void overview.load()} />
+        </div>
+      </Show>
       <Show when={!store.errorMessage && tab() === 'by-provider'}>
+        <div role="tabpanel" id="quota-panel-by-provider" aria-labelledby={tabElementId('by-provider')} class="grid min-w-0 gap-6">
         <div class="@container/quota-board grid min-w-0 gap-6" aria-busy={store.loading}>
           <Show when={store.loading}>
             <span class="sr-only" role="status">{props.tr('Loading quota providers…')}</span>
           </Show>
           <dl class={METRICS}>
             <div class={METRIC}>
-              <dt class={METRIC_LABEL}>{props.tr('Providers Monitored')}</dt>
-              <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.views.length, props.locale)}</dd>
+              <dt class={METRIC_LABEL}>{props.tr('Providers reporting')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading ? '—' : `${formatCount(store.reporting.length, props.locale)} / ${formatCount(store.boardViews.length, props.locale)}`}</dd>
             </div>
-            <Show when={store.loading || store.avgUtil !== null}>
-              <div class={METRIC}>
-                <dt class={METRIC_LABEL}>{props.tr('Avg Utilization')}</dt>
-                <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${store.avgUtil}%`}</dd>
-              </div>
-            </Show>
-            <Show when={store.loading || store.avgUtil !== null}>
-              <div class={METRIC}>
-                <dt class={METRIC_LABEL}>{props.tr('Needs Attention')}</dt>
-                <dd class={`${METRIC_VALUE} ${attention() ? 'text-warn' : ''}`}>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
-              </div>
-            </Show>
+            <div class={METRIC}>
+              <dt class={METRIC_LABEL}>{props.tr('Avg remaining')}</dt>
+              <dd class={METRIC_VALUE}>{store.loading || store.avgUtil === null ? '—' : `${100 - store.avgUtil}%`}</dd>
+            </div>
+            <div class={METRIC}>
+              <dt class={METRIC_LABEL}>{props.tr('Needs Attention')}</dt>
+              <dd class={`${METRIC_VALUE} ${attention() ? 'text-warn' : ''}`}>{store.loading ? '—' : formatCount(store.attentionAccounts.length, props.locale)}</dd>
+            </div>
             <div class={METRIC}>
               <dt class={METRIC_LABEL}>{props.tr('Accounts')}</dt>
               <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd>
@@ -233,6 +257,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
               </Show>
             </div>
           </section>
+        </div>
         </div>
       </Show>
 

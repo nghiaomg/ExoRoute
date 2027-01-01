@@ -1,7 +1,7 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { providerApi, quotaApi } from '../../lib/api';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardErrorToast, showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createQuotaPresenter } from './quota.presenter';
@@ -60,7 +60,7 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
   );
   const incompleteQuotaProviders = createMemo(() => quotaCapableProviders().filter((view) => view.usageIncomplete));
   const boardViews = createMemo(() => state.views.filter((view) =>
-    exposesUsage(view.provider) && (view.provider.api_key_count ?? 0) > 0 && view.hasData,
+    exposesUsage(view.provider) && (view.provider.api_key_count ?? 0) > 0,
   ));
   const avgUtil = createMemo(() => {
     const values = reporting().flatMap((v) => v.quotas.map((q) => q.used_percent)).filter((n) => Number.isFinite(n));
@@ -85,7 +85,10 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     return view.accountViews.filter(({ account }) => account.name.toLowerCase().includes(query));
   }
 
-  const visibleViews = createMemo(() => boardViews().filter((view) => accountsForSearch(view).length > 0));
+  const visibleViews = createMemo(() => boardViews().filter((view) => {
+    const query = normalizedQuery();
+    return !query || view.provider.name.toLowerCase().includes(query) || accountsForSearch(view).length > 0;
+  }));
 
   async function fetchAllAccounts(provider: Provider, cursor?: string): Promise<{ accounts: ProviderUsageAccount[]; nextCursor: string | null }> {
     const usage = await quotaApi.providerUsage(provider.id, cursor);
@@ -157,11 +160,20 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     state.refreshing = true;
     showDashboardToast(translate('Refreshing quota…'));
     try {
-      await Promise.all(state.views.filter((v) => exposesUsage(v.provider) && (v.hasData || v.provider.api_key_count)).map((v) =>
-        quotaApi.refreshProviderUsage(v.provider.id).catch(() => null),
+      const targets = state.views.filter((v) => exposesUsage(v.provider) && (v.hasData || v.provider.api_key_count));
+      const outcomes = await Promise.all(targets.map((v) =>
+        quotaApi.refreshProviderUsage(v.provider.id).then(() => null, () => v.provider.id),
       ));
       await load();
-      showDashboardToast(translate('Quota refreshed'));
+      const failed = new Set<string>(outcomes.filter((id): id is string => id !== null));
+      for (const view of state.views) {
+        if (view.error) failed.add(view.provider.id);
+      }
+      if (failed.size > 0) {
+        showDashboardErrorToast(translate('{count} providers could not be refreshed.', { count: failed.size }));
+      } else {
+        showDashboardToast(translate('Quota refreshed'));
+      }
     } finally {
       state.refreshing = false;
     }

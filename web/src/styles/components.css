@@ -246,6 +246,8 @@ a { color: inherit; }
 .app-alert--info { --alert-tone: var(--accent); --alert-bg: var(--accent-tint); }
 .app-alert--warn { --alert-tone: var(--warn); --alert-bg: var(--warn-bg); }
 .app-alert--fail { --alert-tone: var(--fail); --alert-bg: var(--fail-bg); }
+.app-alert--compact { padding: 6px 12px; font-size: 12px; }
+.app-alert--compact .app-alert__title { display: none; }
 .app-alert__title { margin: 0; font-weight: 600; color: var(--ink); }
 .app-alert__body { margin: 2px 0 0; color: var(--ink-2); }
 .app-alert__action { display: inline-flex; flex: none; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
