@@ -35,7 +35,7 @@ ExoRoute v0.2.9 builds on v0.1.3 with a redesigned key portal and chat page, per
 ---
 
 ## Fixes
-- The failure banner showed the success rate as the failure rate (6 failures out of 42 requests read as 86% instead of 14%). v0.2.7 and v0.2.8 are affected.
+- The failure banner showed the success rate as the failure rate (6 failures out of 42 requests read as 86% instead of 14%). The published v0.2.8 is affected.
 - A request that fails on every target is now logged with the last provider tried, instead of no provider. Rows already stored are not rewritten.
 - Overview: combo traffic lists only combos, and model latency covers the selected range.
 - Overview redesign: range control on top, one incident summary with a link to the failed requests, ten recent requests with time and provider, and tables that stack on narrow screens.
