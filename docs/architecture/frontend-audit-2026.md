@@ -1,5 +1,7 @@
 # Kiểm toán SOLID triệt để — ExoRoute
 
+> **Lịch sử.** Báo cáo này viết khi ExoRoute còn dùng LMDB (`heed`). Hiện dữ liệu nằm trong SQLite; xem [`sqlite-storage-design.md`](sqlite-storage-design.md). Các nhận xét về LMDB ở dưới mô tả engine cũ, giữ để tham khảo.
+
 ## Kết luận
 
 Hệ thống **chưa đạt SOLID triệt để**. Tầng thư mục và ngân sách 800 dòng được kỷ luật tốt.

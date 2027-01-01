@@ -592,6 +592,9 @@ mod instance {
             }
         }
         #[cfg(not(target_os = "linux"))]
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        {
+            let _ = pid;
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
     }
 }

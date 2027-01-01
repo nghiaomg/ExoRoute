@@ -161,7 +161,17 @@ Windows: `GetDriveTypeW` refuses `DRIVE_REMOTE` (network drives and UNC shares).
 
 Measured: backfilling checksums on 200,000 small rows took 2.0 s on this machine (debug test build, 4 CPUs, one run). Larger or bigger values will take longer.
 
-Not implemented or not verified:
-- macOS: `cargo check --target aarch64-apple-darwin` cannot run on this Linux machine because the `ring` build script needs the Apple C toolchain. The `fullfsync` path and the macOS `cfg` code are not compiled here.
-- Damage the checks cannot see: a copy of only the main database file without its `-wal` loses committed data silently. `db check` warns when a `-wal` with data is present. SQLite discards corrupt WAL frames without an error, and row checksums do not cover the `-wal`.
-- Checksum failures stop all writes for the process. Isolating a single bad row would need a design change.
+Verified by compilation only, not by running:
+- macOS: `cargo check` and `cargo clippy -D warnings` pass for `aarch64-apple-darwin`, using zig as the C compiler for the `ring` and `zstd-sys` build scripts (`pip install ziglang`, wrapper that drops Apple-only flags). The `fullfsync` path is compiled but has not run on macOS.
+- Windows: `cargo check` passes for `x86_64-pc-windows-gnu`, including the `GetDriveTypeW` check. It has not run on Windows.
+
+Measured on one development machine (4 CPUs, not a production benchmark):
+- Checksum backfill: 200,000 small rows, 2.0 s (debug test build).
+- Request-log move at open: 100,000 rows of 1 KiB payloads, 2.1 s (release test build). The payload pattern compresses well; the main file was 32.8 MiB before the move. Real request logs may compress less.
+
+Checkpoints: after each scheduled snapshot the writer runs `PRAGMA wal_checkpoint(TRUNCATE)`. Right after that, the main file alone is a complete copy. Telemetry writes refill the log quickly, so a file-only copy taken later still misses recent commits. Use `exoroute db backup` for a consistent copy. `db check` warns when a `-wal` with data is present.
+
+Known limits:
+- Copying only the main file without its `-wal` loses recent commits silently. Removing that risk would need `journal_mode=DELETE`, which blocks readers during each commit; it was not adopted.
+- SQLite discards corrupt WAL frames without an error, and row checksums do not cover the `-wal`.
+- A checksum failure stops all writes in the process until a restore. Isolating a single bad row would need a design change.

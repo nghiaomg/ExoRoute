@@ -1418,3 +1418,82 @@ async fn a_damaged_request_log_file_is_quarantined_and_the_database_is_left_alon
         .expect("read request logs");
     assert_eq!(logs, None, "the request-log file starts empty");
 }
+
+#[tokio::test]
+async fn after_a_checkpoint_the_main_file_alone_holds_every_commit() {
+    let root = test_root("checkpoint-copy");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    let database = Database::open(&path).await.expect("open database");
+    database
+        .write(|transaction| transaction.put(Table::Meta, "copied_marker", &21_i64))
+        .await
+        .expect("write configuration");
+    database.checkpoint().await.expect("checkpoint");
+
+    let copy = root.join("copy.sqlite3");
+    fs::copy(&path, &copy).expect("copy only the main file");
+    let connection =
+        rusqlite::Connection::open_with_flags(&copy, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .expect("open copy");
+    let value: i64 = connection
+        .query_row(
+            "SELECT count(*) FROM meta WHERE key = 'copied_marker'",
+            [],
+            |row| row.get(0),
+        )
+        .expect("query copy");
+    assert_eq!(value, 1, "the checkpointed main file holds the commit");
+}
+
+/// Measures the one-time move of request logs from a database written before
+/// the split. Run by hand with
+/// `cargo test --release migration_timing -- --ignored --nocapture`.
+#[tokio::test]
+#[ignore = "manual timing measurement"]
+async fn migration_timing_for_request_logs_in_the_main_file() {
+    const ROWS: usize = 100_000;
+    const ROW_BYTES: usize = 1024;
+    let root = test_root("migration-timing");
+    fs::create_dir_all(&root).expect("create root");
+    let path = database_path(&root);
+    drop(Database::open(&path).await.expect("create database"));
+    {
+        let mut raw = rusqlite::Connection::open(&path).expect("open raw connection");
+        let transaction = raw.transaction().expect("begin");
+        for index in 0..ROWS {
+            let key = format!("log-{index:09}");
+            // Varied bytes so compression does not shrink the rows to nothing.
+            let payload: Vec<u8> = (0..ROW_BYTES)
+                .map(|offset| ((index * 31 + offset * 17) % 251) as u8)
+                .collect();
+            let bytes = codec::encode_record(&payload).expect("encode");
+            let (encoding, stored) =
+                codec::encode_stored(Table::RequestLogs, &bytes).expect("encode stored");
+            transaction
+                .execute(
+                    "INSERT INTO request_logs (key, encoding, value, checksum) VALUES (?1, ?2, ?3, NULL)",
+                    rusqlite::params![key, i64::from(encoding), &*stored],
+                )
+                .expect("insert");
+        }
+        transaction.commit().expect("commit");
+    }
+    let size_mb = fs::metadata(&path).expect("stat").len() as f64 / 1_048_576.0;
+    let started = std::time::Instant::now();
+    let database = Database::open(&path).await.expect("open and migrate");
+    let elapsed = started.elapsed();
+    let moved: i64 = rusqlite::Connection::open(database.request_log_path())
+        .expect("open request-log file")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count");
+    let left: i64 = rusqlite::Connection::open(&path)
+        .expect("open main")
+        .query_row("SELECT count(*) FROM request_logs", [], |row| row.get(0))
+        .expect("count");
+    assert_eq!(moved, ROWS as i64);
+    assert_eq!(left, 0);
+    println!(
+        "migration of {ROWS} rows of {ROW_BYTES} bytes (main file {size_mb:.1} MiB) took {elapsed:?}"
+    );
+}

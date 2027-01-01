@@ -212,6 +212,48 @@ impl Database {
         .map_err(|error| StorageError::Task(format!("backup task failed: {error}")))?
     }
 
+    /// Move every committed page from the write-ahead log into the main file
+    /// and empty the log. Right after this, the main file alone is a complete
+    /// copy of the database. Returns `Busy` when readers kept the log from being
+    /// emptied; the caller retries later.
+    pub async fn checkpoint(&self) -> Result<(), StorageError> {
+        self.inner.ensure_healthy()?;
+        let slot = self
+            .inner
+            .operation_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| StorageError::Busy)?;
+        let writer_permit = self
+            .inner
+            .writer_gate
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|_| StorageError::Busy)?;
+        let inner = self.inner.clone();
+        task::spawn_blocking(move || {
+            let _slot = slot;
+            let _writer_permit = writer_permit;
+            let connection = inner
+                .main
+                .writer
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let (busy, _, _): (i64, i64, i64) =
+                connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| {
+                    Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+                })?;
+            if busy == 0 {
+                Ok(())
+            } else {
+                Err(StorageError::Busy)
+            }
+        })
+        .await
+        .map_err(|error| StorageError::Task(format!("checkpoint task failed: {error}")))?
+    }
+
     /// How many storage operations currently hold an operation slot. Shutdown
     /// reads this to report work that the runtime deadline is about to abandon.
     pub(crate) fn active_operations(&self) -> usize {

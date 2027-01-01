@@ -236,6 +236,7 @@ pub async fn run_backup_schedule(database: Database, mut shutdown: watch::Receiv
                 database.snapshot(SnapshotKind::Daily).await,
                 SnapshotKind::Daily,
             );
+            checkpoint_after_snapshot(&database).await;
         }
         let config_allowed = last_config.is_none_or(|at| at.elapsed() >= CONFIG_MIN_INTERVAL);
         if config_allowed && database.configuration_settled(CONFIG_DEBOUNCE) {
@@ -245,7 +246,16 @@ pub async fn run_backup_schedule(database: Database, mut shutdown: watch::Receiv
                 database.snapshot(SnapshotKind::Config).await,
                 SnapshotKind::Config,
             );
+            checkpoint_after_snapshot(&database).await;
         }
+    }
+}
+
+/// After a snapshot, empty the write-ahead log so the main file is a complete
+/// copy until the next write. Failure only leaves the log in place.
+async fn checkpoint_after_snapshot(database: &Database) {
+    if let Err(error) = database.checkpoint().await {
+        tracing::debug!(%error, "write-ahead log checkpoint was not completed");
     }
 }
 
