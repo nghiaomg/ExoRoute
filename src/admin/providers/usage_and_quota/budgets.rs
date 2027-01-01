@@ -1,5 +1,5 @@
-use super::keys::usage_budget;
-use super::*;
+use super::super::keys::usage_budget;
+use super::super::*;
 use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore};
 use crate::infra::storage::{Field, StorageError};
 
@@ -29,11 +29,11 @@ impl<'de> serde::Deserialize<'de> for BudgetUpdate {
 pub(crate) struct ProviderUsageBudgetInput {
     /// A missing field is unchanged; JSON null clears the corresponding budget.
     #[serde(default)]
-    pub(super) five_hour_usd: BudgetUpdate,
+    pub(in crate::admin::providers) five_hour_usd: BudgetUpdate,
     #[serde(default)]
-    pub(super) seven_day_usd: BudgetUpdate,
+    pub(in crate::admin::providers) seven_day_usd: BudgetUpdate,
     #[serde(default)]
-    pub(super) thirty_day_usd: BudgetUpdate,
+    pub(in crate::admin::providers) thirty_day_usd: BudgetUpdate,
 }
 
 const LOCAL_USAGE_BUDGET_UNSUPPORTED: &str = "provider does not support local usage budgets";

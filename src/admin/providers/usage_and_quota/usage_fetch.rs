@@ -1,8 +1,8 @@
 //! Per-key provider usage fetching: API-key decrypt + upstream call, OAuth
 //! account usage, and local-meter rendering, with cache/TTL handling.
 
-use super::keys::unix_time_millis;
-use super::usage::{ProviderUsageAccountView, ProviderUsageKey};
+use super::super::keys::unix_time_millis;
+use super::super::usage::{ProviderUsageAccountView, ProviderUsageKey};
 use crate::provider_adapters;
 use crate::security::{SecretContext, decrypt_secret};
 use crate::state::clock::shared_now_instant;
@@ -10,7 +10,7 @@ use crate::state::{AdminRuntime, GatewayGates};
 use serde_json::{Value, json};
 use std::time::Duration;
 
-pub(super) async fn provider_api_key_usage_for_key(
+pub(in crate::admin::providers) async fn provider_api_key_usage_for_key(
     state: &AdminRuntime,
     gates: &GatewayGates,
     adapter_id: &str,
@@ -224,7 +224,7 @@ pub(super) async fn provider_api_key_usage_for_key(
     }
 }
 
-pub(super) async fn provider_usage_for_key(
+pub(in crate::admin::providers) async fn provider_usage_for_key(
     state: &AdminRuntime,
     gates: &GatewayGates,
     adapter_id: &str,
@@ -419,7 +419,7 @@ pub(super) async fn provider_usage_for_key(
     }
 }
 
-pub(super) async fn provider_local_meter_for_key(
+pub(in crate::admin::providers) async fn provider_local_meter_for_key(
     state: &AdminRuntime,
     key: ProviderUsageKey,
 ) -> ProviderUsageAccountView {
@@ -487,7 +487,7 @@ pub(super) async fn provider_local_meter_for_key(
     }
 }
 
-pub(super) async fn cached_usage_view(
+pub(in crate::admin::providers) async fn cached_usage_view(
     gates: &GatewayGates,
     key: ProviderUsageKey,
     fallback_status: &'static str,

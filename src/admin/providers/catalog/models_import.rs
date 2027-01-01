@@ -4,8 +4,8 @@
 //! catalog, or per-credential probing) and persists the merged result via
 //! `models_store`.
 
-use super::models_store::{ProviderModelSource, prune_stale_models, store_provider_models};
-use super::*;
+use super::super::models_store::{ProviderModelSource, prune_stale_models, store_provider_models};
+use super::super::*;
 use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::storage::Record;
 
@@ -68,8 +68,9 @@ pub(crate) async fn import_provider_models(
         .optional_text("auth_header")
         .map_err(internal)?
         .map(str::to_owned);
-    let custom_headers = super::stored_custom_headers(&provider, state.config.master_key.as_ref())
-        .map_err(|error| fail(StatusCode::INTERNAL_SERVER_ERROR, error))?;
+    let custom_headers =
+        super::super::stored_custom_headers(&provider, state.config.master_key.as_ref())
+            .map_err(|error| fail(StatusCode::INTERNAL_SERVER_ERROR, error))?;
     let preferred_protocol = provider
         .text("preferred_protocol")
         .map_err(internal)?

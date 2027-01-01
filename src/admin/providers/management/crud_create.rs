@@ -1,5 +1,5 @@
-use super::super::{ApiResult, fail, internal};
-use super::{
+use super::super::super::{ApiResult, fail, internal};
+use super::super::{
     ProviderRecordData,
     custom_headers::{custom_headers_for_input, encrypt_custom_headers},
     notify_enabled_provider_count_changed, provider_name_index_key, provider_prefix_index_key,
@@ -40,9 +40,9 @@ pub(crate) async fn create_provider(
     )?;
     let local_rpm_target = create_local_rpm_target(&input, &adapter_id);
     let proxy_id = match &input.proxy_id {
-        super::provider_view::ProxyBindingUpdate::Unchanged
-        | super::provider_view::ProxyBindingUpdate::Clear => None,
-        super::provider_view::ProxyBindingUpdate::Set(value) => {
+        super::super::provider_view::ProxyBindingUpdate::Unchanged
+        | super::super::provider_view::ProxyBindingUpdate::Clear => None,
+        super::super::provider_view::ProxyBindingUpdate::Set(value) => {
             let normalized = value.trim();
             if normalized.is_empty() {
                 return Err(fail(StatusCode::BAD_REQUEST, "proxy id must not be empty"));
@@ -51,7 +51,7 @@ pub(crate) async fn create_provider(
         }
     };
     let id = if input.id.trim().is_empty() {
-        super::super::resource_id(&input.name)
+        super::super::super::resource_id(&input.name)
     } else {
         input.id.clone()
     };
@@ -123,7 +123,7 @@ pub(crate) async fn create_provider(
     let mut key_tests = Vec::with_capacity(keys.len());
     let mut encrypted_keys = Vec::with_capacity(keys.len());
     for (index, key) in keys.iter().enumerate() {
-        let result = super::probes::test_provider_credential(
+        let result = super::super::probes::test_provider_credential(
             &adapter_id,
             provider_adapters::AdapterApiKeyRequest {
                 services: &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
@@ -267,12 +267,12 @@ pub(crate) async fn create_provider(
     // newly created provider immediately exposes the configured model list.
     let default_models = state.provider_presets_default_models(&id, &seed_adapter_id);
     if !default_models.is_empty() {
-        super::models_store::store_provider_models(
+        super::super::models_store::store_provider_models(
             &state.db,
             &id,
             &default_models,
             &std::collections::BTreeMap::new(),
-            super::models_store::ProviderModelSource::Import,
+            super::super::models_store::ProviderModelSource::Import,
             false,
         )
         .await?;

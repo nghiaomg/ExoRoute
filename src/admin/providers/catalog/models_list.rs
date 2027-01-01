@@ -3,8 +3,8 @@
 //! The paged and legacy unpaged list shapes stay here so search and the
 //! combo editor share one bounded read path.
 
-use super::models_store::manual_model_names;
-use super::*;
+use super::super::models_store::manual_model_names;
+use super::super::*;
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::storage::StorageError;

@@ -3,7 +3,7 @@
 //! A model referenced by a combo target cannot be deleted here; the caller
 //! must remove the combo target first so routing never dangles.
 
-use super::*;
+use super::super::*;
 use crate::infra::db::stores::RouteStore;
 use crate::infra::db::stores::{ProviderModelStore, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::{Field, StorageError};
@@ -52,12 +52,12 @@ pub(crate) async fn add_manual_provider_model(
             StorageError::Conflict => fail(StatusCode::CONFLICT, "provider is being deleted"),
             other => internal(other),
         })?;
-    super::models_store::store_provider_models(
+    super::super::models_store::store_provider_models(
         &state.db,
         &id,
         std::slice::from_ref(&model),
         &std::collections::BTreeMap::new(),
-        super::models_store::ProviderModelSource::Manual,
+        super::super::models_store::ProviderModelSource::Manual,
         false,
     )
     .await?;

@@ -1,5 +1,5 @@
-use super::super::{ApiResult, fail, internal};
-use super::{
+use super::super::super::{ApiResult, fail, internal};
+use super::super::{
     ProviderRecordData,
     custom_headers::{custom_headers_for_input, encrypt_custom_headers},
     ensure_provider_not_deleting, notify_enabled_provider_count_changed,
@@ -20,8 +20,6 @@ use crate::infra::db::providers::{
 use crate::infra::db::stores::ProviderReadStore;
 #[cfg(test)]
 use crate::infra::storage::Record;
-#[cfg(test)]
-use crate::state::AppState;
 use crate::{
     infra::db::stores::ProviderStoreMut,
     infra::storage::{Field, StorageError},
@@ -42,7 +40,7 @@ fn provider_route_changed(
     stored_base_url: &str,
     next_base_url: &str,
     stored_proxy_id: Option<&str>,
-    proxy_update: &super::provider_view::ProxyBindingUpdate,
+    proxy_update: &super::super::provider_view::ProxyBindingUpdate,
 ) -> bool {
     let origin_changed = match (
         reqwest::Url::parse(stored_base_url),
@@ -56,9 +54,9 @@ fn provider_route_changed(
         _ => true,
     };
     let proxy_changed = match proxy_update {
-        super::provider_view::ProxyBindingUpdate::Unchanged => false,
-        super::provider_view::ProxyBindingUpdate::Clear => stored_proxy_id.is_some(),
-        super::provider_view::ProxyBindingUpdate::Set(value) => {
+        super::super::provider_view::ProxyBindingUpdate::Unchanged => false,
+        super::super::provider_view::ProxyBindingUpdate::Clear => stored_proxy_id.is_some(),
+        super::super::provider_view::ProxyBindingUpdate::Set(value) => {
             stored_proxy_id != Some(value.trim())
         }
     };
@@ -107,7 +105,7 @@ pub(crate) async fn update_provider(
         stored_proxy_id.as_deref(),
         &input.proxy_id,
     ) {
-        super::super::sessions::require_step_up(
+        super::super::super::sessions::require_step_up(
             &state,
             &headers,
             context.as_ref().map(|Extension(context)| context),
@@ -220,7 +218,7 @@ pub(crate) async fn update_provider(
         .collect::<Result<Vec<_>, _>>()?;
     let mut key_tests = Vec::with_capacity(keys.len());
     for (index, key) in keys.iter().enumerate() {
-        let test = super::probes::test_provider_credential(
+        let test = super::super::probes::test_provider_credential(
             &adapter_id,
             provider_adapters::AdapterApiKeyRequest {
                 services: &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
@@ -246,12 +244,12 @@ pub(crate) async fn update_provider(
     let live_state_changed = provider_state.boolean("enabled").map_err(internal)? != enabled;
     let requested_proxy_change = input.proxy_id.clone();
     let requested_proxy_id = match &requested_proxy_change {
-        super::provider_view::ProxyBindingUpdate::Unchanged => provider_state
+        super::super::provider_view::ProxyBindingUpdate::Unchanged => provider_state
             .optional_text("proxy_id")
             .map_err(internal)?
             .map(str::to_owned),
-        super::provider_view::ProxyBindingUpdate::Clear => None,
-        super::provider_view::ProxyBindingUpdate::Set(value) => {
+        super::super::provider_view::ProxyBindingUpdate::Clear => None,
+        super::super::provider_view::ProxyBindingUpdate::Set(value) => {
             let normalized = value.trim();
             if normalized.is_empty() {
                 return Err(fail(StatusCode::BAD_REQUEST, "proxy id must not be empty"));
@@ -328,9 +326,11 @@ pub(crate) async fn update_provider(
             let current_proxy_id = current.optional_text("proxy_id")?.map(str::to_owned);
             let previous_proxy_id = current_proxy_id.as_deref();
             let next_proxy_id = match requested_proxy_change.clone() {
-                super::provider_view::ProxyBindingUpdate::Unchanged => current_proxy_id.clone(),
-                super::provider_view::ProxyBindingUpdate::Clear => None,
-                super::provider_view::ProxyBindingUpdate::Set(value) => {
+                super::super::provider_view::ProxyBindingUpdate::Unchanged => {
+                    current_proxy_id.clone()
+                }
+                super::super::provider_view::ProxyBindingUpdate::Clear => None,
+                super::super::provider_view::ProxyBindingUpdate::Set(value) => {
                     Some(value.trim().to_owned())
                 }
             };
@@ -503,6 +503,7 @@ pub(crate) async fn update_provider_key_strategy(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::admin::providers::*;
     use crate::support::test_support::TestDatabase;
 
     async fn seed_strategy_provider(database: &TestDatabase, id: &str, deleting: bool) {

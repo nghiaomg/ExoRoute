@@ -3,8 +3,8 @@
 //! The routing table maps a saved model to its upstream protocol override;
 //! effective protocol resolution falls back to adapter defaults.
 
-use super::models_list::{decode_provider_model_cursor, encode_provider_model_cursor};
-use super::*;
+use super::super::models_list::{decode_provider_model_cursor, encode_provider_model_cursor};
+use super::super::*;
 use crate::infra::db::openrouter_routing::OpenRouterRouting;
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;

@@ -1,7 +1,7 @@
 //! OpenRouter provider preferences saved per model: which upstream providers
 //! OpenRouter may route to, and whether it may fall back to others.
 
-use super::*;
+use super::super::*;
 use crate::infra::db::openrouter_routing::OpenRouterRouting;
 use crate::infra::db::stores::ProviderModelStore;
 use crate::infra::db::stores::ProviderReadStore;

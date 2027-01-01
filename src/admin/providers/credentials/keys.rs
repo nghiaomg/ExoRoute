@@ -1,4 +1,4 @@
-use super::{
+use super::super::{
     DEFAULT_PROVIDER_KEY_PAGE_SIZE, MAX_PROVIDER_ID_BYTES, MAX_PROVIDER_KEY_BYTES,
     MAX_PROVIDER_KEY_PAGE_SIZE, MAX_PROVIDER_NAME_BYTES, ProviderApiKeyRecordData,
     ensure_provider_not_deleting, provider_api_key_identity_index_key, provider_api_key_index_keys,
@@ -22,8 +22,8 @@ use serde_json::{Value, json};
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ProviderKeyInput {
-    pub(super) name: Option<String>,
-    pub(super) api_key: String,
+    pub(in crate::admin::providers) name: Option<String>,
+    pub(in crate::admin::providers) api_key: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -47,9 +47,9 @@ struct ProviderKeyView {
 
 #[derive(Debug, Default, Deserialize)]
 pub(crate) struct ProviderKeyPageQuery {
-    pub(super) cursor: Option<String>,
-    pub(super) limit: Option<usize>,
-    pub(super) credential_type: Option<ProviderCredentialType>,
+    pub(in crate::admin::providers) cursor: Option<String>,
+    pub(in crate::admin::providers) limit: Option<usize>,
+    pub(in crate::admin::providers) credential_type: Option<ProviderCredentialType>,
 }
 
 const MAX_FILTERED_CREDENTIAL_SCAN: usize = 200;
@@ -314,8 +314,9 @@ pub(crate) async fn add_provider_key_with_id(
         .optional_text("auth_header")
         .map_err(internal)?
         .map(str::to_owned);
-    let custom_headers = super::stored_custom_headers(&provider, state.config.master_key.as_ref())
-        .map_err(|error| fail(StatusCode::INTERNAL_SERVER_ERROR, error))?;
+    let custom_headers =
+        super::super::stored_custom_headers(&provider, state.config.master_key.as_ref())
+            .map_err(|error| fail(StatusCode::INTERNAL_SERVER_ERROR, error))?;
     let preferred_protocol = provider
         .text("preferred_protocol")
         .map_err(internal)?
@@ -627,7 +628,7 @@ pub(crate) async fn update_provider_key(
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ProviderKeyOrderInput {
-    pub(super) swap_with: String,
+    pub(in crate::admin::providers) swap_with: String,
 }
 
 /// Swaps the fallback positions of two keys of the same provider. The dashboard

@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use crate::infra::storage::{Record, StorageError};
 
 pub(crate) fn adapter_has_local_quota_tracking(adapter_id: &str) -> bool {

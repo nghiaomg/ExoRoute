@@ -2,7 +2,7 @@
 //! the usage cache holds for each, including reset times. It reads stored
 //! provider rows and the in-memory cache only, and never calls upstream.
 
-use super::provider_is_deleting;
+use super::super::provider_is_deleting;
 use crate::admin::{ApiResult, internal};
 use crate::infra::db::stores::ProviderReadStore;
 use crate::provider_adapters;
@@ -18,7 +18,7 @@ const PROVIDER_QUOTA_PAGE_SIZE: usize = 50;
 
 #[derive(Deserialize)]
 pub(crate) struct ProviderQuotaQuery {
-    pub(super) cursor: Option<String>,
+    pub(in crate::admin::providers) cursor: Option<String>,
 }
 
 struct ProviderQuotaRow {

@@ -2,7 +2,7 @@
 //! A round reads stored rows and calls the same usage readers as the admin
 //! endpoint, so fresh cache entries are reused and only stale keys hit upstream.
 
-use super::usage::{account_view_for_key, read_provider_key_page, usage_key_from_row};
+use super::super::usage::{account_view_for_key, read_provider_key_page, usage_key_from_row};
 use crate::infra::db::stores::{ProviderReadStore, RouteStore};
 use crate::infra::storage::StorageError;
 use crate::provider_adapters;

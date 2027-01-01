@@ -1,5 +1,5 @@
-use super::super::{ApiResult, fail, internal};
-use super::{MAX_PROVIDER_SCAN_ROWS, provider_is_deleting, provider_model_prefix_value};
+use super::super::super::{ApiResult, fail, internal};
+use super::super::{MAX_PROVIDER_SCAN_ROWS, provider_is_deleting, provider_model_prefix_value};
 use crate::{
     infra::db::stores::ProviderReadStore, infra::storage::StorageError, provider_adapters,
 };
@@ -46,7 +46,7 @@ pub(crate) async fn list_providers(State(state): State<crate::state::AdminRuntim
                 .map_err(StorageError::Invalid)?
                 .into_keys()
                 .collect();
-                providers.push(super::provider_view::ProviderView {
+                providers.push(super::super::provider_view::ProviderView {
                     id: record.text("id")?.to_owned(),
                     capabilities: provider_adapters::capabilities(&adapter_id),
                     adapter_id,

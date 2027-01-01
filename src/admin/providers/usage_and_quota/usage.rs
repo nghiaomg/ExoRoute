@@ -1,12 +1,12 @@
-use super::keys::{
+use super::super::keys::{
     ProviderKeyPageQuery, credential_type_for_record, decode_provider_key_cursor,
     encode_provider_key_cursor, usage_budget,
 };
-use super::usage_fetch::{
+use super::super::usage_fetch::{
     cached_usage_view, provider_api_key_usage_for_key, provider_local_meter_for_key,
     provider_usage_for_key,
 };
-use super::{DEFAULT_PROVIDER_KEY_PAGE_SIZE, provider_api_key_order_position};
+use super::super::{DEFAULT_PROVIDER_KEY_PAGE_SIZE, provider_api_key_order_position};
 use crate::admin::{ApiResult, fail, internal};
 use crate::infra::db::stores::ProviderReadStore;
 use crate::infra::storage::Record;
@@ -23,28 +23,28 @@ use serde_json::{Value, json};
 /// One provider API key rendered with whatever usage the adapter could report.
 #[derive(Debug, Serialize)]
 pub(crate) struct ProviderUsageAccountView {
-    pub(super) key_id: String,
-    pub(super) name: String,
-    pub(super) status: &'static str,
-    pub(super) snapshot: Option<Value>,
-    pub(super) provider_quota: Value,
-    pub(super) local_meter: Option<Value>,
-    pub(super) fetched_at_ms: Option<i64>,
-    pub(super) message: Option<String>,
+    pub(in crate::admin::providers) key_id: String,
+    pub(in crate::admin::providers) name: String,
+    pub(in crate::admin::providers) status: &'static str,
+    pub(in crate::admin::providers) snapshot: Option<Value>,
+    pub(in crate::admin::providers) provider_quota: Value,
+    pub(in crate::admin::providers) local_meter: Option<Value>,
+    pub(in crate::admin::providers) fetched_at_ms: Option<i64>,
+    pub(in crate::admin::providers) message: Option<String>,
 }
 
 /// Key metadata the usage readers need, without decrypting the credential.
 pub(crate) struct ProviderUsageKey {
-    pub(super) provider_id: String,
-    pub(super) id: String,
-    pub(super) name: String,
-    pub(super) credential_type: &'static str,
-    pub(super) encrypted_secret: Option<Vec<u8>>,
-    pub(super) usage_budget_5h_micros: Option<i64>,
-    pub(super) usage_budget_7d_micros: Option<i64>,
-    pub(super) usage_budget_30d_micros: Option<i64>,
-    pub(super) enabled: bool,
-    pub(super) invalid: bool,
+    pub(in crate::admin::providers) provider_id: String,
+    pub(in crate::admin::providers) id: String,
+    pub(in crate::admin::providers) name: String,
+    pub(in crate::admin::providers) credential_type: &'static str,
+    pub(in crate::admin::providers) encrypted_secret: Option<Vec<u8>>,
+    pub(in crate::admin::providers) usage_budget_5h_micros: Option<i64>,
+    pub(in crate::admin::providers) usage_budget_7d_micros: Option<i64>,
+    pub(in crate::admin::providers) usage_budget_30d_micros: Option<i64>,
+    pub(in crate::admin::providers) enabled: bool,
+    pub(in crate::admin::providers) invalid: bool,
 }
 
 pub(crate) async fn provider_usage(
@@ -147,13 +147,13 @@ async fn provider_usage_response(
 
 /// One page of a provider's API-key rows, read in a single transaction.
 /// `None` means the provider does not exist.
-pub(super) struct ProviderKeyPage {
-    pub(super) adapter_id: String,
-    pub(super) base_url: String,
-    pub(super) rows: Vec<Record>,
+pub(in crate::admin::providers) struct ProviderKeyPage {
+    pub(in crate::admin::providers) adapter_id: String,
+    pub(in crate::admin::providers) base_url: String,
+    pub(in crate::admin::providers) rows: Vec<Record>,
 }
 
-pub(super) async fn read_provider_key_page(
+pub(in crate::admin::providers) async fn read_provider_key_page(
     state: &crate::state::AdminRuntime,
     provider_id: &str,
     after: Option<String>,
@@ -187,7 +187,7 @@ pub(super) async fn read_provider_key_page(
 
 /// Key metadata from a stored row. The encrypted secret is loaded only for
 /// API-key rows of adapters that can query usage with the key.
-pub(super) fn usage_key_from_row(
+pub(in crate::admin::providers) fn usage_key_from_row(
     provider_id: &str,
     adapter_id: &str,
     supports_api_key_usage: bool,
@@ -213,7 +213,7 @@ pub(super) fn usage_key_from_row(
 
 /// One key's usage through the adapter's own reader. The endpoint and the
 /// background refresher both go through here, so they cannot diverge.
-pub(super) async fn account_view_for_key(
+pub(in crate::admin::providers) async fn account_view_for_key(
     state: &crate::state::AdminRuntime,
     gates: &crate::state::GatewayGates,
     adapter_id: &str,
@@ -270,7 +270,7 @@ pub(crate) async fn refresh_provider_key_usage(
     provider_key_usage_response(state, gates, provider_id, key_id, true).await
 }
 
-pub(super) async fn provider_key_usage_response(
+pub(in crate::admin::providers) async fn provider_key_usage_response(
     state: crate::state::AdminRuntime,
     gates: crate::state::GatewayGates,
     provider_id: String,

@@ -6,7 +6,7 @@
 //! written before the field existed is read as imported, so an existing
 //! catalog keeps the behavior it had before the field landed.
 
-use super::*;
+use super::super::*;
 use crate::infra::db::stores::{
     ProviderModelStore, ProviderReadStore, ProviderStoreMut, RouteStore,
 };
@@ -213,7 +213,7 @@ fn invalid_catalog(message: &'static str) -> (StatusCode, Json<Value>) {
 
 /// Manual models among `models`, read from their records. Callers pass at most
 /// one page of models so the extra reads stay bounded by the response size.
-pub(super) fn manual_model_names(
+pub(in crate::admin::providers) fn manual_model_names(
     transaction: &ReadTxn<'_, '_>,
     provider_id: &str,
     models: &[String],
@@ -238,7 +238,7 @@ pub(super) fn manual_model_names(
 /// `MODEL_PLACEHOLDER_*`, retired, or non-chat rows. Combo-referenced rows and
 /// manually added rows are left in place and reported back so the dashboard can
 /// surface them instead of silently breaking routing.
-pub(super) async fn prune_stale_models(
+pub(in crate::admin::providers) async fn prune_stale_models(
     db: &crate::infra::storage::Database,
     provider_id: &str,
     fresh_models: &[String],
