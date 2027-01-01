@@ -54,7 +54,7 @@ fn refuse_network_filesystem(path: &Path) -> Result<(), StorageError> {
     if unsafe { libc::statfs(c_path.as_ptr(), &mut stat) } != 0 {
         return Err(StorageError::Io(io::Error::last_os_error()));
     }
-    let filesystem = stat.f_type as i64;
+    let filesystem: i64 = stat.f_type;
     match NETWORK_FILESYSTEMS
         .iter()
         .find(|(magic, _)| *magic == filesystem)
