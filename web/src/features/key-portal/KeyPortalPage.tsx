@@ -10,7 +10,7 @@ import { cacheHitRate } from './key-portal.stats';
 
 const textAction = 'border-0 bg-transparent p-0 text-sm text-muted underline-offset-4 hover:text-ink hover:underline';
 const viewTab = 'border-0 border-b-2 border-transparent bg-transparent px-0 pb-2 text-sm text-muted aria-selected:border-ink aria-selected:font-semibold aria-selected:text-ink';
-const rangeTab = 'border-0 border-b-2 border-transparent bg-transparent px-0 pb-1 text-sm text-muted aria-pressed:border-ink aria-pressed:font-semibold aria-pressed:text-ink';
+const rangeTab = 'border-0 border-b-2 border-transparent bg-transparent px-0 pb-1 text-sm font-medium leading-5 text-muted aria-pressed:border-ink aria-pressed:text-ink';
 const figureValue = 'm-0 text-3xl font-semibold tabular-nums tracking-tight text-ink';
 const figureLabel = 'm-0 text-xs text-muted';
 const figureSub = 'm-0 text-xs text-muted';
