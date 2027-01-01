@@ -49,9 +49,20 @@ ExoRoute v0.2.9 builds on v0.1.3 with a redesigned key portal and chat page, per
 - Request IDs stay the same across every attempt of one client request.
 - Budget checks fail closed when spend cannot be read.
 
+## Security
+- Admin login hardened: failed logins are counted per client IP before the key is checked, refused attempts are logged without secrets, and the session cookie is signed with a key derived from the master key.
+- Key portal sessions are revoked on logout and expired revocations are swept in bounded batches; logout fails with 503 if the revocation cannot be stored.
+- Requests whose `Host` header is not listed in `EXOROUTE_ALLOWED_HOSTS` are refused with 421.
+- A Cline sign-in that arrives without an OAuth state is held until you confirm the account on the Providers page; nothing is stored before that.
+- API keys with a spend cap handle one request at a time. Parallel requests on such a key get 429 with `Retry-After`; the slot is released when the response ends or the client disconnects.
+
 ## Removed
 - Freebuff provider.
 - LMDB engine, replaced by SQLite; legacy stores are imported.
 
 ## Upgrade notes
 - Storage moved from LMDB to SQLite. Legacy data is imported on first start and the source is not modified.
+- Set `EXOROUTE_ALLOWED_HOSTS` to the host names you use for the dashboard (for example `admin.example.com`) if you reach ExoRoute through a domain name. Requests with any other `Host` value are refused.
+- Sign in again once after upgrading: the session cookie signing key changed.
+- Cline accounts connected through a sign-in without an OAuth state must be confirmed on the Providers page before they are stored.
+- API keys with a spend cap process requests one at a time.
