@@ -37,6 +37,9 @@ ExoRoute v0.2.9 builds on v0.1.3 with a redesigned key portal and chat page, per
 ## Fixes
 - Removed a duplicated `cfg(test)` attribute and gated test-only descriptor items, so `cargo clippy -D warnings` passes in release and CI builds.
 - Windows test and build failures: Unix-only detach tests are gated to Unix, and the quota summary test no longer subtracts from the monotonic clock.
+- API key page: the expiry column shows "Never" for keys without an expiry, and the unlimited-budget tile shows how many keys have a budget limit.
+- API key create and secret drawers use the shared drawer styles, so they sit flush with the screen edges.
+- README rewritten and dashboard GIFs refreshed.
 - Request IDs stay the same across every attempt of one client request.
 - Budget checks fail closed when spend cannot be read.
 
