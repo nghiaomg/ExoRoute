@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderModelCatalogSolid from '../../src/features/providers/ProviderModelCatalog';
-import ProviderModelTestsSolid from '../../src/features/providers/ProviderModelTests';
+import ProviderModelCatalogSolid from '../../src/features/providers/models/ProviderModelCatalog';
+import ProviderModelTestsSolid from '../../src/features/providers/models/ProviderModelTests';
 import { modelTestApi, providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { ModelTestTarget, Provider } from '../../src/lib/types';

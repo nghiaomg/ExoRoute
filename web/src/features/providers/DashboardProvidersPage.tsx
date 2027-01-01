@@ -11,10 +11,10 @@ import type { Provider } from '../../lib/types';
 import { buttonClass, dangerIconClass } from '../../components/ui/button-classes';
 import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderMetric, type ProviderSort } from './providers.catalog';
 import { createProvidersStore, type ConnectionState } from './providers.store';
-import ProviderAvatarSolid from './ProviderAvatar';
-import ProviderCreateDialogSolid from './ProviderCreateDialog';
-import ProviderPresetSetupDialogSolid from './ProviderPresetSetupDialog';
-import ProviderDialogsSolid from './ProviderDialogs';
+import ProviderAvatarSolid from './detail/ProviderAvatar';
+import ProviderCreateDialogSolid from './dialogs/ProviderCreateDialog';
+import ProviderPresetSetupDialogSolid from './dialogs/ProviderPresetSetupDialog';
+import ProviderDialogsSolid from './dialogs/ProviderDialogs';
 import '../../styles/dialog.css';
 import './providers.css';
 

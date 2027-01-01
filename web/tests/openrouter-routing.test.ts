@@ -6,7 +6,7 @@ import {
   formatUpstreamProviders,
   parseUpstreamProviders,
   upstreamProvidersProblem,
-} from '../src/features/providers/openrouter-routing.ts';
+} from '../src/features/providers/models/openrouter-routing';
 
 describe('OpenRouter routing editor helpers', () => {
   test('parses comma and newline lists, trims, and drops duplicates and blanks', () => {

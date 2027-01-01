@@ -1,6 +1,6 @@
 import { render, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderCreateDialog from '../../src/features/providers/ProviderCreateDialog';
+import ProviderCreateDialog from '../../src/features/providers/dialogs/ProviderCreateDialog';
 import type { Translate } from '../../src/lib/format';
 
 const tr: Translate = (key) => key;

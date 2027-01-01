@@ -6,7 +6,7 @@ const source = (path: string): string => readFileSync(new URL(`../../${path}`, i
 
 test('v2 dashboard pages use their sketch-style roots and feature styles', () => {
   const pages: Array<[string, string[], string]> = [
-    ['web/src/features/providers/ProviderDetailsPage.tsx', ['role="tablist"', 'role="tabpanel"'], 'role="tablist"'],
+    ['web/src/features/providers/detail/ProviderDetailsPage.tsx', ['role="tablist"', 'role="tabpanel"'], 'role="tablist"'],
     ['web/src/features/proxies/DashboardProxiesPage.tsx', ['min-[760px]:grid-cols-2', 'Endpoint selection', 'DashboardProxiesPageSolid'], 'min-[760px]:grid-cols-2'],
     ['web/src/features/overview/DashboardOverviewPage.tsx', ['OverviewTrafficChartSolid', 'OverviewRequestsSolid', 'metrics'], 'OverviewTrafficChartSolid'],
     ['web/src/features/combos/DashboardCombosPage.tsx', ['ComboEditorDialogSolid', 'ComboChainSolid', 'data-combo-card'], 'ComboEditorDialogSolid'],

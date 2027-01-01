@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderConfigDialog from '../../src/features/providers/ProviderConfigDialog';
+import ProviderConfigDialog from '../../src/features/providers/dialogs/ProviderConfigDialog';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider } from '../../src/lib/types';

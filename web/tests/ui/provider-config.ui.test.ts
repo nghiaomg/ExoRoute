@@ -1,7 +1,7 @@
 import { chooseOption } from './select-helpers';
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderConfigDialogSolid from '../../src/features/providers/ProviderConfigDialog';
+import ProviderConfigDialogSolid from '../../src/features/providers/dialogs/ProviderConfigDialog';
 import { providerApi } from '../../src/lib/api';
 import { proxyApi } from '../../src/lib/api/proxies';
 import type { Translate } from '../../src/lib/format';

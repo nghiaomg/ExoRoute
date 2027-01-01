@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProvidersPage from '../../src/features/providers/DashboardProvidersPage';
-import ProviderPresetSetupDialog from '../../src/features/providers/ProviderPresetSetupDialog';
+import ProviderPresetSetupDialog from '../../src/features/providers/dialogs/ProviderPresetSetupDialog';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { Provider, ProviderPreset } from '../../src/lib/types';

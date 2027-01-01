@@ -17,7 +17,7 @@ interface PageEntry {
 const pageEntries: ReadonlyArray<PageEntry> = [
   { route: 'overview', title: 'Overview', loader: () => import('../features/overview/DashboardOverviewPage'), shell: true },
   { route: 'providers', title: 'Providers', loader: () => import('../features/providers/DashboardProvidersPage'), shell: true },
-  { route: 'provider-detail', title: 'Provider details', loader: () => import('../features/providers/ProviderDetailRoutePage'), shell: true },
+  { route: 'provider-detail', title: 'Provider details', loader: () => import('../features/providers/detail/ProviderDetailRoutePage'), shell: true },
   { route: 'combos', title: 'Combos', loader: () => import('../features/combos/DashboardCombosPage'), shell: true },
   { route: 'proxies', title: 'Proxies', loader: () => import('../features/proxies/DashboardProxiesPage'), shell: true },
   { route: 'quota', title: 'Quota', loader: () => import('../features/quota/DashboardQuotaPage'), shell: true },

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailRoutePageSolid from '../../src/features/providers/ProviderDetailRoutePage';
+import ProviderDetailRoutePageSolid from '../../src/features/providers/detail/ProviderDetailRoutePage';
 import { comboApi, providerApi, statisticsApi } from '../../src/lib/api';
 import type { Provider, ProviderKey, Translate } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';

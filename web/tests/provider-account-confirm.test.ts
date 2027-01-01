@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decideHeldProviderAccount, type HeldAccountIo } from '../src/features/providers/provider-account-confirm';
+import { decideHeldProviderAccount, type HeldAccountIo } from '../src/features/providers/oauth/provider-account-confirm';
 
 const tr = (key: string, vars?: Record<string, string | number>) =>
   vars ? key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name])) : key;

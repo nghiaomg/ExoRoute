@@ -4,7 +4,7 @@ import { Dynamic } from 'solid-js/web';
 import DashboardAppShellSolid from './components/layout/DashboardAppShell';
 import NotFoundPageSolid from './components/layout/NotFoundPage';
 import LoginPageSolid from './features/auth/LoginPage';
-import ProviderOAuthCallbackFlowSolid from './features/providers/ProviderOAuthCallbackFlow';
+import ProviderOAuthCallbackFlowSolid from './features/providers/oauth/ProviderOAuthCallbackFlow';
 import DocsRouteSolid from './features/docs/DocsRoute';
 import KeyPortalPageSolid from './features/key-portal/KeyPortalPage';
 import type { DashboardQuotaPageSolidProps } from './features/quota/DashboardQuotaPage';
@@ -13,7 +13,7 @@ import type { DashboardProxiesPageSolidProps } from './features/proxies/Dashboar
 import type { DashboardOverviewPageSolidProps } from './features/overview/DashboardOverviewPage';
 import type { DashboardCombosPageSolidProps } from './features/combos/DashboardCombosPage';
 import type { DashboardProvidersPageSolidProps } from './features/providers/DashboardProvidersPage';
-import type { ProviderDetailRoutePageSolidProps } from './features/providers/ProviderDetailRoutePage';
+import type { ProviderDetailRoutePageSolidProps } from './features/providers/detail/ProviderDetailRoutePage';
 import type { DashboardRequestsPageProps } from './features/requests/DashboardRequestsPage';
 import type { DashboardChatPageProps } from './features/chat/DashboardChatPage';
 import type { DashboardApiKeysPageProps } from './features/api-keys/DashboardApiKeysPage';

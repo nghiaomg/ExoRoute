@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ApiError } from '../src/lib/api/errors.ts';
-import { runWithEndpointStepUp } from '../src/features/providers/provider-step-up.ts';
+import { runWithEndpointStepUp } from '../src/features/providers/oauth/provider-step-up';
 
 const reauthRequired = () => new ApiError('step-up required', 403, false, false, 'admin_reauth_required');
 

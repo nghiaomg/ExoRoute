@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import CodexOAuthPanelSolid from '../../src/features/providers/CodexOAuthPanel';
+import CodexOAuthPanelSolid from '../../src/features/providers/oauth/CodexOAuthPanel';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolid } from './ui-test-utils';

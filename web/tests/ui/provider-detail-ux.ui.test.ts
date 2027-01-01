@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import ProviderDetailHeader from '../../src/features/providers/ProviderDetailHeader';
-import ProviderKeyList from '../../src/features/providers/ProviderKeyList';
-import ProviderKeysCard from '../../src/features/providers/ProviderKeysCard';
+import ProviderDetailHeader from '../../src/features/providers/detail/ProviderDetailHeader';
+import ProviderKeyList from '../../src/features/providers/keys/ProviderKeyList';
+import ProviderKeysCard from '../../src/features/providers/keys/ProviderKeysCard';
 import { providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { GatewayCombo, Provider, ProviderBreakdown, ProviderKey } from '../../src/lib/types';

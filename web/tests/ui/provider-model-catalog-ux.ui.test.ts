@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import claudeLogo from '../../../assets/models/claude.svg?url';
 import metaLogo from '../../../assets/models/meta.svg?url';
-import ProviderModelTests from '../../src/features/providers/ProviderModelTests';
+import ProviderModelTests from '../../src/features/providers/models/ProviderModelTests';
 import { modelTestApi, providerApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { ModelTestTarget, Provider } from '../../src/lib/types';
@@ -25,7 +25,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('saved models catalog UX', () => {
   test('the import control is a compact button in a flex heading', () => {
     const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
-    const catalog = source('src/features/providers/ProviderModelCatalog.tsx');
+    const catalog = source('src/features/providers/models/ProviderModelCatalog.tsx');
     expect(catalog).toContain('const compactPrimary =');
     expect(catalog).toContain('class={compactPrimary}');
     expect(catalog).toContain('flex flex-wrap items-center justify-between gap-2');

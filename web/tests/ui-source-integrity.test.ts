@@ -97,10 +97,10 @@ test('dashboard shell exposes one main landmark and settings uses its style root
 });
 
 test('provider dialogs and docs do not ship placeholder copy or stale versions', () => {
-  const config = readFileSync(join(SRC, 'features/providers/ProviderConfigDialog.tsx'), 'utf8');
+  const config = readFileSync(join(SRC, 'features/providers/dialogs/ProviderConfigDialog.tsx'), 'utf8');
   assert.ok(!config.includes('bla bla'));
   assert.ok(!config.includes('x-test'));
-  const create = readFileSync(join(SRC, 'features/providers/ProviderCreateDialog.tsx'), 'utf8');
+  const create = readFileSync(join(SRC, 'features/providers/dialogs/ProviderCreateDialog.tsx'), 'utf8');
   assert.ok(!create.includes('[REDACTED CREDENTIAL]'));
   const docsLayout = readFileSync(join(SRC, 'features/docs/DocsLayout.tsx'), 'utf8');
   assert.ok(!docsLayout.includes('0.1.3'), 'docs layout renders DASHBOARD_VERSION instead of a stale literal');
