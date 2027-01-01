@@ -15,7 +15,7 @@ export default function KeyPortalEmptyState(props: KeyPortalEmptyStateProps) {
     </div>
     <div class="grid gap-2">
       <span class="text-xs text-muted">{props.tr('Call the gateway with this key as a Bearer token')}</span>
-      <pre class="m-0 overflow-x-auto border-l-2 border-solid border-ink bg-surface-2 py-3 pr-4 pl-4 text-xs leading-5 text-ink [font-family:var(--mono)]">{example()}</pre>
+      <pre class="m-0 overflow-x-auto border-0 border-l-2 border-ink bg-surface-2 py-3 pr-4 pl-4 text-xs leading-5 text-ink [font-family:var(--mono)]">{example()}</pre>
     </div>
   </section>;
 }
