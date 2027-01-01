@@ -35,6 +35,12 @@ ExoRoute v0.2.9 builds on v0.1.3 with a redesigned key portal and chat page, per
 ---
 
 ## Fixes
+- The failure banner showed the success rate as the failure rate (6 failures out of 42 requests read as 86% instead of 14%). v0.2.7 and v0.2.8 are affected.
+- A request that fails on every target is now logged with the last provider tried, instead of no provider. Rows already stored are not rewritten.
+- Overview: combo traffic lists only combos, and model latency covers the selected range.
+- Overview redesign: range control on top, one incident summary with a link to the failed requests, ten recent requests with time and provider, and tables that stack on narrow screens.
+- A provider with 5% or more failed requests in the range is shown as degraded.
+- Dashboard alerts share one style, and Proxies has its own sidebar icon.
 - Removed a duplicated `cfg(test)` attribute and gated test-only descriptor items, so `cargo clippy -D warnings` passes in release and CI builds.
 - Windows test and build failures: Unix-only detach tests are gated to Unix, and the quota summary test no longer subtracts from the monotonic clock.
 - API key page: the expiry column shows "Never" for keys without an expiry, and the unlimited-budget tile shows how many keys have a budget limit.
