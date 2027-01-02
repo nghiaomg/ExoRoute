@@ -3,6 +3,12 @@ use super::references::{
 };
 use super::storage::TargetRecordWrite;
 use super::*;
+use super::{
+    delete::delete_item,
+    input::all_protocols,
+    list::stored_retry_until_success,
+    write::{create_item, update_item},
+};
 use crate::config::MAX_ROUTE_TARGETS;
 use crate::infra::storage::Field;
 use crate::support::test_support::{
