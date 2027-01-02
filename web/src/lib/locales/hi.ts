@@ -2101,4 +2101,13 @@ export const hi: Catalog = {
   "Active providers: {count}": "सक्रिय प्रदाता: {count}",
   "Failed requests: {count}": "विफल अनुरोध: {count}",
   "Tokens (in / out)": "टोकन (इनपुट / आउटपुट)",
+  "Request flow": "अनुरोध प्रवाह",
+  "Clients": "क्लाइंट",
+  "Drag to pan. Select a provider to filter the requests below.": "खिसकाने के लिए खींचें। नीचे के अनुरोध फ़िल्टर करने के लिए कोई प्रदाता चुनें।",
+  "Zoom in": "ज़ूम इन",
+  "Zoom out": "ज़ूम आउट",
+  "Reset view": "दृश्य रीसेट करें",
+  "Show {count} more": "{count} और दिखाएँ",
+  "Show fewer": "कम दिखाएँ",
+  "No providers yet": "अभी कोई प्रदाता नहीं है",
 };

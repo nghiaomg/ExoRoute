@@ -2100,4 +2100,13 @@ export const id: Catalog = {
   "Active providers: {count}": "Penyedia aktif: {count}",
   "Failed requests: {count}": "Permintaan gagal: {count}",
   "Tokens (in / out)": "Token (masuk / keluar)",
+  "Request flow": "Alur permintaan",
+  "Clients": "Klien",
+  "Drag to pan. Select a provider to filter the requests below.": "Seret untuk menggeser. Pilih penyedia untuk memfilter permintaan di bawah.",
+  "Zoom in": "Perbesar",
+  "Zoom out": "Perkecil",
+  "Reset view": "Atur ulang tampilan",
+  "Show {count} more": "Tampilkan {count} lagi",
+  "Show fewer": "Tampilkan lebih sedikit",
+  "No providers yet": "Belum ada penyedia",
 };

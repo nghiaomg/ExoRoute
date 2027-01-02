@@ -2101,4 +2101,13 @@ export const ar: Catalog = {
   "Active providers: {count}": "المزوّدون النشطون: {count}",
   "Failed requests: {count}": "الطلبات الفاشلة: {count}",
   "Tokens (in / out)": "الرموز (إدخال / إخراج)",
+  "Request flow": "مسار الطلبات",
+  "Clients": "العملاء",
+  "Drag to pan. Select a provider to filter the requests below.": "اسحب للتحريك. اختر مزودًا لتصفية الطلبات أدناه.",
+  "Zoom in": "تكبير",
+  "Zoom out": "تصغير",
+  "Reset view": "إعادة ضبط العرض",
+  "Show {count} more": "عرض {count} إضافية",
+  "Show fewer": "عرض أقل",
+  "No providers yet": "لا يوجد مزودون بعد",
 };

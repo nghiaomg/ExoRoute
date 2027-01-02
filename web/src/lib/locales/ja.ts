@@ -2100,4 +2100,13 @@ export const ja: Catalog = {
   "Active providers: {count}": "稼働中のプロバイダー: {count}",
   "Failed requests: {count}": "失敗したリクエスト: {count}",
   "Tokens (in / out)": "トークン（入力 / 出力）",
+  "Request flow": "リクエストフロー",
+  "Clients": "クライアント",
+  "Drag to pan. Select a provider to filter the requests below.": "ドラッグで移動できます。プロバイダーを選択すると下のリクエストを絞り込みます。",
+  "Zoom in": "拡大",
+  "Zoom out": "縮小",
+  "Reset view": "表示をリセット",
+  "Show {count} more": "他 {count} 件を表示",
+  "Show fewer": "表示を減らす",
+  "No providers yet": "プロバイダーはまだありません",
 };

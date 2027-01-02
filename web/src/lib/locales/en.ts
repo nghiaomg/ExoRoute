@@ -2091,4 +2091,13 @@ export const en = {
   "Active providers: {count}": "Active providers: {count}",
   "Failed requests: {count}": "Failed requests: {count}",
   "Tokens (in / out)": "Tokens (in / out)",
+  "Request flow": "Request flow",
+  "Clients": "Clients",
+  "Drag to pan. Select a provider to filter the requests below.": "Drag to pan. Select a provider to filter the requests below.",
+  "Zoom in": "Zoom in",
+  "Zoom out": "Zoom out",
+  "Reset view": "Reset view",
+  "Show {count} more": "Show {count} more",
+  "Show fewer": "Show fewer",
+  "No providers yet": "No providers yet",
 } as const;

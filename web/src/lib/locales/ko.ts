@@ -2100,4 +2100,13 @@ export const ko: Catalog = {
   "Active providers: {count}": "활성 제공자: {count}",
   "Failed requests: {count}": "실패한 요청: {count}",
   "Tokens (in / out)": "토큰 (입력 / 출력)",
+  "Request flow": "요청 흐름",
+  "Clients": "클라이언트",
+  "Drag to pan. Select a provider to filter the requests below.": "드래그하여 이동합니다. 공급자를 선택하면 아래 요청이 필터링됩니다.",
+  "Zoom in": "확대",
+  "Zoom out": "축소",
+  "Reset view": "보기 초기화",
+  "Show {count} more": "{count}개 더 보기",
+  "Show fewer": "간략히 보기",
+  "No providers yet": "아직 공급자가 없습니다",
 };

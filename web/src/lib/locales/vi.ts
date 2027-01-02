@@ -2095,4 +2095,13 @@ export const vi: Record<TranslationKey, string> = {
   "Active providers: {count}": "Provider đang hoạt động: {count}",
   "Failed requests: {count}": "Request thất bại: {count}",
   "Tokens (in / out)": "Token (vào / ra)",
+  "Request flow": "Luồng request",
+  "Clients": "Client",
+  "Drag to pan. Select a provider to filter the requests below.": "Kéo để di chuyển. Chọn một provider để lọc request bên dưới.",
+  "Zoom in": "Phóng to",
+  "Zoom out": "Thu nhỏ",
+  "Reset view": "Đặt lại khung nhìn",
+  "Show {count} more": "Xem thêm {count}",
+  "Show fewer": "Thu gọn",
+  "No providers yet": "Chưa có provider nào",
 };

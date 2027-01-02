@@ -2100,4 +2100,13 @@ export const pt: Catalog = {
   "Active providers: {count}": "Provedores ativos: {count}",
   "Failed requests: {count}": "Solicitações com falha: {count}",
   "Tokens (in / out)": "Tokens (entrada / saída)",
+  "Request flow": "Fluxo de solicitações",
+  "Clients": "Clientes",
+  "Drag to pan. Select a provider to filter the requests below.": "Arraste para mover. Selecione um provedor para filtrar as solicitações abaixo.",
+  "Zoom in": "Aumentar zoom",
+  "Zoom out": "Diminuir zoom",
+  "Reset view": "Redefinir visualização",
+  "Show {count} more": "Mostrar mais {count}",
+  "Show fewer": "Mostrar menos",
+  "No providers yet": "Ainda não há provedores",
 };

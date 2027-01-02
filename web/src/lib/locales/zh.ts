@@ -2099,4 +2099,13 @@ export const zh: Catalog = {
   "Active providers: {count}": "活跃提供商：{count}",
   "Failed requests: {count}": "失败请求：{count}",
   "Tokens (in / out)": "令牌（输入 / 输出）",
+  "Request flow": "请求流向",
+  "Clients": "客户端",
+  "Drag to pan. Select a provider to filter the requests below.": "拖动可平移。选择提供商以筛选下方请求。",
+  "Zoom in": "放大",
+  "Zoom out": "缩小",
+  "Reset view": "重置视图",
+  "Show {count} more": "再显示 {count} 个",
+  "Show fewer": "收起",
+  "No providers yet": "暂无提供商",
 };

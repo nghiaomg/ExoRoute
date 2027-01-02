@@ -2101,4 +2101,13 @@ export const fr: Catalog = {
   "Active providers: {count}": "Fournisseurs actifs : {count}",
   "Failed requests: {count}": "Requêtes échouées : {count}",
   "Tokens (in / out)": "Jetons (entrée / sortie)",
+  "Request flow": "Flux des requêtes",
+  "Clients": "Clients",
+  "Drag to pan. Select a provider to filter the requests below.": "Faites glisser pour vous déplacer. Sélectionnez un fournisseur pour filtrer les requêtes ci-dessous.",
+  "Zoom in": "Zoom avant",
+  "Zoom out": "Zoom arrière",
+  "Reset view": "Réinitialiser la vue",
+  "Show {count} more": "Afficher {count} de plus",
+  "Show fewer": "Afficher moins",
+  "No providers yet": "Aucun fournisseur pour le moment",
 };

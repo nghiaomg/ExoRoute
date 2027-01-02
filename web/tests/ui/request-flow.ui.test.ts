@@ -1,0 +1,79 @@
+import { fireEvent, waitFor } from '@testing-library/dom';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
+import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
+import type { Translate } from '../../src/lib/format';
+import { statisticsFixture } from './support/statistics';
+import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
+
+const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
+
+const ids = ['p1', 'p2', 'p3', 'p4', 'p5'];
+
+function setup() {
+  vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
+  const requests = vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
+  vi.spyOn(providerApi, 'providers').mockResolvedValue(ids.map((id) => ({ id, name: `Provider ${id}`, adapter_id: 'generic', enabled: true }) as never));
+  vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
+    total_requests: 150,
+    providers: {
+      truncated: false,
+      rows: ids.map((id, index) => ({
+        provider: id, requests: 50 - index * 10, successes: 50 - index * 10, success_rate: 100, average_latency_ms: 120,
+        input_tokens: 0, output_tokens: 0, cost_micro_usd: null, cost_reported_micro_usd: 0, cost_events: 0, missing_cost_events: 0,
+      })),
+    },
+  }));
+  const view = render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
+  const node = (id: string) => view.container.querySelector<HTMLElement>(`[data-node="${id}"]`);
+  return { ...view, requests, node };
+}
+
+afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); localStorage.clear(); });
+
+describe('requests flow diagram', () => {
+  test('comes before the stats, which come before the request log', async () => {
+    const { container } = setup();
+    const diagram = container.querySelector('.request-flow')!;
+    const stats = container.querySelector('.stats-card')!;
+    const log = container.querySelector('.requests-log-panel')!;
+    expect(diagram.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(stats.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('selecting a provider node filters the requests and the gateway clears it', async () => {
+    const { node, requests } = setup();
+    await waitFor(() => expect(node('p:p1')?.textContent).toContain('Provider p1'));
+    fireEvent.click(node('p:p1')!);
+    await waitFor(() => expect(requests).toHaveBeenLastCalledWith(expect.objectContaining({ provider_id: 'p1' }), expect.anything()));
+    expect(node('p:p1')!.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(node('gateway')!);
+    await waitFor(() => expect(requests).toHaveBeenLastCalledWith(expect.objectContaining({ provider_id: undefined }), expect.anything()));
+  });
+
+  test('extra providers are folded into one node that expands', async () => {
+    const { node, container } = setup();
+    await waitFor(() => expect(node('more')?.textContent).toBe('Show 2 more'));
+    expect(container.querySelectorAll('[data-node^="p:"]').length).toBe(3);
+    fireEvent.click(node('more')!);
+    await waitFor(() => expect(container.querySelectorAll('[data-node^="p:"]').length).toBe(5));
+    expect(container.querySelectorAll('.request-flow-edge').length).toBe(6);
+  });
+
+  test('dragging a node moves it without selecting it, and reset restores it', async () => {
+    const { node, container } = setup();
+    await waitFor(() => expect(node('p:p1')).not.toBeNull());
+    const target = node('p:p1')!;
+    const left = target.style.left;
+    const canvas = target.closest('.request-flow-canvas')!;
+    const pointer = (type: string, clientX: number) => Object.assign(new MouseEvent(type, { bubbles: true, button: 0, clientX }), { pointerId: 1 });
+    fireEvent(target, pointer('pointerdown', 0));
+    fireEvent(canvas, pointer('pointermove', 60));
+    fireEvent(canvas, pointer('pointerup', 60));
+    fireEvent.click(target);
+    expect(node('p:p1')!.style.left).not.toBe(left);
+    expect(node('p:p1')!.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(container.querySelector('[aria-label="Reset view"]')!);
+    expect(node('p:p1')!.style.left).toBe(left);
+  });
+});
