@@ -386,7 +386,7 @@ fn the_remint_throttle_blocks_a_cooldown_and_an_exhausted_budget() {
     const COOLDOWN: u64 = 60;
     const LIMIT: u32 = 3;
     const WINDOW: u64 = 24 * 60 * 60;
-    let now = crate::infra::db::parse_utc_timestamp(
+    let now = crate::support::calendar::parse_utc_timestamp(
         &crate::infra::db::utc_timestamp_now().expect("clock"),
     )
     .expect("clock");
@@ -492,7 +492,7 @@ async fn recording_a_failed_mint_attempt_does_not_repair_the_credential() {
         .account;
     attempted
         .record_mint_attempt(
-            crate::infra::db::parse_utc_timestamp(
+            crate::support::calendar::parse_utc_timestamp(
                 &crate::infra::db::utc_timestamp_now().expect("clock"),
             )
             .expect("clock"),

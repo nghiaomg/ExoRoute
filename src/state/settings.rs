@@ -181,7 +181,7 @@ impl SettingsService {
             .circuit_breaker_settings
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = breaker_settings;
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut breakers = self
             .gates
             .circuit_breakers

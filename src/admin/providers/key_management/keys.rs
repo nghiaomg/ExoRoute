@@ -251,7 +251,7 @@ pub(crate) fn usage_budget(row: &Record, field: &str) -> Result<Option<i64>, Sto
 }
 
 pub(crate) fn unix_time_millis() -> i64 {
-    crate::support::time::unix_millis()
+    crate::support::clock::unix_millis()
 }
 
 pub(crate) async fn create_provider_key(

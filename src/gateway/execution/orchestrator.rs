@@ -1,5 +1,5 @@
 use super::*;
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 use target_preparation::{RequestScope, TargetPreparationError};
 
 /// Request-scoped inputs for one gateway request execution.
@@ -21,7 +21,7 @@ impl Orchestrator {
     /// Runs the whole pipeline: request preparation, the route-target loop
     /// (prepare + dispatch per target), and response construction.
     pub(super) async fn run(self) -> Response {
-        let started = shared_now_instant();
+        let started = now_instant();
         let PreparedGatewayRequest {
             request_id,
             combo_strategy: _,

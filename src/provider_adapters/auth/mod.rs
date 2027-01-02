@@ -44,7 +44,7 @@ pub(crate) fn bounded_opt(value: Option<&str>) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Current Unix time in seconds; see [`crate::support::time::unix_seconds`].
+/// Current Unix time in seconds; see [`crate::support::clock::unix_seconds`].
 pub(crate) fn unix_now() -> i64 {
-    crate::support::time::unix_seconds()
+    crate::support::clock::unix_seconds()
 }

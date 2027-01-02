@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::infra::db::stores::ProviderReadStore;
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 use std::time::Duration;
 
 /// Starts a device authorization for a provider whose adapter supports it.
@@ -49,7 +49,7 @@ pub(crate) async fn start_provider_device_auth(
                     interval: authorization.interval.as_secs().max(1),
                     last_poll_at: None,
                 },
-                expires_at: shared_now_instant() + expires_in,
+                expires_at: now_instant() + expires_in,
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
                 held_account: None,
@@ -103,7 +103,7 @@ pub(crate) async fn provider_auth_poll(
     State(gates): State<crate::state::GatewayGates>,
     Path((provider_id, flow_id)): Path<(String, String)>,
 ) -> ApiResult {
-    let now = shared_now_instant();
+    let now = now_instant();
     let prepared = {
         let mut flows = state.provider_auth_flows.lock().await;
         let Some(flow) = flows.get_mut(&flow_id) else {

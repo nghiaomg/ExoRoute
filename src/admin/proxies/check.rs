@@ -8,8 +8,8 @@
 //! and never contain credentials or response bodies.
 
 use super::*;
-use crate::state::clock::shared_now_instant;
 use crate::state::{ProxyCheckPermitOutcome, ProxyEndpointCheckOutcome};
+use crate::support::clock::now_instant;
 use futures_util::StreamExt;
 
 /// The fixed target every check probes. Operators cannot choose it, so the
@@ -261,7 +261,7 @@ async fn check_endpoint(
     connect_timeout: Duration,
     total_timeout: Duration,
 ) -> EndpointCheckResult {
-    let started = shared_now_instant();
+    let started = now_instant();
     let outcome = probe_endpoint(&endpoint, target, connect_timeout, total_timeout).await;
     let latency_millis = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     EndpointCheckResult {

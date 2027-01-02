@@ -151,7 +151,7 @@ impl ProviderUsageRuntime {
     }
 
     pub(crate) async fn cached(&self, credential_id: &str) -> Option<ProviderUsageCacheEntry> {
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut cache = self.cache.lock().await;
         if let Some(entry) = cache.get(credential_id)
             && now.saturating_duration_since(entry.last_attempt_at) > PROVIDER_USAGE_CACHE_MAX_AGE
@@ -221,7 +221,7 @@ impl ProviderUsageRuntime {
         model: &str,
     ) -> bool {
         let key = antigravity_quota_key(provider_id, credential_id, model);
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut breakers = self.antigravity_quota_breakers.lock().await;
         let blocked = match breakers.get_mut(&key) {
             Some(entry) if !breaker_live(entry, now) => {
@@ -248,7 +248,7 @@ impl ProviderUsageRuntime {
         retry_after: Option<Duration>,
     ) {
         let key = antigravity_quota_key(provider_id, credential_id, model);
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut breakers = self.antigravity_quota_breakers.lock().await;
         if breakers
             .get(&key)
@@ -311,7 +311,7 @@ impl ProviderUsageRuntime {
         self.quota_summaries_at(
             provider_ids,
             now_unix_seconds,
-            crate::state::clock::now_instant(),
+            crate::support::clock::now_instant(),
         )
         .await
     }
@@ -381,7 +381,7 @@ impl ProviderUsageRuntime {
         if self.disabled.load(Ordering::Acquire) || self.epoch.load(Ordering::Acquire) != epoch {
             return;
         }
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut cache = self.cache.lock().await;
         if self.disabled.load(Ordering::Acquire) || self.epoch.load(Ordering::Acquire) != epoch {
             return;

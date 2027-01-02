@@ -25,7 +25,7 @@ pub(super) async fn prepare_gateway_request(
         state
             .gates
             .providers
-            .quota_summaries(&provider_ids, crate::state::clock::unix_seconds())
+            .quota_summaries(&provider_ids, crate::support::clock::unix_seconds())
             .await
     } else {
         std::collections::HashMap::new()

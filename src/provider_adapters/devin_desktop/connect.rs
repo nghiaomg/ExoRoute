@@ -539,5 +539,5 @@ pub(super) fn parse_trailer(payload: &[u8]) -> Result<Option<(String, String)>, 
 }
 
 pub(super) fn unix_timestamp() -> i64 {
-    crate::support::time::unix_seconds()
+    crate::support::clock::unix_seconds()
 }

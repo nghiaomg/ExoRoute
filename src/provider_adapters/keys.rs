@@ -39,10 +39,10 @@ fn is_key_cooldown_elapsed(record: &Record) -> Result<bool, StorageError> {
     let Some(timestamp_str) = timestamp_str else {
         return Ok(false);
     };
-    let Some(timestamp_secs) = crate::infra::db::parse_utc_timestamp(timestamp_str) else {
+    let Some(timestamp_secs) = crate::support::calendar::parse_utc_timestamp(timestamp_str) else {
         return Ok(false);
     };
-    let now_secs = crate::support::time::unix_seconds() as u64;
+    let now_secs = crate::support::clock::unix_seconds() as u64;
     Ok(now_secs.saturating_sub(timestamp_secs) >= KEY_INVALIDATION_COOLDOWN_SECONDS)
 }
 

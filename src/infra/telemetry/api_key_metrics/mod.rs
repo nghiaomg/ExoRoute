@@ -73,7 +73,7 @@ pub(crate) async fn api_key_model_metrics(
                     .ok_or_else(|| {
                         StorageError::Invalid("request log time index is malformed".to_owned())
                     })?;
-                let seconds = db::parse_utc_timestamp(created_at)
+                let seconds = crate::support::calendar::parse_utc_timestamp(created_at)
                     .map(|value| i64::try_from(value).unwrap_or(i64::MAX))
                     .ok_or_else(|| {
                         StorageError::Invalid("request log time index is malformed".to_owned())
@@ -286,7 +286,7 @@ pub(crate) async fn api_key_history_metrics(
                     .ok_or_else(|| {
                         StorageError::Invalid("request log time index is malformed".to_owned())
                     })?;
-                let seconds = db::parse_utc_timestamp(created_at)
+                let seconds = crate::support::calendar::parse_utc_timestamp(created_at)
                     .map(|value| i64::try_from(value).unwrap_or(i64::MAX))
                     .ok_or_else(|| {
                         StorageError::Invalid("request log time index is malformed".to_owned())

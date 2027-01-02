@@ -79,7 +79,7 @@ impl crate::state::GatewayGates {
             }
             let state = breakers.get_mut(provider_id)?;
             if let Some(open_until) = state.open_until {
-                if crate::state::clock::now_instant() < open_until
+                if crate::support::clock::now_instant() < open_until
                     || state.half_open_probe.is_some()
                 {
                     return None;
@@ -150,7 +150,7 @@ impl crate::state::GatewayGates {
             .local_provider_rpm_tracker
             .lock()
             .await
-            .record(provider_id, crate::state::clock::now_instant())
+            .record(provider_id, crate::support::clock::now_instant())
     }
 
     pub async fn local_quota_snapshot(&self, provider_id: &str) -> LocalQuotaSnapshot {
@@ -158,7 +158,7 @@ impl crate::state::GatewayGates {
             .local_provider_rpm_tracker
             .lock()
             .await
-            .snapshot(provider_id, crate::state::clock::now_instant())
+            .snapshot(provider_id, crate::support::clock::now_instant())
     }
 
     pub async fn clear_route_runtime_state(&self, route_id: &str) {
@@ -401,7 +401,7 @@ impl crate::state::GatewayGates {
             .local_provider_rpm_tracker
             .lock()
             .await
-            .reset(crate::state::clock::now_instant());
+            .reset(crate::support::clock::now_instant());
     }
 }
 

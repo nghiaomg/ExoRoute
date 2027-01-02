@@ -349,5 +349,5 @@ fn bounded_string(value: &str, max_chars: usize) -> String {
 }
 
 fn unix_time_ms() -> i64 {
-    crate::support::time::unix_millis()
+    crate::support::clock::unix_millis()
 }

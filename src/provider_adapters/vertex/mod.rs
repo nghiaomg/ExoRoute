@@ -303,7 +303,7 @@ impl CredentialPolicyAdapter for VertexAdapter {
 /// live token and a different account never inherits one.
 async fn access_token_for(
     cache: &crate::state::VertexTokenCache,
-    clock: &dyn crate::state::Clock,
+    clock: &dyn crate::support::clock::Clock,
     account: &ServiceAccount,
 ) -> Result<String, String> {
     let cache_key = format!("{}:{}", account.client_email, account.token_uri);

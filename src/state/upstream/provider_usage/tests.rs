@@ -38,7 +38,7 @@ fn quota(remaining: f64, reset_at: Option<i64>, uncapped: bool) -> Value {
 #[tokio::test]
 async fn best_key_headroom_is_its_most_depleted_quota_and_next_reset_is_the_earliest() {
     let runtime = ProviderUsageRuntime::new();
-    let now = crate::state::clock::now_instant();
+    let now = crate::support::clock::now_instant();
     insert(
         &runtime,
         "key-a",
@@ -75,7 +75,7 @@ async fn best_key_headroom_is_its_most_depleted_quota_and_next_reset_is_the_earl
 #[tokio::test]
 async fn exhausted_keys_have_no_headroom_and_stale_or_uncapped_only_keys_are_not_headroom() {
     let runtime = ProviderUsageRuntime::new();
-    let base = crate::state::clock::now_instant();
+    let base = crate::support::clock::now_instant();
     let fresh = base + PROVIDER_USAGE_CACHE_MAX_AGE;
     let later = fresh + Duration::from_secs(60);
     insert(
@@ -125,7 +125,7 @@ async fn exhausted_keys_have_no_headroom_and_stale_or_uncapped_only_keys_are_not
 #[tokio::test]
 async fn next_reset_skips_past_resets_and_uncapped_windows() {
     let runtime = ProviderUsageRuntime::new();
-    let now = crate::state::clock::now_instant();
+    let now = crate::support::clock::now_instant();
     insert(
         &runtime,
         "key",
@@ -148,7 +148,7 @@ async fn next_reset_skips_past_resets_and_uncapped_windows() {
 #[tokio::test]
 async fn no_requested_providers_means_no_cache_scan_results() {
     let runtime = ProviderUsageRuntime::new();
-    let now = crate::state::clock::now_instant();
+    let now = crate::support::clock::now_instant();
     insert(
         &runtime,
         "key",

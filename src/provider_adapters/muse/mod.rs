@@ -402,7 +402,8 @@ pub(super) async fn remint_and_store(
 ) -> Result<MuseAccount, String> {
     let clock_error = || "could not read the clock for the Muse inference key".to_owned();
     let now_timestamp = crate::infra::db::utc_timestamp_now().map_err(|_| clock_error())?;
-    let now = crate::infra::db::parse_utc_timestamp(&now_timestamp).ok_or_else(clock_error)?;
+    let now =
+        crate::support::calendar::parse_utc_timestamp(&now_timestamp).ok_or_else(clock_error)?;
     if let Some(reason) = account.remint_blocked(
         now,
         REMINT_COOLDOWN_SECONDS,

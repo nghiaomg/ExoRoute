@@ -1,4 +1,5 @@
-//! Wall-clock seam: one injectable time source for expiry logic (D-07).
+//! The one time source. Code with an injected [`Clock`] uses it; everything else
+//! goes through the free functions, which read [`SystemClock`].
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub trait Clock: Send + Sync {
@@ -20,11 +21,11 @@ pub trait Clock: Send + Sync {
         if s < 0 {
             return None;
         }
-        Some(crate::infra::db::format_utc_timestamp(s as u64))
+        Some(crate::support::calendar::format_utc_timestamp(s as u64))
     }
     fn utc_timestamp_before(&self, duration: Duration) -> Option<String> {
         let s = self.now_unix_seconds().max(0) as u64;
-        Some(crate::infra::db::format_utc_timestamp(
+        Some(crate::support::calendar::format_utc_timestamp(
             s.saturating_sub(duration.as_secs()),
         ))
     }
@@ -64,24 +65,12 @@ pub(crate) fn unix_millis() -> i64 {
 pub(crate) fn unix_minutes() -> i64 {
     system_clock().unix_minutes()
 }
-/// Monotonic-now through the shared seam so state expiry logic does not
-/// call `Instant::now` directly. `SystemClock` is the production source;
-/// tests can substitute a fake `Clock` at the `AppState` boundary.
 pub(crate) fn now_instant() -> Instant {
     system_clock().now_instant()
 }
-/// Shared monotonic-now for modules outside `state` (rate limiting, auth
-/// flows) so production code goes through the one `Clock` seam instead of
-/// calling `Instant::now` directly. Tests keep using explicit instants.
-/// Tokio deadline through the same seam (tokio Instant is the same
-/// monotonic clock on this runtime; kept here so deadline arithmetic
-/// also goes through the one Clock boundary).
-pub fn shared_tokio_deadline_after(d: Duration) -> tokio::time::Instant {
-    tokio::time::Instant::now() + d
-}
-pub fn shared_tokio_now() -> tokio::time::Instant {
+pub(crate) fn tokio_now() -> tokio::time::Instant {
     tokio::time::Instant::now()
 }
-pub fn shared_now_instant() -> Instant {
-    now_instant()
+pub(crate) fn tokio_deadline_after(duration: Duration) -> tokio::time::Instant {
+    tokio_now() + duration
 }

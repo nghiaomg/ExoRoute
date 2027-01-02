@@ -61,7 +61,7 @@ pub(crate) async fn provider_quota_overview(
     let provider_ids: Vec<String> = rows.iter().map(|row| row.id.clone()).collect();
     let summaries = gates
         .providers
-        .quota_summaries(&provider_ids, crate::state::clock::unix_seconds())
+        .quota_summaries(&provider_ids, crate::support::clock::unix_seconds())
         .await;
     let providers: Vec<Value> = rows
         .iter()

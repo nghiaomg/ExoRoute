@@ -92,7 +92,7 @@ impl MuseAccount {
             validate_metadata(metadata)?;
         }
         if let Some(minted_at) = self.last_mint_at.as_deref()
-            && crate::infra::db::parse_utc_timestamp(minted_at).is_none()
+            && crate::support::calendar::parse_utc_timestamp(minted_at).is_none()
         {
             return Err("stored Muse account data is invalid".to_owned());
         }
@@ -149,7 +149,7 @@ impl MuseAccount {
         let Some(minted_at) = self
             .last_mint_at
             .as_deref()
-            .and_then(crate::infra::db::parse_utc_timestamp)
+            .and_then(crate::support::calendar::parse_utc_timestamp)
         else {
             return false;
         };
@@ -166,7 +166,7 @@ impl MuseAccount {
         let Some(last_attempt) = self
             .last_mint_at
             .as_deref()
-            .and_then(crate::infra::db::parse_utc_timestamp)
+            .and_then(crate::support::calendar::parse_utc_timestamp)
         else {
             return 0;
         };

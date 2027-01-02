@@ -5,8 +5,8 @@ use super::super::keys::unix_time_millis;
 use super::super::usage::{ProviderUsageAccountView, ProviderUsageKey};
 use crate::provider_adapters;
 use crate::security::{SecretContext, decrypt_secret};
-use crate::state::clock::shared_now_instant;
 use crate::state::{AdminRuntime, GatewayGates};
+use crate::support::clock::now_instant;
 use serde_json::{Value, json};
 use std::time::Duration;
 
@@ -49,7 +49,7 @@ pub(in crate::admin::providers) async fn provider_api_key_usage_for_key(
     let _usage_guard = lock.lock().await;
     let cache_epoch = gates.providers.provider_usage_cache_epoch();
     let previous = gates.providers.cached_provider_usage(&key.id).await;
-    let now = shared_now_instant();
+    let now = now_instant();
     if !force && let Some(entry) = previous.as_ref() {
         let cache_ttl = provider_usage_cache_ttl(adapter_id);
         if entry.snapshot.is_some()
@@ -95,7 +95,7 @@ pub(in crate::admin::providers) async fn provider_api_key_usage_for_key(
             .await;
         }
     };
-    let attempted_at = shared_now_instant();
+    let attempted_at = now_instant();
     // An empty/missing stored secret is its own condition; never hand it to
     // decrypt_secret, whose legacy branch would misreport it as a corrupt
     // credential and point at the master key.
@@ -259,7 +259,7 @@ pub(in crate::admin::providers) async fn provider_usage_for_key(
     let _usage_guard = lock.lock().await;
     let cache_epoch = gates.providers.provider_usage_cache_epoch();
     let previous = gates.providers.cached_provider_usage(&key.id).await;
-    let now = shared_now_instant();
+    let now = now_instant();
     if !force && let Some(entry) = previous.as_ref() {
         let cache_ttl = provider_usage_cache_ttl(adapter_id);
         if entry.snapshot.is_some()
@@ -321,7 +321,7 @@ pub(in crate::admin::providers) async fn provider_usage_for_key(
         }
         _ => Err("provider adapter does not support usage limits".to_owned()),
     };
-    let attempted_at = shared_now_instant();
+    let attempted_at = now_instant();
     match result {
         Ok(snapshot) => {
             let fetched_at_ms = unix_time_millis();

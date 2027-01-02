@@ -277,7 +277,7 @@ pub(super) async fn apply(
 }
 
 fn system_time_millis() -> i64 {
-    crate::support::time::unix_millis()
+    crate::support::clock::unix_millis()
 }
 
 #[cfg(test)]

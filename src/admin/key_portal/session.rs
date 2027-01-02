@@ -76,7 +76,7 @@ pub(super) struct SessionPayload {
 }
 
 pub(super) fn unix_seconds() -> u64 {
-    crate::state::clock::unix_seconds().max(0) as u64
+    crate::support::clock::unix_seconds().max(0) as u64
 }
 
 pub(super) fn hex(bytes: &[u8]) -> String {
@@ -99,7 +99,7 @@ pub(super) fn revoke_key_portal_session_in_memory(
     expiry: u64,
 ) {
     const MAX_REVOKED_SESSIONS: usize = 4096;
-    let now = crate::state::clock::unix_seconds().max(0) as u64;
+    let now = crate::support::clock::unix_seconds().max(0) as u64;
     let mut revoked = admin
         .key_portal_revoked
         .write()
@@ -344,7 +344,7 @@ pub(super) async fn session_payload(
 ) -> Option<SessionPayload> {
     let payload = verified_session(state, headers).await?;
     {
-        let now = crate::state::clock::unix_seconds();
+        let now = crate::support::clock::unix_seconds();
         let revoked = state
             .key_portal_revoked
             .read()
@@ -382,7 +382,7 @@ async fn is_revoked_persisted(
             )
         })
         .await?;
-    let now = crate::state::clock::unix_seconds();
+    let now = crate::support::clock::unix_seconds();
     Ok(match record {
         Some(record) => record
             .optional_integer("expires_at")?
@@ -402,7 +402,7 @@ pub(super) async fn sweep_expired_revocations(
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .clone();
-    let now = crate::state::clock::unix_seconds();
+    let now = crate::support::clock::unix_seconds();
     let (removed, next_cursor) = admin
         .db
         .write(move |transaction| {

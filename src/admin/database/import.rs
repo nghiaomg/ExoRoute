@@ -170,8 +170,7 @@ async fn receive_import_upload(
         )
     })?;
     let mut uploaded_bytes = 0_u64;
-    let upload_deadline =
-        crate::state::clock::shared_tokio_deadline_after(Duration::from_secs(15 * 60));
+    let upload_deadline = crate::support::clock::tokio_deadline_after(Duration::from_secs(15 * 60));
     let body = std::mem::replace(request.body_mut(), Body::empty());
     let mut chunks = body.into_data_stream();
     loop {

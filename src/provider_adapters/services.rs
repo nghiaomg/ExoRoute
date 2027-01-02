@@ -8,8 +8,11 @@
 
 use crate::config::Config;
 use crate::infra::storage::Database;
-use crate::state::clock::shared_now_instant;
-use crate::state::{Clock, ProviderRuntime, RuntimeState};
+use crate::support::clock::now_instant;
+use crate::{
+    state::{ProviderRuntime, RuntimeState},
+    support::clock::Clock,
+};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -65,7 +68,7 @@ impl AdapterServices {
             .local_provider_rpm_tracker
             .lock()
             .await
-            .record(provider_id, shared_now_instant())
+            .record(provider_id, now_instant())
     }
 
     pub fn alert(&self, event: crate::state::AlertEvent) {
@@ -90,7 +93,7 @@ impl AdapterServices {
             config: admin.config.clone(),
             runtime: gates.runtime.clone(),
             providers: gates.providers.clone(),
-            clock: std::sync::Arc::new(crate::state::SystemClock),
+            clock: std::sync::Arc::new(crate::support::clock::SystemClock),
             probe_permit: admin.admin_provider_probe_in_flight.clone(),
             alerts: Arc::new(crate::state::AlertsCell::new()),
         }

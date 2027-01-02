@@ -8,7 +8,7 @@ use super::url::{
     build_pinned_client, build_proxy_client, resolve_provider_url, resolve_proxy_url,
     validate_provider_url, validate_provider_url_via_proxy, validate_proxy_url,
 };
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 use crate::{
     config::UpstreamSettings,
     security::{SecretContext, decrypt_secret},
@@ -164,7 +164,7 @@ pub async fn provider_client_with_proxy_inner(
         streaming,
         user_agent: user_agent.clone(),
     };
-    let now = shared_now_instant();
+    let now = now_instant();
     {
         let mut cache = cache.lock().await;
         cache.retain(|_, entry| {
@@ -216,7 +216,7 @@ pub async fn provider_client_with_proxy_inner(
     };
 
     let mut cache = cache.lock().await;
-    let inserted_at = shared_now_instant();
+    let inserted_at = now_instant();
     cache.retain(|_, entry| {
         entry.expires_at > inserted_at
             && entry

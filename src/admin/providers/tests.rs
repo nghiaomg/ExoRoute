@@ -554,8 +554,8 @@ async fn quota_overview_reports_cached_headroom_and_next_reset_without_upstream_
     use serde_json::json;
     let database = TestDatabase::open().await;
     let state = seed_test_provider(&database, "openai_codex").await;
-    let reset_at = crate::state::clock::unix_seconds() + 900;
-    let now = crate::state::clock::now_instant();
+    let reset_at = crate::support::clock::unix_seconds() + 900;
+    let now = crate::support::clock::now_instant();
     let snapshot = json!({
         "plan": null,
         "limit_reached": false,
@@ -577,7 +577,7 @@ async fn quota_overview_reports_cached_headroom_and_next_reset_without_upstream_
             crate::state::ProviderUsageCacheEntry {
                 provider_id: "provider".to_owned(),
                 snapshot: Some(snapshot),
-                fetched_at_ms: Some(crate::state::clock::unix_millis()),
+                fetched_at_ms: Some(crate::support::clock::unix_millis()),
                 fetched_at: Some(now),
                 last_attempt_at: now,
                 last_error: None,

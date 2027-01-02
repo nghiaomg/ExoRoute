@@ -3,7 +3,7 @@
 //! This module stays a thin barrel: `connect` plus one submodule per concern.
 //! Request-log repair/pruning lives in `request_logs`, each singleton
 //! settings domain owns its load/save module, bootstrap owns first-open
-//! defaults, `clock` owns timestamps, and `admin_auth` owns auth reads.
+//! defaults, `clock` reads timestamps, and `admin_auth` owns auth reads.
 
 pub use crate::infra::lock::lock_database;
 pub use crate::infra::settings_record::OperationalSettingsRecord;
@@ -55,9 +55,7 @@ pub(crate) use settings_records::{
 };
 
 pub use admin_auth::{admin_password_change_required, has_admin_auth};
-pub use clock::{
-    format_utc_timestamp, parse_utc_timestamp, utc_timestamp_before, utc_timestamp_now,
-};
+pub use clock::{utc_timestamp_before, utc_timestamp_now};
 pub use gateway_limits::{load_gateway_resource_limits, save_gateway_resource_limits};
 pub use operational_settings::{load_operational_settings, save_operational_settings};
 pub use output_styles_store::{load_output_styles, load_output_styles_record, save_output_styles};

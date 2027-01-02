@@ -358,7 +358,7 @@ pub(crate) fn scan_history(
                 (requests > 0 && scan.cost_events == requests).then_some(scan.cost_micro_usd);
 
             serde_json::json!({
-                "start": db::format_utc_timestamp(start as u64),
+                "start": crate::support::calendar::format_utc_timestamp(start as u64),
                 "requests": requests,
                 "successes": successes,
                 "failures": failures,
@@ -531,7 +531,7 @@ pub(super) fn request_log_created_at(index_key: &str) -> Result<i64, StorageErro
         .and_then(|suffix| suffix.split_once('/'))
         .map(|(created_at, _)| created_at)
         .ok_or_else(malformed)?;
-    db::parse_utc_timestamp(created_at)
+    crate::support::calendar::parse_utc_timestamp(created_at)
         .map(|seconds| i64::try_from(seconds).unwrap_or(i64::MAX))
         .ok_or_else(malformed)
 }
@@ -617,7 +617,7 @@ pub(super) fn series_point(start: i64, c: &GroupCounts) -> serde_json::Value {
     let requests = c.requests;
     let complete_cost = (requests > 0 && c.cost_events == requests).then_some(c.cost_micro_usd);
     serde_json::json!({
-        "start": db::format_utc_timestamp(start.max(0) as u64),
+        "start": crate::support::calendar::format_utc_timestamp(start.max(0) as u64),
         "requests": requests,
         "successes": c.successes,
         "failures": requests.saturating_sub(c.successes),

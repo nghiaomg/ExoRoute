@@ -94,7 +94,7 @@ impl crate::state::AdminRuntime {
         must_change_password: bool,
     ) {
         let digest = admin_token_digest(&token);
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut sessions = self.admin_sessions.write().await;
         sessions.retain(|_, session| session.expires_at > now);
         if sessions.len() >= MAX_ADMIN_ACCESS_TOKENS
@@ -116,7 +116,7 @@ impl crate::state::AdminRuntime {
     }
 
     pub async fn admin_session(&self, token: &str) -> Option<AdminSession> {
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut sessions = self.admin_sessions.write().await;
         sessions.retain(|_, session| session.expires_at > now);
         sessions.get(&admin_token_digest(token)).cloned()
@@ -144,7 +144,7 @@ impl crate::state::AdminRuntime {
         scope: AdminStepUpScope,
     ) -> Result<String, ()> {
         let token = new_admin_token()?;
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut proofs = self.admin_step_up_proofs.write().await;
         proofs.retain(|_, proof| proof.expires_at > now);
         if proofs.len() >= MAX_ADMIN_STEP_UP_PROOFS
@@ -172,7 +172,7 @@ impl crate::state::AdminRuntime {
         token: &str,
         scope: AdminStepUpScope,
     ) -> bool {
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut proofs = self.admin_step_up_proofs.write().await;
         proofs.retain(|_, proof| proof.expires_at > now);
         let Some(proof) = proofs.remove(&admin_token_digest(token)) else {

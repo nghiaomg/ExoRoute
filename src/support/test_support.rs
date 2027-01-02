@@ -223,7 +223,7 @@ pub async fn seed_provider_key(
         .with("created_at", Field::Text(timestamp));
     let provider_id_for_write = provider_id_owned.clone();
     db.write(move |transaction| {
-        crate::admin::providers::store_provider_api_key(transaction, &record)?;
+        crate::infra::db::providers::store_provider_api_key(transaction, &record)?;
         if let Some(mut provider) =
             transaction.get::<Record>(Table::Providers, &provider_id_for_write)?
         {

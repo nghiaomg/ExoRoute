@@ -88,7 +88,7 @@ pub fn parse_rfc3339_epoch(value: &str) -> Option<i64> {
 pub fn api_key_is_expired(record: &Record) -> bool {
     match record.optional_text(f::EXPIRES_AT) {
         Ok(Some(value)) => {
-            parse_rfc3339_epoch(value).is_none_or(|e| e <= crate::support::time::unix_seconds())
+            parse_rfc3339_epoch(value).is_none_or(|e| e <= crate::support::clock::unix_seconds())
         }
         Ok(None) => false,
         Err(_) => true,

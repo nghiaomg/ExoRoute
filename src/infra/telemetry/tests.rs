@@ -1490,7 +1490,7 @@ async fn traffic_series_groups_same_model_by_provider_and_bounds_the_window() {
                 ("later", 300, "provider-a", 3),
                 ("after", 3600, "provider-b", 100),
             ] {
-                let time = db::format_utc_timestamp((start + offset) as u64);
+                let time = crate::support::calendar::format_utc_timestamp((start + offset) as u64);
                 let row = Record::new()
                     .with("model", Field::Text("same-model".to_owned()))
                     .with("provider_id", Field::Text(provider.to_owned()))
@@ -1541,7 +1541,7 @@ async fn traffic_series_survives_reopen_and_startup_retention() {
                 ("recent-first", 600, 7),
                 ("recent-last", 60, 11),
             ] {
-                let timestamp = db::format_utc_timestamp((now - age) as u64);
+                let timestamp = crate::support::calendar::format_utc_timestamp((now - age) as u64);
                 let record = Record::new()
                     .with("created_at", Field::Text(timestamp.clone()))
                     .with("model", Field::Text("test-model".to_owned()))
@@ -1667,7 +1667,7 @@ async fn backfill_request_logs(database: &Database, rows: Vec<TimedRow>) {
             state.insert("rollup_ready", Field::Bool(false));
             transaction.put(Table::StatisticsState, "singleton", &state)?;
             for row in &rows {
-                let timestamp = db::format_utc_timestamp(row.at as u64);
+                let timestamp = crate::support::calendar::format_utc_timestamp(row.at as u64);
                 let record = Record::new()
                     .with("created_at", Field::Text(timestamp.clone()))
                     .with("model", Field::Text(row.model.clone()))

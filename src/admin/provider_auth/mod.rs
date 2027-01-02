@@ -3,7 +3,7 @@
 //! and flow unit tests.
 
 use super::*;
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 
 mod antigravity_cli;
 mod callback;
@@ -181,7 +181,7 @@ pub(crate) async fn start_provider_auth(
                     verifier,
                     redirect_uri,
                 },
-                expires_at: shared_now_instant() + PROVIDER_AUTH_FLOW_TTL,
+                expires_at: now_instant() + PROVIDER_AUTH_FLOW_TTL,
                 status: ProviderAuthFlowStatus::Pending,
                 message: None,
                 held_account: None,
@@ -211,7 +211,7 @@ pub(super) async fn fail_provider_auth_flow(
     {
         flow.status = ProviderAuthFlowStatus::Failed;
         flow.message = Some(message.to_owned());
-        flow.expires_at = shared_now_instant() + PROVIDER_AUTH_FLOW_TTL;
+        flow.expires_at = now_instant() + PROVIDER_AUTH_FLOW_TTL;
     }
 }
 
@@ -245,9 +245,7 @@ pub(crate) async fn provider_auth_status(
     let Some(flow) = flow.filter(|flow| flow.provider_id == provider_id) else {
         return Ok(Json(json!({"status":"expired"})));
     };
-    if flow.expires_at <= shared_now_instant()
-        && matches!(flow.status, ProviderAuthFlowStatus::Pending)
-    {
+    if flow.expires_at <= now_instant() && matches!(flow.status, ProviderAuthFlowStatus::Pending) {
         return Ok(Json(json!({"status":"expired"})));
     }
     let status = match flow.status {

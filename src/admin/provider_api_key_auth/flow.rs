@@ -36,7 +36,7 @@ pub(crate) async fn claim_api_key_auth_apply(
             "provider sign-in flow not found",
         ));
     };
-    let now = crate::state::clock::shared_now_instant();
+    let now = crate::support::clock::now_instant();
     if flow.status == ProviderApiKeyAuthFlowStatus::Applying
         && flow.applying_since.is_some_and(|started| {
             now.saturating_duration_since(started)

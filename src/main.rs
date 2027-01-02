@@ -1,4 +1,5 @@
 mod admin;
+mod alerts;
 mod app;
 mod config;
 mod gateway;

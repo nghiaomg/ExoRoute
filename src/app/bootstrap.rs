@@ -1,5 +1,5 @@
 use super::*;
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 
 pub(crate) struct LoadedRuntimeSettings {
     gateway_resource_limits: crate::config::GatewayResourceLimits,
@@ -90,7 +90,7 @@ fn ensure_admin_access(
 pub(crate) async fn async_main(
     command: crate::app::cli::Command,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let startup_started = shared_now_instant();
+    let startup_started = now_instant();
     if matches!(
         command,
         crate::app::cli::Command::Help | crate::app::cli::Command::Version
@@ -367,10 +367,10 @@ pub(crate) fn build_app_state(
         loaded.env_operational,
         loaded.output_styles,
     );
-    state.alerts().set(std::sync::Arc::new(
-        crate::infra::db::webhooks::WebhookAlertSink::new(
+    state
+        .alerts()
+        .set(std::sync::Arc::new(crate::alerts::WebhookAlertSink::new(
             <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
-        ),
-    ));
+        )));
     state
 }

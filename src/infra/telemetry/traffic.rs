@@ -149,8 +149,8 @@ pub(crate) fn traffic_series(
 
 fn request_log_bounds(window: TrafficWindow) -> (String, String) {
     let prefix = db::REQUEST_LOG_INDEX_PREFIX;
-    let start = db::format_utc_timestamp(window.start as u64);
-    let end = db::format_utc_timestamp(window.end as u64);
+    let start = crate::support::calendar::format_utc_timestamp(window.start as u64);
+    let end = crate::support::calendar::format_utc_timestamp(window.end as u64);
     (format!("{prefix}{start}/"), format!("{prefix}{end}/"))
 }
 

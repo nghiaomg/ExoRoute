@@ -205,7 +205,7 @@ impl CircuitProbePermit {
             .get_mut(&self.provider_id)
             .filter(|state| state.generation == generation)
         {
-            let now = crate::state::clock::now_instant();
+            let now = crate::support::clock::now_instant();
             state.consecutive_failures = state.consecutive_failures.saturating_add(1);
             if state.consecutive_failures >= runtime_settings.failure_threshold {
                 if state.open_until.is_none() {

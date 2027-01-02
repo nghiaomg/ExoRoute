@@ -1,6 +1,6 @@
 use super::*;
 use crate::provider_adapters::AdapterOAuthAccount;
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 use std::net::IpAddr;
 
 pub(crate) const LEGACY_PROVIDER_AUTH_CALLBACK_URL: &str = "http://localhost:1455/auth/callback";
@@ -78,8 +78,7 @@ async fn supervise_provider_auth_callback_listener(
             }
         }
 
-        let idle_deadline =
-            crate::state::clock::shared_tokio_now() + PROVIDER_AUTH_LISTENER_IDLE_GRACE;
+        let idle_deadline = crate::support::clock::tokio_now() + PROVIDER_AUTH_LISTENER_IDLE_GRACE;
         let idle_timer = tokio::time::sleep_until(idle_deadline);
         tokio::pin!(idle_timer);
         let mut idle_window_extended = false;
@@ -166,7 +165,7 @@ fn log_unexpected_provider_auth_listener_exit(
 
 async fn has_active_provider_auth_flows(state: &crate::state::CallbackRuntime) -> bool {
     let flows = state.admin.provider_auth_flows.lock().await;
-    has_active_provider_auth_flow(&flows, shared_now_instant())
+    has_active_provider_auth_flow(&flows, now_instant())
 }
 
 pub(crate) fn has_active_provider_auth_flow(
@@ -390,13 +389,13 @@ async fn accept_provider_auth_callback(
         match callback.state.as_deref() {
             Some(callback_state) => claim_provider_auth_callback_flow(
                 &mut flows,
-                shared_now_instant(),
+                now_instant(),
                 callback_state,
                 expected_flow,
             )?,
             None => claim_embedded_provider_auth_callback_flow_without_state(
                 &mut flows,
-                shared_now_instant(),
+                now_instant(),
                 &callback.code,
                 expected_flow,
             )?,
@@ -678,7 +677,7 @@ pub(crate) async fn finish_provider_auth_flow(
             ProviderAuthFlowStatus::Failed
         };
         current.message = Some(status_message);
-        current.expires_at = shared_now_instant() + PROVIDER_AUTH_FLOW_TTL;
+        current.expires_at = now_instant() + PROVIDER_AUTH_FLOW_TTL;
     }
 }
 

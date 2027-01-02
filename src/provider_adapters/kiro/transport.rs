@@ -37,7 +37,7 @@ impl StreamState {
     fn new() -> Self {
         Self {
             response_id: format!("chatcmpl-kiro-{}", uuid::Uuid::new_v4()),
-            created: crate::support::time::unix_seconds() as u64,
+            created: crate::support::clock::unix_seconds() as u64,
             chunk_index: 0,
             end_detected: false,
             finish_emitted: false,

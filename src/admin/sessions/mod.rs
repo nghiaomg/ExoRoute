@@ -69,8 +69,8 @@ pub(super) fn new_token() -> Result<String, StorageError> {
 }
 
 pub(super) fn db_now_unix_seconds() -> Result<i64, StorageError> {
-    use crate::state::Clock as _;
-    let seconds = crate::state::clock::system_clock()
+    use crate::support::clock::Clock as _;
+    let seconds = crate::support::clock::system_clock()
         .now_system_time()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|_| StorageError::Invalid("system clock is invalid".into()))?

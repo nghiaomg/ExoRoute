@@ -1,4 +1,4 @@
-//! Webhook HTTP handlers (thin layer over infra::db::webhooks).
+//! Webhook HTTP handlers (settings in infra::db::webhooks, delivery in alerts).
 use crate::{
     admin::{ApiResult, fail, internal},
     infra::db::webhooks as wh,
@@ -67,8 +67,8 @@ pub(crate) async fn test_webhook(
     settings
         .validate(settings.allow_local_snapshot)
         .map_err(|m| fail(axum::http::StatusCode::BAD_REQUEST, m))?;
-    let payload = wh::payload_for(&settings, "test", "webhook connectivity check");
-    match wh::send_payload(&state, &runtime, &settings, payload).await {
+    let payload = crate::alerts::payload_for(&settings, "test", "webhook connectivity check");
+    match crate::alerts::send_payload(&state, &runtime, &settings, payload).await {
         Ok(status_code) => Ok(Json(json!({"ok": true, "status_code": status_code}))),
         Err(message) => Err(fail(axum::http::StatusCode::BAD_GATEWAY, message)),
     }
@@ -111,11 +111,11 @@ mod tests {
             revision: 0,
             allow_local_snapshot: false,
         };
-        let generic = wh::payload_for(&s, wh::EVENT_BUDGET_THRESHOLD, "80%");
+        let generic = crate::alerts::payload_for(&s, wh::EVENT_BUDGET_THRESHOLD, "80%");
         assert_eq!(generic["event"], wh::EVENT_BUDGET_THRESHOLD);
     }
     #[test]
     fn send_error_classification_is_a_fixed_url_free_label() {
-        let _label: fn(&reqwest::Error) -> &'static str = wh::classify_send_error;
+        let _label: fn(&reqwest::Error) -> &'static str = crate::alerts::classify_send_error;
     }
 }

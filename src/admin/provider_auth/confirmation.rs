@@ -6,8 +6,8 @@
 use super::PROVIDER_AUTH_FLOW_TTL;
 use crate::admin::errors::{ApiResult, fail};
 use crate::provider_adapters::AdapterOAuthAccount;
-use crate::state::clock::shared_now_instant;
 use crate::state::{GatewayGates, PendingProviderAuthFlow, ProviderAuthFlowStatus};
+use crate::support::clock::now_instant;
 use axum::{
     Json,
     extract::{Path, State},
@@ -48,7 +48,7 @@ pub(crate) async fn deliver_exchanged_account(
     {
         current.status = ProviderAuthFlowStatus::AwaitingConfirmation;
         current.held_account = Some(Arc::new(account));
-        current.expires_at = shared_now_instant() + PROVIDER_AUTH_FLOW_TTL;
+        current.expires_at = now_instant() + PROVIDER_AUTH_FLOW_TTL;
     }
 }
 
@@ -93,7 +93,7 @@ pub(crate) async fn confirm_held_account(
         if let Some(flow) = flows.get_mut(flow_id) {
             flow.status = ProviderAuthFlowStatus::Failed;
             flow.message = Some("The account was not connected.".to_owned());
-            flow.expires_at = shared_now_instant() + PROVIDER_AUTH_FLOW_TTL;
+            flow.expires_at = now_instant() + PROVIDER_AUTH_FLOW_TTL;
         }
         return Ok("failed");
     }

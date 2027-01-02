@@ -191,7 +191,7 @@ pub(super) async fn poll_authorization(
     )
     .await;
 
-    let now_ms = crate::support::time::unix_millis() as u64;
+    let now_ms = crate::support::clock::unix_millis() as u64;
 
     let expires_at = value
         .get("expires_at")

@@ -93,7 +93,7 @@ async fn resolve_callback_flow(
         pending_callback_adapter_id(
             &mut flows,
             &submitted_state_hash,
-            crate::state::clock::shared_now_instant(),
+            crate::support::clock::now_instant(),
         )
     };
     let Some(adapter_id) = adapter_id else {
@@ -113,7 +113,7 @@ async fn resolve_callback_flow(
     let flow_id = pending_callback_flow_id(
         &flows,
         &submitted_state_hash,
-        crate::state::clock::shared_now_instant(),
+        crate::support::clock::now_instant(),
     )
     .ok_or_else(invalid_state)?;
     Ok((adapter_id, submitted_state_hash, flow_id))
@@ -213,7 +213,7 @@ pub(crate) async fn callback(
         Ok(secret) => secret,
         Err(response) => return *response,
     };
-    let now = crate::state::clock::shared_now_instant();
+    let now = crate::support::clock::now_instant();
     let metadata = {
         let mut flows = state.provider_api_key_auth_flows.lock().await;
         let Some(metadata) = accept_callback_state(

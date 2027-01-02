@@ -90,7 +90,7 @@ impl SseFrameReader {
             overall_timeout,
             keepalive_interval,
         } = timing;
-        let now = crate::state::clock::shared_tokio_now();
+        let now = crate::support::clock::tokio_now();
         // Client-facing SSE comments keep strict clients' stream watchdogs
         // alive during silent provider pauses, including non-continuity streams.
         let mut keepalive = tokio::time::interval_at(now + keepalive_interval, keepalive_interval);
@@ -152,7 +152,7 @@ impl SseFrameReader {
                 Some(Ok(value)) => {
                     if self.continuity_enabled {
                         self.upstream_idle_deadline =
-                            crate::state::clock::shared_tokio_now() + self.idle_timeout;
+                            crate::support::clock::tokio_now() + self.idle_timeout;
                     }
                     value
                 }

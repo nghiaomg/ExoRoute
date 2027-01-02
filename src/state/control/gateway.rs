@@ -102,7 +102,7 @@ impl ModelSnapshotCache {
             key,
             ModelSnapshotEntry {
                 epoch,
-                stored_at: crate::state::clock::now_instant(),
+                stored_at: crate::support::clock::now_instant(),
                 models,
             },
         );

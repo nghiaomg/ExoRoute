@@ -135,7 +135,7 @@ async fn supervise_callback_listener(
             }
         }
 
-        let idle_deadline = crate::state::clock::shared_tokio_deadline_after(CALLBACK_IDLE_GRACE);
+        let idle_deadline = crate::support::clock::tokio_deadline_after(CALLBACK_IDLE_GRACE);
         let idle_timer = tokio::time::sleep_until(idle_deadline);
         tokio::pin!(idle_timer);
         let mut idle_window_extended = false;
@@ -209,7 +209,7 @@ async fn supervise_callback_listener(
 async fn has_active_flows(state: &CallbackRuntime) -> bool {
     let flows = state.admin.provider_api_key_auth_flows.lock().await;
     flows.values().any(|flow| {
-        flow.expires_at > crate::state::clock::shared_now_instant()
+        flow.expires_at > crate::support::clock::now_instant()
             && flow.status == ProviderApiKeyAuthFlowStatus::Pending
     })
 }

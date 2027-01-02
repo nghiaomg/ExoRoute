@@ -15,7 +15,7 @@ fn estimated_tokens(chars: usize) -> u64 {
 
 pub(super) fn unix_timestamp() -> u64 {
     // unix_seconds() already maps a pre-epoch clock to 0.
-    crate::support::time::unix_seconds() as u64
+    crate::support::clock::unix_seconds() as u64
 }
 
 fn frame(value: &Value) -> Vec<u8> {
@@ -164,7 +164,7 @@ where
             None,
             None,
         ));
-        let deadline = crate::state::clock::shared_tokio_deadline_after(request_timeout);
+        let deadline = crate::support::clock::tokio_deadline_after(request_timeout);
         loop {
             match tokio::time::timeout_at(deadline, session.next_turn_event(prompt_id)).await {
                 Err(_) => {
@@ -276,7 +276,7 @@ where
         prompt_chars,
         request_timeout,
     } = render;
-    let deadline = crate::state::clock::shared_tokio_deadline_after(request_timeout);
+    let deadline = crate::support::clock::tokio_deadline_after(request_timeout);
     let mut session_id = session_id;
     let mut prompt_id = prompt_id;
     // Same transient-refusal retry as the streaming loop: one fresh-session

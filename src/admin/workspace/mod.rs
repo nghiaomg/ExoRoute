@@ -13,7 +13,7 @@
 
 use super::*;
 use crate::protocol::ContentBlock;
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 use serde_json::{Value, json};
 
 mod input;
@@ -55,7 +55,7 @@ pub(crate) async fn send_workspace_chat(
     .await?;
     let credential = resolve_turn_credential(&state, &gates, &turn).await?;
     let auth = credential.as_turn_auth();
-    let started = shared_now_instant();
+    let started = now_instant();
     let outcome = provider_adapters::relay_workspace_inference(
         &turn.adapter_id,
         provider_adapters::AdapterWorkspaceChatRequest {
@@ -64,7 +64,7 @@ pub(crate) async fn send_workspace_chat(
                 config: state.config.clone(),
                 runtime: gates.runtime.clone(),
                 providers: gates.providers.clone(),
-                clock: std::sync::Arc::new(crate::state::SystemClock),
+                clock: std::sync::Arc::new(crate::support::clock::SystemClock),
                 alerts: std::sync::Arc::new(crate::state::AlertsCell::new()),
                 probe_permit: state.admin_provider_probe_in_flight.clone(),
             },

@@ -222,7 +222,7 @@ pub(crate) fn validate_prefix_for_meter(prefix: &str) -> Result<(), StorageError
 }
 
 pub(crate) fn unix_time_millis() -> i64 {
-    crate::support::time::unix_millis()
+    crate::support::clock::unix_millis()
 }
 
 pub(crate) use super::windows::parse_minute_key;

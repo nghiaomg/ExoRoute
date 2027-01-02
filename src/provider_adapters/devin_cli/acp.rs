@@ -457,7 +457,7 @@ pub(super) async fn model_probe(
     let _permit = acquire_session_permit(permits)?;
     let SpawnedCli { mut session, child } = spawn_session().await?;
     let _keep_alive = child;
-    let deadline = crate::state::clock::shared_tokio_deadline_after(timeout);
+    let deadline = crate::support::clock::tokio_deadline_after(timeout);
     let session_id = tokio::time::timeout_at(deadline, session.start_session(Some(model)))
         .await
         .map_err(|_| "the Devin CLI did not complete its ACP handshake in time".to_owned())??;

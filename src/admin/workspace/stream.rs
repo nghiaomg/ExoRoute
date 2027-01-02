@@ -102,7 +102,7 @@ pub(crate) async fn stream_workspace_chat(
                 config: state.config.clone(),
                 runtime: gates.runtime.clone(),
                 providers: gates.providers.clone(),
-                clock: std::sync::Arc::new(crate::state::SystemClock),
+                clock: std::sync::Arc::new(crate::support::clock::SystemClock),
                 alerts: std::sync::Arc::new(crate::state::AlertsCell::new()),
                 probe_permit: state.admin_provider_probe_in_flight.clone(),
             },
@@ -241,7 +241,7 @@ async fn pump_upstream_stream(
     protocol: UpstreamProtocol,
     outgoing: tokio::sync::mpsc::Sender<StreamFrame>,
 ) {
-    let started = crate::state::clock::shared_tokio_now();
+    let started = crate::support::clock::tokio_now();
     let mut state = PumpState {
         protocol,
         text: String::new(),
@@ -273,7 +273,7 @@ async fn pump_upstream_stream(
                 break;
             }
             chunk = chunks.next() => {
-                idle.as_mut().reset(crate::state::clock::shared_tokio_deadline_after(STREAM_IDLE_TIMEOUT));
+                idle.as_mut().reset(crate::support::clock::tokio_deadline_after(STREAM_IDLE_TIMEOUT));
                 let Some(chunk) = chunk else { break };
                 let chunk = match chunk {
                     Ok(chunk) => chunk,

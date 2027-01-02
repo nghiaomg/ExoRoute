@@ -1,8 +1,7 @@
-use crate::state::clock::shared_now_instant;
+use crate::support::clock::now_instant;
 use crate::{
     infra::db,
     infra::storage::{Database, Field, Record, StorageError, Table, validate_key},
-    state::RequestLogRecord,
 };
 use std::{
     collections::HashMap,
@@ -22,6 +21,7 @@ mod key_statistics;
 mod maintenance;
 mod persistence;
 mod queries;
+mod request_log_record;
 mod retention;
 mod rollup;
 mod store;
@@ -33,6 +33,7 @@ pub(crate) use queries::{
     api_key_statistics_snapshot, api_key_summaries_snapshot, provider_usage_meter_snapshot,
     statistics_snapshot,
 };
+pub(crate) use request_log_record::RequestLogRecord;
 pub(crate) use retention::{cursor_record, expire_provider_usage, expire_statistics};
 pub(crate) use rollup::{
     Scope, api_key_rollup_spend, rebuild_rollups, rollup_history_scan, rollups_ready,
@@ -199,7 +200,7 @@ impl Telemetry {
                 telemetry: self.clone(),
                 api_key_id,
                 row_id: uuid::Uuid::new_v4().to_string(),
-                started: shared_now_instant(),
+                started: now_instant(),
                 requested_model: Mutex::new(None),
                 input_tokens: AtomicI64::new(0),
                 output_tokens: AtomicI64::new(0),
@@ -337,11 +338,11 @@ pub(super) fn increment_saturating(counter: &AtomicU64) -> u64 {
 }
 
 pub(super) fn unix_minute() -> i64 {
-    crate::support::time::unix_minutes()
+    crate::support::clock::unix_minutes()
 }
 
 pub(crate) fn unix_seconds() -> i64 {
-    crate::support::time::unix_seconds()
+    crate::support::clock::unix_seconds()
 }
 
 #[cfg(test)]

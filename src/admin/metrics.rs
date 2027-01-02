@@ -5,8 +5,8 @@
 //! collecting the already-aggregated counters.
 
 use crate::infra::telemetry::Telemetry;
-use crate::state::clock::shared_now_instant;
 use crate::state::{GatewayGates, ProcessStats, RuntimeState};
+use crate::support::clock::now_instant;
 use axum::{extract::State, http::header, response::IntoResponse};
 use std::sync::atomic::Ordering;
 
@@ -17,7 +17,7 @@ pub(crate) async fn prometheus_metrics(
     State(process): State<ProcessStats>,
     State(admin): State<crate::state::AdminRuntime>,
 ) -> axum::response::Response {
-    let now = shared_now_instant();
+    let now = now_instant();
     let open_circuits = gates
         .circuit_breakers
         .lock()

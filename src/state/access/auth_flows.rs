@@ -13,7 +13,7 @@ impl crate::state::AdminRuntime {
         flow_id: String,
         flow: PendingProviderAuthFlow,
     ) -> Result<(), &'static str> {
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut flows = self.provider_auth_flows.lock().await;
         flows.retain(|_, item| {
             item.expires_at > now
@@ -51,7 +51,7 @@ impl crate::state::AdminRuntime {
         flow_id: String,
         flow: PendingProviderApiKeyAuthFlow,
     ) -> Result<(), &'static str> {
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         let mut flows = self.provider_api_key_auth_flows.lock().await;
         for item in flows.values_mut() {
             if item.status == ProviderApiKeyAuthFlowStatus::Applying

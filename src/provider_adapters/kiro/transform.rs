@@ -103,8 +103,9 @@ pub(super) fn build_payload(upstream_body: &Value, model: &str) -> Result<Value,
 
 /// RFC 3339 UTC timestamp built on the shared civil-date formatter.
 fn rfc3339_now() -> String {
-    let stamp =
-        crate::infra::db::format_utc_timestamp(crate::support::time::unix_seconds().max(0) as u64);
+    let stamp = crate::support::calendar::format_utc_timestamp(
+        crate::support::clock::unix_seconds().max(0) as u64,
+    );
     // "YYYY-MM-DD HH:MM:SS" -> "YYYY-MM-DDTHH:MM:SSZ"
     let mut iso = stamp;
     iso.replace_range(10..11, "T");

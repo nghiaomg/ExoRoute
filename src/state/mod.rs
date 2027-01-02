@@ -23,8 +23,7 @@ use std::{
 };
 use tokio::sync::{Mutex, Notify, RwLock, watch};
 
-pub mod clock;
-pub(crate) use clock::{Clock, SystemClock};
+use crate::support::clock::{self, Clock, SystemClock};
 pub(crate) use signals::alerts::{AlertEvent, AlertSink, AlertsCell};
 pub(crate) use signals::telemetry_sink::{TelemetryEvent, TelemetrySink};
 
@@ -40,6 +39,7 @@ mod settings;
 mod upstream;
 pub(crate) use upstream::catalog;
 mod signals;
+pub(crate) use crate::infra::telemetry::RequestLogRecord;
 #[cfg(test)]
 pub(crate) use access::admin::GLOBAL_FAILURE_SLOWDOWN_THRESHOLD;
 pub(crate) use access::admin::{AUTH_FLOWS, AUTH_REFUSAL_REASONS, AdminRuntime};
@@ -68,7 +68,6 @@ pub(crate) use settings::SettingsService;
 pub(crate) use signals::request_live::{
     RequestLiveEvent, RequestLiveGuard, RequestLiveRegistry, RequestLiveRow, RequestLiveSnapshot,
 };
-pub(crate) use signals::request_log_record::RequestLogRecord;
 pub(crate) use upstream::provider_usage::{ProviderQuotaSummary, ProviderUsageCacheEntry};
 pub(crate) use upstream::providers::{ProviderRuntime, VertexTokenCache};
 

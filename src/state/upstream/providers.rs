@@ -25,13 +25,13 @@ impl VertexTokenCache {
     pub(crate) fn cached(&self, credential_id: &str) -> Option<String> {
         let cache = self.inner.lock().ok()?;
         let t = cache.get(credential_id)?;
-        (t.expires_at > crate::state::clock::now_instant()).then(|| t.access_token.clone())
+        (t.expires_at > crate::support::clock::now_instant()).then(|| t.access_token.clone())
     }
     pub(crate) fn store(&self, credential_id: &str, access_token: String, lifetime: Duration) {
         let Ok(mut cache) = self.inner.lock() else {
             return;
         };
-        let now = crate::state::clock::now_instant();
+        let now = crate::support::clock::now_instant();
         cache.retain(|_, t| t.expires_at > now);
         const MAX_CACHED_TOKENS: usize = 256;
         if cache.len() >= MAX_CACHED_TOKENS
