@@ -1,4 +1,4 @@
-import type { DashboardPage } from '../../lib/navigation';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import type { Translate } from '../../lib/format';
 
 interface HelpTopic {

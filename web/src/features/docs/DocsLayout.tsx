@@ -3,14 +3,14 @@ import { createEffect, createSignal, type JSX } from 'solid-js';
 import { Copy as CopyIcon, Menu, Moon, Sun, Terminal } from 'lucide-solid';
 import LanguageSelectSolid from '../../components/layout/LanguageSelect';
 import { buttonClass } from '../../components/ui/button-classes';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import { t, type Locale } from '../../lib/i18n';
-import { pagePaths, type DocsPage, type Page } from '../../lib/navigation';
+import { pagePaths, type DocsPage, type Page } from '../../lib/navigation/navigation';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
-import { DASHBOARD_VERSION } from '../../lib/version';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
 import { gatewayBaseUrl } from '../../lib/format';
-import { copyText } from '../../lib/clipboard';
+import { copyText } from '../../lib/browser/clipboard';
 import { docsCopy } from './docsCopy';
 
 interface Preferences {

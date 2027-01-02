@@ -10,7 +10,7 @@ import { fireEvent, render, screen, waitFor } from './ui-testing-library';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import DashboardAppShell from '../../src/components/layout/DashboardAppShell';
 import { t } from '../../src/lib/i18n';
-import { DASHBOARD_VERSION } from '../../src/lib/version';
+import { DASHBOARD_VERSION } from '../../src/lib/release/version';
 
 const tr = (key: string, vars?: Record<string, string | number>) => t('en', key, vars);
 

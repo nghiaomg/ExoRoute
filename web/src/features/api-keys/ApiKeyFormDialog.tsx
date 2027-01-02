@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
-import { modalLayer } from '../../lib/modal-layer';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import type { Translate } from '../../lib/format';
 import ApiKeyScopeFields from './ApiKeyScopeFields';
 import '../../styles/dialog.css';

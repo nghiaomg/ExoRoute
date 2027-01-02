@@ -5,7 +5,7 @@ import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 import type { Locale } from '../../../lib/i18n';
 import type { Provider, ProviderKey } from '../../../lib/types';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import { buttonClass } from '../../../components/ui/button-classes';
 import ProviderKeyListSolid from './ProviderKeyList';
 

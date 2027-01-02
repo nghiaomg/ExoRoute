@@ -1,6 +1,6 @@
 import { createMutable, unwrap } from 'solid-js/store';
 import { ApiError } from '../../lib/api';
-import { webhookApi } from '../../lib/api/webhooks';
+import { webhookApi } from '../../lib/api/endpoints/webhooks';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { WebhookEventName, WebhookProvider, WebhookSettings } from '../../lib/types';

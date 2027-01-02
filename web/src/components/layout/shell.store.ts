@@ -1,8 +1,8 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
-import { checkFailureRate, dismissFailureAlert, FAILURE_RATE_POLL_MS, type FailureAlert } from '../../lib/failure-rate';
-import { checkForReleaseUpdate, dismissRelease, type ReleaseUpdate } from '../../lib/release-check';
-import { focusElementById } from '../../lib/browser';
-import { confirmRequest, dashboardToast, dismissDashboardToast, openDialogCountStore, pauseDashboardToast, resolveConfirm, resumeDashboardToast, submitTopSearch, type DashboardToast } from '../../lib/dashboard-ui';
+import { checkFailureRate, dismissFailureAlert, FAILURE_RATE_POLL_MS, type FailureAlert } from '../../lib/format/failure-rate';
+import { checkForReleaseUpdate, dismissRelease, type ReleaseUpdate } from '../../lib/release/release-check';
+import { focusElementById } from '../../lib/browser/browser';
+import { confirmRequest, dashboardToast, dismissDashboardToast, openDialogCountStore, pauseDashboardToast, resolveConfirm, resumeDashboardToast, submitTopSearch, type DashboardToast } from '../../lib/ui/dashboard-ui';
 
 interface ShellStoreOptions {
   getPage: () => string;

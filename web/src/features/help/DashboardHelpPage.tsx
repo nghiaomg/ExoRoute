@@ -1,12 +1,12 @@
 import { For, Show, onCleanup, onMount, type JSX } from 'solid-js';
-import type { DashboardPage } from '../../lib/navigation';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import type { Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
 import { formatUptime } from '../../lib/format';
 import { createHelpStore } from './help.store';
 import DiagnosticPreviewSolid from './DiagnosticPreview';
-import { DASHBOARD_VERSION } from '../../lib/version';
-import { errorRateTone } from '../../lib/failure-rate';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
+import { errorRateTone } from '../../lib/format/failure-rate';
 
 export interface DashboardHelpPageSolidProps {
   tr: Translate;

@@ -1,11 +1,11 @@
 import { createMemo, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { storageGet, storageSet } from '../../lib/storage';
+import { storageGet, storageSet } from '../../lib/browser/storage';
 import { CHAT_MAX_TOKENS_LIMIT, CHAT_PARAMETER_DEFAULTS, CHAT_PARAMETERS_KEY, CHAT_SYSTEM_PROMPT_LIMIT, clampChatParameters, parseChatParameters } from './chat.params';
 import { workspaceChatApi } from '../../lib/api';
-import { streamWorkspaceChat } from '../../lib/api/workspace-chat-stream';
+import { streamWorkspaceChat } from '../../lib/api/endpoints/workspace-chat-stream';
 import type { Translate } from '../../lib/format';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { ChatAttachmentInput, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';

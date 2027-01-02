@@ -1,7 +1,7 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { providerApi, quotaApi } from '../../lib/api';
-import { showDashboardErrorToast, showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardErrorToast, showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createQuotaPresenter } from './quota.presenter';

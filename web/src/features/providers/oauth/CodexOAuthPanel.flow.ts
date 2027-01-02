@@ -1,11 +1,11 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
-import { copyText } from '../../../lib/clipboard';
-import { openPopup } from '../../../lib/browser';
+import { copyText } from '../../../lib/browser/clipboard';
+import { openPopup } from '../../../lib/browser/browser';
 import { providerApi } from '../../../lib/api';
 import { decideHeldProviderAccount } from './provider-account-confirm';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
-import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../../lib/dashboard-ui';
+import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../../lib/ui/dashboard-ui';
 
 type CodexOAuthState = 'idle' | 'pending' | 'connected' | 'failed' | 'expired';
 type CodexNoticeTone = 'info' | 'success' | 'error';

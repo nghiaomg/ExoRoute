@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { ArrowUpRight, Copy, KeyRound, PlugZap, Settings, Trash2, Users } from 'lucide-solid';
 import { modelTestApi, providerApi } from '../../../lib/api';
-import { copyText } from '../../../lib/clipboard';
+import { copyText } from '../../../lib/browser/clipboard';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 import type { Locale } from '../../../lib/i18n';

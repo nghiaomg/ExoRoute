@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import { RefreshCw, Search } from 'lucide-solid';
 import { buttonClass } from '../../components/ui/button-classes';
-import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
+import { noteDialogClosed, noteDialogOpened } from '../../lib/ui/dashboard-ui';
 import type { Locale } from '../../lib/i18n';
 import { formatCount, type Translate } from '../../lib/format';
 import { createQuotaStore, type ConnectionState } from './quota.store';

@@ -2,8 +2,8 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show }
 import { ChevronRight } from 'lucide-solid';
 import { formatCostMicroUsd, formatCount, parseUtcTimestamp, requestDurationMs, type Translate } from '../../lib/format';
 import { getIntlLocale, type Locale } from '../../lib/i18n';
-import { modelLogoSrc } from '../../lib/model-logo';
-import { providerLogo } from '../../lib/provider-logo';
+import { modelLogoSrc } from '../../lib/catalog/model-logo';
+import { providerLogo } from '../../lib/catalog/provider-logo';
 import { isLiveRequest, type Provider, type RequestLiveRow, type RequestLog } from '../../lib/types';
 import { modelLogoSrc as subqModelLogo } from './model-logo-source';
 import { requestIdentity } from './request.state';

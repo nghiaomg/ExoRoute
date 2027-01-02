@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { Check, LoaderCircle } from 'lucide-solid';
 import FormFieldSolid from '../../../components/ui/FormField';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import { providerApi } from '../../../lib/api';
 import PasswordInputSolid from '../../../components/ui/PasswordInput';
 import { runWithEndpointStepUp } from '../oauth/provider-step-up';

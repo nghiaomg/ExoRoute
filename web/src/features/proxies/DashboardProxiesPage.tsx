@@ -4,7 +4,7 @@ import { GitBranch, Trash2 } from 'lucide-solid';
 import BulkProxyImportDialogSolid from './BulkProxyImportDialog';
 import ProxyEndpointEditorSolid from './ProxyEndpointEditor';
 import { createProxiesStore } from './proxies.store';
-import { modalLayer } from '../../lib/modal-layer';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import type { Translate } from '../../lib/format';
 import type { GatewayProxy } from '../../lib/types/proxies';
 import '../../styles/dialog.css';

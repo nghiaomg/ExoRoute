@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import AlertsPanel from '../../src/features/settings/AlertsPanel';
-import { webhookApi } from '../../src/lib/api/webhooks';
+import { webhookApi } from '../../src/lib/api/endpoints/webhooks';
 import type { Translate } from '../../src/lib/format';
 import type { WebhookSettings } from '../../src/lib/types';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';

@@ -1,6 +1,6 @@
 import { ArrowRight, Boxes, CheckCircle2, LockKeyhole, Route, Server } from 'lucide-solid';
 import { t, type Locale } from '../../lib/i18n';
-import { pagePaths, type DocsPage } from '../../lib/navigation';
+import { pagePaths, type DocsPage } from '../../lib/navigation/navigation';
 import { docsCopy } from './docsCopy';
 
 interface Props {

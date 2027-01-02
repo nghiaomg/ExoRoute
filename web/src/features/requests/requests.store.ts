@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
-import { takeRequestedStatus } from '../../lib/request-intent';
+import { takeRequestedStatus } from '../../lib/requests/request-intent';
 import { comboApi, overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
-import { pendingRequestSearch, showDashboardToast } from '../../lib/dashboard-ui';
+import { pendingRequestSearch, showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { GatewayCombo, Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
 import { parseUtcTimestamp, type Translate } from '../../lib/format';
 import { isLiveRequest } from '../../lib/types';

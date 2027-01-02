@@ -1,7 +1,7 @@
 import { createMutable } from 'solid-js/store';
 import { settingsApi } from '../../lib/api';
-import { ApiError } from '../../lib/api/errors';
-import { downloadBlob } from '../../lib/browser';
+import { ApiError } from '../../lib/api/core/errors';
+import { downloadBlob } from '../../lib/browser/browser';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 

@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import { providerLogo } from '../../../lib/provider-logo';
+import { providerLogo } from '../../../lib/catalog/provider-logo';
 
 interface ProviderAvatarSolidProps {
   name: string;

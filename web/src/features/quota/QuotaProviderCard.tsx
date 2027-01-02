@@ -1,7 +1,7 @@
 import { For, Show, createSignal, onCleanup } from 'solid-js';
 import { AlertTriangle, Check, ChevronDown, Copy } from 'lucide-solid';
 import { buttonClass } from '../../components/ui/button-classes';
-import { copyText } from '../../lib/clipboard';
+import { copyText } from '../../lib/browser/clipboard';
 import { formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { AccountQuotaView, ProviderQuotaView, QuotaStore } from './quota.store';

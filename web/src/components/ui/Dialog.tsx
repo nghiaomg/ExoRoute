@@ -1,5 +1,5 @@
 import { createEffect, createSignal, onCleanup, type JSX } from 'solid-js';
-import { modalLayer, type ModalLayerOptions } from '../../lib/modal-layer';
+import { modalLayer, type ModalLayerOptions } from '../../lib/ui/modal-layer';
 import '../../styles/dialog.css';
 
 export type DialogVariant = 'standard' | 'wide' | 'drawer';

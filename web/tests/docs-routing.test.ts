@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { docsPages, isDocsPage, pageFromPath, pagePaths } from '../src/lib/navigation';
+import { docsPages, isDocsPage, pageFromPath, pagePaths } from '../src/lib/navigation/navigation';
 describe('documentation workspace routing', () => {
   test('all docs routes map to nested /docs/* URLs', () => {
     assert.equal(pagePaths.docs, '/docs');

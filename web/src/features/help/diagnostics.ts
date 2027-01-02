@@ -1,7 +1,7 @@
 
 
 import type { Overview, RequestStatistics, PublicSettings } from '../../lib/types';
-import { DASHBOARD_VERSION } from '../../lib/version';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
 
 interface DiagnosticInput {
   overview: Overview | null;

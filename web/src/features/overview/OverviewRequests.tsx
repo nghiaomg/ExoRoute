@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { formatCostMicroUsd, formatCount, formatDate, formatTokenCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPage } from '../../lib/navigation';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import type { Provider, RequestLog } from '../../lib/types';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
 import { filterRequests, type RequestFilter } from './overview.data';

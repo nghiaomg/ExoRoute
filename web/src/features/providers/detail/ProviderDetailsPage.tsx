@@ -18,7 +18,7 @@ import ProviderModelRoutingSolid from '../models/ProviderModelRouting';
 import ProviderOpenRouterRoutingSolid from '../models/ProviderOpenRouterRouting';
 import DeviceCodeOAuthPanelSolid from '../oauth/DeviceCodeOAuthPanel';
 import '../../../styles/dialog.css';
-import { errorRateTone } from '../../../lib/failure-rate';
+import { errorRateTone } from '../../../lib/format/failure-rate';
 
 interface ProviderDetailsPageSolidProps {
   provider: Provider;

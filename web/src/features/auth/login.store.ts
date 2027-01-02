@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { authApi, type AdminLoginResult } from '../../lib/api';
-import { keyPortalApi, KeyPortalError, type KeyPortalSession } from '../../lib/api/keyPortal';
+import { keyPortalApi, KeyPortalError, type KeyPortalSession } from '../../lib/api/endpoints/keyPortal';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 

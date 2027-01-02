@@ -1,6 +1,6 @@
 import { createSignal, onCleanup } from 'solid-js';
 import { Check, Clipboard, Copy } from 'lucide-solid';
-import { copyText } from '../../lib/clipboard';
+import { copyText } from '../../lib/browser/clipboard';
 import type { DocsCodeSample } from './docsCopy';
 
 interface Props {

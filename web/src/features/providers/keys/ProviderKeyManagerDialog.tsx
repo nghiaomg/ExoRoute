@@ -4,7 +4,7 @@ import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 import type { Provider, ProviderKey } from '../../../lib/types';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import { buttonClass } from '../../../components/ui/button-classes';
 import { providerPlainInput, providerRemoveKeyButton } from '../dialogs/provider-dialog.classes';
 

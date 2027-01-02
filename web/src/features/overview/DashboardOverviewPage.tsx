@@ -1,12 +1,12 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
-import { copyText } from '../../lib/clipboard';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { copyText } from '../../lib/browser/clipboard';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
 import { getIntlLocale, type Locale } from '../../lib/i18n';
-import { errorRate } from '../../lib/failure-rate';
-import { requestFailuresView } from '../../lib/request-intent';
-import type { DashboardPage } from '../../lib/navigation';
+import { errorRate } from '../../lib/format/failure-rate';
+import { requestFailuresView } from '../../lib/requests/request-intent';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import { CARD, FIELD, FIELD_LABEL, FORM_ERROR, INPUT, MONO, SEC_HEAD, SEC_SUB, SEC_TITLE, SUB_TEXT, TABLE_WRAP } from './overview.classes';
 import { overviewStatus, statusGroups, topModelRows, type ProviderHealth } from './overview.data';
 import { createOverviewStore } from './overview.store';

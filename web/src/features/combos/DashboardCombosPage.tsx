@@ -3,9 +3,9 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack } fr
 import { Copy, Eye, FlaskConical, Pencil, Power, Trash2 } from 'lucide-solid';
 import { formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPage } from '../../lib/navigation';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import type { GatewayCombo } from '../../lib/types';
-import { currentSearch } from '../../lib/router';
+import { currentSearch } from '../../lib/navigation/router';
 import { buttonClass } from '../../components/ui/button-classes';
 import { createCombosStore, type ConnectionState } from './combos.store';
 import ComboChainSolid, { badgeBase, badgeNeutral, badgeOk, chipAccent, chipBase } from './ComboChain';

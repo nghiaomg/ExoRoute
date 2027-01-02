@@ -1,10 +1,10 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Minus, Plus, RotateCcw } from 'lucide-solid';
 import { buttonClass } from '../../../components/ui/button-classes';
-import { errorRateTone } from '../../../lib/failure-rate';
+import { errorRateTone } from '../../../lib/format/failure-rate';
 import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } from '../../../lib/format';
 import type { Locale } from '../../../lib/i18n';
-import { providerLogo } from '../../../lib/provider-logo';
+import { providerLogo } from '../../../lib/catalog/provider-logo';
 import type { GatewayCombo, Provider, RequestLiveRow, RequestStatistics } from '../../../lib/types';
 import FlowComboNode from './FlowComboNode';
 import FlowFailovers from './FlowFailovers';

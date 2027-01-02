@@ -2,7 +2,7 @@ import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { settingsApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { PublicSettings } from '../../lib/types';
 

@@ -1,7 +1,7 @@
 import { For, Match, onMount, Show, Switch } from 'solid-js';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPage } from '../../lib/navigation';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
 import AlertsPanel from './AlertsPanel';
 import AppearancePanel from './AppearancePanel';

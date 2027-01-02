@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, onCleanup } from 'solid-js';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import type { Translate } from '../../../lib/format';
 import type { ProvidersStore } from '../providers.store';
 import { buttonClass } from '../../../components/ui/button-classes';

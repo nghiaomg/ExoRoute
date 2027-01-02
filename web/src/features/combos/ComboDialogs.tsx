@@ -4,7 +4,7 @@ import { FlaskConical, Pencil } from 'lucide-solid';
 import { formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { ComboPreview, GatewayCombo, Protocol, RequestLog } from '../../lib/types';
-import { modalLayer } from '../../lib/modal-layer';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import { buttonClass } from '../../components/ui/button-classes';
 import type { CombosStore } from './combos.store';
 import ComboChainSolid, { badgeBase, badgeNeutral, badgeOk, chipAccent, chipBase, chipNeutral } from './ComboChain';

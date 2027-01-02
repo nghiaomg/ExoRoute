@@ -1,7 +1,7 @@
 import SelectOptions from '../../components/ui/SelectOptions';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
-import { errorRateTone } from '../../lib/failure-rate';
+import { errorRateTone } from '../../lib/format/failure-rate';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
 import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';

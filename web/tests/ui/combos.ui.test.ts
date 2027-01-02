@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
 import { comboApi, modelTestApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
-import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
+import { dashboardToast, dismissDashboardToast } from '../../src/lib/ui/dashboard-ui';
 import type { GatewayCombo } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolid } from './ui-test-utils';

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 import { ApiError, workspaceChatApi } from '../../src/lib/api';
-import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
+import { dashboardToast, dismissDashboardToast } from '../../src/lib/ui/dashboard-ui';
 import type { Translate } from '../../src/lib/format';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 
@@ -11,8 +11,8 @@ import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 // Keep its real module exports (the shared api client spreads them) and replace
 // only the transport function the page imports.
 const { streamChat } = vi.hoisted(() => ({ streamChat: vi.fn() }));
-vi.mock('../../src/lib/api/workspace-chat-stream', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/lib/api/workspace-chat-stream')>();
+vi.mock('../../src/lib/api/endpoints/workspace-chat-stream', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/api/endpoints/workspace-chat-stream')>();
   return { ...actual, streamWorkspaceChat: streamChat };
 });
 

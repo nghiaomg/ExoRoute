@@ -1,9 +1,9 @@
 import SelectOptions from '../../components/ui/SelectOptions';
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
-import { noteDialogClosed, noteDialogOpened } from '../../lib/dashboard-ui';
+import { noteDialogClosed, noteDialogOpened } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
-import { modalLayer } from '../../lib/modal-layer';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import '../../styles/dialog.css';
 import { BANNER, FIELD, FIELD_LABEL, INPUT } from './overview.classes';
 import type { OverviewStore } from './overview.store';

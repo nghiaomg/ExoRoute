@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 import { formatCompactTokenTotal, formatPercent, parseUtcTimestamp, requestDuration } from '../src/lib/format';
-import { formatUtcTimestamp } from '../src/lib/format-utc';
+import { formatUtcTimestamp } from '../src/lib/format/format-utc';
 import { parseUtc } from '../src/features/api-keys/api-keys.data';
-import { isoToLocalInput } from '../src/lib/api/api-keys';
+import { isoToLocalInput } from '../src/lib/api/endpoints/api-keys';
 
 test('compact totals use locale decimal separators', () => {
   assert.ok(formatCompactTokenTotal(2500000, 'vi').startsWith('2,5'), formatCompactTokenTotal(2500000, 'vi'));

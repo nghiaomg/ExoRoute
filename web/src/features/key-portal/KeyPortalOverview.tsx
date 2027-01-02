@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import { formatCostMicroUsd, formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { KeyPortalModelRow, KeyPortalRequestRow, KeyPortalSummary } from '../../lib/api/keyPortal';
+import type { KeyPortalModelRow, KeyPortalRequestRow, KeyPortalSummary } from '../../lib/api/endpoints/keyPortal';
 import KeyPortalStackedBars, { type StackedBarRow } from './KeyPortalStackedBars';
 import { cacheHitRate, costPerThousandTokens, latencySummary, modelRequestShares, statusClassCounts } from './key-portal.stats';
 

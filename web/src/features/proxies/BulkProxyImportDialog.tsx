@@ -1,6 +1,6 @@
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { AlertTriangle, Check, LoaderCircle, Save } from 'lucide-solid';
-import { modalLayer } from '../../lib/modal-layer';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import type { Translate } from '../../lib/format';
 import { createBulkProxyImportStore } from './bulk-import.store';
 

@@ -2,13 +2,13 @@ import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import { workspaceChatApi } from '../../src/lib/api';
-import { dashboardToast } from '../../src/lib/dashboard-ui';
+import { dashboardToast } from '../../src/lib/ui/dashboard-ui';
 import { modelsResult, sendWithDefaultModel, tr } from './support/chat-page-harness';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 const { streamChat } = vi.hoisted(() => ({ streamChat: vi.fn() }));
-vi.mock('../../src/lib/api/workspace-chat-stream', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/lib/api/workspace-chat-stream')>();
+vi.mock('../../src/lib/api/endpoints/workspace-chat-stream', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/api/endpoints/workspace-chat-stream')>();
   return { ...actual, streamWorkspaceChat: streamChat };
 });
 

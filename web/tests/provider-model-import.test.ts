@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { mergeImportedModels } from '../src/lib/provider-model-import';
+import { mergeImportedModels } from '../src/lib/catalog/provider-model-import';
 
 const base = {
   available: true,

@@ -1,6 +1,6 @@
 import { createSignal, Match, onCleanup, Show, Switch } from 'solid-js';
 import { ArrowUpRight, LoaderCircle, ShieldCheck } from 'lucide-solid';
-import { openPopup } from '../../../lib/browser';
+import { openPopup } from '../../../lib/browser/browser';
 import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';

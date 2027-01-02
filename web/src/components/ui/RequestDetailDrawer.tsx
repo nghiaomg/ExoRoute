@@ -1,10 +1,10 @@
 import { createEffect, createSignal, For, Show, onCleanup } from 'solid-js';
-import { copyText } from '../../lib/clipboard';
-import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
+import { copyText } from '../../lib/browser/clipboard';
+import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { formatCostMicroUsd, formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import { modalLayer } from '../../lib/modal-layer';
-import { curlCommand, headerGroups, REQUEST_DRAWER_TABS, requestDocument, responseDocument, timingSegments, type RequestDrawerTab } from '../../lib/request-detail';
+import { modalLayer } from '../../lib/ui/modal-layer';
+import { curlCommand, headerGroups, REQUEST_DRAWER_TABS, requestDocument, responseDocument, timingSegments, type RequestDrawerTab } from '../../lib/requests/request-detail';
 import { isLiveRequest, type RequestLiveRow, type RequestLog } from '../../lib/types';
 import '../../styles/dialog.css';
 import './request-detail-drawer.css';

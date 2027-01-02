@@ -1,4 +1,4 @@
-import { storageGet, storageRemove, storageSet } from '../../lib/storage';
+import { storageGet, storageRemove, storageSet } from '../../lib/browser/storage';
 import type { WorkspaceChatModelOption } from '../../lib/types';
 
 export function splitModelId(id: string): { prefix: string; model: string } {

@@ -138,7 +138,7 @@ for (const filePath of svelteFiles) {
 for (const filePath of files) {
   if (!filePath.endsWith('.ts')) continue;
   const relative = relativePath(filePath);
-  if (relative === 'web/src/lib/clipboard.ts') continue;
+  if (relative === 'web/src/lib/browser/clipboard.ts') continue;
   const text = await readFile(filePath, 'utf8');
   if (text.includes('execCommand')) architectureIssues.push(`execCommand outside lib/clipboard.ts: ${relative}`);
 }

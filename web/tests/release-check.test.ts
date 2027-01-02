@@ -1,5 +1,5 @@
 /**
- * Unit tests for the release update check (src/lib/release-check.ts).
+ * Unit tests for the release update check (src/lib/release/release-check.ts).
  *
  * The check is best-effort UI sugar: every failure path must return null and
  * never throw, at most one request per hour may leave the browser, and a
@@ -39,7 +39,7 @@ function jsonResponse(payload: unknown, status = 200): Response {
 }
 
 test('parseVersionTag accepts the v-prefixed semver tags GitHub publishes and rejects everything else', async () => {
-  const { parseVersionTag } = await import('../src/lib/release-check');
+  const { parseVersionTag } = await import('../src/lib/release/release-check');
   assert.deepEqual(parseVersionTag('v0.1.2'), [0, 1, 2]);
   assert.deepEqual(parseVersionTag('0.2.10'), [0, 2, 10]);
   assert.deepEqual(parseVersionTag('  v1.0.0  '), [1, 0, 0]);
@@ -52,7 +52,7 @@ test('parseVersionTag accepts the v-prefixed semver tags GitHub publishes and re
 });
 
 test('isNewerRelease compares numerically and never flags equal or older tags', async () => {
-  const { isNewerRelease } = await import('../src/lib/release-check');
+  const { isNewerRelease } = await import('../src/lib/release/release-check');
   assert.equal(isNewerRelease('0.1.2', 'v0.1.3'), true, 'patch bump');
   assert.equal(isNewerRelease('0.1.2', 'v0.2.0'), true, 'minor bump');
   assert.equal(isNewerRelease('0.1.2', 'v1.0.0'), true, 'major bump');
@@ -64,7 +64,7 @@ test('isNewerRelease compares numerically and never flags equal or older tags', 
 });
 
 test('fetchLatestRelease maps the GitHub payload and stays silent on every failure path', async () => {
-  const { fetchLatestRelease } = await import('../src/lib/release-check');
+  const { fetchLatestRelease } = await import('../src/lib/release/release-check');
 
   const ok = await fetchLatestRelease({
     fetchImpl: (async () => releaseResponse('v0.1.3')) as typeof fetch,
@@ -119,7 +119,7 @@ function stubCheck(calls: string[], latest: string | null, url: string | null = 
 }
 
 test('checkForReleaseUpdate notifies only for a newer, not-dismissed release', async () => {
-  const { checkForReleaseUpdate, dismissRelease } = await import('../src/lib/release-check');
+  const { checkForReleaseUpdate, dismissRelease } = await import('../src/lib/release/release-check');
   installStorage();
   const calls: string[] = [];
   const options = { fetchImpl: stubCheck(calls, '0.1.3'), currentVersion: '0.1.2' };
@@ -136,7 +136,7 @@ test('checkForReleaseUpdate notifies only for a newer, not-dismissed release', a
 });
 
 test('checkForReleaseUpdate stays quiet when the dashboard is current or the check fails', async () => {
-  const { checkForReleaseUpdate } = await import('../src/lib/release-check');
+  const { checkForReleaseUpdate } = await import('../src/lib/release/release-check');
   installStorage();
 
   const same = await checkForReleaseUpdate({
@@ -159,7 +159,7 @@ test('checkForReleaseUpdate stays quiet when the dashboard is current or the che
 });
 
 test('checkForReleaseUpdate reuses the stored result for an hour instead of refetching', async () => {
-  const { checkForReleaseUpdate } = await import('../src/lib/release-check');
+  const { checkForReleaseUpdate } = await import('../src/lib/release/release-check');
   installStorage();
   const calls: string[] = [];
   let clock = 1_000_000;
@@ -181,7 +181,7 @@ test('checkForReleaseUpdate reuses the stored result for an hour instead of refe
 });
 
 test('corrupt stored state is ignored instead of throwing', async () => {
-  const { checkForReleaseUpdate } = await import('../src/lib/release-check');
+  const { checkForReleaseUpdate } = await import('../src/lib/release/release-check');
   const storage = installStorage();
   storage.set('exoroute.release-check', '{not json');
   storage.set('exoroute.dismissed-release', 'v0.9.9');
@@ -195,7 +195,7 @@ test('corrupt stored state is ignored instead of throwing', async () => {
 
 test('opt-out blocks every network request until re-enabled', async () => {
   const { checkForReleaseUpdate, fetchLatestRelease, isReleaseCheckEnabled, setReleaseCheckEnabled } =
-    await import('../src/lib/release-check');
+    await import('../src/lib/release/release-check');
   installStorage();
   const calls: string[] = [];
   const options = { fetchImpl: stubCheck(calls, '0.1.3'), currentVersion: '0.1.2', forceRefresh: true };

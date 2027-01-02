@@ -1,8 +1,8 @@
 import { Show, createEffect, onCleanup, createSignal } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { copyText } from '../../lib/clipboard';
-import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
-import { modalLayer } from '../../lib/modal-layer';
+import { copyText } from '../../lib/browser/clipboard';
+import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/ui/dashboard-ui';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import type { Translate } from '../../lib/format';
 import '../../styles/dialog.css';
 

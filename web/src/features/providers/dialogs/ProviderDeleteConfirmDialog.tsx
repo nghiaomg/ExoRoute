@@ -3,8 +3,8 @@ import { LoaderCircle } from 'lucide-solid';
 import { providerApi } from '../../../lib/api';
 import type { Translate } from '../../../lib/format';
 import type { Provider } from '../../../lib/types';
-import { modalLayer } from '../../../lib/modal-layer';
-import { showDashboardToast } from '../../../lib/dashboard-ui';
+import { modalLayer } from '../../../lib/ui/modal-layer';
+import { showDashboardToast } from '../../../lib/ui/dashboard-ui';
 import { buttonClass } from '../../../components/ui/button-classes';
 
 interface ProviderDeleteConfirmDialogSolidProps {

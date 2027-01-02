@@ -1,6 +1,6 @@
 
 
-import { storageGet, storageSet } from './storage';
+import { storageGet, storageSet } from './browser/storage';
 import { en } from './locales/en';
 export { en };
 

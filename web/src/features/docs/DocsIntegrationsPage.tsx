@@ -1,7 +1,7 @@
 import { ArrowRight, ExternalLink } from 'lucide-solid';
 import type { Locale } from '../../lib/i18n';
 import { t } from '../../lib/i18n';
-import { pagePaths } from '../../lib/navigation';
+import { pagePaths } from '../../lib/navigation/navigation';
 import { docsCopy } from './docsCopy';
 import DocsCodeBlockSolid from './DocsCodeBlock';
 

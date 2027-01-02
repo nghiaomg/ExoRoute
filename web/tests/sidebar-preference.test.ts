@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { getStoredSidebarCollapsed, saveSidebarCollapsed } from '../src/lib/sidebar';
+import { getStoredSidebarCollapsed, saveSidebarCollapsed } from '../src/lib/navigation/sidebar';
 
 function withLocalStorage<T>(storage: Storage | undefined, run: () => T): T {
   const original = globalThis.localStorage;

@@ -1,8 +1,8 @@
 import type { Locale } from '../../lib/i18n';
-import type { DocsPage } from '../../lib/navigation';
+import type { DocsPage } from '../../lib/navigation/navigation';
 import { localizeDocsCopy } from './docsTranslations';
 import { gatewayOrigin } from '../../lib/format';
-import { defaultGatewayAddress } from '../../lib/app-router';
+import { defaultGatewayAddress } from '../../lib/navigation/app-router';
 
 export interface DocsCodeSample {
   label: string;

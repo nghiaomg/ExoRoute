@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 import { canonicalRoute, featureComponentLoader, pageTitle, pageUsesShell } from '../src/app/feature-registry';
-import { dashboardPathFor } from '../src/lib/app-router';
-import { pageAfterLogin, pageFromPath } from '../src/lib/navigation';
+import { dashboardPathFor } from '../src/lib/navigation/app-router';
+import { pageAfterLogin, pageFromPath } from '../src/lib/navigation/navigation';
 
 test('provider detail has a path route like /providers/:id', () => {
   assert.equal(pageFromPath('/providers/openai'), 'provider-detail:openai');

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { dashboardPages, pageFromPath, pagePaths } from '../src/lib/navigation';
+import { dashboardPages, pageFromPath, pagePaths } from '../src/lib/navigation/navigation';
 import { featureComponentLoader, pageUsesShell } from '../src/app/feature-registry';
 
 test('every dashboard page round-trips through its declared path', () => {
