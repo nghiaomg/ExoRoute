@@ -85,7 +85,7 @@ curl http://127.0.0.1:8686/v1/chat/completions \
   <tr>
     <td align="center" width="50%">
       <img src="assets/readme/requests.gif" alt="Requests page" width="100%"><br>
-      <sub><b>Requests</b>: open any request to see its details and timing</sub>
+      <sub><b>Requests</b>: watch live traffic and failover, and open any request for its details</sub>
     </td>
     <td align="center" width="50%">
       <img src="assets/readme/api-keys.gif" alt="API keys page" width="100%"><br>
