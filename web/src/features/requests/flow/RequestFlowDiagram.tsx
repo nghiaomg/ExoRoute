@@ -57,9 +57,12 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
     return offset ? { ...box, x: box.x + offset.x, y: box.y + offset.y } : box;
   };
   const boxes = createMemo(() => new Map([layout().client, layout().gateway, ...layout().targets].map((box) => [box.id, place(box)])));
+  const streaming = (id: string) => id === MORE
+    ? providers().some((provider) => provider.active > 0 && !providersById().has(provider.id))
+    : (providersById().get(id.slice(2))?.active ?? 0) > 0;
   const edges = createMemo(() => [
     { from: 'client', to: 'gateway', active: props.activeCount > 0 },
-    ...targetIds().map((id) => ({ from: 'gateway', to: id, active: (providersById().get(id.slice(2))?.active ?? 0) > 0 })),
+    ...targetIds().map((id) => ({ from: 'gateway', to: id, active: streaming(id) })),
   ]);
   const edgeState = (from: string, to: string) => {
     const focus = highlight() || (props.selectedProviderId ? `p:${props.selectedProviderId}` : '');

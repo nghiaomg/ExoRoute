@@ -77,6 +77,18 @@ describe('requests flow diagram', () => {
     expect(node('more')?.textContent).toBe('Show 2 more');
   });
 
+  test('edges are marked as streaming only where a stream is in flight, including folded providers', async () => {
+    const { node, start, container } = setup();
+    await waitFor(() => expect(node('p:p1')?.textContent).toContain('Provider p1'));
+    const active = (id: string) => container.querySelector(`[data-edge="${id}"]`)?.getAttribute('data-active');
+    expect(active('p:p1')).toBeNull();
+    expect(active('more')).toBeNull();
+    for (const [index, id] of ids.slice(0, 4).entries()) start(id, `s${index}`);
+    await waitFor(() => expect(active('more')).toBe('true'));
+    expect(active('p:p1')).toBe('true');
+    expect(active('gateway')).toBe('true');
+  });
+
   test('dragging moves the gateway but never a ranked provider, and reset restores it', async () => {
     const { node, container } = setup();
     await waitFor(() => expect(node('p:p1')).not.toBeNull());
