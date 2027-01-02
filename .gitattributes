@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.gif binary
+*.webp binary
+*.woff2 binary
+Cargo.lock linguist-generated
+web/package-lock.json linguist-generated

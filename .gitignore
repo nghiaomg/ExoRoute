@@ -3,7 +3,6 @@
 
 # Frontend dependencies and generated build output
 /web/node_modules/
-/web/.svelte-kit/
 /web/dist/
 
 # npm launcher downloaded binary
@@ -93,9 +92,9 @@ docs/*
 !docs/architecture/
 !docs/architecture/**
 
-# Generated page mockups (rebuilt by sketch/build-pages.mjs)
-/sketch/*.html
-!/sketch/main.html
+# Evidence for security changes.
+!docs/security/
+!docs/security/**
 
 # Locally built release binary dropped at the repo root
 /exoroute

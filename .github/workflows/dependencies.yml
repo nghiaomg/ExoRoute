@@ -1,0 +1,65 @@
+name: Dependencies
+
+# Advisories appear without a commit, so this also runs on a schedule.
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  push:
+    branches:
+      - develop
+      - main
+    paths:
+      - Cargo.lock
+      - deny.toml
+      - web/package-lock.json
+      - .github/workflows/dependencies.yml
+  pull_request:
+    paths:
+      - Cargo.lock
+      - deny.toml
+      - web/package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust dependencies
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        with:
+          toolchain: 1.88.0
+
+      - name: Cache cargo-deny
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          cache-targets: false
+          cache-all-crates: true
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked --version 0.18.3
+
+      - name: Check advisories, licenses and sources
+        run: cargo deny check
+
+  dashboard:
+    name: Dashboard dependencies
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 22
+
+      - name: Check advisories
+        working-directory: web
+        run: npm audit --audit-level=high
