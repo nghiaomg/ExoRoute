@@ -56,6 +56,13 @@ pub(super) fn encode(request: &CanonicalRequest, model: &str) -> Result<Value, S
     Ok(result)
 }
 
+fn reasoning_details(message: &Message) -> Option<&Vec<Value>> {
+    message.content.iter().find_map(|block| match block {
+        ContentBlock::ReasoningDetails { details } => Some(details),
+        _ => None,
+    })
+}
+
 pub(crate) fn encode_chat_message(message: &Message) -> Value {
     if matches!(message.role, Role::Tool)
         && let Some(ContentBlock::ToolResult {
@@ -73,7 +80,10 @@ pub(crate) fn encode_chat_message(message: &Message) -> Value {
     let visible_content: Vec<&ContentBlock> = message
         .content
         .iter()
-        .filter(|block| !assistant_message || !matches!(block, ContentBlock::Reasoning { .. }))
+        .filter(|block| {
+            !matches!(block, ContentBlock::ReasoningDetails { .. })
+                && (!assistant_message || !matches!(block, ContentBlock::Reasoning { .. }))
+        })
         .collect();
     let calls: Vec<Value> = message.content.iter().filter_map(|block| match block {
         ContentBlock::ToolCall {id,name,arguments} => Some(json!({"id":id,"type":"function","function":{"name":name,"arguments":arguments.to_string()}})), _ => None
@@ -118,6 +128,9 @@ pub(crate) fn encode_chat_message(message: &Message) -> Value {
             .join("\n");
         if !reasoning_content.is_empty() {
             result["reasoning_content"] = json!(reasoning_content);
+        }
+        if let Some(details) = reasoning_details(message) {
+            result["reasoning_details"] = json!(details);
         }
     }
     if !calls.is_empty() {
@@ -250,7 +263,8 @@ fn attach_chat_metadata(message: &Message, encoded: &mut Vec<Value>) {
         })
         .collect::<Vec<_>>()
         .join("\n");
-    if calls.is_empty() && reasoning.is_empty() && message.name.is_none() {
+    let details = reasoning_details(message);
+    if calls.is_empty() && reasoning.is_empty() && details.is_none() && message.name.is_none() {
         return;
     }
     if !encoded
@@ -274,6 +288,9 @@ fn attach_chat_metadata(message: &Message, encoded: &mut Vec<Value>) {
         }
         if !reasoning.is_empty() {
             target["reasoning_content"] = json!(reasoning);
+        }
+        if let Some(details) = details {
+            target["reasoning_details"] = json!(details);
         }
     }
     if let Some(name) = &message.name {
@@ -335,7 +352,7 @@ pub(crate) fn content_to_chat(block: &ContentBlock) -> Option<Value> {
         }
         ContentBlock::Reasoning { text } => Some(json!({"type":"text","text":text})),
         ContentBlock::Thinking { .. } | ContentBlock::RedactedThinking { .. } => None,
-        ContentBlock::ToolCall { .. } => None,
+        ContentBlock::ToolCall { .. } | ContentBlock::ReasoningDetails { .. } => None,
     }
 }
 

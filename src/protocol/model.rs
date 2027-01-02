@@ -184,6 +184,10 @@ pub enum ContentBlock {
     Reasoning {
         text: String,
     },
+    /// OpenRouter's structured reasoning, replayed verbatim on later turns.
+    ReasoningDetails {
+        details: Vec<Value>,
+    },
 }
 
 /// Provider-specific handling for Anthropic thinking blocks in request history.

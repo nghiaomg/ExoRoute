@@ -31,6 +31,7 @@ pub(in crate::protocol) fn encode_request(
         if matches!(message.role, Role::System | Role::Developer) {
             for block in &message.content {
                 match block {
+                    ContentBlock::ReasoningDetails { .. } => {}
                     ContentBlock::Text { text } | ContentBlock::Reasoning { text } => {
                         system_parts.push(json!({"text": text}));
                     }
@@ -60,6 +61,7 @@ pub(in crate::protocol) fn encode_request(
         let mut parts = Vec::new();
         for block in &message.content {
             match block {
+                ContentBlock::ReasoningDetails { .. } => {}
                 ContentBlock::Text { text } | ContentBlock::Reasoning { text } => {
                     if is_tool_message {
                         return Err(

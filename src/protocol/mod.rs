@@ -57,7 +57,7 @@ pub(crate) use stream_extract::{
 pub(crate) use thinking::INTERNAL_THINKING_BLOCK_TYPE;
 pub(crate) use thinking::{
     contains_thinking_block, finalize_thinking_payload, internal_thinking_block,
-    parse_reasoning_content, parse_responses_reasoning_item,
+    parse_reasoning_content, parse_reasoning_details, parse_responses_reasoning_item,
 };
 pub fn decode_request(protocol: Protocol, body: &Value) -> Result<CanonicalRequest, String> {
     request_decoding::decode_request(protocol, body)
@@ -79,6 +79,15 @@ pub fn encode_upstream_request(
     model: &str,
 ) -> Result<Value, String> {
     encode_upstream_request_with_thinking(protocol, request, model, ThinkingHandling::Preserve)
+}
+
+/// `reasoning_details` is an OpenRouter extension that strict upstreams reject.
+pub(crate) fn strip_reasoning_details(body: &mut Value) {
+    if let Some(messages) = body.get_mut("messages").and_then(Value::as_array_mut) {
+        for message in messages.iter_mut().filter_map(Value::as_object_mut) {
+            message.remove("reasoning_details");
+        }
+    }
 }
 
 pub fn encode_upstream_request_with_thinking(

@@ -22,13 +22,20 @@ pub(in crate::gateway::streaming) fn handle_chat_frame(
         return Err(StreamError::new(error));
     }
     shared::ensure_messages_client_start(state, config, output);
-    if let Some(reasoning) = extract_chat_stream_reasoning_delta(&frame.value) {
-        state.saw_output = true;
+    let reasoning = extract_chat_stream_reasoning_delta(&frame.value);
+    let details = extract_chat_stream_reasoning_details(&frame.value).filter(|_| {
+        client_stream_encoder(config.client_protocol)
+            .expect("every client protocol registers a stream encoder")
+            .is_chat_client()
+    });
+    if reasoning.is_some() || details.is_some() {
+        state.saw_output |= reasoning.is_some();
         shared::ensure_plain_start(state, config, output);
         output.push(Bytes::from(encode_chat_stream_reasoning_delta(
             &state.upstream_id,
             &config.model,
             reasoning,
+            details,
         )));
     }
     shared::text_branch(frame, state, config, output)?;

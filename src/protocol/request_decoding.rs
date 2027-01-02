@@ -85,6 +85,11 @@ fn decode_chat_request(body: &Value) -> Result<CanonicalRequest, String> {
         {
             content.push(ContentBlock::Reasoning { text: reasoning });
         }
+        if matches!(role, Role::Assistant)
+            && let Some(details) = parse_reasoning_details(raw.get("reasoning_details"))?
+        {
+            content.push(ContentBlock::ReasoningDetails { details });
+        }
         content.extend(parse_content(raw.get("content"))?);
         if let Some(calls) = raw.get("tool_calls").and_then(Value::as_array) {
             for call in calls {

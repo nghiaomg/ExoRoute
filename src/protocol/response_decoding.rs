@@ -220,6 +220,7 @@ fn content_block_has_output(block: &ContentBlock) -> bool {
         ContentBlock::GeneratedImage { data, .. } => !data.trim().is_empty(),
         ContentBlock::ToolCall { name, .. } => !name.trim().is_empty(),
         ContentBlock::ToolResult { content, .. } => content.iter().any(content_block_has_output),
+        ContentBlock::ReasoningDetails { .. } => false,
     }
 }
 
@@ -239,8 +240,16 @@ fn decode_chat_response(v: &Value, requested_model: &str) -> Result<CanonicalRes
         .get("message")
         .ok_or("chat response has no message")?;
     let mut content = Vec::new();
-    if let Some(reasoning) = parse_reasoning_content(raw.get("reasoning_content"))? {
+    // OpenRouter names the plain reasoning text `reasoning`.
+    let reasoning = raw
+        .get("reasoning_content")
+        .filter(|value| !value.is_null())
+        .or_else(|| raw.get("reasoning"));
+    if let Some(reasoning) = parse_reasoning_content(reasoning)? {
         content.push(ContentBlock::Reasoning { text: reasoning });
+    }
+    if let Some(details) = parse_reasoning_details(raw.get("reasoning_details"))? {
+        content.push(ContentBlock::ReasoningDetails { details });
     }
     content.extend(parse_content(raw.get("content"))?);
     if let Some(calls) = raw.get("tool_calls").and_then(Value::as_array) {

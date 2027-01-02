@@ -78,3 +78,13 @@ pub(crate) fn internal_thinking_block(block: &ContentBlock) -> Value {
         _ => Value::Null,
     }
 }
+
+pub(crate) fn parse_reasoning_details(value: Option<&Value>) -> Result<Option<Vec<Value>>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Array(details)) if details.iter().all(Value::is_object) => {
+            Ok((!details.is_empty()).then(|| details.clone()))
+        }
+        Some(_) => Err("reasoning_details must be an array of objects".to_owned()),
+    }
+}

@@ -152,6 +152,7 @@ pub(crate) fn content_to_anthropic(block: &ContentBlock) -> Option<Value> {
             extend_object_fields(&mut value, extra);
             Some(value)
         }
+        ContentBlock::ReasoningDetails { .. } => None,
     }
 }
 

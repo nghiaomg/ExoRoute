@@ -183,7 +183,8 @@ impl ClientStreamEncoder for ChatStreamEncoder {
         Some(Bytes::from(encode_chat_stream_reasoning_delta(
             response_id,
             model,
-            text,
+            Some(text),
+            None,
         )))
     }
 

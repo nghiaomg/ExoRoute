@@ -9,6 +9,7 @@ mod history;
 mod media;
 mod model_effort;
 mod native_options;
+mod reasoning_details;
 mod responses_output;
 mod thinking_blocks;
 mod thinking_options;
