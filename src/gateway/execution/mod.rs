@@ -1,7 +1,10 @@
 use super::model_alias::apply_combo_routing;
+use super::quota_rules::apply_quota_rules;
 use super::request_preparation::{
     GatewayRequestPreparation, GatewayRequestPreparationError, Target,
 };
+use crate::infra::db::stores::access::ApiKeyStore;
+use crate::infra::storage::Field;
 
 /// Preparation plus pluggable combo ordering. The stored strategy is read
 /// once per request; storage failures are logged and leave the already-valid
@@ -16,7 +19,8 @@ pub(super) async fn prepare_gateway_request(
     let key_id = prepared.request_api_key_id.clone();
     // Strategy and weights come from the same flattened route read that
     // produced the targets, so duplicate combo names cannot cross-apply.
-    let quota = if prepared.combo_strategy == "highest_quota" {
+    let rules = prepared.quota_rules;
+    let quota = if prepared.combo_strategy == "highest_quota" || rules.active() {
         let provider_ids: Vec<String> = prepared
             .targets
             .iter()
@@ -40,12 +44,47 @@ pub(super) async fn prepare_gateway_request(
     ) {
         tracing::warn!(%error, route = %alias, "could not apply combo routing strategy");
     }
+    if rules.active() {
+        let priority =
+            rules.reserve_percent.is_some() && is_priority_key(&state, key_id.as_deref()).await;
+        if !apply_quota_rules(
+            &mut prepared.targets,
+            rules,
+            priority,
+            &quota,
+            crate::support::clock::unix_seconds(),
+        ) {
+            return Err(GatewayRequestPreparationError::Client {
+                status: StatusCode::TOO_MANY_REQUESTS,
+                message: format!("the remaining quota of '{alias}' is reserved for priority keys"),
+            });
+        }
+    }
     if let Some(key_id) = key_id {
         state.alert(crate::state::AlertEvent::BudgetThreshold {
             key_id: key_id.clone(),
         });
     }
     Ok(prepared)
+}
+
+/// Fails closed: a key that cannot be read does not get the reserve.
+async fn is_priority_key(state: &crate::state::GatewayRuntime, key_id: Option<&str>) -> bool {
+    let Some(key_id) = key_id.map(str::to_owned) else {
+        return false;
+    };
+    let read = state
+        .db()
+        .read(move |transaction| {
+            Ok(transaction
+                .api_key_record(&key_id)?
+                .is_some_and(|record| matches!(record.field("priority"), Some(Field::Bool(true)))))
+        })
+        .await;
+    read.unwrap_or_else(|error| {
+        tracing::warn!(%error, "could not read API key priority");
+        false
+    })
 }
 use super::{
     ApiKeyScope, GatewayExecutionSettings, GatewayRequestLog, GatewayResourceLimits,

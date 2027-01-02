@@ -2205,4 +2205,12 @@ export const hi: Catalog = {
   "Through gateway": "गेटवे के ज़रिए",
   "Connected. Paste another key to switch.": "जुड़ गया। बदलने के लिए दूसरी कुंजी चिपकाएँ।",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "कुंजी केवल इस टैब की मेमोरी में रहती है। अनुरोध किसी भी क्लाइंट की तरह बिल और लॉग होते हैं।",
+  "Quota priority": "कोटा प्राथमिकता",
+  "May use reserved quota": "आरक्षित कोटा इस्तेमाल कर सकती है",
+  "Quota rules": "कोटा नियम",
+  "Reserve for priority keys (%)": "प्राथमिकता कुंजियों के लिए आरक्षित (%)",
+  "Try last at or below (%)": "इस % या कम पर आख़िर में आज़माएँ",
+  "Off": "बंद",
+  "Try quota that resets within 2 hours first": "2 घंटे में रीसेट होने वाला कोटा पहले",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "कोटा हर प्रदाता की सबसे अच्छी कुंजी से पढ़ा जाता है। हाल की रीडिंग न होने पर कम नहीं माना जाता।",
 };

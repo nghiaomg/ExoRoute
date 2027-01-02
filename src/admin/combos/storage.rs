@@ -34,6 +34,19 @@ pub(super) fn route_record(input: &ComboInput) -> Result<Record, StorageError> {
             "retry_until_success",
             Field::Bool(input.retry_until_success),
         )
+        .with(
+            "quota_reserve_percent",
+            input
+                .quota_reserve_percent
+                .map_or(Field::Null, |value| Field::I64(value.into())),
+        )
+        .with(
+            "quota_avoid_percent",
+            input
+                .quota_avoid_percent
+                .map_or(Field::Null, |value| Field::I64(value.into())),
+        )
+        .with("quota_prefer_reset", Field::Bool(input.quota_prefer_reset))
         .with("created_at", Field::Text(now.clone()))
         .with("updated_at", Field::Text(now)))
 }

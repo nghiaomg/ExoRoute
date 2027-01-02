@@ -26,6 +26,7 @@ impl Orchestrator {
             request_id,
             combo_strategy: _,
             combo_weights: _,
+            quota_rules: _,
             combo_route_id,
             request_api_key_id,
             adapter_session_id,

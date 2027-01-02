@@ -2199,4 +2199,12 @@ export const vi: Record<TranslationKey, string> = {
   "Through gateway": "Qua gateway",
   "Connected. Paste another key to switch.": "Đã kết nối. Dán key khác để đổi.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "Key chỉ nằm trong bộ nhớ tab này. Request bị tính phí và ghi log như client bình thường.",
+  "Quota priority": "Ưu tiên quota",
+  "May use reserved quota": "Được dùng quota dự phòng",
+  "Quota rules": "Quy tắc quota",
+  "Reserve for priority keys (%)": "Dành riêng cho key ưu tiên (%)",
+  "Try last at or below (%)": "Thử sau cùng khi còn ≤ (%)",
+  "Off": "Tắt",
+  "Try quota that resets within 2 hours first": "Ưu tiên quota sẽ reset trong 2 giờ",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "Quota lấy theo key còn nhiều nhất của mỗi provider. Provider chưa có số liệu mới không bị coi là sắp cạn.",
 };

@@ -68,6 +68,9 @@ pub mod route_fields {
     pub const ACCEPTED_PROTOCOLS: &str = "accepted_protocols";
     pub const ENABLED: &str = "enabled";
     pub const RETRY_UNTIL_SUCCESS: &str = "retry_until_success";
+    pub const QUOTA_RESERVE_PERCENT: &str = "quota_reserve_percent";
+    pub const QUOTA_AVOID_PERCENT: &str = "quota_avoid_percent";
+    pub const QUOTA_PREFER_RESET: &str = "quota_prefer_reset";
 }
 
 pub mod route_target_fields {

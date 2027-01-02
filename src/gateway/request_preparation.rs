@@ -2,6 +2,7 @@ pub(super) use super::model_alias::{ProviderModelAliasResolution, resolve_provid
 pub(super) use crate::infra::db::route_plan::Target;
 use crate::{
     config::{GatewayResourceLimits, MAX_ROUTE_TARGETS},
+    infra::db::route_plan::QuotaRules,
     infra::db::{
         route_plan::{FlattenIssue, StoredRoute, load_stored_route},
         stores::RouteStore,
@@ -30,6 +31,7 @@ pub(super) struct PreparedGatewayRequest {
     pub(super) route_alias: String,
     pub(super) targets: Vec<Target>,
     pub(super) retry_until_success: bool,
+    pub(super) quota_rules: QuotaRules,
     pub(super) background_continuity: bool,
 }
 
@@ -135,14 +137,20 @@ pub(super) async fn prepare_gateway_request(
     let route_alias = canonical.model.clone();
     let background_continuity =
         resource_limits.stream_continuity_enabled && !api_key_present && canonical.stream;
-    let (mut targets, retry_until_success, combo_strategy, combo_weights, combo_route_id) =
-        resolve_gateway_targets(
-            &state,
-            &route_alias,
-            client_protocol,
-            target_rotation_offset,
-        )
-        .await?;
+    let (
+        mut targets,
+        retry_until_success,
+        combo_strategy,
+        combo_weights,
+        combo_route_id,
+        quota_rules,
+    ) = resolve_gateway_targets(
+        &state,
+        &route_alias,
+        client_protocol,
+        target_rotation_offset,
+    )
+    .await?;
     // Enforce the key scope before any target is prepared or dispatched, so a
     // denied request never reaches an upstream provider.
     apply_api_key_scope(api_key_scope.as_deref(), &route_alias, &mut targets)?;
@@ -152,6 +160,7 @@ pub(super) async fn prepare_gateway_request(
         combo_strategy,
         combo_weights,
         combo_route_id,
+        quota_rules,
         request_api_key_id,
         adapter_session_id,
         canonical,
@@ -211,86 +220,89 @@ async fn resolve_gateway_targets(
         String,
         std::collections::HashMap<String, u32>,
         String,
+        QuotaRules,
     ),
     GatewayRequestPreparationError,
 > {
     let route = load_route_for_alias(state.db(), route_alias, client_protocol)
         .await
         .map_err(GatewayRequestPreparationError::Database)?;
-    let (strategy, mut targets, retry_until_success, weights, route_id) = if let Some(route) = route
-    {
-        if !route.enabled {
-            return Err(GatewayRequestPreparationError::Client {
-                status: StatusCode::NOT_FOUND,
-                message: format!("no enabled route for model '{route_alias}'"),
-            });
-        }
-        if !route
-            .accepted_protocols
-            .iter()
-            .any(|protocol| protocol == client_protocol.as_str())
-        {
-            return Err(GatewayRequestPreparationError::Client {
-                status: StatusCode::NOT_FOUND,
-                message: format!(
-                    "route '{route_alias}' does not accept {}",
-                    client_protocol.as_str()
-                ),
-            });
-        }
-        if let Some(issue) = &route.flatten_issue {
-            tracing::warn!(
-                route = %route_alias,
-                combo = ?issue.combo_id(),
-                issue = ?issue,
-                "stored route cannot be routed"
-            );
-            let message = match issue {
-                FlattenIssue::TooManyTargets { expanded } => format!(
-                    "route expands to {expanded} targets; the maximum is {MAX_ROUTE_TARGETS}"
-                ),
-                FlattenIssue::Missing { .. }
-                | FlattenIssue::Cycle { .. }
-                | FlattenIssue::Depth { .. } => {
-                    "route has invalid nested combo references".to_owned()
-                }
-            };
-            return Err(GatewayRequestPreparationError::Client {
-                status: StatusCode::SERVICE_UNAVAILABLE,
-                message,
-            });
-        }
-        let route_weights = route.weights.clone();
-        let route_id = route.route_id.clone();
-        (
-            route.strategy,
-            route.targets,
-            route.retry_until_success,
-            route_weights,
-            route_id,
-        )
-    } else {
-        match resolve_provider_model_alias(state.db(), route_alias)
-            .await
-            .map_err(GatewayRequestPreparationError::Database)?
-        {
-            ProviderModelAliasResolution::Found(target) => (
-                "priority".to_owned(),
-                vec![target],
-                false,
-                Default::default(),
-                String::new(),
-            ),
-            ProviderModelAliasResolution::NotFound => {
+    let (strategy, mut targets, retry_until_success, weights, route_id, quota_rules) =
+        if let Some(route) = route {
+            if !route.enabled {
+                return Err(GatewayRequestPreparationError::Client {
+                    status: StatusCode::NOT_FOUND,
+                    message: format!("no enabled route for model '{route_alias}'"),
+                });
+            }
+            if !route
+                .accepted_protocols
+                .iter()
+                .any(|protocol| protocol == client_protocol.as_str())
+            {
                 return Err(GatewayRequestPreparationError::Client {
                     status: StatusCode::NOT_FOUND,
                     message: format!(
-                        "no enabled route or imported provider model for '{route_alias}'"
+                        "route '{route_alias}' does not accept {}",
+                        client_protocol.as_str()
                     ),
                 });
             }
-        }
-    };
+            if let Some(issue) = &route.flatten_issue {
+                tracing::warn!(
+                    route = %route_alias,
+                    combo = ?issue.combo_id(),
+                    issue = ?issue,
+                    "stored route cannot be routed"
+                );
+                let message = match issue {
+                    FlattenIssue::TooManyTargets { expanded } => format!(
+                        "route expands to {expanded} targets; the maximum is {MAX_ROUTE_TARGETS}"
+                    ),
+                    FlattenIssue::Missing { .. }
+                    | FlattenIssue::Cycle { .. }
+                    | FlattenIssue::Depth { .. } => {
+                        "route has invalid nested combo references".to_owned()
+                    }
+                };
+                return Err(GatewayRequestPreparationError::Client {
+                    status: StatusCode::SERVICE_UNAVAILABLE,
+                    message,
+                });
+            }
+            let route_weights = route.weights.clone();
+            let route_id = route.route_id.clone();
+            (
+                route.strategy,
+                route.targets,
+                route.retry_until_success,
+                route_weights,
+                route_id,
+                route.quota_rules,
+            )
+        } else {
+            match resolve_provider_model_alias(state.db(), route_alias)
+                .await
+                .map_err(GatewayRequestPreparationError::Database)?
+            {
+                ProviderModelAliasResolution::Found(target) => (
+                    "priority".to_owned(),
+                    vec![target],
+                    false,
+                    Default::default(),
+                    String::new(),
+                    QuotaRules::default(),
+                ),
+                ProviderModelAliasResolution::NotFound => {
+                    return Err(GatewayRequestPreparationError::Client {
+                        status: StatusCode::NOT_FOUND,
+                        message: format!(
+                            "no enabled route or imported provider model for '{route_alias}'"
+                        ),
+                    });
+                }
+            }
+        };
     targets.retain(|target| target.enabled);
     if targets.is_empty() {
         return Err(GatewayRequestPreparationError::Client {
@@ -314,7 +326,14 @@ async fn resolve_gateway_targets(
     } else {
         order_priority_targets(&mut targets, target_rotation_offset);
     }
-    Ok((targets, retry_until_success, strategy, weights, route_id))
+    Ok((
+        targets,
+        retry_until_success,
+        strategy,
+        weights,
+        route_id,
+        quota_rules,
+    ))
 }
 
 /// Rotates the target list for a retry.

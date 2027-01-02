@@ -4,6 +4,7 @@
 //! endpoint, so fresh cache entries are reused and only stale keys hit upstream.
 
 use super::super::usage::{account_view_for_key, read_provider_key_page, usage_key_from_row};
+use crate::infra::db::route_plan::QuotaRules;
 use crate::infra::db::stores::{ProviderReadStore, RouteStore};
 use crate::infra::storage::StorageError;
 use crate::provider_adapters;
@@ -95,14 +96,16 @@ async fn usage_provider_ids(admin: &AdminRuntime) -> Result<Vec<String>, Storage
         .await
 }
 
-/// Providers that at least one `highest_quota` combo targets, in stable order.
+/// Providers targeted by a combo that routes on quota, in stable order.
 async fn quota_routed_provider_ids(admin: &AdminRuntime) -> Result<Vec<String>, StorageError> {
     admin
         .db
         .read(|transaction| {
             let mut providers = BTreeSet::new();
             for (route_id, route) in transaction.all_routes(MAX_ROUTES_SCANNED)? {
-                if route.text("strategy")? != "highest_quota" {
+                if route.text("strategy")? != "highest_quota"
+                    && !QuotaRules::from_record(&route)?.active()
+                {
                     continue;
                 }
                 for (_, target) in transaction.route_targets(&route_id, MAX_TARGETS_PER_ROUTE)? {

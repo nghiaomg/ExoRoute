@@ -35,6 +35,7 @@ interface ApiKeysState {
   newBudget: string;
   newExpiresAt: string;
   newRpm: string;
+  newPriority: boolean;
   createdKey: { name: string; key: string } | null;
   editTarget: GatewayApiKey | null;
   editName: string;
@@ -44,6 +45,7 @@ interface ApiKeysState {
   editBudget: string;
   editExpiresAt: string;
   editRpm: string;
+  editPriority: boolean;
   confirmTarget: GatewayApiKey | null;
   confirmMode: 'disable' | 'delete';
   rotateTarget: GatewayApiKey | null;
@@ -60,8 +62,8 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     keys: [], nextCursor: null, stats: null, providerOptions: [], metrics: {}, loading: true, error: '',
     searchQuery: '', statusFilter: 'all', scopeFilter: 'all', sortBy: 'traffic', range: '1d',
     keyDialogOpen: false, editDialogOpen: false, confirmDialogOpen: false,
-    newName: '', newModels: '', newProviders: [], newBudget: '', newExpiresAt: '', newRpm: '', createdKey: null,
-    editTarget: null, editName: '', editModels: '', editProviders: [], editEnabled: true, editBudget: '', editExpiresAt: '', editRpm: '',
+    newName: '', newModels: '', newProviders: [], newBudget: '', newExpiresAt: '', newRpm: '', newPriority: false, createdKey: null,
+    editTarget: null, editName: '', editModels: '', editProviders: [], editEnabled: true, editBudget: '', editExpiresAt: '', editRpm: '', editPriority: false,
     confirmTarget: null, confirmMode: 'disable', rotateTarget: null, rotateDialogOpen: false, menuKey: null, secretDialogOpen: false, busy: false,
   });
   let controller: AbortController | null = null;
@@ -157,15 +159,16 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
   function dispose(): void { controller?.abort(); controller = null; }
 
   function openCreate(): void {
-    setState({ newName: '', newModels: '', newProviders: [], newBudget: '', newExpiresAt: '', newRpm: '', createdKey: null, keyDialogOpen: true });
+    setState({ newName: '', newModels: '', newProviders: [], newBudget: '', newExpiresAt: '', newRpm: '', newPriority: false, createdKey: null, keyDialogOpen: true });
   }
   function createScopePayload() {
-    const scope: { allowed_models: string[]; allowed_provider_ids: string[]; max_cost_micro_usd?: number | null; expires_at?: string | null; rpm?: number | null } = {
+    const scope: { allowed_models: string[]; allowed_provider_ids: string[]; max_cost_micro_usd?: number | null; expires_at?: string | null; rpm?: number | null; priority?: boolean } = {
       allowed_models: parseModelRules(state.newModels), allowed_provider_ids: state.newProviders,
     };
     if (state.newBudget.trim()) scope.max_cost_micro_usd = usdToMicros(state.newBudget);
     if (state.newExpiresAt.trim()) scope.expires_at = localInputToIso(state.newExpiresAt);
     if (state.newRpm.trim()) scope.rpm = Number(state.newRpm);
+    if (state.newPriority) scope.priority = true;
     return scope;
   }
   async function submitCreate(event: SubmitEvent): Promise<void> {
@@ -186,7 +189,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     catch { showDashboardToast(translate('Copy failed')); }
   }
   function openEdit(key: GatewayApiKey): void {
-    setState({ editTarget: key, editName: key.name, editModels: modelRulesText(key.allowed_models), editProviders: [...(key.allowed_provider_ids ?? [])], editEnabled: key.enabled, editBudget: microsToUsd(key.max_cost_micro_usd), editExpiresAt: isoToLocalInput(key.expires_at), editRpm: key.rpm == null ? '' : String(key.rpm), editDialogOpen: true });
+    setState({ editTarget: key, editName: key.name, editModels: modelRulesText(key.allowed_models), editProviders: [...(key.allowed_provider_ids ?? [])], editEnabled: key.enabled, editBudget: microsToUsd(key.max_cost_micro_usd), editExpiresAt: isoToLocalInput(key.expires_at), editRpm: key.rpm == null ? '' : String(key.rpm), editPriority: key.priority === true, editDialogOpen: true });
   }
   async function submitEdit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -202,6 +205,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
         max_cost_micro_usd: state.editBudget.trim() ? usdToMicros(state.editBudget) : null,
         expires_at: state.editExpiresAt.trim() ? localInputToIso(state.editExpiresAt) : null,
         rpm: state.editRpm.trim() ? Number(state.editRpm) : null,
+        priority: state.editPriority,
       });
       setState('editDialogOpen', false);
       showDashboardToast(translate('Key updated'));
@@ -278,6 +282,8 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     get newProviders() { return state.newProviders; }, set newProviders(value: string[]) { setState('newProviders', value); },
     get newBudget() { return state.newBudget; }, set newBudget(value: string) { setState('newBudget', value); },
     get newExpiresAt() { return state.newExpiresAt; }, set newExpiresAt(value: string) { setState('newExpiresAt', value); },
+    get newPriority() { return state.newPriority; }, set newPriority(value: boolean) { setState('newPriority', value); },
+    get editPriority() { return state.editPriority; }, set editPriority(value: boolean) { setState('editPriority', value); },
     get newRpm() { return state.newRpm; }, set newRpm(value: string) { setState('newRpm', value); },
     get createdKey() { return state.createdKey; }, set createdKey(value: { name: string; key: string } | null) { setState('createdKey', value); },
     get editTarget() { return state.editTarget; }, set editTarget(value: GatewayApiKey | null) { setState('editTarget', value); },

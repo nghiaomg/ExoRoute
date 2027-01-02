@@ -2204,4 +2204,12 @@ export const ko: Catalog = {
   "Through gateway": "게이트웨이 경유",
   "Connected. Paste another key to switch.": "연결됨. 다른 키를 붙여 넣으면 전환됩니다.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "키는 이 탭 메모리에만 보관됩니다. 요청은 일반 클라이언트처럼 과금되고 기록됩니다.",
+  "Quota priority": "할당량 우선순위",
+  "May use reserved quota": "예약 할당량 사용 가능",
+  "Quota rules": "할당량 규칙",
+  "Reserve for priority keys (%)": "우선 키용 예약 (%)",
+  "Try last at or below (%)": "이 비율(%) 이하는 마지막에 시도",
+  "Off": "끔",
+  "Try quota that resets within 2 hours first": "2시간 안에 초기화되는 할당량 먼저 사용",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "할당량은 공급자별로 가장 여유 있는 키 기준입니다. 최근 측정값이 없으면 부족으로 보지 않습니다.",
 };

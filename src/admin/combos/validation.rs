@@ -126,6 +126,16 @@ pub(super) fn validate_combo(
             "strategy must be priority, round_robin, weighted, lowest_cost, lowest_latency or highest_quota",
         ));
     }
+    if [input.quota_reserve_percent, input.quota_avoid_percent]
+        .into_iter()
+        .flatten()
+        .any(|percent| !(1..=99).contains(&percent))
+    {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            "quota percentages must be between 1 and 99",
+        ));
+    }
     if input.targets.is_empty() {
         return Err(fail(
             StatusCode::BAD_REQUEST,

@@ -1,6 +1,7 @@
 //! Combo list and the provider options its editor offers.
 
 use super::*;
+use crate::infra::db::route_plan::QuotaRules;
 
 pub(in crate::admin) async fn list_combos(
     State(state): State<crate::state::AdminRuntime>,
@@ -115,6 +116,7 @@ async fn list_items(
                 let protocols: Vec<String> =
                     serde_json::from_str(record.text("accepted_protocols")?)
                         .map_err(|error| StorageError::Codec(error.to_string()))?;
+                let rules = QuotaRules::from_record(&record)?;
                 Ok(ComboView {
                     id: route_id.clone(),
                     name: record.text("name")?.to_owned(),
@@ -124,6 +126,9 @@ async fn list_items(
                     accepted_protocols: protocols,
                     enabled: record.boolean("enabled")?,
                     retry_until_success: stored_retry_until_success(&record)?,
+                    quota_reserve_percent: rules.reserve_percent,
+                    quota_avoid_percent: rules.avoid_percent,
+                    quota_prefer_reset: rules.prefer_reset,
                     updated_at: record
                         .optional_text("updated_at")?
                         .unwrap_or_default()

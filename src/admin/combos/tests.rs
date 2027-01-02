@@ -43,6 +43,9 @@ fn combo_with_target_count(count: usize) -> ComboInput {
         accepted_protocols: all_protocols(),
         enabled: true,
         retry_until_success: false,
+        quota_reserve_percent: None,
+        quota_avoid_percent: None,
+        quota_prefer_reset: false,
         targets: (0..count)
             .map(|index| ComboTargetInput {
                 provider_id: format!("provider-{index}"),
@@ -210,6 +213,9 @@ fn combo_with_references(id: &str, name: &str, references: &[String]) -> ComboIn
         accepted_protocols: all_protocols(),
         enabled: true,
         retry_until_success: false,
+        quota_reserve_percent: None,
+        quota_avoid_percent: None,
+        quota_prefer_reset: false,
         targets: references
             .iter()
             .enumerate()
@@ -493,6 +499,9 @@ async fn delete_succeeds_once_the_nested_reference_is_gone() {
                 accepted_protocols: all_protocols(),
                 enabled: true,
                 retry_until_success: false,
+                quota_reserve_percent: None,
+                quota_avoid_percent: None,
+                quota_prefer_reset: false,
                 targets: vec![provider_target("provider", "model", 0)],
             },
             Some(MAX_ROUTE_TARGETS),
@@ -800,6 +809,9 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
         accepted_protocols: vec!["chat_completions".to_owned()],
         enabled: true,
         retry_until_success: false,
+        quota_reserve_percent: None,
+        quota_avoid_percent: None,
+        quota_prefer_reset: false,
         targets: vec![
             ComboTargetInput {
                 provider_id: "provider".to_owned(),
@@ -878,4 +890,19 @@ async fn combo_creation_and_update_preserves_disabled_target_state() {
             assert_eq!(preview["targets"], json!([]));
         }
     }
+}
+
+#[test]
+fn combo_quota_rules_are_validated_and_stored() {
+    let mut input = combo_with_target_count(1);
+    input.quota_reserve_percent = Some(100);
+    assert!(validate_combo(&input, Some(MAX_ROUTE_TARGETS)).is_err());
+    input.quota_reserve_percent = Some(20);
+    input.quota_prefer_reset = true;
+    assert!(validate_combo(&input, Some(MAX_ROUTE_TARGETS)).is_ok());
+    let record = super::storage::route_record(&input).expect("route record");
+    let rules = crate::infra::db::route_plan::QuotaRules::from_record(&record).expect("rules");
+    assert_eq!(rules.reserve_percent, Some(20));
+    assert_eq!(rules.avoid_percent, None);
+    assert!(rules.prefer_reset);
 }

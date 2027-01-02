@@ -2204,4 +2204,12 @@ export const id: Catalog = {
   "Through gateway": "Lewat gateway",
   "Connected. Paste another key to switch.": "Tersambung. Tempel kunci lain untuk berganti.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "Kunci hanya ada di memori tab ini. Permintaan ditagih dan dicatat seperti klien biasa.",
+  "Quota priority": "Prioritas kuota",
+  "May use reserved quota": "Boleh memakai kuota cadangan",
+  "Quota rules": "Aturan kuota",
+  "Reserve for priority keys (%)": "Cadangkan untuk kunci prioritas (%)",
+  "Try last at or below (%)": "Coba terakhir bila ≤ (%)",
+  "Off": "Mati",
+  "Try quota that resets within 2 hours first": "Dahulukan kuota yang direset dalam 2 jam",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "Kuota dibaca dari kunci terbaik tiap penyedia. Tanpa bacaan terbaru tidak dianggap menipis.",
 };

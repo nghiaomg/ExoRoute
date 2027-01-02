@@ -14,6 +14,8 @@ interface ApiKeyFormDialogProps {
   setEnabled: (value: boolean) => void;
   budget: () => string;
   setBudget: (value: string) => void;
+  priority: () => boolean;
+  setPriority: (value: boolean) => void;
   rpm: () => string;
   setRpm: (value: string) => void;
   expiresAt: () => string;
@@ -73,6 +75,8 @@ export default function ApiKeyFormDialog(props: ApiKeyFormDialogProps) {
               <label class={fieldLabel}><span>{props.tr('RPM')}</span><input class={inputClass} type="number" min="1" max="10000" step="1" value={props.rpm()} onInput={(event) => props.setRpm(event.currentTarget.value)} /></label>
               <div class={fieldLabel}><span>{props.tr('Status')}</span><label class="inline-flex min-h-[var(--control-height)] items-center gap-2 text-body text-ink">
                 <input class="size-4 accent-accent" type="checkbox" checked={props.enabled()} onChange={(event) => props.setEnabled(event.currentTarget.checked)} />{props.tr('Activate key now')}</label></div>
+              <div class={fieldLabel}><span>{props.tr('Quota priority')}</span><label class="inline-flex min-h-[var(--control-height)] items-center gap-2 text-body text-ink">
+                <input class="size-4 accent-accent" type="checkbox" checked={props.priority()} onChange={(event) => props.setPriority(event.currentTarget.checked)} />{props.tr('May use reserved quota')}</label></div>
             </div>
             <ApiKeyScopeFields
               tr={props.tr}

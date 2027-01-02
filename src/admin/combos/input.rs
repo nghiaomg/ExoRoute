@@ -55,6 +55,12 @@ pub(in crate::admin) struct ComboInput {
     #[serde(default)]
     pub retry_until_success: bool,
     #[serde(default)]
+    pub quota_reserve_percent: Option<u8>,
+    #[serde(default)]
+    pub quota_avoid_percent: Option<u8>,
+    #[serde(default)]
+    pub quota_prefer_reset: bool,
+    #[serde(default)]
     pub targets: Vec<ComboTargetInput>,
 }
 
@@ -94,6 +100,9 @@ pub(super) struct ComboView {
     pub(super) accepted_protocols: Vec<String>,
     pub(super) enabled: bool,
     pub(super) retry_until_success: bool,
+    pub(super) quota_reserve_percent: Option<u8>,
+    pub(super) quota_avoid_percent: Option<u8>,
+    pub(super) quota_prefer_reset: bool,
     /// Last-write timestamp; clients echo it back as `expected_updated_at`.
     pub(super) updated_at: String,
     pub(super) targets: Vec<ComboTargetInput>,

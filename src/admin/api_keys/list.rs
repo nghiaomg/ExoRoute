@@ -167,6 +167,7 @@ pub(crate) fn api_key_json(
         "request_count": request_count,
         "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd")?.and_then(|value| u64::try_from(value).ok()),
         "rpm": record.optional_integer("rpm")?.and_then(|value| u64::try_from(value).ok()),
+        "priority": matches!(record.field("priority"), Some(Field::Bool(true))),
         "spent_cost_micro_usd": spent_cost_micro_usd,
         "expires_at": record.optional_text("expires_at")?,
         "allowed_provider_ids": allowed_provider_ids,
@@ -396,6 +397,8 @@ pub(crate) struct ApiKeyInput {
     pub(super) max_cost_micro_usd: Option<u64>,
     pub(super) expires_at: Option<String>,
     pub(super) rpm: Option<u64>,
+    #[serde(default)]
+    pub(super) priority: bool,
 }
 
 #[derive(Deserialize)]
@@ -407,6 +410,7 @@ pub(crate) struct ApiKeyUpdateInput {
     pub(super) max_cost_micro_usd: Option<Option<u64>>,
     pub(super) expires_at: Option<Option<String>>,
     pub(super) rpm: Option<Option<u64>>,
+    pub(super) priority: Option<bool>,
 }
 
 pub(super) fn validated_rpm(value: Option<u64>) -> Result<Option<u64>, String> {

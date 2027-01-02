@@ -2195,4 +2195,12 @@ export const en = {
   "Through gateway": "Through gateway",
   "Connected. Paste another key to switch.": "Connected. Paste another key to switch.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "The key stays in this tab’s memory. Requests are billed and logged like any client’s.",
+  "Quota priority": "Quota priority",
+  "May use reserved quota": "May use reserved quota",
+  "Quota rules": "Quota rules",
+  "Reserve for priority keys (%)": "Reserve for priority keys (%)",
+  "Try last at or below (%)": "Try last at or below (%)",
+  "Off": "Off",
+  "Try quota that resets within 2 hours first": "Try quota that resets within 2 hours first",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.",
 } as const;

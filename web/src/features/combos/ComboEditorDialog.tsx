@@ -1,4 +1,5 @@
 import SelectOptions from '../../components/ui/SelectOptions';
+import ComboQuotaRules from './ComboQuotaRules';
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { LoaderCircle, Play, Trash2 } from 'lucide-solid';
 import { COMBO_CLIENT_PROTOCOLS, WEIGHT_MAX, WEIGHT_MIN, normalizeWeight } from '../../lib/api';
@@ -101,6 +102,7 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   <input type="checkbox" class="size-4 shrink-0 accent-accent" checked={store.cfRetryUntilSuccess} onChange={(event) => { store.cfRetryUntilSuccess = event.currentTarget.checked; }} />
                   <span class="text-xs font-medium text-ink">{props.tr('Retry until success')}</span>
                 </label>
+                <ComboQuotaRules store={store} tr={props.tr} controlClass={controlClass} />
                 <fieldset class="grid min-w-0 gap-2 text-xs font-medium text-ink">
                   <legend class="mb-1">{props.tr('Accepted client protocols')}</legend>
                   <div class="flex flex-wrap gap-x-4 gap-y-2">

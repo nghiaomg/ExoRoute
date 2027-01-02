@@ -2204,4 +2204,12 @@ export const pt: Catalog = {
   "Through gateway": "Pelo gateway",
   "Connected. Paste another key to switch.": "Conectado. Cole outra chave para trocar.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "A chave fica só na memória desta aba. As requisições são cobradas e registradas como de qualquer cliente.",
+  "Quota priority": "Prioridade de cota",
+  "May use reserved quota": "Pode usar a cota reservada",
+  "Quota rules": "Regras de cota",
+  "Reserve for priority keys (%)": "Reservar para chaves prioritárias (%)",
+  "Try last at or below (%)": "Tentar por último com este % ou menos",
+  "Off": "Desativado",
+  "Try quota that resets within 2 hours first": "Usar primeiro a cota que renova em 2 horas",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "A cota vem da melhor chave de cada provedor. Sem leitura recente, não é considerada baixa.",
 };

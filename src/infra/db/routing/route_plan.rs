@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     config::{MAX_COMBO_NESTING_DEPTH, MAX_ROUTE_TARGETS},
-    infra::storage::{Database, ReadTxn, Record, StorageError},
+    infra::storage::{Database, Field, ReadTxn, Record, StorageError},
     protocol::{Protocol, UpstreamProtocol},
 };
 
@@ -30,12 +30,44 @@ pub(crate) struct Target {
     pub(crate) effort: Option<String>,
 }
 
+/// Quota-aware routing rules of one combo; all off by default.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct QuotaRules {
+    /// Headroom at or below this percent is kept for priority API keys.
+    pub(crate) reserve_percent: Option<u8>,
+    /// Providers at or below this percent are tried last.
+    pub(crate) avoid_percent: Option<u8>,
+    /// Try providers whose quota resets soon first.
+    pub(crate) prefer_reset: bool,
+}
+
+impl QuotaRules {
+    pub(crate) fn active(self) -> bool {
+        self != Self::default()
+    }
+
+    pub(crate) fn from_record(route: &Record) -> Result<Self, StorageError> {
+        let percent = |name: &str| -> Result<Option<u8>, StorageError> {
+            Ok(route
+                .optional_integer(name)?
+                .and_then(|value| u8::try_from(value).ok())
+                .filter(|value| (1..=99).contains(value)))
+        };
+        Ok(Self {
+            reserve_percent: percent(rf::QUOTA_RESERVE_PERCENT)?,
+            avoid_percent: percent(rf::QUOTA_AVOID_PERCENT)?,
+            prefer_reset: matches!(route.field(rf::QUOTA_PREFER_RESET), Some(Field::Bool(true))),
+        })
+    }
+}
+
 pub(crate) struct StoredRoute {
     pub(crate) enabled: bool,
     pub(crate) route_id: String,
     pub(crate) strategy: String,
     pub(crate) weights: std::collections::HashMap<String, u32>,
     pub(crate) retry_until_success: bool,
+    pub(crate) quota_rules: QuotaRules,
     pub(crate) accepted_protocols: Vec<String>,
     pub(crate) targets: Vec<Target>,
     /// Set when the stored target list cannot be routed as written. The save
@@ -121,6 +153,7 @@ pub(crate) async fn load_stored_route(
             strategy: route.text(rf::STRATEGY)?.to_owned(),
             weights,
             retry_until_success: flattened.retry_until_success,
+            quota_rules: QuotaRules::from_record(&route)?,
             accepted_protocols,
             targets: flattened.targets,
             flatten_issue: flattened.issue,

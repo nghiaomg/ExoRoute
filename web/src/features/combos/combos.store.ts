@@ -38,6 +38,9 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     cfName: '',
     cfStrategy: 'priority',
     cfRetryUntilSuccess: false,
+    cfQuotaReserve: '',
+    cfQuotaAvoid: '',
+    cfQuotaPreferReset: false,
     cfAcceptedProtocols: [...DEFAULT_ACCEPTED_PROTOCOLS] as ComboProtocol[],
     cfDescription: '',
     cfEnabled: true,
@@ -57,6 +60,15 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
   });
   let generation = 0;
 
+  function quotaRules() {
+    const percent = (value: string) => (value.trim() ? Number(value) : null);
+    return {
+      quota_reserve_percent: percent(state.cfQuotaReserve),
+      quota_avoid_percent: percent(state.cfQuotaAvoid),
+      quota_prefer_reset: state.cfQuotaPreferReset,
+    };
+  }
+
   function comboFormSnapshot(): string {
     return JSON.stringify({
       name: state.cfName.trim(),
@@ -64,6 +76,7 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       description: state.cfDescription.trim(),
       enabled: state.cfEnabled,
       retry: state.cfRetryUntilSuccess,
+      quota: quotaRules(),
       targets: state.cfTargets.map(({ kind, providerId, model, comboId, enabled, weight, priority }) => ({ kind, providerId, model, comboId, enabled, weight, priority })),
     });
   }
@@ -134,6 +147,9 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       state.cfName = combo.name;
       state.cfStrategy = combo.strategy;
       state.cfRetryUntilSuccess = combo.retry_until_success === true;
+      state.cfQuotaReserve = combo.quota_reserve_percent?.toString() ?? '';
+      state.cfQuotaAvoid = combo.quota_avoid_percent?.toString() ?? '';
+      state.cfQuotaPreferReset = combo.quota_prefer_reset === true;
       state.cfAcceptedProtocols = [...combo.accepted_protocols];
       state.cfDescription = combo.description ?? '';
       state.cfEnabled = combo.enabled !== false;
@@ -142,6 +158,9 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
       state.cfName = '';
       state.cfStrategy = 'priority';
       state.cfRetryUntilSuccess = false;
+      state.cfQuotaReserve = '';
+      state.cfQuotaAvoid = '';
+      state.cfQuotaPreferReset = false;
       state.cfAcceptedProtocols = [...DEFAULT_ACCEPTED_PROTOCOLS];
       state.cfDescription = '';
       state.cfEnabled = true;
@@ -223,10 +242,10 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     try {
       const editing = state.editingCombo;
       if (editing) {
-        await comboApi.updateCombo(editing.id, { name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, enabled: state.cfEnabled, description: state.cfDescription.trim(), accepted_protocols: state.cfAcceptedProtocols, expected_updated_at: editing.updated_at, targets });
+        await comboApi.updateCombo(editing.id, { name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, ...quotaRules(), enabled: state.cfEnabled, description: state.cfDescription.trim(), accepted_protocols: state.cfAcceptedProtocols, expected_updated_at: editing.updated_at, targets });
         showDashboardToast(translate('Combo "{name}" updated', { name }));
       } else {
-        await comboApi.createCombo({ name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, accepted_protocols: state.cfAcceptedProtocols, enabled: state.cfEnabled, description: state.cfDescription.trim(), targets });
+        await comboApi.createCombo({ name, strategy: state.cfStrategy, retry_until_success: state.cfRetryUntilSuccess, ...quotaRules(), accepted_protocols: state.cfAcceptedProtocols, enabled: state.cfEnabled, description: state.cfDescription.trim(), targets });
         showDashboardToast(translate('Combo "{name}" created', { name }));
       }
       closeComboDialog();
@@ -331,6 +350,9 @@ export function createCombosStore(getTr: () => Translate, onConnectionChange: (s
     get comboDialogOpen() { return state.comboDialogOpen; }, set comboDialogOpen(value: boolean) { state.comboDialogOpen = value; },
     get editingCombo() { return state.editingCombo; }, set editingCombo(value: GatewayCombo | null) { state.editingCombo = value; },
     get cfName() { return state.cfName; }, set cfName(value: string) { state.cfName = value; },
+    get cfQuotaReserve() { return state.cfQuotaReserve; }, set cfQuotaReserve(value: string) { state.cfQuotaReserve = value; },
+    get cfQuotaAvoid() { return state.cfQuotaAvoid; }, set cfQuotaAvoid(value: string) { state.cfQuotaAvoid = value; },
+    get cfQuotaPreferReset() { return state.cfQuotaPreferReset; }, set cfQuotaPreferReset(value: boolean) { state.cfQuotaPreferReset = value; },
     get cfStrategy() { return state.cfStrategy; }, set cfStrategy(value: string) { state.cfStrategy = value; },
     get cfRetryUntilSuccess() { return state.cfRetryUntilSuccess; }, set cfRetryUntilSuccess(value: boolean) { state.cfRetryUntilSuccess = value; },
     get cfDescription() { return state.cfDescription; }, set cfDescription(value: string) { state.cfDescription = value; },

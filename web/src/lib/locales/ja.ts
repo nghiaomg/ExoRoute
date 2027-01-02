@@ -2204,4 +2204,12 @@ export const ja: Catalog = {
   "Through gateway": "ゲートウェイ経由",
   "Connected. Paste another key to switch.": "接続済み。別のキーを貼り付けると切り替わります。",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "キーはこのタブのメモリにのみ保持されます。リクエストは通常のクライアントと同様に課金・記録されます。",
+  "Quota priority": "クォータ優先",
+  "May use reserved quota": "予約済みクォータを使用可能",
+  "Quota rules": "クォータルール",
+  "Reserve for priority keys (%)": "優先キー用に予約 (%)",
+  "Try last at or below (%)": "この残量(%)以下は最後に試行",
+  "Off": "オフ",
+  "Try quota that resets within 2 hours first": "2時間以内にリセットされるクォータを優先",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "クォータは各プロバイダーの最も余裕のあるキーで判定します。最新の値がないプロバイダーは残少とみなしません。",
 };

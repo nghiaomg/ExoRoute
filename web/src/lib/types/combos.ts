@@ -26,6 +26,9 @@ export interface GatewayCombo {
   enabled?: boolean;
   
   retry_until_success?: boolean;
+  quota_reserve_percent?: number | null;
+  quota_avoid_percent?: number | null;
+  quota_prefer_reset?: boolean;
   targets: ComboTarget[];
 }
 

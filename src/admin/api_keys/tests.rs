@@ -139,6 +139,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_models: Some(vec![" coding ".to_owned(), "gpt-4*".to_owned()]),
             max_cost_micro_usd: None,
             rpm: None,
+            priority: false,
             expires_at: None,
         }),
     )
@@ -175,6 +176,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_models: Some(vec!["coding".to_owned()]),
             max_cost_micro_usd: None,
             rpm: None,
+            priority: None,
             expires_at: None,
         }),
     )
@@ -198,6 +200,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_models: None,
             max_cost_micro_usd: None,
             rpm: None,
+            priority: None,
             expires_at: None,
         }),
     )
@@ -216,6 +219,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             allowed_models: None,
             max_cost_micro_usd: None,
             rpm: None,
+            priority: None,
             expires_at: None,
         }),
     )
@@ -236,6 +240,7 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
             allowed_models: None,
             max_cost_micro_usd: None,
             rpm: None,
+            priority: false,
             expires_at: None,
         }),
     )
@@ -255,6 +260,7 @@ async fn create_rejects_unknown_providers_and_malformed_model_rules() {
             allowed_models: Some(vec!["gp*t".to_owned()]),
             max_cost_micro_usd: None,
             rpm: None,
+            priority: false,
             expires_at: None,
         }),
     )
@@ -461,6 +467,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_models: None,
             max_cost_micro_usd: None,
             rpm: None,
+            priority: false,
             expires_at: Some("not-a-date".to_owned()),
         }),
     )
@@ -476,6 +483,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_models: None,
             max_cost_micro_usd: Some(1_000_000),
             rpm: Some(60),
+            priority: false,
             expires_at: Some("2099-01-01T00:00:00Z".to_owned()),
         }),
     )
@@ -498,6 +506,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_models: None,
             max_cost_micro_usd: Some(Some(0)),
             rpm: None,
+            priority: None,
             expires_at: None,
         }),
     )
@@ -516,6 +525,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             allowed_models: None,
             max_cost_micro_usd: Some(None),
             rpm: Some(Some(120)),
+            priority: None,
             expires_at: Some(None),
         }),
     )

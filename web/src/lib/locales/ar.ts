@@ -2205,4 +2205,12 @@ export const ar: Catalog = {
   "Through gateway": "عبر البوابة",
   "Connected. Paste another key to switch.": "متصل. الصق مفتاحًا آخر للتبديل.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "يبقى المفتاح في ذاكرة هذا اللسان فقط. تُحاسَب الطلبات وتُسجَّل كأي عميل.",
+  "Quota priority": "أولوية الحصة",
+  "May use reserved quota": "يمكنه استخدام الحصة المحجوزة",
+  "Quota rules": "قواعد الحصة",
+  "Reserve for priority keys (%)": "حجز للمفاتيح ذات الأولوية (%)",
+  "Try last at or below (%)": "جرّب أخيرًا عند (%) أو أقل",
+  "Off": "معطّل",
+  "Try quota that resets within 2 hours first": "ابدأ بالحصة التي تتجدد خلال ساعتين",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "تُقرأ الحصة من أفضل مفتاح لكل مزوّد. المزوّد دون قراءة حديثة لا يُعدّ منخفضًا.",
 };

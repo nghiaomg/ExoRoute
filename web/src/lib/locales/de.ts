@@ -2204,4 +2204,12 @@ export const de: Catalog = {
   "Through gateway": "Über das Gateway",
   "Connected. Paste another key to switch.": "Verbunden. Anderen Schlüssel zum Wechseln einfügen.",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "Der Schlüssel bleibt im Speicher dieses Tabs. Anfragen werden wie bei jedem Client berechnet und protokolliert.",
+  "Quota priority": "Kontingent-Vorrang",
+  "May use reserved quota": "Darf reserviertes Kontingent nutzen",
+  "Quota rules": "Kontingentregeln",
+  "Reserve for priority keys (%)": "Für Vorrang-Schlüssel reservieren (%)",
+  "Try last at or below (%)": "Zuletzt versuchen ab (%) oder weniger",
+  "Off": "Aus",
+  "Try quota that resets within 2 hours first": "Zuerst Kontingent nutzen, das in 2 Stunden zurückgesetzt wird",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "Maßgeblich ist der beste Schlüssel je Anbieter. Ohne aktuellen Messwert gilt ein Anbieter nicht als knapp.",
 };

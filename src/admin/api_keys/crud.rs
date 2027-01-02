@@ -43,6 +43,7 @@ pub(crate) async fn create_api_key(
         .with("name", Field::Text(name.clone()))
         .with("token_hash", Field::Bytes(token_hash))
         .with("enabled", Field::Bool(true))
+        .with("priority", Field::Bool(input.priority))
         .with("created_at", Field::Text(created_at))
         .with("last_used_at", Field::Null)
         .with("request_count", Field::I64(0))
@@ -90,6 +91,7 @@ pub(crate) async fn create_api_key(
         "allowed_models":scope.stored_model_rules(),
         "max_cost_micro_usd":input.max_cost_micro_usd,
         "rpm":rpm,
+        "priority":input.priority,
         "spent_cost_micro_usd":0,
         "expires_at":input.expires_at,
         "scope_restricted":!scope.is_unrestricted(),
@@ -132,6 +134,7 @@ pub(crate) async fn rotate_api_key(
         "spent_cost_micro_usd": spent,
         "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd").ok().flatten().and_then(|value| u64::try_from(value).ok()),
         "rpm": record.optional_integer("rpm").ok().flatten().and_then(|value| u64::try_from(value).ok()),
+        "priority": matches!(record.field("priority"), Some(Field::Bool(true))),
         "expires_at": record.optional_text("expires_at").ok().flatten(),
         "id": key_id,
         "name": name,
@@ -204,6 +207,7 @@ pub(crate) async fn update_api_key(
     let max_cost = input.max_cost_micro_usd;
     let expires = input.expires_at;
     let rpm = rpm.flatten();
+    let priority = input.priority;
     let update_id = id.clone();
     let spent_id = id.clone();
     let updated = state
@@ -214,6 +218,9 @@ pub(crate) async fn update_api_key(
             };
             if let Some(name) = name.as_ref() {
                 record.insert("name", Field::Text(name.clone()));
+            }
+            if let Some(priority) = priority {
+                record.insert("priority", Field::Bool(priority));
             }
             if let Some(enabled) = enabled {
                 record.insert("enabled", Field::Bool(enabled));

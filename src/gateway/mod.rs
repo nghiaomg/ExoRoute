@@ -41,6 +41,7 @@ mod execution;
 mod flow;
 mod logging;
 mod model_alias;
+mod quota_rules;
 mod request_preparation;
 mod retry_policy;
 mod routes;

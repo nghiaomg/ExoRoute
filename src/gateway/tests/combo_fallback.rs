@@ -344,3 +344,81 @@ async fn retry_until_success_combo_stops_cleanly_on_gateway_shutdown() {
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     assert!(calls.load(Ordering::Relaxed) >= 1);
 }
+
+#[tokio::test]
+async fn reserved_quota_is_refused_to_ordinary_keys_without_calling_upstream() {
+    let database = TestDatabase::open().await;
+    let state = AppState::new(database.config(), database.db.clone());
+    crate::support::test_support::seed_provider(
+        &database.db,
+        crate::support::test_support::ProviderSeed {
+            id: "provider",
+            name: "Mock provider",
+            base_url: "https://api.example.com/v1",
+            adapter_id: "generic",
+            auth_type: "none",
+            model_prefix: "mock",
+            preferred_protocol: "chat_completions",
+            supported_protocols: &["chat_completions"],
+        },
+    )
+    .await
+    .expect("seed provider");
+    crate::support::test_support::seed_route(
+        &database.db,
+        "coding",
+        "Coding",
+        &["chat_completions"],
+        &[("provider", "model-a", "chat_completions", 0)],
+    )
+    .await
+    .expect("seed combo");
+    database
+        .db
+        .write(|transaction| {
+            let mut route = transaction
+                .get::<Record>(Table::Routes, "coding")?
+                .ok_or(crate::infra::storage::StorageError::NotFound)?;
+            route.insert("quota_reserve_percent", Field::I64(25));
+            transaction.put(Table::Routes, "coding", &route)
+        })
+        .await
+        .expect("set reserve");
+    let usage = &state.gates.providers.provider_usage;
+    let epoch = usage.epoch();
+    usage
+        .insert(
+            "credential".to_owned(),
+            crate::state::ProviderUsageCacheEntry {
+                provider_id: "provider".to_owned(),
+                snapshot: Some(json!({"quotas":[{"remaining_percent":10.0}]})),
+                fetched_at_ms: Some(0),
+                fetched_at: Some(crate::support::clock::now_instant()),
+                last_attempt_at: crate::support::clock::now_instant(),
+                last_error: None,
+            },
+            epoch,
+        )
+        .await;
+
+    let response = execute_with_server_retries(
+        <crate::state::GatewayRuntime as axum::extract::FromRef<AppState>>::from_ref(&state),
+        HeaderMap::new(),
+        Arc::new(json!({
+            "model":"coding",
+            "messages":[{"role":"user","content":"hello"}]
+        })),
+        Protocol::ChatCompletions,
+        None,
+        GatewayExecutionSettings {
+            resource_limits: GatewayResourceLimits::default(),
+            operational_settings: OperationalSettings::default(),
+            api_key_id: None,
+            api_key_scope: None,
+            analytics: None,
+            stream_continuity_retry: false,
+        },
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+}

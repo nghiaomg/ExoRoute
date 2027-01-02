@@ -2203,4 +2203,12 @@ export const zh: Catalog = {
   "Through gateway": "经由网关",
   "Connected. Paste another key to switch.": "已连接。粘贴其他密钥可切换。",
   "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "密钥只保存在此标签页内存中。请求与普通客户端一样计费和记录。",
+  "Quota priority": "配额优先",
+  "May use reserved quota": "可使用预留配额",
+  "Quota rules": "配额规则",
+  "Reserve for priority keys (%)": "为优先密钥预留 (%)",
+  "Try last at or below (%)": "剩余不高于此值时最后尝试 (%)",
+  "Off": "关闭",
+  "Try quota that resets within 2 hours first": "优先使用 2 小时内重置的配额",
+  "Quota is read from each provider’s best key. Providers without a recent reading are not treated as low.": "配额按每个提供商余量最多的密钥读取。没有最新读数的提供商不视为配额不足。",
 };

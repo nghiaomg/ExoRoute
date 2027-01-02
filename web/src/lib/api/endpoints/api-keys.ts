@@ -16,6 +16,7 @@ interface ApiKeyBudgetFields {
   max_cost_micro_usd?: number | null;
   expires_at?: string | null;
   rpm?: number | null;
+  priority?: boolean;
 }
 
 type ApiKeyExtendedScopeInput = GatewayApiKeyScopeInput & ApiKeyBudgetFields;
