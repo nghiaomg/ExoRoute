@@ -2199,4 +2199,10 @@ export const hi: Catalog = {
   "Prompt to compare": "तुलना के लिए प्रॉम्प्ट",
   "Send to all": "सभी को भेजें",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "2 से 4 मॉडल चुनें। हर उत्तर अलग बिल होने वाला अनुरोध है; तुलना सहेजी नहीं जाती।",
+  "{count} models available through the gateway": "गेटवे से {count} मॉडल उपलब्ध",
+  "Send through": "किसके ज़रिए भेजें",
+  "Direct to provider": "सीधे प्रदाता को",
+  "Through gateway": "गेटवे के ज़रिए",
+  "Connected. Paste another key to switch.": "जुड़ गया। बदलने के लिए दूसरी कुंजी चिपकाएँ।",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "कुंजी केवल इस टैब की मेमोरी में रहती है। अनुरोध किसी भी क्लाइंट की तरह बिल और लॉग होते हैं।",
 };

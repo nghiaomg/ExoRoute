@@ -1,14 +1,9 @@
 import type { WorkspaceChatInput } from '../../types';
 import { adminSseDependencies, ApiError } from '../core';
 import { getStoredLocale, t } from '../../i18n';
+import { readSseFrames } from '../core/sse-frames';
 
 const STREAM_PATH = '/workspace/chat/stream';
-
-const MAX_FRAME_CHARS = 256 * 1024;
-
-const MAX_TOTAL_CHARS = 2 * 1024 * 1024;
-
-const IDLE_TIMEOUT_MS = 150_000;
 
 export interface WorkspaceChatStreamDone {
   model: string;
@@ -78,59 +73,23 @@ export async function streamWorkspaceChat(
     throw new ApiError(localized('The chat stream ended unexpectedly.'), response.status);
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  const frameSeparator = /\r\n\r\n|\n\n|\r\r/;
-  let pending = '';
-  let totalChars = 0;
-
-  let idleTimer: ReturnType<typeof setTimeout> | null = null;
-  let finished = false;
-
-  const stopIdleTimer = (): void => {
-    if (idleTimer !== null) {
-      clearTimeout(idleTimer);
-      idleTimer = null;
-    }
-  };
-  const armIdleTimer = (): void => {
-    stopIdleTimer();
-    idleTimer = setTimeout(() => {
-      void reader.cancel().catch(() => undefined);
-    }, IDLE_TIMEOUT_MS);
-  };
-
-  const dispatchFrame = (frame: string): void => {
-    let eventName = '';
-    const dataLines: string[] = [];
-    for (const line of frame.split(/\r\n|\r|\n/)) {
-      if (!line || line.startsWith(':')) continue;
-      const separator = line.indexOf(':');
-      const field = separator < 0 ? line : line.slice(0, separator);
-      let value = separator < 0 ? '' : line.slice(separator + 1);
-      if (value.startsWith(' ')) value = value.slice(1);
-      if (field === 'event') eventName = value;
-      else if (field === 'data') dataLines.push(value);
-    }
-    if (dataLines.length === 0) return;
-    const data = dataLines.join('\n');
+  await readSseFrames(response.body, (eventName, data) => {
     if (eventName === 'text-delta') {
       const payload = safeParse(data);
       if (payload && typeof payload.delta === 'string' && payload.delta) {
         handlers.onTextDelta(payload.delta);
       }
-      return;
+      return false;
     }
     if (eventName === 'reasoning-delta') {
       const payload = safeParse(data);
       if (payload && typeof payload.delta === 'string' && payload.delta) {
         handlers.onReasoningDelta?.(payload.delta);
       }
-      return;
+      return false;
     }
     if (eventName === 'done') {
       const payload = safeParse(data);
-      finished = true;
       handlers.onDone({
         model: typeof payload?.model === 'string' ? payload.model : '',
         finish_reason: typeof payload?.finish_reason === 'string' ? payload.finish_reason : '',
@@ -139,85 +98,19 @@ export async function streamWorkspaceChat(
         cost_micro_usd: numberOrNull(payload?.cost_micro_usd),
         duration_ms: typeof payload?.duration_ms === 'number' ? payload.duration_ms : 0,
       });
-      return;
+      return true;
     }
     if (eventName === 'error') {
       const payload = safeParse(data);
-      finished = true;
       handlers.onError(
         typeof payload?.message === 'string' && payload.message
           ? payload.message
           : localized('The chat stream ended unexpectedly.'),
       );
+      return true;
     }
-  };
-
-  armIdleTimer();
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value.byteLength > MAX_TOTAL_CHARS - totalChars) {
-        await reader.cancel().catch(() => undefined);
-        if (!finished) {
-          finished = true;
-          handlers.onError(localized('The chat reply exceeded the size limit.'));
-        }
-        return;
-      }
-      totalChars += value.byteLength;
-      pending += decoder.decode(value, { stream: true });
-      if (pending.length > MAX_TOTAL_CHARS) {
-        await reader.cancel().catch(() => undefined);
-        if (!finished) {
-          finished = true;
-          handlers.onError(localized('The chat reply exceeded the size limit.'));
-        }
-        return;
-      }
-      armIdleTimer();
-
-      while (true) {
-        const match = frameSeparator.exec(pending);
-        if (!match || match.index === undefined) break;
-        const frame = pending.slice(0, match.index);
-        pending = pending.slice(match.index + match[0].length);
-        if (frame.length > MAX_FRAME_CHARS) {
-          if (!finished) {
-            finished = true;
-            handlers.onError(localized('The chat reply exceeded the size limit.'));
-          }
-          await reader.cancel().catch(() => undefined);
-          return;
-        }
-        dispatchFrame(frame);
-        if (finished) return;
-      }
-    }
-
-    if (pending.trim()) dispatchFrame(pending);
-    if (!finished) {
-      finished = true;
-      handlers.onError(localized('The chat stream ended unexpectedly.'));
-    }
-  } catch (error) {
-    if (!finished) {
-      finished = true;
-      if (signal?.aborted) {
-        handlers.onError(localized('Generation stopped.'));
-      } else {
-        handlers.onError(localized('The chat stream ended unexpectedly.'));
-      }
-    }
-    void error;
-  } finally {
-    stopIdleTimer();
-    try {
-      reader.releaseLock();
-    } catch {
-
-    }
-  }
+    return false;
+    }, handlers.onError, signal);
 }
 
 function safeParse(data: string): Record<string, unknown> | null {

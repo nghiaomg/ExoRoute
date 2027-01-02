@@ -9,6 +9,7 @@ import { createChatStore, type ConnectionState } from './chat.store';
 import ChatMessageView from './ChatMessageView';
 import SavedChatsPanel from './SavedChatsPanel';
 import ChatCompare from './ChatCompare';
+import ChatRouteControls from './ChatRouteControls';
 import { createCompare } from './chat.compare';
 import { createSavedChats } from './chat.saved';
 import '../../styles/dialog.css';
@@ -121,7 +122,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
         </aside>
 
         <section class="chat-main flex min-h-0 min-w-0 flex-col">
-          <div class="chat-model-bar flex min-w-0 items-center gap-3 border-b border-rule bg-chat-model-bar px-4 py-2.5">
+          <div class="chat-model-bar flex min-w-0 flex-wrap items-center gap-3 border-b border-rule bg-chat-model-bar px-4 py-2.5">
             <span class="chat-model-label shrink-0 text-xs font-medium text-muted">{props.tr('Model')}</span>
             <div class="chat-model-select min-w-0 max-w-md flex-1">
               <SelectSearchSolid
@@ -132,6 +133,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
               />
             </div>
             <span class="chat-via ml-auto hidden min-w-0 truncate text-xs text-muted sm:block">{viaLabel()}</span>
+            <ChatRouteControls viaGateway={store.viaGateway} connected={store.gatewayConnected} busy={store.streaming} tr={props.tr} onRoute={store.useGateway} onConnect={(key) => void store.connectGateway(key)} />
             <Show when={saved.enabled()}>
               <label class="flex shrink-0 items-center gap-1.5 text-xs text-muted">
                 <input type="checkbox" class="size-3.5 accent-action" checked={Boolean(store.activeSession?.temporary)} onChange={(event) => store.setTemporary(event.currentTarget.checked)} />

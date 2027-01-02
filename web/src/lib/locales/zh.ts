@@ -2197,4 +2197,10 @@ export const zh: Catalog = {
   "Prompt to compare": "用于对比的提示词",
   "Send to all": "发送给全部",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "选择 2 到 4 个模型。每个回复都是单独计费的请求；对比结果不会保存。",
+  "{count} models available through the gateway": "网关上可用 {count} 个模型",
+  "Send through": "发送方式",
+  "Direct to provider": "直连提供商",
+  "Through gateway": "经由网关",
+  "Connected. Paste another key to switch.": "已连接。粘贴其他密钥可切换。",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "密钥只保存在此标签页内存中。请求与普通客户端一样计费和记录。",
 };

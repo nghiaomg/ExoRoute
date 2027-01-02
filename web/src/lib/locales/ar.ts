@@ -2199,4 +2199,10 @@ export const ar: Catalog = {
   "Prompt to compare": "الموجّه المراد مقارنته",
   "Send to all": "إرسال للكل",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "اختر من 2 إلى 4 نماذج. كل رد طلب محاسَب على حدة؛ لا تُحفظ المقارنات.",
+  "{count} models available through the gateway": "{count} نموذجًا متاحًا عبر البوابة",
+  "Send through": "الإرسال عبر",
+  "Direct to provider": "مباشرة إلى المزوّد",
+  "Through gateway": "عبر البوابة",
+  "Connected. Paste another key to switch.": "متصل. الصق مفتاحًا آخر للتبديل.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "يبقى المفتاح في ذاكرة هذا اللسان فقط. تُحاسَب الطلبات وتُسجَّل كأي عميل.",
 };

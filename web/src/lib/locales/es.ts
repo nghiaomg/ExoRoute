@@ -2198,4 +2198,10 @@ export const es: Catalog = {
   "Prompt to compare": "Prompt a comparar",
   "Send to all": "Enviar a todos",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Elige de 2 a 4 modelos. Cada respuesta es una solicitud facturada aparte; las comparaciones no se guardan.",
+  "{count} models available through the gateway": "{count} modelos disponibles por la pasarela",
+  "Send through": "Enviar por",
+  "Direct to provider": "Directo al proveedor",
+  "Through gateway": "Por la pasarela",
+  "Connected. Paste another key to switch.": "Conectado. Pega otra clave para cambiar.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "La clave queda en la memoria de esta pestaña. Las solicitudes se facturan y registran como las de cualquier cliente.",
 };

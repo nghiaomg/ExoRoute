@@ -2199,4 +2199,10 @@ export const fr: Catalog = {
   "Prompt to compare": "Invite à comparer",
   "Send to all": "Envoyer à tous",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Choisissez 2 à 4 modèles. Chaque réponse est une requête facturée séparément ; les comparaisons ne sont pas enregistrées.",
+  "{count} models available through the gateway": "{count} modèles disponibles via la passerelle",
+  "Send through": "Envoyer via",
+  "Direct to provider": "Direct au fournisseur",
+  "Through gateway": "Via la passerelle",
+  "Connected. Paste another key to switch.": "Connecté. Collez une autre clé pour changer.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "La clé reste dans la mémoire de cet onglet. Les requêtes sont facturées et journalisées comme celles de tout client.",
 };

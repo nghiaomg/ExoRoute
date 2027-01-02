@@ -19,6 +19,7 @@ afterEach(() => { cleanupSolid(); vi.clearAllMocks(); });
 describe('model comparison', () => {
   test('streams each model into its own column and keeps failures separate', async () => {
     const chat = {
+      stream: streamChat,
       modelOptions: [{ id: 'p/a', model: 'a' }, { id: 'p/b', model: 'b' }],
       buildInput: (message: string, _h: unknown, _a: unknown, option: { model: string }) => ({ message, model: option.model }),
     } as unknown as ChatStore;

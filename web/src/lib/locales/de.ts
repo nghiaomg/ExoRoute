@@ -2198,4 +2198,10 @@ export const de: Catalog = {
   "Prompt to compare": "Prompt zum Vergleichen",
   "Send to all": "An alle senden",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Wählen Sie 2 bis 4 Modelle. Jede Antwort ist eine separat berechnete Anfrage; Vergleiche werden nicht gespeichert.",
+  "{count} models available through the gateway": "{count} Modelle über das Gateway verfügbar",
+  "Send through": "Senden über",
+  "Direct to provider": "Direkt zum Anbieter",
+  "Through gateway": "Über das Gateway",
+  "Connected. Paste another key to switch.": "Verbunden. Anderen Schlüssel zum Wechseln einfügen.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "Der Schlüssel bleibt im Speicher dieses Tabs. Anfragen werden wie bei jedem Client berechnet und protokolliert.",
 };

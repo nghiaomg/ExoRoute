@@ -2189,4 +2189,10 @@ export const en = {
   "Prompt to compare": "Prompt to compare",
   "Send to all": "Send to all",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.",
+  "{count} models available through the gateway": "{count} models available through the gateway",
+  "Send through": "Send through",
+  "Direct to provider": "Direct to provider",
+  "Through gateway": "Through gateway",
+  "Connected. Paste another key to switch.": "Connected. Paste another key to switch.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "The key stays in this tab’s memory. Requests are billed and logged like any client’s.",
 } as const;

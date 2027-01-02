@@ -1,6 +1,5 @@
 import { createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { streamWorkspaceChat } from '../../lib/api/endpoints/workspace-chat-stream';
 import type { Translate } from '../../lib/format';
 import type { ChatStore } from './chat.store';
 import { emptyCompareColumn, type CompareColumn } from './chat.streaming';
@@ -31,7 +30,7 @@ export function createCompare(chat: ChatStore, getTr: () => Translate) {
     const fail = (detail: string) => setColumns(index, { state: 'error', detail });
     if (!option) return void fail(getTr()('Select a model first'));
     try {
-      await streamWorkspaceChat(chat.buildInput(text, [], [], option), {
+      await chat.stream(chat.buildInput(text, [], [], option), {
         onTextDelta: (delta) => setColumns(index, 'text', (value) => value + delta),
         onReasoningDelta: (delta) => setColumns(index, 'reasoning', (value) => value + delta),
         onDone: (done) => setColumns(index, {

@@ -2198,4 +2198,10 @@ export const id: Catalog = {
   "Prompt to compare": "Prompt untuk dibandingkan",
   "Send to all": "Kirim ke semua",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Pilih 2 sampai 4 model. Setiap balasan adalah permintaan berbayar terpisah; perbandingan tidak disimpan.",
+  "{count} models available through the gateway": "{count} model tersedia lewat gateway",
+  "Send through": "Kirim lewat",
+  "Direct to provider": "Langsung ke penyedia",
+  "Through gateway": "Lewat gateway",
+  "Connected. Paste another key to switch.": "Tersambung. Tempel kunci lain untuk berganti.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "Kunci hanya ada di memori tab ini. Permintaan ditagih dan dicatat seperti klien biasa.",
 };

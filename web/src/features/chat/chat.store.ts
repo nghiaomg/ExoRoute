@@ -3,7 +3,8 @@ import { createStore } from 'solid-js/store';
 import { storageGet, storageSet } from '../../lib/browser/storage';
 import { CHAT_MAX_TOKENS_LIMIT, CHAT_PARAMETER_DEFAULTS, CHAT_PARAMETERS_KEY, CHAT_SYSTEM_PROMPT_LIMIT, clampChatParameters, parseChatParameters } from './chat.params';
 import { workspaceChatApi } from '../../lib/api';
-import { streamWorkspaceChat } from '../../lib/api/endpoints/workspace-chat-stream';
+import { streamWorkspaceChat, type WorkspaceChatStreamHandlers } from '../../lib/api/endpoints/workspace-chat-stream';
+import { gatewayModels, streamGatewayChat } from '../../lib/api/endpoints/gateway-chat';
 import type { Translate } from '../../lib/format';
 import { copyText } from '../../lib/browser/clipboard';
 import { buildChatHistory } from './chat.history';
@@ -161,6 +162,44 @@ export function createChatStore(
     return session.id;
   }
 
+  // The key lives only in memory; leaving the page forgets it.
+  const [viaGateway, setViaGateway] = createSignal(false);
+  const [gatewayKey, setGatewayKey] = createSignal('');
+  let providerOptions: WorkspaceChatModelOption[] = [];
+
+  function stream(input: WorkspaceChatInput, handlers: WorkspaceChatStreamHandlers, signal?: AbortSignal): Promise<void> {
+    return viaGateway()
+      ? streamGatewayChat(gatewayKey(), input, handlers, signal)
+      : streamWorkspaceChat(input, handlers, signal);
+  }
+
+  function showOptions(options: WorkspaceChatModelOption[]): void {
+    setState('modelOptions', options);
+    if (!options.some((option) => option.id === state.selectedModel)) setState('selectedModel', options[0]?.id ?? '');
+  }
+
+  function useGateway(next: boolean): void {
+    if (next === viaGateway() || state.streaming) return;
+    if (next) providerOptions = state.modelOptions;
+    setViaGateway(next);
+    setGatewayKey('');
+    showOptions(next ? [] : providerOptions);
+  }
+
+  async function connectGateway(apiKey: string): Promise<void> {
+    const key = apiKey.trim();
+    if (!key) return;
+    try {
+      const models = await gatewayModels(key);
+      if (!viaGateway()) return;
+      setGatewayKey(key);
+      showOptions(models.map((id) => ({ id, model: id, provider_id: 'gateway' })));
+      showDashboardToast(translate('{count} models available through the gateway', { count: models.length }));
+    } catch (error) {
+      showDashboardToast(error instanceof Error ? error.message : translate('Could not load chat models'));
+    }
+  }
+
   async function loadModels(): Promise<void> {
     try {
       const result = await workspaceChatApi.chatModels();
@@ -251,7 +290,7 @@ export function createChatStore(
       onTurnEnd(sessionId);
     };
 
-    if (!state.streamEnabled) {
+    if (!state.streamEnabled && !viaGateway()) {
       try {
         const result = await workspaceChatApi.chat(input, controller.signal);
         accumulated = result.reply;
@@ -269,7 +308,7 @@ export function createChatStore(
     }
 
     try {
-      await streamWorkspaceChat(input, {
+      await stream(input, {
         onTextDelta: (delta) => {
           noteOutput();
           accumulated += delta;
@@ -441,7 +480,9 @@ export function createChatStore(
 
   return {
     dispose, loadChatParameters, saveChatParameters, loadModels, send, regenerate, editMessage, copy, stop, newChat, selectSession, autoGrow, onKeydown, onAttach,
-    selectedOption, modelLabel, buildInput, resetChatParameters, setSavedId, setTemporary, openSaved, renameSaved, forgetSaved,
+    selectedOption, modelLabel, buildInput, stream, useGateway, connectGateway,
+    get viaGateway() { return viaGateway(); },
+    get gatewayConnected() { return Boolean(gatewayKey()); }, resetChatParameters, setSavedId, setTemporary, openSaved, renameSaved, forgetSaved,
     get sessions() { return state.sessions; },
     set sessions(value: Session[]) { setState('sessions', value); },
     get activeSessionId() { return state.activeSessionId; },

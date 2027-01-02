@@ -2198,4 +2198,10 @@ export const ja: Catalog = {
   "Prompt to compare": "比較するプロンプト",
   "Send to all": "すべてに送信",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "モデルを2〜4個選んでください。各回答は個別に課金されるリクエストです。比較結果は保存されません。",
+  "{count} models available through the gateway": "ゲートウェイ経由で{count}個のモデルが利用できます",
+  "Send through": "送信経路",
+  "Direct to provider": "プロバイダーに直接",
+  "Through gateway": "ゲートウェイ経由",
+  "Connected. Paste another key to switch.": "接続済み。別のキーを貼り付けると切り替わります。",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "キーはこのタブのメモリにのみ保持されます。リクエストは通常のクライアントと同様に課金・記録されます。",
 };

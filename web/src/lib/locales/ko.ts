@@ -2198,4 +2198,10 @@ export const ko: Catalog = {
   "Prompt to compare": "비교할 프롬프트",
   "Send to all": "모두에게 보내기",
   "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "모델 2~4개를 선택하세요. 각 답변은 별도 과금 요청이며 비교 결과는 저장되지 않습니다.",
+  "{count} models available through the gateway": "게이트웨이에서 모델 {count}개 사용 가능",
+  "Send through": "전송 경로",
+  "Direct to provider": "공급자에 직접",
+  "Through gateway": "게이트웨이 경유",
+  "Connected. Paste another key to switch.": "연결됨. 다른 키를 붙여 넣으면 전환됩니다.",
+  "The key stays in this tab’s memory. Requests are billed and logged like any client’s.": "키는 이 탭 메모리에만 보관됩니다. 요청은 일반 클라이언트처럼 과금되고 기록됩니다.",
 };
