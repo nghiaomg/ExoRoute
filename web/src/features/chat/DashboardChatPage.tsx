@@ -9,6 +9,7 @@ import { createChatStore, type ConnectionState } from './chat.store';
 import ChatMessageView from './ChatMessageView';
 import SavedChatsPanel from './SavedChatsPanel';
 import ChatCompare from './ChatCompare';
+import SelectOptions from '../../components/ui/SelectOptions';
 import ChatRouteControls from './ChatRouteControls';
 import { createCompare } from './chat.compare';
 import { createSavedChats } from './chat.saved';
@@ -67,7 +68,6 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
     compare.stop();
   });
 
-  const viaLabel = () => store.selectedOption()?.provider_id ?? '';
   const closeParameters = () => { store.paramsOpen = false; };
 
   return <div class="chat-page grid min-w-0 max-w-full gap-4">
@@ -96,7 +96,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
       <div class="chat-layout grid h-[calc(100dvh-12.5rem)] min-h-[28rem] min-w-0 grid-cols-[16rem_minmax(0,1fr)] overflow-hidden rounded-xl border border-rule bg-surface max-[680px]:h-auto max-[680px]:min-h-0 max-[680px]:grid-cols-1">
         <aside class="chat-side flex min-h-0 min-w-0 flex-col border-r border-rule bg-chat-soft max-[680px]:order-2 max-[680px]:border-r-0 max-[680px]:border-t" aria-label={props.tr('Conversations')}>
           <div class="p-3">
-            <button class="chat-new-btn inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-action text-sm font-medium text-action-contrast transition-colors hover:opacity-90" type="button" onClick={store.newChat}>
+            <button class="chat-new-btn inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border-0 bg-action text-sm font-medium text-action-contrast transition-colors hover:opacity-90" type="button" onClick={store.newChat}>
               <Plus size={15} aria-hidden="true" />
               <span>{props.tr('New conversation')}</span>
             </button>
@@ -104,7 +104,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
           <div class="chat-sessions grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto px-2 pb-3">
             <For each={store.sessions}>{(session) => <button
               type="button"
-              class={`chat-session grid min-w-0 gap-0.5 rounded-lg px-2.5 py-2 text-start transition-colors ${session.id === store.activeSessionId ? 'active bg-chat-active text-ink' : 'text-ink hover:bg-hover'}`}
+              class={`chat-session grid min-w-0 gap-0.5 rounded-lg border-0 px-2.5 py-2 text-start transition-colors ${session.id === store.activeSessionId ? 'active bg-chat-active text-ink' : 'bg-transparent text-ink hover:bg-hover'}`}
               aria-current={session.id === store.activeSessionId ? 'true' : undefined}
               onClick={() => store.selectSession(session.id)}
             >
@@ -118,7 +118,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
               </div>
             </Show>
           </div>
-          <SavedChatsPanel saved={saved} tr={props.tr} />
+          <SavedChatsPanel saved={saved} tr={props.tr} temporary={Boolean(store.activeSession?.temporary)} onTemporary={store.setTemporary} />
         </aside>
 
         <section class="chat-main flex min-h-0 min-w-0 flex-col">
@@ -132,19 +132,9 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
                 display={() => ({ placeholder: props.tr('Select a model'), disabled: store.streaming, pill: true, ariaLabel: props.tr('Select a model'), clearable: false, openOnClick: true, noOptionsText: props.tr('No models found yet'), inputClass: 'h-8! min-h-8! rounded-lg! border-rule! bg-surface! px-2.5! py-0! text-sm! shadow-none!' })}
               />
             </div>
-            <span class="chat-via ml-auto hidden min-w-0 truncate text-xs text-muted sm:block">{viaLabel()}</span>
             <ChatRouteControls viaGateway={store.viaGateway} connected={store.gatewayConnected} busy={store.streaming} tr={props.tr} onRoute={store.useGateway} onConnect={(key) => void store.connectGateway(key)} />
-            <Show when={saved.enabled()}>
-              <label class="flex shrink-0 items-center gap-1.5 text-xs text-muted">
-                <input type="checkbox" class="size-3.5 accent-action" checked={Boolean(store.activeSession?.temporary)} onChange={(event) => store.setTemporary(event.currentTarget.checked)} />
-                <span>{props.tr('Temporary chat')}</span>
-              </label>
-            </Show>
             <Show when={store.messages.length > 0}>
-              <div class="flex shrink-0 items-center gap-1 text-xs">
-                <button type="button" class="rounded-md border border-rule bg-surface px-2 py-1 text-muted hover:text-ink" aria-label={props.tr('Export as Markdown')} onClick={() => saved.exportActive('md')}>MD</button>
-                <button type="button" class="rounded-md border border-rule bg-surface px-2 py-1 text-muted hover:text-ink" aria-label={props.tr('Export as JSON')} onClick={() => saved.exportActive('json')}>JSON</button>
-              </div>
+              <SelectOptions class="chat-export shrink-0" value={() => ''} display={{ ariaLabel: props.tr('Export conversation'), placeholder: props.tr('Export') }} items={[{ value: 'md', label: props.tr('Export as Markdown') }, { value: 'json', label: props.tr('Export as JSON') }]} onValueChange={(next) => { if (next === 'md' || next === 'json') saved.exportActive(next); }} />
             </Show>
           </div>
 
@@ -180,7 +170,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
 
           <form class="chat-composer mx-auto w-full max-w-3xl px-4 pt-2 pb-4" onSubmit={(event) => { event.preventDefault(); void store.send(); }}>
             <div class="flex items-end gap-2 rounded-2xl border border-rule bg-surface p-2 shadow-sm transition-colors focus-within:border-action">
-              <button class="grid size-8 shrink-0 place-items-center rounded-lg p-0 text-muted transition-colors hover:bg-hover hover:text-ink" type="button" title={props.tr('Attach image')} onClick={() => store.fileInput?.click()}>
+              <button class="grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-transparent p-0 text-muted transition-colors hover:bg-hover hover:text-ink" type="button" title={props.tr('Attach image')} onClick={() => store.fileInput?.click()}>
                 <Paperclip size={16} aria-hidden="true" />
               </button>
               <input ref={(element) => { store.fileInput = element; }} type="file" accept="image/*" hidden onChange={store.onAttach} />

@@ -202,8 +202,6 @@ a { color: inherit; }
 @media (min-width: 960px) { .split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
 .stack { display: grid; gap: 36px; }
 .card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
-.stats-card { gap: 4px; }
-.stats-card .stat-title { margin-top: 4px; }
 .stats-card.skeleton { min-height: 112px; }
 
 .metrics {

@@ -105,9 +105,9 @@ describe('dashboard requests live statistics', () => {
 function statCardValue(container: HTMLElement, heading: string): string | undefined {
   const title = Array.from(container.querySelectorAll('.stat-title'))
     .find((node) => node.textContent?.trim() === heading);
-  // The KPI span precedes the heading; its unit is a nested span with CSS
+  // The unit is a nested span with CSS
   // spacing, so join the value text and unit explicitly for display text.
-  const kpi = title?.previousElementSibling;
+  const kpi = title?.parentElement?.querySelector('.stat-value');
   if (!kpi) return undefined;
   const value = Array.from(kpi.childNodes)
     .find((node) => node.nodeType === Node.TEXT_NODE)?.textContent?.trim() ?? '';

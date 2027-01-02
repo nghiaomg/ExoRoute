@@ -175,7 +175,7 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                               </Show>
                               <label class="relative inline-flex h-7 w-11 cursor-pointer items-center" title={props.tr('Target enabled')}>
                                 <input type="checkbox" class="peer sr-only" checked={target.enabled} aria-label={props.tr('Target enabled')} onChange={(event) => { target.enabled = event.currentTarget.checked; }} />
-                                <span class="h-5 w-9 rounded-full bg-track transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus-ring)] after:absolute after:start-0.5 after:top-1 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
+                                <span class="relative block h-5 w-9 rounded-full bg-track transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus-ring)] after:absolute after:start-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4 rtl:peer-checked:after:-translate-x-4" />
                               </label>
                               <button class="grid size-8 shrink-0 place-items-center rounded-lg border border-rule bg-surface text-fail hover:bg-fail/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" type="button" title={props.tr('Remove target')} aria-label={props.tr('Remove target')} onClick={() => store.removeTarget(index())}><Trash2 size={14} /></button>
                             </div>

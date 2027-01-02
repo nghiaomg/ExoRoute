@@ -124,7 +124,7 @@ function statValue(container: HTMLElement, title: string): string | undefined {
   const heading = Array.from(container.querySelectorAll('.stat-title')).find(
     (node) => node.textContent?.trim() === title,
   );
-  const kpi = heading?.previousElementSibling;
+  const kpi = heading?.parentElement?.querySelector('.stat-value');
   if (!kpi) return undefined;
   const value = Array.from(kpi.childNodes)
     .find((node) => node.nodeType === Node.TEXT_NODE)?.textContent?.trim() ?? '';

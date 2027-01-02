@@ -7,7 +7,14 @@ import type { SavedChats } from './chat.saved';
 const ICON = 'grid size-6 shrink-0 place-items-center rounded-md border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-ink';
 const FIELD = 'h-8 min-w-0 rounded-lg border border-rule bg-surface px-2 text-[12px] text-ink';
 
-export default function SavedChatsPanel(props: { saved: SavedChats; tr: Translate }) {
+interface Props {
+  saved: SavedChats;
+  tr: Translate;
+  temporary: boolean;
+  onTemporary: (temporary: boolean) => void;
+}
+
+export default function SavedChatsPanel(props: Props) {
   const [renaming, setRenaming] = createSignal('');
   const [confirming, setConfirming] = createSignal('');
 
@@ -34,6 +41,12 @@ export default function SavedChatsPanel(props: { saved: SavedChats; tr: Translat
         <input type="checkbox" class="size-4 accent-action" checked={props.saved.enabled()} onChange={(event) => props.saved.setEnabled(event.currentTarget.checked)} />
         <span>{props.tr('Save conversations')}</span>
       </label>
+      <Show when={props.saved.enabled()}>
+        <label class="flex items-center gap-2 text-[12px] text-ink">
+          <input type="checkbox" class="size-4 accent-action" checked={props.temporary} onChange={(event) => props.onTemporary(event.currentTarget.checked)} />
+          <span>{props.tr('Temporary chat')}</span>
+        </label>
+      </Show>
       <p class="m-0 text-[11px] leading-4 text-muted">{props.tr('Saved chats are encrypted in this gateway’s database and included in backups. Attachments are not saved.')}</p>
       <Show when={props.saved.listError()}><p role="alert" class="m-0 text-[11px] text-fail">{props.saved.listError()}</p></Show>
       <Show when={props.saved.items().length || props.saved.query()}>

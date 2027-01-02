@@ -28,7 +28,6 @@ const CONTROL = 'h-[34px] min-w-0 rounded-[8px] border border-rule bg-surface px
 const PAGE_NUM = 'min-w-[30px] h-[30px] px-2 rounded-control border border-rule bg-surface text-[12px] font-normal leading-[normal] text-muted [font-family:var(--mono)] cursor-pointer not-aria-[current=page]:hover:border-rule-strong not-aria-[current=page]:hover:text-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface disabled:cursor-not-allowed disabled:opacity-[.45]';
 
 interface RequestsStatsCardProps {
-  eyebrow: string;
   value: () => string | number;
   title: string;
   accent: string;
@@ -44,11 +43,12 @@ interface RequestsStatsCardProps {
 const ERROR_TONE_TEXT = { ok: '', warn: 'text-warn', fail: 'text-fail' } as const;
 
 function RequestsStatsCard(props: RequestsStatsCardProps) {
-  return <div class="stats-card flex min-w-0 flex-col gap-0.5 rounded-[10px] border border-rule bg-surface p-3" data-accent={props.accent}>
-    <div class="flex min-w-0 items-start justify-between gap-[10px]"><span class="text-[12px] text-muted">{props.eyebrow}</span></div>
-    <span class={`block text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums ${props.valueClass?.() ?? ''}`}>{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="text-[12px] text-muted">{unit()}</span>}</Show></span>
-    <p class="stat-title text-[12px] leading-[1.5] text-muted">{props.title}</p>
-    <Show when={props.onFilter && props.filterLabel}><button class="justify-self-start border-0 bg-transparent p-0 text-left text-[12px] font-medium text-action underline-offset-2 hover:underline" type="button" onClick={() => props.onFilter?.()}>{props.filterLabel}</button></Show>
+  return <div class="stats-card flex min-w-0 flex-col rounded-[10px] border border-rule bg-surface p-3" data-accent={props.accent}>
+    <p class="stat-title m-0 text-[12px] leading-[1.5] text-muted">{props.title}</p>
+    <div class="mt-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+      <span class={`stat-value text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums ${props.valueClass?.() ?? ''}`}>{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="ml-0.5 text-[12px] font-medium text-muted">{unit()}</span>}</Show></span>
+      <Show when={props.onFilter && props.filterLabel}><button class="border-0 bg-transparent p-0 text-left text-[12px] font-medium text-action underline-offset-2 hover:underline" type="button" onClick={() => props.onFilter?.()}>{props.filterLabel}</button></Show>
+    </div>
     <Show when={props.sparkline?.()}>{(series) => <RequestsSparkline series={series()} title={props.title} locale={props.locale} format={props.sparklineFormat ?? String} />}</Show>
   </div>;
 }
@@ -87,14 +87,14 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
     <RequestFlowDiagram tr={props.tr} locale={props.locale} rangeLabel={props.tr(RANGE_LABEL[store.rangeFilter() === 'all' ? '30d' : store.rangeFilter()])} stats={store.stats()} providers={store.providers()} liveRows={store.liveRows()} combos={store.combos()} failovers={store.recentFailovers()} activeCount={store.liveActive()} selectedProviderId={store.providerFilter()} onSelectProvider={store.setProviderFilter} />
 
     <div class="grid min-w-0 grid-cols-1 gap-3 min-[721px]:grid-cols-2 min-[1081px]:grid-cols-4">
-      <RequestsStatsCard eyebrow={props.tr('Traffic')} value={() => store.stats() ? formatCount(store.stats()!.total_requests, props.locale) : '—'} title={props.tr('Requests')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.requests)} sparklineFormat={(value) => formatCount(value, props.locale)} />
-      <RequestsStatsCard eyebrow={props.tr('Reliability')} value={() => store.stats() ? `${Math.round(store.stats()!.success_rate * 10) / 10}%` : '—'} title={props.tr('Success Rate')} accent="green" valueClass={() => (store.stats() ? ERROR_TONE_TEXT[errorRateTone(100 - store.stats()!.success_rate, 100)] : '')} locale={props.locale} sparkline={seriesOf((point) => (point.successes / point.requests) * 100, hasRequests)} sparklineFormat={(value) => formatPercent(value, props.locale)} />
-      <RequestsStatsCard eyebrow={props.tr('Performance')} value={() => store.stats()?.average_latency_ms ? Math.round(store.stats()!.average_latency_ms) : '—'} title={props.tr('Avg Latency')} accent="purple" locale={props.locale} sparkline={seriesOf((point) => point.average_latency_ms, hasRequests)} sparklineFormat={(value) => `${formatCount(value, props.locale)} ms`} unit={() => store.stats()?.average_latency_ms ? 'ms' : undefined} />
-      <RequestsStatsCard eyebrow={props.tr('Failures')} value={() => store.stats() ? formatCount(store.stats()!.failures, props.locale) : '—'} title={props.tr('Failed')} accent="red" valueClass={() => (store.stats() && store.stats()!.failures > 0 ? 'text-fail' : '')} locale={props.locale} sparkline={seriesOf((point) => point.failures)} sparklineFormat={(value) => formatCount(value, props.locale)} filterLabel={props.tr('View failed requests')} onFilter={() => store.setStatusFilter('failure')} />
-      <RequestsStatsCard eyebrow={props.tr('Traffic')} value={() => formatCount(store.liveActive(), props.locale)} title={props.tr('Active now')} accent="blue" locale={props.locale} />
-      <RequestsStatsCard eyebrow={props.tr('Tokens')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.input_tokens, props.locale) : '—'} title={props.tr('Input tokens')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.input_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
-      <RequestsStatsCard eyebrow={props.tr('Tokens')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.output_tokens, props.locale) : '—'} title={props.tr('Output tokens')} accent="green" locale={props.locale} sparkline={seriesOf((point) => point.output_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
-      <RequestsStatsCard eyebrow={props.tr('Efficiency')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.cached_tokens, props.locale) : '—'} title={props.tr('Cached tokens')} accent="violet" locale={props.locale} />
+      <RequestsStatsCard value={() => store.stats() ? formatCount(store.stats()!.total_requests, props.locale) : '—'} title={props.tr('Requests')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.requests)} sparklineFormat={(value) => formatCount(value, props.locale)} />
+      <RequestsStatsCard value={() => store.stats() ? `${Math.round(store.stats()!.success_rate * 10) / 10}%` : '—'} title={props.tr('Success Rate')} accent="green" valueClass={() => (store.stats() ? ERROR_TONE_TEXT[errorRateTone(100 - store.stats()!.success_rate, 100)] : '')} locale={props.locale} sparkline={seriesOf((point) => (point.successes / point.requests) * 100, hasRequests)} sparklineFormat={(value) => formatPercent(value, props.locale)} />
+      <RequestsStatsCard value={() => store.stats()?.average_latency_ms ? Math.round(store.stats()!.average_latency_ms) : '—'} title={props.tr('Avg Latency')} accent="purple" locale={props.locale} sparkline={seriesOf((point) => point.average_latency_ms, hasRequests)} sparklineFormat={(value) => `${formatCount(value, props.locale)} ms`} unit={() => store.stats()?.average_latency_ms ? 'ms' : undefined} />
+      <RequestsStatsCard value={() => store.stats() ? formatCount(store.stats()!.failures, props.locale) : '—'} title={props.tr('Failed')} accent="red" valueClass={() => (store.stats() && store.stats()!.failures > 0 ? 'text-fail' : '')} locale={props.locale} sparkline={seriesOf((point) => point.failures)} sparklineFormat={(value) => formatCount(value, props.locale)} filterLabel={props.tr('View failed requests')} onFilter={() => store.setStatusFilter('failure')} />
+      <RequestsStatsCard value={() => formatCount(store.liveActive(), props.locale)} title={props.tr('Active now')} accent="blue" locale={props.locale} />
+      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.input_tokens, props.locale) : '—'} title={props.tr('Input tokens')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.input_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
+      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.output_tokens, props.locale) : '—'} title={props.tr('Output tokens')} accent="green" locale={props.locale} sparkline={seriesOf((point) => point.output_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
+      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.cached_tokens, props.locale) : '—'} title={props.tr('Cached tokens')} accent="violet" locale={props.locale} />
     </div>
 
     <RequestAnalysisPanel range={rangeForAnalysis(store.rangeFilter())} tr={props.tr} locale={props.locale} />
