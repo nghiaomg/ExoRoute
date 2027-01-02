@@ -2143,4 +2143,9 @@ export const ko: Catalog = {
   "Copy message": "메시지 복사",
   "Edit message": "메시지 편집",
   "Regenerate reply": "답변 다시 생성",
+  "Upcoming resets": "예정된 초기화",
+  "Not enough history to forecast.": "예측할 기록이 부족합니다.",
+  "No recent consumption.": "최근 사용량이 없습니다.",
+  "At the recent rate it lasts until the reset.": "최근 속도라면 초기화까지 충분합니다.",
+  "At the recent rate it runs out in about {hours} h.": "최근 속도라면 약 {hours}시간 후 소진됩니다.",
 };

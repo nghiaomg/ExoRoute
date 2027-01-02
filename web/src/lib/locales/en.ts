@@ -2134,4 +2134,9 @@ export const en = {
   "Copy message": "Copy message",
   "Edit message": "Edit message",
   "Regenerate reply": "Regenerate reply",
+  "Upcoming resets": "Upcoming resets",
+  "Not enough history to forecast.": "Not enough history to forecast.",
+  "No recent consumption.": "No recent consumption.",
+  "At the recent rate it lasts until the reset.": "At the recent rate it lasts until the reset.",
+  "At the recent rate it runs out in about {hours} h.": "At the recent rate it runs out in about {hours} h.",
 } as const;

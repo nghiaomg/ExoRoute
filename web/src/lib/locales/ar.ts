@@ -2144,4 +2144,9 @@ export const ar: Catalog = {
   "Copy message": "نسخ الرسالة",
   "Edit message": "تعديل الرسالة",
   "Regenerate reply": "إعادة توليد الرد",
+  "Upcoming resets": "عمليات إعادة التعيين القادمة",
+  "Not enough history to forecast.": "السجل غير كافٍ للتنبؤ.",
+  "No recent consumption.": "لا يوجد استهلاك حديث.",
+  "At the recent rate it lasts until the reset.": "بالمعدل الأخير يكفي حتى إعادة التعيين.",
+  "At the recent rate it runs out in about {hours} h.": "بالمعدل الأخير ينفد خلال {hours} ساعة تقريبًا.",
 };

@@ -2142,4 +2142,9 @@ export const zh: Catalog = {
   "Copy message": "复制消息",
   "Edit message": "编辑消息",
   "Regenerate reply": "重新生成回复",
+  "Upcoming resets": "即将重置",
+  "Not enough history to forecast.": "历史数据不足，无法预测。",
+  "No recent consumption.": "近期无消耗。",
+  "At the recent rate it lasts until the reset.": "按近期速度可维持到重置。",
+  "At the recent rate it runs out in about {hours} h.": "按近期速度约 {hours} 小时后耗尽。",
 };

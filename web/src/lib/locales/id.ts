@@ -2143,4 +2143,9 @@ export const id: Catalog = {
   "Copy message": "Salin pesan",
   "Edit message": "Ubah pesan",
   "Regenerate reply": "Buat ulang balasan",
+  "Upcoming resets": "Reset mendatang",
+  "Not enough history to forecast.": "Riwayat belum cukup untuk prakiraan.",
+  "No recent consumption.": "Tidak ada pemakaian baru-baru ini.",
+  "At the recent rate it lasts until the reset.": "Dengan laju terkini, cukup sampai reset.",
+  "At the recent rate it runs out in about {hours} h.": "Dengan laju terkini, habis dalam sekitar {hours} jam.",
 };

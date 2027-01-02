@@ -2143,4 +2143,9 @@ export const ja: Catalog = {
   "Copy message": "メッセージをコピー",
   "Edit message": "メッセージを編集",
   "Regenerate reply": "返信を再生成",
+  "Upcoming resets": "今後のリセット",
+  "Not enough history to forecast.": "予測に必要な履歴が足りません。",
+  "No recent consumption.": "最近の消費はありません。",
+  "At the recent rate it lasts until the reset.": "最近のペースならリセットまで持ちます。",
+  "At the recent rate it runs out in about {hours} h.": "最近のペースでは約{hours}時間で使い切ります。",
 };

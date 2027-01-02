@@ -2138,4 +2138,9 @@ export const vi: Record<TranslationKey, string> = {
   "Copy message": "Sao chép tin nhắn",
   "Edit message": "Sửa tin nhắn",
   "Regenerate reply": "Tạo lại câu trả lời",
+  "Upcoming resets": "Lịch reset sắp tới",
+  "Not enough history to forecast.": "Chưa đủ lịch sử để dự báo.",
+  "No recent consumption.": "Gần đây không tiêu thụ.",
+  "At the recent rate it lasts until the reset.": "Với tốc độ gần đây, quota đủ dùng đến lần reset.",
+  "At the recent rate it runs out in about {hours} h.": "Với tốc độ gần đây, còn khoảng {hours} giờ nữa là cạn.",
 };

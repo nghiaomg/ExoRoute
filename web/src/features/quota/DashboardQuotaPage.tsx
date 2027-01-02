@@ -7,6 +7,8 @@ import { formatCount, type Translate } from '../../lib/format';
 import { createQuotaStore, type ConnectionState } from './quota.store';
 import { createQuotaOverviewStore } from './quota-overview.store';
 import QuotaHistoryChart from './QuotaHistoryChart';
+import QuotaResetTimeline from './QuotaResetTimeline';
+import { upcomingResets } from './quota.history';
 import QuotaOverviewPanelSolid from './QuotaOverviewPanel';
 import QuotaProviderCardSolid from './QuotaProviderCard';
 import QuotaMeterSolid from './QuotaMeter';
@@ -197,6 +199,8 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
               <dd class={METRIC_VALUE}>{store.loading ? '—' : formatCount(store.totalAccounts, props.locale)}</dd>
             </div>
           </dl>
+
+          <QuotaResetTimeline resets={upcomingResets(store.views, Date.now() / 1000)} tr={props.tr} locale={props.locale} />
 
           <section class={PANEL} aria-labelledby="quota-board-title">
             <div class={TOOLBAR}>

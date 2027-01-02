@@ -2143,4 +2143,9 @@ export const pt: Catalog = {
   "Copy message": "Copiar mensagem",
   "Edit message": "Editar mensagem",
   "Regenerate reply": "Gerar resposta novamente",
+  "Upcoming resets": "Próximas redefinições",
+  "Not enough history to forecast.": "Histórico insuficiente para prever.",
+  "No recent consumption.": "Sem consumo recente.",
+  "At the recent rate it lasts until the reset.": "No ritmo recente, dura até a redefinição.",
+  "At the recent rate it runs out in about {hours} h.": "No ritmo recente, acaba em cerca de {hours} h.",
 };

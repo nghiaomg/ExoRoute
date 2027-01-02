@@ -2144,4 +2144,9 @@ export const hi: Catalog = {
   "Copy message": "संदेश कॉपी करें",
   "Edit message": "संदेश संपादित करें",
   "Regenerate reply": "उत्तर फिर बनाएँ",
+  "Upcoming resets": "आगामी रीसेट",
+  "Not enough history to forecast.": "पूर्वानुमान के लिए पर्याप्त इतिहास नहीं।",
+  "No recent consumption.": "हाल में कोई खपत नहीं।",
+  "At the recent rate it lasts until the reset.": "हाल की रफ़्तार से रीसेट तक चलेगा।",
+  "At the recent rate it runs out in about {hours} h.": "हाल की रफ़्तार से लगभग {hours} घंटे में खत्म होगा।",
 };

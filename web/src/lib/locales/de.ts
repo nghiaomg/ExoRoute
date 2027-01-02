@@ -2143,4 +2143,9 @@ export const de: Catalog = {
   "Copy message": "Nachricht kopieren",
   "Edit message": "Nachricht bearbeiten",
   "Regenerate reply": "Antwort neu erzeugen",
+  "Upcoming resets": "Anstehende Zurücksetzungen",
+  "Not enough history to forecast.": "Zu wenig Verlauf für eine Prognose.",
+  "No recent consumption.": "Kein Verbrauch in letzter Zeit.",
+  "At the recent rate it lasts until the reset.": "Beim jüngsten Tempo reicht es bis zum Zurücksetzen.",
+  "At the recent rate it runs out in about {hours} h.": "Beim jüngsten Tempo in etwa {hours} h aufgebraucht.",
 };
