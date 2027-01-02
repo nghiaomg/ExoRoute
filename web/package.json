@@ -8,7 +8,7 @@
     "build": "vite build",
     "check": "tsc --noEmit",
     "lint": "eslint src tests vite.config.ts vitest.config.ts",
-    "test": "node --import tsx --test tests/*.test.ts && npm run test:ui",
+    "test": "node --import tsx --test \"tests/unit/**/*.test.ts\" && npm run test:ui",
     "test:ui": "vitest run --config vitest.config.ts"
   },
   "dependencies": {

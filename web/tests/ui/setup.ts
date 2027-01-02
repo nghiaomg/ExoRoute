@@ -1,5 +1,5 @@
 import { afterEach, vi } from 'vitest';
-import { cleanupSolid } from './ui-test-utils';
+import { cleanupSolid } from './support/ui-test-utils';
 
 // The Solid app probes the existing key-portal session during anonymous
 // bootstrap. jsdom has no fetch implementation, and an unanswered probe
