@@ -927,6 +927,9 @@ async fn damaged_database_fails_quick_check_and_is_not_modified() {
     let _ = fs::remove_dir_all(root);
 }
 
+// Windows refuses to rename a file that is open, so the replace-while-open
+// scenario can only be produced on Unix.
+#[cfg(unix)]
 #[tokio::test]
 async fn replaced_database_file_stops_reads_and_writes() {
     let root = test_root("replaced");
