@@ -12,6 +12,9 @@ import { upcomingResets } from './quota.history';
 import QuotaOverviewPanelSolid from './QuotaOverviewPanel';
 import QuotaProviderCardSolid from './QuotaProviderCard';
 import QuotaMeterSolid from './QuotaMeter';
+import ApiKeyBudgetsPanel from './ApiKeyBudgetsPanel';
+import ProviderBudgetForm from './ProviderBudgetForm';
+import { createQuotaBudgetsStore } from './quota-budgets.store';
 import './quota.css';
 import '../../styles/dialog.css';
 import { focusElementById } from '../../lib/browser/browser';
@@ -51,6 +54,7 @@ const FORM_NOTE = 'm-0 text-[12px] leading-[1.5] text-muted';
 export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidProps) {
   const store = createQuotaStore(() => props.tr, () => props.locale, props.onConnectionChange);
   const overview = createQuotaOverviewStore(() => props.tr);
+  const budgets = createQuotaBudgetsStore(() => props.tr);
   const [searchInput, setSearchInput] = createSignal<HTMLInputElement>();
   const [detailDialog, setDetailDialog] = createSignal<HTMLDialogElement>();
   const searching = () => Boolean(store.searchQuery.trim());
@@ -60,13 +64,18 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
   const detailKicker = () => store.detailView?.plan ? props.tr('{plan} plan', { plan: store.detailView.plan }) : '';
   const detailQuotas = () => store.detailAccount ? store.detailAccount.quotas : store.detailView?.quotas ?? [];
   const attention = () => !store.loading && store.attentionAccounts.length > 0;
-  const [tab, setTab] = createSignal<'across' | 'by-provider'>('across');
+  const [tab, setTab] = createSignal<'across' | 'by-provider' | 'budgets'>('across');
   const tabClass = (active: boolean) => `h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ${active ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`;
-  const TAB_IDS = ['across', 'by-provider'] as const;
+  const TAB_IDS = ['across', 'by-provider', 'budgets'] as const;
   const tabElementId = (id: (typeof TAB_IDS)[number]) => `quota-tab-${id}`;
 
-  function selectTab(id: (typeof TAB_IDS)[number]): void {
+  function showTab(id: (typeof TAB_IDS)[number]): void {
     setTab(id);
+    if (id === 'budgets' && !budgets.state.loaded) void budgets.load();
+  }
+
+  function selectTab(id: (typeof TAB_IDS)[number]): void {
+    showTab(id);
     focusElementById(tabElementId(id));
   }
 
@@ -169,10 +178,16 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
       <div class="flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Quota views')} onKeyDown={handleTabKeys}>
         <button class={tabClass(tab() === 'across')} type="button" role="tab" id={tabElementId('across')} aria-selected={tab() === 'across'} aria-controls="quota-panel-across" tabIndex={tab() === 'across' ? 0 : -1} onClick={() => setTab('across')}>{props.tr('Across providers')}</button>
         <button class={tabClass(tab() === 'by-provider')} type="button" role="tab" id={tabElementId('by-provider')} aria-selected={tab() === 'by-provider'} aria-controls="quota-panel-by-provider" tabIndex={tab() === 'by-provider' ? 0 : -1} onClick={() => setTab('by-provider')}>{props.tr('By provider')}</button>
+        <button class={tabClass(tab() === 'budgets')} type="button" role="tab" id={tabElementId('budgets')} aria-selected={tab() === 'budgets'} aria-controls="quota-panel-budgets" tabIndex={tab() === 'budgets' ? 0 : -1} onClick={() => showTab('budgets')}>{props.tr('Budgets')}</button>
       </div>
       <Show when={tab() === 'across'}>
         <div role="tabpanel" id="quota-panel-across" aria-labelledby={tabElementId('across')}>
           <QuotaOverviewPanelSolid tr={props.tr} locale={props.locale} rows={overview.state.rows} loading={overview.state.loading} errorMessage={overview.state.errorMessage} hasMore={overview.state.nextCursor !== null} onLoadMore={() => void overview.loadMore()} onRetry={() => void overview.load()} />
+        </div>
+      </Show>
+      <Show when={tab() === 'budgets'}>
+        <div role="tabpanel" id="quota-panel-budgets" aria-labelledby={tabElementId('budgets')}>
+          <ApiKeyBudgetsPanel keys={budgets.state.keys} loading={budgets.state.loading} loaded={budgets.state.loaded} errorMessage={budgets.state.errorMessage} hasMore={budgets.state.nextCursor !== null} saving={budgets.state.saving} tr={props.tr} locale={props.locale} toUsd={budgets.microsToUsd} onSave={(id, value) => void budgets.saveKeyBudget(id, value)} onLoadMore={() => void budgets.load(budgets.state.nextCursor)} onRetry={() => void budgets.load()} />
         </div>
       </Show>
       <Show when={!store.errorMessage && tab() === 'by-provider'}>
@@ -312,6 +327,17 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                 <Show when={store.history.length} fallback={<p class={DETAIL_SUMMARY}>{store.historyStatus === 'loading' ? props.tr('Loading…') : store.historyStatus === 'error' ? props.tr('Could not load quota history.') : props.tr('No history yet. Readings are saved every 15 minutes.')}</p>}>
                   <QuotaHistoryChart series={store.history} tr={props.tr} locale={props.locale} />
                 </Show>
+              </Show>
+              <Show when={store.detailAccount?.account.local_meter}>
+                {(meter) => (
+                  <ProviderBudgetForm
+                    meter={meter()}
+                    saving={budgets.state.saving}
+                    tr={props.tr}
+                    locale={props.locale}
+                    onSave={(values) => void budgets.saveProviderBudget(store.detailView!.provider.id, store.detailAccount!.account, values)}
+                  />
+                )}
               </Show>
               <p class={FORM_NOTE}>{props.tr('Quota values are informational unless a Highest Quota combo routes to the provider.')}</p>
             </div>
