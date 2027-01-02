@@ -11,6 +11,7 @@ import QuotaProviderCardSolid from './QuotaProviderCard';
 import QuotaMeterSolid from './QuotaMeter';
 import './quota.css';
 import '../../styles/dialog.css';
+import { focusElementById } from '../../lib/browser/browser';
 
 export interface DashboardQuotaPageSolidProps {
   tr: Translate;
@@ -63,7 +64,7 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
 
   function selectTab(id: (typeof TAB_IDS)[number]): void {
     setTab(id);
-    document.getElementById(tabElementId(id))?.focus();
+    focusElementById(tabElementId(id));
   }
 
   function handleTabKeys(event: KeyboardEvent): void {

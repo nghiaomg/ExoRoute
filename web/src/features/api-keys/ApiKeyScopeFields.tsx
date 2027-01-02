@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'so
 import { ChevronsUpDown, X } from 'lucide-solid';
 import type { Translate } from '../../lib/format';
 import { addableScopeProviders, MAX_VISIBLE_SCOPE_PROVIDERS, parseModelRules, toggleProviderScope } from './scope';
+import { watchDismiss } from '../../lib/browser/dismiss';
 
 interface ProviderOption { id: string; name: string; }
 
@@ -42,18 +43,12 @@ export default function ApiKeyScopeFields(props: ApiKeyScopeFieldsProps) {
   createEffect(() => setActiveIndex((index) => Math.min(index, Math.max(0, addable().options.length - 1))));
   createEffect(() => {
     if (!open()) return;
-    const onDocumentClick = (event: MouseEvent) => {
-      if (containerRef && !containerRef.contains(event.target as Node)) setOpen(false);
-    };
-    const onDocumentKeydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('click', onDocumentClick, true);
-    document.addEventListener('keydown', onDocumentKeydown, true);
-    onCleanup(() => {
-      document.removeEventListener('click', onDocumentClick, true);
-      document.removeEventListener('keydown', onDocumentKeydown, true);
-    });
+    onCleanup(watchDismiss({
+      inside: () => containerRef,
+      onOutsideClick: () => setOpen(false),
+      onEscape: () => setOpen(false),
+      captureEscape: true,
+    }));
   });
 
   const providerLabel = (id: string) => providersById().get(id)?.name ?? id;

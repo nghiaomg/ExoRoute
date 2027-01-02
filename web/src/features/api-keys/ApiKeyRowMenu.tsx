@@ -1,6 +1,7 @@
 import { createEffect, For, onCleanup, Show } from 'solid-js';
 import type { Translate } from '../../lib/format';
 import type { GatewayApiKey } from '../../lib/types';
+import { watchDismiss } from '../../lib/browser/dismiss';
 
 interface ApiKeyRowMenuProps {
   tr: Translate;
@@ -19,16 +20,12 @@ export default function ApiKeyRowMenu(props: ApiKeyRowMenuProps) {
   let container: HTMLDivElement | undefined;
   createEffect(() => {
     if (!props.open) return;
-    const onClick = (event: MouseEvent) => {
-      if (container && !container.contains(event.target as Node)) props.onClose();
-    };
-    const onKeydown = (event: KeyboardEvent) => { if (event.key === 'Escape') props.onClose(); };
-    document.addEventListener('click', onClick, true);
-    document.addEventListener('keydown', onKeydown, true);
-    onCleanup(() => {
-      document.removeEventListener('click', onClick, true);
-      document.removeEventListener('keydown', onKeydown, true);
-    });
+    onCleanup(watchDismiss({
+      inside: () => container,
+      onOutsideClick: () => props.onClose(),
+      onEscape: () => props.onClose(),
+      captureEscape: true,
+    }));
   });
 
   const items = () => [

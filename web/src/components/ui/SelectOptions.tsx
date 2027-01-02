@@ -1,5 +1,7 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show, type Accessor } from 'solid-js';
 import { Check, ChevronDown, X } from 'lucide-solid';
+import { scrollElementById } from '../../lib/browser/browser';
+import { watchDismiss } from '../../lib/browser/dismiss';
 
 interface SelectOption { label: string; value: string; disabled?: boolean }
 interface SelectOptionsDisplay {
@@ -151,12 +153,9 @@ export default function SelectOptions(props: SelectOptionsProps) {
   }
 
   onMount(() => {
-    const clickOutside = (event: MouseEvent) => {
-      if (open() && root && !root.contains(event.target as Node)) closeList();
-    };
-    document.addEventListener('click', clickOutside, true);
+    const stopWatching = watchDismiss({ inside: () => root, onOutsideClick: () => { if (open()) closeList(); } });
     onCleanup(() => {
-      document.removeEventListener('click', clickOutside, true);
+      stopWatching();
       clearTimeout(typedTimer);
     });
   });
@@ -164,7 +163,7 @@ export default function SelectOptions(props: SelectOptionsProps) {
   createEffect(() => {
     const index = activeIndex();
     if (!open() || index < 0) return;
-    document.getElementById(optionId(index))?.scrollIntoView?.({ block: 'nearest' });
+    scrollElementById(optionId(index), { block: 'nearest' });
   });
 
   const renderOptions = () => <For each={options()}>{(option, index) => <div

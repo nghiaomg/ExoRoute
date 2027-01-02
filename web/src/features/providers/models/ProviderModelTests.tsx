@@ -1,252 +1,64 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { Check, Copy, LoaderCircle, Search, Timer, Trash2, X, Zap } from 'lucide-solid';
 import CheckboxSolid from '../../../components/ui/Checkbox';
-import { modelTestApi } from '../../../lib/api';
-import { copyText } from '../../../lib/browser/clipboard';
-import { localizedError } from '../../../lib/errors';
-import type { Translate } from '../../../lib/format';
 import { modelLogoSrc } from '../../../lib/catalog/model-logo';
-import type { ModelTestResult, ModelTestTarget, Provider } from '../../../lib/types';
-import ProviderModelTestToast, { type ModelTestToast } from './ProviderModelTestToast';
+import ProviderModelTestToast from './ProviderModelTestToast';
 import { dangerIconClass, compactTextButton } from '../../../components/ui/button-classes';
-
-type ModelTestView = ModelTestResult & { phase: 'pending' | 'passed' | 'failed' };
-
-interface ProviderModelTestsSolidProps {
-  provider: Provider;
-  models: ModelTestTarget[];
-  manualModels?: string[];
-  tr: Translate;
-  onDeleteModel: (model: string) => Promise<void>;
-}
+import { createProviderModelTestsStore, type ProviderModelTestsSolidProps } from './provider-model-tests.store';
 
 const iconButton = 'inline-grid size-6.5 shrink-0 place-items-center rounded-md border border-rule bg-surface p-0 text-muted transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+
 const compactButton = `${compactTextButton} gap-[7px] text-caption`;
+
 const chip = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-micro';
+
 const cardBase = 'grid min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-lg border p-3 transition-colors';
+
 const emptyState = 'grid justify-items-center gap-2 rounded-xl border border-dashed border-rule-strong bg-surface-sunken px-4 py-8 text-center';
-const PAGE_SIZE = 48;
-const PAGE_STEP = 36;
 
 export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidProps) {
-  const modelList = createMemo(() => props.models ?? []);
-  const manualModelSet = createMemo(() => new Set(props.manualModels ?? []));
-  const modelPrefix = () => props.provider.model_prefix || props.provider.id || '';
-  const [query, setQuery] = createSignal('');
-  const [modelTestStates, setModelTestStates] = createSignal<Record<string, ModelTestView>>({});
-  const [selectedModelKeys, setSelectedModelKeys] = createSignal<string[]>([]);
-  const [displayLimit, setDisplayLimit] = createSignal(PAGE_SIZE);
-  const [toast, setToast] = createSignal<ModelTestToast | null>(null);
-  const [copiedModelKey, setCopiedModelKey] = createSignal('');
-  const [deletingModelKey, setDeletingModelKey] = createSignal('');
-  const [confirmingDeleteKey, setConfirmingDeleteKey] = createSignal('');
-  const [listContainer, setListContainer] = createSignal<HTMLElement>();
-  let searchInput: HTMLInputElement | undefined;
-  let sentinel: HTMLDivElement | undefined;
-  let scrollTicking = false;
-  let paginationResetKey = '';
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
-  let confirmDeleteTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const filteredModels = createMemo(() => {
-    const searchTerm = query().trim().toLowerCase();
-    return modelList().filter((item) => item.model.toLowerCase().includes(searchTerm));
-  });
-  const visibleModels = createMemo(() => filteredModels().slice(0, displayLimit()));
-  const modelTestKey = (target: ModelTestTarget) => `${target.provider_id}:${target.model}`;
-  const visibleKeys = createMemo(() => visibleModels().map(modelTestKey));
-  const selectedKeysSet = createMemo(() => new Set(selectedModelKeys()));
-  const selectedVisibleCount = createMemo(() => visibleKeys().filter((key) => selectedKeysSet().has(key)).length);
-  const allVisibleSelected = createMemo(() => visibleKeys().length > 0 && selectedVisibleCount() === visibleKeys().length);
-  const selectedPendingCount = createMemo(() => modelList().filter((target) => selectedKeysSet().has(modelTestKey(target)) && modelTestStates()[modelTestKey(target)]?.phase === 'pending').length);
-  const selectedTestableCount = createMemo(() => selectedModelKeys().length - selectedPendingCount());
-
-  function pruneRemovedModels(currentModels: ModelTestTarget[]): void {
-    const allowedKeys = new Set(currentModels.map(modelTestKey));
-    setSelectedModelKeys((current) => current.filter((key) => allowedKeys.has(key)));
-    setModelTestStates((current) => Object.fromEntries(Object.entries(current).filter(([key]) => allowedKeys.has(key))));
-  }
-
-  createEffect(() => {
-    const list = modelList();
-    const key = `${query()}|${list.map(modelTestKey).join(',')}`;
-    if (paginationResetKey !== key) {
-      paginationResetKey = key;
-      setDisplayLimit(PAGE_SIZE);
-    }
-    untrack(() => pruneRemovedModels(list));
-  });
-
-  createEffect(() => {
-    if (displayLimit() >= filteredModels().length) return;
-    const node = sentinel;
-    const root = listContainer();
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting) loadMore();
-    }, { root, rootMargin: '350px' });
-    observer.observe(node);
-    onCleanup(() => observer.disconnect());
-  });
-
-  onCleanup(() => {
-    if (copyTimer) clearTimeout(copyTimer);
-    if (confirmDeleteTimer) clearTimeout(confirmDeleteTimer);
-  });
-
-  function loadMore(): void {
-    if (displayLimit() < filteredModels().length) setDisplayLimit(Math.min(displayLimit() + PAGE_STEP, filteredModels().length));
-  }
-
-  function handleScroll(event: Event): void {
-    if (scrollTicking) return;
-    scrollTicking = true;
-    requestAnimationFrame(() => {
-      scrollTicking = false;
-      const target = event.target as HTMLElement | null;
-      if (target && target.scrollTop + target.clientHeight >= target.scrollHeight - 350) loadMore();
-    });
-  }
-
-  function toggleModel(target: ModelTestTarget, selected: boolean): void {
-    const key = modelTestKey(target);
-    setSelectedModelKeys((current) => selected ? [...new Set([...current, key])] : current.filter((item) => item !== key));
-  }
-
-  function toggleVisibleModels(selected: boolean): void {
-    const visible = new Set(visibleKeys());
-    setSelectedModelKeys((current) => selected ? [...new Set([...current, ...visible])] : current.filter((key) => !visible.has(key)));
-  }
-
-  function showToast(tone: ModelTestToast['tone'], title: string, message: string): void {
-    setToast({ tone, title, message });
-  }
-
-  async function testModels(requestedTargets: ModelTestTarget[]): Promise<void> {
-    const uniqueTargets = [...new Map(requestedTargets.map((target) => [modelTestKey(target), target])).values()];
-    const pendingTargets = uniqueTargets.filter((target) => modelTestStates()[modelTestKey(target)]?.phase !== 'pending');
-    if (!pendingTargets.length) return;
-    setModelTestStates((current) => ({
-      ...current,
-      ...Object.fromEntries(pendingTargets.map((target) => [modelTestKey(target), { ...target, test_passed: false, latency_ms: 0, phase: 'pending' as const }])),
-    }));
-
-    const outcomes: ModelTestResult[] = [];
-    for (let offset = 0; offset < pendingTargets.length; offset += 32) {
-      const batch = pendingTargets.slice(offset, offset + 32);
-      try {
-        const response = await modelTestApi.testModels(batch);
-        const byKey = new Map(response.results.map((result) => [modelTestKey(result), result]));
-        setModelTestStates((current) => {
-          const next = { ...current };
-          for (const target of batch) {
-            const result = byKey.get(modelTestKey(target)) ?? { ...target, test_passed: false, status: null, latency_ms: 0, message: props.tr('No test result was returned for this model.') };
-            outcomes.push(result);
-            next[modelTestKey(target)] = { ...result, phase: result.test_passed ? 'passed' : 'failed' };
-          }
-          return next;
-        });
-      } catch (error) {
-        const message = localizedError(error, 'Could not test models.', props.tr);
-        setModelTestStates((current) => {
-          const next = { ...current };
-          for (const target of batch) {
-            const result: ModelTestResult = { ...target, test_passed: false, status: null, latency_ms: 0, message };
-            outcomes.push(result);
-            next[modelTestKey(target)] = { ...result, phase: 'failed' };
-          }
-          return next;
-        });
-      }
-    }
-
-    const passed = outcomes.filter((result) => result.test_passed).length;
-    const failed = outcomes.length - passed;
-    if (outcomes.length === 1) {
-      const [result] = outcomes;
-      const details = [props.tr('Tested in {duration} ms', { duration: result.latency_ms }), result.status != null ? props.tr('HTTP {status}', { status: result.status }) : '', result.message ?? '', result.provider_response_body ?? ''].filter(Boolean).join(' · ');
-      showToast(result.test_passed ? 'success' : 'error', props.tr(result.test_passed ? 'Model test passed' : 'Model test failed'), `${props.provider.name} · ${result.model}${details ? ` · ${details}` : ''}`);
-      return;
-    }
-    const failures = outcomes.filter((result) => !result.test_passed).slice(0, 2);
-    const failureDetails = failures.map((result) => `${props.provider.name} · ${result.model}${result.status != null ? ` (${result.status})` : ''}`).join('; ');
-    const summary = props.tr('{passed} passed, {failed} failed out of {count} models.', { passed, failed, count: outcomes.length });
-    showToast(failed ? 'error' : 'success', props.tr(failed ? 'Model tests completed with failures' : 'All model tests passed'), failureDetails ? `${summary} ${failureDetails}` : summary);
-  }
-
-  function testSelected(): void {
-    const selected = new Set(selectedModelKeys());
-    void testModels(modelList().filter((target) => selected.has(modelTestKey(target))));
-  }
-
-  function clearConfirmDeleteTimer(): void {
-    if (confirmDeleteTimer) clearTimeout(confirmDeleteTimer);
-    confirmDeleteTimer = undefined;
-  }
-
-  async function handleDeleteClick(target: ModelTestTarget, key: string): Promise<void> {
-    if (deletingModelKey()) return;
-    if (confirmingDeleteKey() !== key) {
-      clearConfirmDeleteTimer();
-      setConfirmingDeleteKey(key);
-      confirmDeleteTimer = setTimeout(() => {
-        if (confirmingDeleteKey() === key) setConfirmingDeleteKey('');
-      }, 3500);
-      return;
-    }
-    clearConfirmDeleteTimer();
-    setConfirmingDeleteKey('');
-    setDeletingModelKey(key);
-    try {
-      await props.onDeleteModel(target.model);
-      showToast('success', props.tr('Model deleted.'), target.model);
-    } catch (error) {
-      showToast('error', props.tr('Could not delete model.'), localizedError(error, 'Could not delete model.', props.tr));
-    } finally {
-      if (deletingModelKey() === key) setDeletingModelKey('');
-    }
-  }
-
-  async function copyModelId(modelName: string, key: string): Promise<void> {
-    const formatted = `${modelPrefix()}/${modelName}`;
-    try {
-      if (!(await copyText(formatted))) throw new Error('clipboard unavailable');
-      setCopiedModelKey(key);
-      if (copyTimer) clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => { if (copiedModelKey() === key) setCopiedModelKey(''); }, 2000);
-    } catch {
-      showToast('error', props.tr('Could not copy model ID.'), formatted);
-    }
-  }
-
-  function clearSearch(): void {
-    setQuery('');
-    searchInput?.focus();
-  }
-
-  function highlighted(value: string): Array<{ text: string; match: boolean }> {
-    const term = query().trim().toLowerCase();
-    if (!term) return [{ text: value, match: false }];
-    const parts: Array<{ text: string; match: boolean }> = [];
-    const haystack = value.toLowerCase();
-    let cursor = 0;
-    while (cursor < value.length) {
-      const found = haystack.indexOf(term, cursor);
-      if (found < 0) break;
-      if (found > cursor) parts.push({ text: value.slice(cursor, found), match: false });
-      parts.push({ text: value.slice(found, found + term.length), match: true });
-      cursor = found + term.length;
-    }
-    if (cursor < value.length) parts.push({ text: value.slice(cursor), match: false });
-    return parts;
-  }
+  const {
+    modelList,
+    manualModelSet,
+    modelPrefix,
+    query,
+    setQuery,
+    modelTestStates,
+    selectedModelKeys,
+    setSelectedModelKeys,
+    displayLimit,
+    setDisplayLimit,
+    toast,
+    setToast,
+    copiedModelKey,
+    deletingModelKey,
+    confirmingDeleteKey,
+    setListContainer,
+    elements,
+    filteredModels,
+    visibleModels,
+    modelTestKey,
+    selectedKeysSet,
+    selectedVisibleCount,
+    allVisibleSelected,
+    selectedTestableCount,
+    handleScroll,
+    toggleModel,
+    toggleVisibleModels,
+    testModels,
+    testSelected,
+    handleDeleteClick,
+    copyModelId,
+    clearSearch,
+    highlighted,
+  } = createProviderModelTestsStore(props);
 
   return (
     <>
       <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <label class="flex min-w-0 items-center gap-2 rounded-lg border border-rule bg-surface-sunken px-3 text-muted focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]">
           <Search size={16} class="shrink-0" />
-          <input ref={searchInput} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} class="h-10 min-w-0 flex-1 appearance-none rounded-none border-0 bg-transparent p-0 text-sm text-ink shadow-none outline-none! placeholder:text-muted" placeholder={props.tr('Search saved models')} aria-label={props.tr('Search saved models')} />
+          <input ref={(element) => { elements.searchInput = element; }} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} class="h-10 min-w-0 flex-1 appearance-none rounded-none border-0 bg-transparent p-0 text-sm text-ink shadow-none outline-none! placeholder:text-muted" placeholder={props.tr('Search saved models')} aria-label={props.tr('Search saved models')} />
         </label>
         <div class="flex min-h-8 flex-wrap items-center gap-2 text-xs text-muted">
           <Show when={query().trim()} fallback={<span>{modelList().length} {props.tr('saved models')}</span>}>
@@ -330,7 +142,7 @@ export default function ProviderModelTestsSolid(props: ProviderModelTestsSolidPr
             }}</For>
           </div>
           <Show when={displayLimit() < filteredModels().length}>
-            <div ref={sentinel} class="flex flex-wrap items-center justify-center gap-2 py-3 text-xs text-muted"><LoaderCircle size={14} class="animate-spin" /><span>{props.tr('Showing {count} of {total} models', { count: visibleModels().length, total: filteredModels().length })}</span><button type="button" class={compactButton} onClick={() => setDisplayLimit(filteredModels().length)}>{props.tr('Show all')}</button></div>
+            <div ref={(element) => { elements.sentinel = element; }} class="flex flex-wrap items-center justify-center gap-2 py-3 text-xs text-muted"><LoaderCircle size={14} class="animate-spin" /><span>{props.tr('Showing {count} of {total} models', { count: visibleModels().length, total: filteredModels().length })}</span><button type="button" class={compactButton} onClick={() => setDisplayLimit(filteredModels().length)}>{props.tr('Show all')}</button></div>
           </Show>
         </div>
       </Show>

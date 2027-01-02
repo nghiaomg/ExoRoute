@@ -13,7 +13,7 @@ import type { DashboardProxiesPageSolidProps } from './features/proxies/Dashboar
 import type { DashboardOverviewPageSolidProps } from './features/overview/DashboardOverviewPage';
 import type { DashboardCombosPageSolidProps } from './features/combos/DashboardCombosPage';
 import type { DashboardProvidersPageSolidProps } from './features/providers/DashboardProvidersPage';
-import type { ProviderDetailRoutePageSolidProps } from './features/providers/detail/ProviderDetailRoutePage';
+import type { ProviderDetailRoutePageSolidProps } from './features/providers/detail/provider-detail-route-page.store';
 import type { DashboardRequestsPageProps } from './features/requests/DashboardRequestsPage';
 import type { DashboardChatPageProps } from './features/chat/DashboardChatPage';
 import type { DashboardApiKeysPageProps } from './features/api-keys/DashboardApiKeysPage';
@@ -22,6 +22,7 @@ import { createAppStore } from './app.store';
 import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/navigation/app-router';
 import { isDocsPage, type DashboardPage, type Page } from './lib/navigation/navigation';
 import { themeScheme } from './lib/theme';
+import { setPageMeta, setPageTitle } from './lib/browser/page';
 
 const pageActionBase = 'inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-control border px-3 py-0 text-[12px] font-medium [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease] disabled:cursor-not-allowed disabled:opacity-55';
 const pageActionDefault = 'border-rule bg-surface text-ink enabled:hover:border-rule-strong enabled:hover:bg-hover';
@@ -31,18 +32,11 @@ export default function AppSolid() {
   const store = createAppStore();
 
   onMount(() => {
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]') ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'description' }));
-    description.content = store.tr('ExoRoute gateway administration');
-    let referrer = document.querySelector<HTMLMetaElement>('meta[name="referrer"]');
-    if (!referrer) {
-      referrer = document.createElement('meta');
-      referrer.name = 'referrer';
-      document.head.appendChild(referrer);
-    }
-    referrer.content = 'no-referrer';
+    setPageMeta('description', store.tr('ExoRoute gateway administration'));
+    setPageMeta('referrer', 'no-referrer');
     return store.mount();
   });
-  createEffect(() => { document.title = `${store.pageTitle} · ExoRoute`; });
+  createEffect(() => setPageTitle(store.pageTitle));
 
   const docsPage = () => isDocsPage(store.currentPage as Page);
   const featureFor = (route: string) => store.currentPage === route && store.activeFeaturePage === route && store.activeFeatureRefreshKey === store.refreshKey ? store.activeFeature : null;

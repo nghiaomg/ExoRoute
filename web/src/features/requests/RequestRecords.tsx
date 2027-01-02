@@ -8,6 +8,7 @@ import { isLiveRequest, type Provider, type RequestLiveRow, type RequestLog } fr
 import { modelLogoSrc as subqModelLogo } from './model-logo-source';
 import { requestIdentity } from './request.state';
 import { REQUEST_COLUMNS, type RequestColumn, type RequestColumnLayout } from './request.visibility';
+import { watchMediaQuery } from '../../lib/browser/browser';
 
 type Row = RequestLog | RequestLiveRow;
 
@@ -49,10 +50,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
   });
 
   onMount(() => {
-    const media = window.matchMedia('(max-width: 720px)');
-    const updateMedia = () => setMobile(media.matches);
-    updateMedia();
-    media.addEventListener('change', updateMedia);
+    const stopWatching = watchMediaQuery('(max-width: 720px)', setMobile);
     const resize = new ResizeObserver(() => {
       setTableWidth(scrollRegion.clientWidth);
       setViewportHeight(scrollRegion.clientHeight);
@@ -61,7 +59,7 @@ export default function RequestRecords(props: RequestRecordsProps) {
     resize.observe(scrollRegion);
     resize.observe(table);
     onCleanup(() => {
-      media.removeEventListener('change', updateMedia);
+      stopWatching();
       resize.disconnect();
     });
   });

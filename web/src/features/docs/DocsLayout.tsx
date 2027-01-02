@@ -12,6 +12,7 @@ import { DASHBOARD_VERSION } from '../../lib/release/version';
 import { gatewayBaseUrl } from '../../lib/format';
 import { copyText } from '../../lib/browser/clipboard';
 import { docsCopy } from './docsCopy';
+import { setPageMeta, setPageTitle } from '../../lib/browser/page';
 
 interface Preferences {
   locale: Locale;
@@ -74,21 +75,9 @@ export default function DocsLayoutSolid(props: DocsLayoutSolidProps) {
 
   createEffect(() => {
     const active = activeNav();
-    document.title = `${active.label} · ExoRoute`;
-    let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (!description) {
-      description = document.createElement('meta');
-      description.name = 'description';
-      document.head.appendChild(description);
-    }
-    description.content = active.description;
-    let referrer = document.querySelector<HTMLMetaElement>('meta[name="referrer"]');
-    if (!referrer) {
-      referrer = document.createElement('meta');
-      referrer.name = 'referrer';
-      document.head.appendChild(referrer);
-    }
-    referrer.content = 'no-referrer';
+    setPageTitle(active.label);
+    setPageMeta('description', active.description);
+    setPageMeta('referrer', 'no-referrer');
   });
 
   return (

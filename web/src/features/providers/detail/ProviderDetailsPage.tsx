@@ -1,12 +1,10 @@
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { Info } from 'lucide-solid';
-import { providerApi } from '../../../lib/api';
 import { buttonClass } from '../../../components/ui/button-classes';
-import { formatCompactTokenTotal, formatCount, type Translate } from '../../../lib/format';
-import type { Locale } from '../../../lib/i18n';
-import type { GatewayCombo, Provider, ProviderBreakdown } from '../../../lib/types';
+import { formatCompactTokenTotal, formatCount, gatewayBaseUrl } from '../../../lib/format';
+import type { Provider } from '../../../lib/types';
 import ProviderDetailHeaderSolid from './ProviderDetailHeader';
-import ProviderHealthCardSolid, { type ProviderHealthStateSolid } from './ProviderHealthCard';
+import ProviderHealthCardSolid from './ProviderHealthCard';
 import ProviderKeyManagerDialogSolid from '../keys/ProviderKeyManagerDialog';
 import ProviderDeleteConfirmDialogSolid from '../dialogs/ProviderDeleteConfirmDialog';
 import CodexOAuthPanelSolid from '../oauth/CodexOAuthPanel';
@@ -19,65 +17,55 @@ import ProviderOpenRouterRoutingSolid from '../models/ProviderOpenRouterRouting'
 import DeviceCodeOAuthPanelSolid from '../oauth/DeviceCodeOAuthPanel';
 import '../../../styles/dialog.css';
 import { errorRateTone } from '../../../lib/format/failure-rate';
+import { createProviderDetailsPageStore, type ProviderDetailsPageSolidProps, tabLabels } from './provider-details-page.store';
 
-interface ProviderDetailsPageSolidProps {
-  provider: Provider;
-  health: ProviderHealthStateSolid;
-  combos: GatewayCombo[];
-  tr: Translate;
-  locale: Locale;
-  onBack: () => void;
-  onProviderChanged: () => void;
-  onProviderUpdated: (provider: Provider) => void;
-  onNavigateToCombo: (id: string) => void;
-}
-
-const tabLabels = {
-  overview: 'Overview', accounts: 'Account', keys: 'API keys', models: 'Models', settings: 'Settings',
-} as const;
-type DetailTab = keyof typeof tabLabels;
 const panelClass = 'min-w-0 rounded-[var(--radius)] border border-rule bg-surface p-5';
+
 const sectionTitle = 'mb-2 text-base font-semibold';
+
 const kvRow = 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 border-b border-rule py-2 last:border-b-0';
+
 const kvLabel = 'text-xs text-muted';
+
 const kvValue = 'm-0 text-right text-body';
+
 const kpiTile = 'min-w-0 bg-surface px-5 py-4.5';
+
 const kpiLabel = 'text-body text-muted';
+
 const kpiValue = 'metric-value mt-1.5 tracking-[-0.02em] [overflow-wrap:anywhere]';
+
 const kpiNote = 'mt-1.5 text-body text-muted';
 
 export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolidProps) {
-  const [activeTab, setActiveTab] = createSignal<DetailTab>('overview');
-  const [keysDialogOpen, setKeysDialogOpen] = createSignal(false);
-  const [configDialogOpen, setConfigDialogOpen] = createSignal(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = createSignal(false);
-  const [keysRefresh, setKeysRefresh] = createSignal(0);
-  const provider = () => props.provider;
-  const isOAuthProvider = createMemo(() => provider().capabilities?.oauth_accounts === true);
-  const supportsKeys = createMemo(() => provider().capabilities?.api_keys ?? !isOAuthProvider());
-  const stats = createMemo<ProviderBreakdown | null>(() => props.health.status === 'ready' ? props.health.stats : null);
-  const isDeviceCodeAuthPanel = createMemo(() => ['kilocode', 'muse', 'qoder', 'kiro'].includes(provider().capabilities?.auth_panel ?? ''));
-  const isCodexAuthPanel = createMemo(() => ['openai_codex', 'cline'].includes(provider().capabilities?.auth_panel ?? ''));
-  const isCommandCodeAuthAssist = createMemo(() => provider().capabilities?.auth_panel === 'command_code');
-  const credentialLabel = createMemo(() => isOAuthProvider() ? (supportsKeys() ? 'Credentials' : 'Accounts') : 'API keys');
-  const refreshProvider = (): void => {
-    setKeysRefresh((current) => current + 1);
-    props.onProviderChanged();
-  };
-  const tabs = createMemo(() => (Object.keys(tabLabels) as DetailTab[]).filter((tab) =>
-    (tab !== 'accounts' || isOAuthProvider()) && (tab !== 'keys' || supportsKeys())));
-  const tabClass = (tab: DetailTab) => 'h-9 cursor-pointer border-0 border-b-2 bg-transparent px-3 text-body transition-colors ' +
-    (activeTab() === tab ? 'border-b-3 border-accent bg-accent-tint font-semibold text-ink' : 'border-transparent text-muted hover:text-ink');
-  const providerKeysProps = (credentialType?: 'oauth' | 'api_key') => ({
-    provider: provider(), tr: props.tr, locale: props.locale, credentialType, refreshToken: keysRefresh(),
-    onProviderChanged: refreshProvider,
-    ...(credentialType === 'oauth' ? {} : { onAddKey: () => setKeysDialogOpen(true) }),
-  });
+  const {
+    activeTab,
+    setActiveTab,
+    keysDialogOpen,
+    setKeysDialogOpen,
+    configDialogOpen,
+    setConfigDialogOpen,
+    deleteDialogOpen,
+    setDeleteDialogOpen,
+    provider,
+    isOAuthProvider,
+    supportsKeys,
+    stats,
+    isDeviceCodeAuthPanel,
+    isCodexAuthPanel,
+    isCommandCodeAuthAssist,
+    credentialLabel,
+    toggleEnabled,
+    refreshProvider,
+    tabs,
+    tabClass,
+    providerKeysProps,
+  } = createProviderDetailsPageStore(props);
 
   return (
     <div class="grid min-w-0 max-w-full gap-4.5">
 
-      <ProviderDetailHeaderSolid provider={provider()} tr={props.tr} locale={props.locale} combos={props.combos} stats={stats()} onBack={props.onBack} onToggle={async (enabled) => { await providerApi.updateProvider(provider().id, { enabled }); props.onProviderUpdated({ ...provider(), enabled }); props.onProviderChanged(); }} onEdit={() => setConfigDialogOpen(true)} onManageKeys={() => setKeysDialogOpen(true)} onManageAccounts={() => setActiveTab('accounts')} onDelete={() => setDeleteDialogOpen(true)} onNavigateToCombo={props.onNavigateToCombo} />
+      <ProviderDetailHeaderSolid provider={provider()} tr={props.tr} locale={props.locale} combos={props.combos} stats={stats()} onBack={props.onBack} onToggle={toggleEnabled} onEdit={() => setConfigDialogOpen(true)} onManageKeys={() => setKeysDialogOpen(true)} onManageAccounts={() => setActiveTab('accounts')} onDelete={() => setDeleteDialogOpen(true)} onNavigateToCombo={props.onNavigateToCombo} />
 
       <dl class="grid gap-px overflow-hidden rounded-[var(--radius)] border border-rule bg-line sm:grid-cols-2 xl:grid-cols-4">
         <div class={kpiTile}><dt class={kpiLabel}>{props.tr('Requests')}</dt><dd class={kpiValue}>{stats() ? formatCount(stats()!.requests, props.locale) : '—'}</dd><p class={kpiNote}>{formatCount(provider().api_key_count ?? 0, props.locale)} {props.tr(credentialLabel())}</p></div>
@@ -102,7 +90,7 @@ export default function ProviderDetailsPageSolid(props: ProviderDetailsPageSolid
                 <div class={kvRow}><dt class={kvLabel}>{props.tr('Auth')}</dt><dd class={kvValue}>{props.tr(isOAuthProvider() ? (supportsKeys() ? 'OAuth + API key' : 'OAuth 2.0') : provider().auth_type)}</dd></div>
                 <div class={kvRow}><dt class={kvLabel}>{props.tr('Created')}</dt><dd class={kvValue}>{(provider() as Provider & { created_at?: string }).created_at ?? '—'}</dd></div>
               </dl>
-              <Show when={!isOAuthProvider()}><div class="mt-4 overflow-auto rounded-[var(--radius)] border border-rule bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-caption leading-[1.55] text-muted">{`curl ${window.location.origin}/v1/chat/completions \\
+              <Show when={!isOAuthProvider()}><div class="mt-4 overflow-auto rounded-[var(--radius)] border border-rule bg-surface-sunken p-3"><pre class="m-0 whitespace-pre-wrap font-mono text-caption leading-[1.55] text-muted">{`curl ${gatewayBaseUrl()}/chat/completions \\
   -H "Authorization: Bearer <ExoRoute API key>" \\
   -H "Content-Type: application/json" \\
   -d '{"model":"${provider().model_prefix ?? provider().id}/<model>","messages":[{"role":"user","content":"Hello"}]}'`}</pre></div></Show>

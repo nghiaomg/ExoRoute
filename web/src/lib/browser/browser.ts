@@ -66,3 +66,11 @@ export function downloadBlob(blob: Blob, filename: string): void {
   link.remove();
   globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function focusSelector(selector: string): boolean {
+  if (typeof document === 'undefined') return false;
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) return false;
+  element.focus();
+  return true;
+}

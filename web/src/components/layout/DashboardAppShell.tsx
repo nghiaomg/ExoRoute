@@ -11,6 +11,8 @@ import DashboardIconSpriteSolid from './DashboardIconSprite';
 import { createShellStore } from './shell.store';
 import { buttonClass } from '../ui/button-classes';
 import './mobile/mobile-navigation.css';
+import { watchMediaQuery } from '../../lib/browser/browser';
+import { lockPageScroll, watchPageClick } from '../../lib/browser/page';
 
 const navItemClass = 'flex w-full items-center gap-2.5 rounded-[8px] border border-transparent bg-transparent px-2.5 py-[7px] text-left text-[14px] text-muted no-underline hover:bg-hover hover:text-ink aria-[current=page]:border-rule aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink';
 const sectionLabelClass = 'px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted';
@@ -64,16 +66,10 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
   const tabOffset = () => tabHeight() > 0 ? `${tabHeight()}px` : undefined;
 
   createEffect(() => {
-    const handleClick = (event: MouseEvent) => store.onShellClick(event);
-    window.addEventListener('click', handleClick);
-    onCleanup(() => window.removeEventListener('click', handleClick));
+    onCleanup(watchPageClick((event) => store.onShellClick(event)));
   });
   createEffect(() => {
-    const query = window.matchMedia('(max-width: 900px)');
-    const update = (event: MediaQueryList | MediaQueryListEvent) => { if (!event.matches) setMoreOpen(false); };
-    update(query);
-    query.addEventListener('change', update);
-    onCleanup(() => query.removeEventListener('change', update));
+    onCleanup(watchMediaQuery('(max-width: 900px)', (matches) => { if (!matches) setMoreOpen(false); }));
   });
   createEffect(() => {
     const dialog = moreDialog();
@@ -88,9 +84,7 @@ export default function DashboardAppShellSolid(props: DashboardAppShellSolidProp
   });
   createEffect(() => {
     if (!moreOpen()) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    onCleanup(() => { document.body.style.overflow = previousOverflow; });
+    onCleanup(lockPageScroll());
   });
   createEffect(() => {
     const element = tabBar();

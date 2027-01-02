@@ -2,6 +2,7 @@ import { For, Show, createSignal } from 'solid-js';
 import { formatCostMicroUsd, formatCount, formatRequestTime, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/endpoints/keyPortal';
+import { copyText } from '../../lib/browser/clipboard';
 
 const RECENT_REQUESTS_SHOWN = 20;
 
@@ -31,13 +32,12 @@ export default function KeyPortalUsageTables(props: KeyPortalUsageTablesProps) {
   const shown = () => props.recent.slice(0, RECENT_REQUESTS_SHOWN);
   const [copiedModel, setCopiedModel] = createSignal<string | null>(null);
   const copyModel = async (model: string) => {
-    try {
-      await navigator.clipboard.writeText(model);
-      setCopiedModel(model);
-      setTimeout(() => setCopiedModel((current) => (current === model ? null : current)), 1500);
-    } catch {
+    if (!(await copyText(model))) {
       setCopiedModel(null);
+      return;
     }
+    setCopiedModel(model);
+    setTimeout(() => setCopiedModel((current) => (current === model ? null : current)), 1500);
   };
   return <div class="grid gap-8">
     <Show when={props.view === 'models'}>

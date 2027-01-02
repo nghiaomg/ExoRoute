@@ -1,83 +1,28 @@
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { ArrowUpRight, Copy, KeyRound, PlugZap, Settings, Trash2, Users } from 'lucide-solid';
-import { modelTestApi, providerApi } from '../../../lib/api';
-import { copyText } from '../../../lib/browser/clipboard';
-import { localizedError } from '../../../lib/errors';
-import type { Translate } from '../../../lib/format';
-import type { Locale } from '../../../lib/i18n';
-import type { GatewayCombo, Provider, ProviderBreakdown } from '../../../lib/types';
 import ProviderAvatarSolid from './ProviderAvatar';
 import { dangerIconClass } from '../../../components/ui/button-classes';
-
-interface ProviderDetailHeaderSolidProps {
-  provider: Provider;
-  tr: Translate;
-  locale: Locale;
-  combos: GatewayCombo[];
-  stats: ProviderBreakdown | null;
-  onBack: () => void;
-  onToggle: (enabled: boolean) => Promise<void>;
-  onEdit: () => void;
-  onManageKeys: () => void;
-  onManageAccounts?: () => void;
-  onDelete: () => void;
-  onNavigateToCombo: (id: string) => void;
-}
+import { createProviderDetailHeaderStore, type ProviderDetailHeaderSolidProps } from './provider-detail-header.store';
 
 const actionClass = 'secondary-button inline-flex cursor-pointer items-center justify-center gap-1 rounded-control border border-transparent bg-transparent min-h-7.5 px-2 py-0 text-xs leading-tight font-medium text-ink no-underline transition-colors hover:border-rule-strong hover:bg-hover hover:text-accent focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0';
+
 const telemetryCell = 'grid min-w-0 gap-0.75';
+
 const telemetryLabel = 'text-micro text-muted';
 
 export default function ProviderDetailHeaderSolid(props: ProviderDetailHeaderSolidProps) {
-  const [testing, setTesting] = createSignal(false);
-  const [toggling, setToggling] = createSignal(false);
-  const [copiedUrl, setCopiedUrl] = createSignal(false);
-  const [testResult, setTestResult] = createSignal<'ok' | 'fail' | null>(null);
-  const [testDetail, setTestDetail] = createSignal('');
-  const isOAuth = createMemo(() => props.provider.capabilities?.oauth_accounts === true);
-  const dependentCombos = createMemo(() => props.combos.filter((combo) => combo.targets.some((target) => target.provider_id === props.provider.id)));
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => { if (copyTimer) clearTimeout(copyTimer); });
-
-  async function copyBaseUrl(): Promise<void> {
-    if (!(await copyText(props.provider.base_url))) return;
-    setCopiedUrl(true);
-    if (copyTimer) clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => setCopiedUrl(false), 2000);
-  }
-
-  async function testConnection(): Promise<void> {
-    if (testing() || toggling()) return;
-    setTesting(true);
-    setTestResult(null);
-    setTestDetail('');
-    try {
-      const catalog = await providerApi.providerModels(props.provider.id, { limit: 1 });
-      const model = catalog.models[0];
-      if (!model) {
-        setTestResult('fail');
-        setTestDetail(props.tr('No saved models for this provider. Import a list or add a model ID manually.'));
-        return;
-      }
-      const response = await modelTestApi.testModels([{ provider_id: props.provider.id, model }]);
-      const result = response.results[0];
-      setTestResult(result?.test_passed ? 'ok' : 'fail');
-      setTestDetail(result
-        ? `${props.tr(result.test_passed ? 'Test passed' : 'Test failed')} · ${result.latency_ms} ms${result.message ? ` · ${result.message}` : ''}`
-        : props.tr('No test result was returned for this model.'));
-    } catch (error) {
-      setTestResult('fail');
-      setTestDetail(localizedError(error, 'Connection failed', props.tr));
-    } finally {
-      setTesting(false);
-    }
-  }
-
-  async function toggleEnabled(): Promise<void> {
-    if (toggling() || testing()) return;
-    setToggling(true);
-    try { await props.onToggle(!props.provider.enabled); } finally { setToggling(false); }
-  }
+  const {
+    testing,
+    toggling,
+    copiedUrl,
+    testResult,
+    testDetail,
+    isOAuth,
+    dependentCombos,
+    copyBaseUrl,
+    testConnection,
+    toggleEnabled,
+  } = createProviderDetailHeaderStore(props);
 
   return (
     <>

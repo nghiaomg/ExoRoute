@@ -4,6 +4,7 @@ import { buttonClass } from '../../components/ui/button-classes';
 import CheckboxSolid from '../../components/ui/Checkbox';
 import type { Translate } from '../../lib/format';
 import { REQUEST_COLUMNS, type HideableRequestField, type RequestColumn, type RequestColumnLayout } from './request.visibility';
+import { watchDismiss } from '../../lib/browser/dismiss';
 
 interface RequestColumnVisibilityMenuProps {
   tr: Translate;
@@ -24,21 +25,15 @@ export default function RequestColumnVisibilityMenu(props: RequestColumnVisibili
   createEffect(() => {
     if (!open()) return;
     queueMicrotask(() => panel?.focus());
-    const closeOutside = (event: MouseEvent) => {
-      if (!root.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      setOpen(false);
-      trigger.focus();
-    };
-    document.addEventListener('click', closeOutside, true);
-    document.addEventListener('keydown', closeOnEscape);
-    onCleanup(() => {
-      document.removeEventListener('click', closeOutside, true);
-      document.removeEventListener('keydown', closeOnEscape);
-    });
+    onCleanup(watchDismiss({
+      inside: () => root,
+      onOutsideClick: () => setOpen(false),
+      onEscape: (event) => {
+        event.preventDefault();
+        setOpen(false);
+        trigger.focus();
+      },
+    }));
   });
 
   function move(column: RequestColumn, delta: -1 | 1, event: MouseEvent): void {

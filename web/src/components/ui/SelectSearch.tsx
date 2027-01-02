@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, onMount, Show, type Accessor } from 'solid-js';
 import { Check, ChevronDown, X } from 'lucide-solid';
+import { watchDismiss } from '../../lib/browser/dismiss';
 
 interface SelectSearchItem {
   label: string;
@@ -49,18 +50,11 @@ export default function SelectSearchSolid(props: SelectSearchSolidProps) {
   const selectedItem = () => items().find((item) => item.value === value());
 
   onMount(() => {
-    const clickOutside = (event: MouseEvent) => {
-      if (open() && root && !root.contains(event.target as Node)) setOpen(false);
-    };
-    const keydown = (event: KeyboardEvent) => {
-      if (open() && event.key === 'Escape') { setOpen(false); setFilterQuery(''); }
-    };
-    document.addEventListener('click', clickOutside, true);
-    document.addEventListener('keydown', keydown);
-    onCleanup(() => {
-      document.removeEventListener('click', clickOutside, true);
-      document.removeEventListener('keydown', keydown);
-    });
+    onCleanup(watchDismiss({
+      inside: () => root,
+      onOutsideClick: () => { if (open()) setOpen(false); },
+      onEscape: () => { if (open()) { setOpen(false); setFilterQuery(''); } },
+    }));
   });
 
   function openPanel(resetQuery = true): void {
