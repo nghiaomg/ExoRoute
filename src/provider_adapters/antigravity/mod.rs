@@ -1,8 +1,9 @@
-use super::auth::antigravity as antigravity_oauth;
+use self::auth as antigravity_oauth;
 use super::*;
 use crate::protocol::UpstreamProtocol;
 use http::StatusCode;
 
+pub(crate) mod auth;
 mod probes;
 
 #[path = "tests.rs"]

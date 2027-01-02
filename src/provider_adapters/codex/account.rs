@@ -1,4 +1,4 @@
-use super::auth::codex::CodexAccount;
+use super::codex::auth::CodexAccount;
 use super::*;
 use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::infra::storage::{Field, StorageError};

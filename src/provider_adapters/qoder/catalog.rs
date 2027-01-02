@@ -5,7 +5,7 @@
 //! endpoint, it gracefully falls back to the authoritative models catalog
 //! declared in the provider preset.
 
-use super::auth::qoder as qoder_oauth;
+use super::qoder::auth as qoder_oauth;
 use super::*;
 use crate::security::egress;
 use std::collections::HashSet;

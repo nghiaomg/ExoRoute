@@ -5,12 +5,13 @@
 //! (qoder) and China (qoder-cn) regions with the official device grant,
 //! COSY signature authentication, and SSE translation.
 
-use super::auth::qoder as qoder_oauth;
+use self::auth as qoder_oauth;
 use super::sse::AdapterSseError;
 use super::*;
 use http::StatusCode;
 use serde_json::json;
 
+pub(crate) mod auth;
 mod catalog;
 mod cosy;
 mod device;

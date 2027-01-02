@@ -1,10 +1,11 @@
-use super::auth::cline::{self as cline_oauth};
+use self::auth::{self as cline_oauth};
 use super::*;
 use crate::protocol::Protocol;
 use serde_json::Value;
 use std::time::Duration;
 
 mod account;
+pub(crate) mod auth;
 mod catalog;
 mod probe;
 #[cfg(test)]

@@ -6,9 +6,10 @@
 //! stored OAuth token as a Bearer credential, and identifies itself with the
 //! editor header the gateway requires.
 
-use super::auth::kilocode::{self as kilocode_oauth, KilocodeAccount};
+use self::auth::{self as kilocode_oauth, KilocodeAccount};
 use super::*;
 
+pub(crate) mod auth;
 mod catalog;
 mod device;
 mod probe;

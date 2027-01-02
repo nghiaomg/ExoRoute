@@ -1,4 +1,4 @@
-use super::auth::cline::ClineAccount;
+use super::cline::auth::ClineAccount;
 use super::*;
 use crate::support::test_support::{ProviderSeed, TestDatabase, seed_provider};
 use crate::{

@@ -1,5 +1,5 @@
 use super::*;
-use crate::provider_adapters::auth::cline::payload::decode_embedded_payload;
+use crate::provider_adapters::cline::auth::payload::decode_embedded_payload;
 
 #[test]
 fn authorization_url_contains_loopback_callback_state_and_pkce() {

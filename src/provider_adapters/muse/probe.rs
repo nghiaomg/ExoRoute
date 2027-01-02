@@ -3,7 +3,7 @@
 //! Sends the same Responses request the gateway would send, so a model test
 //! measures the connected account rather than a public catalog.
 
-use super::auth::muse as muse_oauth;
+use super::muse::auth as muse_oauth;
 use super::*;
 
 /// The shared probe body asks for a single output token. Muse Spark spends its

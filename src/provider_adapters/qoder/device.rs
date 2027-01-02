@@ -6,7 +6,7 @@
 //! 3. ExoRoute polls openapi.qoder.sh/api/v1/deviceToken/poll (or .cn) until authorized.
 //! 4. Upstream issues a `dt-...` device token along with user details.
 
-use super::auth::qoder::QoderAccount;
+use super::qoder::auth::QoderAccount;
 use crate::{
     provider_adapters::{AdapterDeviceAuthorization, AdapterDevicePoll, AdapterOAuthAccount},
     security::egress,

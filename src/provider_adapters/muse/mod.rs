@@ -11,9 +11,10 @@
 //! Responses is the default upstream protocol and Chat Completions is kept for
 //! explicit per-model opt-in.
 
-use super::auth::muse::{self as muse_oauth, MuseAccount};
+use self::auth::{self as muse_oauth, MuseAccount};
 use super::*;
 
+pub(crate) mod auth;
 mod catalog;
 mod device;
 mod probe;

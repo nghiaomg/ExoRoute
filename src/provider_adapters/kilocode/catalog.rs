@@ -5,7 +5,7 @@
 //! whole OpenRouter-style catalog in one page, and a response that declares
 //! more rows is reported as truncated instead of being silently shortened.
 
-use super::auth::kilocode as kilocode_oauth;
+use super::kilocode::auth as kilocode_oauth;
 use super::*;
 use crate::security::egress;
 use std::collections::HashSet;

@@ -44,7 +44,7 @@ pub(crate) async fn import_antigravity_cli_login(
         ));
     }
     let content = body.and_then(|body| body.0.content);
-    match provider_adapters::auth::antigravity::import_cli_login(
+    match provider_adapters::antigravity::auth::import_cli_login(
         &crate::provider_adapters::AdapterServices::from_slices(&state, &gates),
         &provider_id,
         content.as_deref(),

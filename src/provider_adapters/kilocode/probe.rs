@@ -3,7 +3,7 @@
 //! Sends the same Chat Completions request the gateway would send, so a model
 //! test measures the connected account rather than a public catalog.
 
-use super::auth::kilocode as kilocode_oauth;
+use super::kilocode::auth as kilocode_oauth;
 use super::*;
 
 /// Kilo Code OAuth model probe through the shared pipeline (O-11). Private

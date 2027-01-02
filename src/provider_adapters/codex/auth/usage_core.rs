@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 pub(crate) const MAX_USAGE_QUOTAS: usize = 128;
 
-pub(in crate::provider_adapters::auth::codex) use crate::provider_adapters::auth::unix_now;
+pub(in crate::provider_adapters::codex::auth) use crate::provider_adapters::auth::unix_now;
 
 fn first_value<'a>(value: &'a Value, keys: &[&str]) -> Option<&'a Value> {
     keys.iter()

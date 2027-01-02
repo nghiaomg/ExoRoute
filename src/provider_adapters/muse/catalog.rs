@@ -5,7 +5,7 @@
 //! response that declares more rows is reported as truncated instead of being
 //! silently shortened.
 
-use super::auth::muse as muse_oauth;
+use super::muse::auth as muse_oauth;
 use super::*;
 use crate::security::egress;
 use std::collections::HashSet;

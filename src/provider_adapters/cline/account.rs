@@ -1,4 +1,4 @@
-use super::auth::cline::ClineAccount;
+use super::cline::auth::ClineAccount;
 use super::*;
 use crate::infra::db::stores::{ProviderKeyStoreMut, ProviderReadStore, ProviderStoreMut};
 use crate::{

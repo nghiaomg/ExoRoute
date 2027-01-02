@@ -1,7 +1,8 @@
-use super::auth::codex::{self as codex_oauth};
+use self::auth::{self as codex_oauth};
 use super::*;
 
 mod account;
+pub(crate) mod auth;
 mod models;
 mod probe;
 #[cfg(test)]

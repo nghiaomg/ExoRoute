@@ -296,7 +296,7 @@ pub(in crate::admin::providers) async fn prune_stale_models(
             // and manual rows are preserved below.
             let absent_from_live = !fresh.contains(model.as_str());
             let stale_shape =
-                crate::provider_adapters::auth::antigravity::is_stale_unsupported_model(&model);
+                crate::provider_adapters::antigravity::auth::is_stale_unsupported_model(&model);
             if (!absent_from_live && !stale_shape) || referenced.contains(&model) {
                 continue;
             }

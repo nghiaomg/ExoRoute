@@ -1,17 +1,10 @@
-//! Provider OAuth account handling and dashboard sign-in panels.
+//! Helpers shared by the providers that sign in with an account, and the
+//! dashboard sign-in panels.
 //!
-//! Account records, token refresh, and PKCE live here; the matching
-//! `ProviderAdapter` implementations live in the parent module and call into
-//! these account services.
+//! Each provider's own account records, token refresh and sign-in flow live in
+//! `provider_adapters/<provider>/auth/`.
 
-pub(crate) mod antigravity;
-pub(crate) mod cline;
-pub(crate) mod codex;
-pub(crate) mod kilocode;
-pub(crate) mod kiro;
-pub(crate) mod muse;
 pub(crate) mod panels;
-pub(crate) mod qoder;
 
 /// Refresh this far ahead of the recorded expiry so a token never expires
 /// mid-request.

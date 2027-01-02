@@ -16,7 +16,7 @@ use crate::admin::providers::{parse_provider_model_page, provider_models_url};
 use crate::security::password_policy::password_needs_change;
 use crate::{
     infra::storage::{Record, Table},
-    provider_adapters::auth::codex,
+    provider_adapters::codex::auth as codex,
     support::test_support::TestDatabase,
 };
 use axum::extract::{Json as AxumJson, State as AxumState};

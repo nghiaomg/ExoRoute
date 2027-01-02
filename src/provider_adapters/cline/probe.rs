@@ -1,4 +1,4 @@
-use super::auth::cline::{self as cline_oauth};
+use super::cline::auth::{self as cline_oauth};
 use super::*;
 
 /// Cline OAuth model probe through the shared pipeline (O-11): Chat

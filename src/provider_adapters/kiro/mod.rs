@@ -9,9 +9,10 @@
 //! supports the AWS Builder ID device flow plus pasted refresh tokens
 //! (Kiro IDE / social accounts).
 
-use super::auth::kiro as kiro_oauth;
+use self::auth as kiro_oauth;
 use super::*;
 
+pub(crate) mod auth;
 mod catalog;
 mod device;
 mod eventstream;

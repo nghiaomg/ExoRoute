@@ -32,11 +32,11 @@ pub(crate) mod traits;
 mod usage;
 mod workspace_relay;
 
-mod antigravity;
+pub(crate) mod antigravity;
 mod azure;
 mod cline;
 mod cloud_api;
-mod codex;
+pub(crate) mod codex;
 mod command_code;
 mod compat;
 mod devin_cli;
@@ -65,7 +65,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 #[cfg(test)]
-use crate::provider_adapters::auth::codex::{self as codex_oauth, CodexAccount};
+use crate::provider_adapters::codex::auth::{self as codex_oauth, CodexAccount};
 #[cfg(test)]
 pub(super) use codex::{
     CodexAccountMatchState, build_codex_model_request, parse_codex_model_list, save_codex_account,

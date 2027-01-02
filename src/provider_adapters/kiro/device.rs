@@ -6,7 +6,7 @@
 //! are required for later token refreshes, so they travel inside the opaque
 //! `device_code` the gateway hands back to the poll step (base64url JSON,
 //! the same convention the Qoder adapter uses).
-use super::auth::kiro as kiro_oauth;
+use super::kiro::auth as kiro_oauth;
 use crate::provider_adapters::AdapterServices;
 use crate::provider_adapters::{
     AdapterDeviceAuthorization, AdapterDevicePoll, AdapterOAuthAccount,

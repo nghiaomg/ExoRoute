@@ -4,8 +4,8 @@
 //! Qoder's OpenAPI userinfo endpoint and validating the model identifier against
 //! the supported Qoder catalog.
 
-use super::auth::qoder as qoder_oauth;
 use super::catalog::is_supported_qoder_model;
+use super::qoder::auth as qoder_oauth;
 use super::*;
 use crate::security::egress;
 use std::time::Duration;

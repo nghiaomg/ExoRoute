@@ -1,4 +1,4 @@
-use super::auth::codex::{self as codex_oauth, CodexAccount};
+use super::codex::auth::{self as codex_oauth, CodexAccount};
 use crate::provider_adapters::AdapterServices;
 use crate::security::egress;
 use futures_util::StreamExt;
