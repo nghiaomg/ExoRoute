@@ -38,6 +38,21 @@ const NETWORK_FILESYSTEMS: &[(i64, &str)] = &[
     (0x5346_414F, "AFS"),
 ];
 
+/// Releases before 0.2.9 kept their data in a `.lmdb` directory beside the
+/// database path. This build cannot read it, so creating a database here would
+/// silently start ExoRoute without the installation's providers and keys.
+pub(super) fn refuse_unimported_store(path: &Path) -> Result<(), StorageError> {
+    let previous = path.with_extension("lmdb");
+    match fs::symlink_metadata(previous.join("data.mdb")) {
+        Ok(_) => Err(StorageError::Invalid(format!(
+            "'{}' holds data from an older ExoRoute that was never imported; start ExoRoute 0.2.9 once with this data directory, then upgrade, or move that directory away to start empty",
+            previous.display()
+        ))),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(StorageError::Io(error)),
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn refuse_network_filesystem(path: &Path) -> Result<(), StorageError> {
     use std::os::unix::ffi::OsStrExt;

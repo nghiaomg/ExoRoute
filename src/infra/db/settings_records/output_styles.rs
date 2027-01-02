@@ -1,4 +1,4 @@
-//! LMDB record codec for the global output-style selection.
+//! stored record codec for the global output-style selection.
 
 use crate::{
     infra::storage::{Field, Record, StorageError},

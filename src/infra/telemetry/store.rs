@@ -184,7 +184,7 @@ pub(super) async fn persist_batch(
         }
         for (key, delta) in &provider_usage {
             // A credential can be deleted while usage events are still queued.
-            // Check the primary record in the same LMDB write transaction so a
+            // Check the primary record in the same database write transaction so a
             // late telemetry batch cannot recreate a meter that deletion just
             // removed. This also keeps the meter namespace bounded by live
             // credentials without imposing a key-count cap.

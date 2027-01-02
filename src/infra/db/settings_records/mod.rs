@@ -1,4 +1,4 @@
-//! Typed LMDB record codecs grouped by settings domain.
+//! Typed stored record codecs grouped by settings domain.
 //!
 //! Each submodule owns one settings family end to end: the record it writes
 //! and the value it reads back. `fields` holds the helpers shared between

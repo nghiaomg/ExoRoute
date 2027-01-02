@@ -342,7 +342,7 @@ mod output_styles_settings_tests {
                 })
                 .await
         });
-        // Hold the LMDB writer transaction while the output-style worker
+        // Hold the database writer transaction while the output-style worker
         // queues its commit, then cancel only the HTTP-side waiter.
         writer_started_receiver
             .changed()

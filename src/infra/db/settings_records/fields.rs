@@ -10,7 +10,7 @@ pub(crate) fn usize_field(value: usize, name: &'static str) -> Result<Field, Sto
 
 pub(crate) fn field_usize(record: &Record, name: &str) -> Result<usize, StorageError> {
     usize::try_from(record.integer(name)?)
-        .map_err(|_| StorageError::Invalid(format!("LMDB record field '{name}' is invalid")))
+        .map_err(|_| StorageError::Invalid(format!("stored record field '{name}' is invalid")))
 }
 
 pub(crate) fn optional_field_usize(
@@ -21,7 +21,7 @@ pub(crate) fn optional_field_usize(
         .optional_integer(name)?
         .map(|value| {
             usize::try_from(value).map_err(|_| {
-                StorageError::Invalid(format!("LMDB record field '{name}' is invalid"))
+                StorageError::Invalid(format!("stored record field '{name}' is invalid"))
             })
         })
         .transpose()

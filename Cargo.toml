@@ -20,7 +20,6 @@ chacha20poly1305 = "0.10"
 dotenvy = "0.15"
 fs2 = "0.4"
 futures-util = "0.3"
-heed = { version = "0.22.1", default-features = false, features = ["serde", "serde-bincode"] }
 http = "1"
 if-addrs = "0.14"
 md-5 = "0.10"
@@ -68,7 +67,7 @@ http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
 
 # Fast incremental dev/test builds: keep the workspace crate unoptimized (opt-level 0)
-# so rebuilds stay near-instant, but optimize external dependencies (LMDB, rustls/ring,
+# so rebuilds stay near-instant, but optimize external dependencies (SQLite, rustls/ring,
 # serde_json, tokio, ...) at opt-level 2 so tests run at near-release speed.
 [profile.dev]
 opt-level = 0

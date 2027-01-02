@@ -1,4 +1,4 @@
-//! Typed domain operations over the LMDB environment.
+//! Typed domain operations over the database.
 //!
 //! This module stays a thin barrel: `connect` plus one submodule per concern.
 //! Request-log repair/pruning lives in `request_logs`, each singleton

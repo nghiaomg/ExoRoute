@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-/// An isolated LMDB environment held with its process lock for one test.
+/// An isolated database held with its process lock for one test.
 /// Fields are declared in drop order: close the environment, release the lock,
 /// then remove the temporary directory.
 pub struct TestDatabase {
@@ -37,10 +37,10 @@ impl TestDatabase {
             std::env::temp_dir().join(format!("exoroute-test-{}", uuid::Uuid::new_v4().simple()));
         let path = root.join("exoroute.sqlite3");
         let cleanup = TestDirectory { root };
-        let lock = db::lock_database(&path).expect("acquire isolated LMDB lock");
+        let lock = db::lock_database(&path).expect("acquire isolated database lock");
         let database = db::connect_for_test(&path)
             .await
-            .expect("open isolated LMDB");
+            .expect("open isolated database");
         Self {
             db: database,
             _lock: lock,
@@ -53,7 +53,7 @@ impl TestDatabase {
             .db
             .path()
             .parent()
-            .expect("test LMDB has a parent directory")
+            .expect("test database has a parent directory")
             .to_path_buf();
         Config {
             app_dir: root.clone(),

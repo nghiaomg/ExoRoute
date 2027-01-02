@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // The default runtime drop waits for blocking workers without a deadline.
-    // A bounded shutdown is required because LMDB/file work can outlive the
+    // A bounded shutdown is required because database/file work can outlive the
     // async request that started it.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

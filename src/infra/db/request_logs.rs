@@ -86,7 +86,7 @@ pub(super) const REQUEST_LOG_INDEX_FORMAT_KEY_FOR_TEST: &str = REQUEST_LOG_INDEX
 #[cfg(test)]
 pub(super) const REQUEST_LOG_INDEX_FORMAT_VERSION_FOR_TEST: u32 = REQUEST_LOG_INDEX_FORMAT_VERSION;
 
-/// Request history is ordered through secondary indexes. Older LMDB
+/// Request history is ordered through secondary indexes. Older
 /// environments may contain request records written before those indexes were
 /// introduced, which makes the Requests page appear empty even though the
 /// records are present. Reconcile the index set during startup so a

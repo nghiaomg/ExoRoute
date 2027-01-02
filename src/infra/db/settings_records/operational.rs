@@ -1,4 +1,4 @@
-//! LMDB record codec for the operational settings.
+//! stored record codec for the operational settings.
 //!
 //! Owns both directions of the record: encoding `OperationalSettings` and
 //! decoding it back together with its revision and override flags.

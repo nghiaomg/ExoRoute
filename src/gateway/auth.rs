@@ -99,7 +99,7 @@ pub(super) async fn authenticate_client(
         }
     }
     // `last_used_at` is an administrative hint; throttle writes so it does not
-    // turn every accepted gateway request into a serialized LMDB writer.
+    // turn every accepted gateway request into a serialized database writer.
     if state.gates.api_key_last_used_updates.check(&key_id).allowed {
         let update_id = key_id.clone();
         let timestamp = crate::infra::db::utc_timestamp_now().map_err(gateway_database_error)?;

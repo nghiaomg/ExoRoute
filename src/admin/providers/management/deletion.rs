@@ -38,7 +38,7 @@ enum MarkProviderDeletion {
 
 /// Starts deletion atomically with disabling provider routing. The provider row
 /// itself is the durable job record: every cleanup batch updates its phase in
-/// the same LMDB transaction as the deletions, so startup can resume safely.
+/// the same database transaction as the deletions, so startup can resume safely.
 async fn mark_provider_deleting(
     db: &crate::infra::storage::Database,
     id: String,
@@ -288,7 +288,7 @@ pub(crate) async fn next_provider_deletion(
 /// Recovers persisted provider deletions after startup and periodically checks
 /// for tombstones restored from a backup. The single worker keeps background
 /// work bounded; the synchronous admin handler may also advance its own job,
-/// but every step re-reads phase and children under the serialized LMDB writer.
+/// but every step re-reads phase and children under the serialized database writer.
 pub(crate) async fn provider_deletion_recovery_worker(state: GatewayRuntime) {
     let mut shutdown = state.shutdown_receiver();
     loop {
@@ -360,7 +360,7 @@ pub(crate) async fn delete_provider(
     notify_enabled_provider_count_changed(&state, &gates).await;
 
     // Keep the existing synchronous endpoint contract. If this handler is
-    // cancelled, its current LMDB transaction remains atomic and the detached
+    // cancelled, its current database transaction remains atomic and the detached
     // recovery worker resumes the persisted tombstone.
     while let ProviderDeletionStep::InProgress = provider_deletion_step(&state.db, id.clone())
         .await

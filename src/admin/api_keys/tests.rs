@@ -7,9 +7,7 @@ use std::{collections::HashSet, fs};
 #[tokio::test]
 async fn api_key_pages_are_bounded_stable_and_searchable() {
     let path = std::env::temp_dir().join(format!("exoroute-api-keys-{}", uuid::Uuid::new_v4()));
-    let database = db::connect(&path)
-        .await
-        .expect("open LMDB test environment");
+    let database = db::connect(&path).await.expect("open test database");
     database
         .write(move |transaction| {
             for index in 0..137 {

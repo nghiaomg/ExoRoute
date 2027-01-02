@@ -1,4 +1,4 @@
-//! LMDB record codec for the gateway resource limits settings.
+//! stored record codec for the gateway resource limits settings.
 
 use super::fields::{field_usize, optional_field_usize, usize_field};
 use crate::{

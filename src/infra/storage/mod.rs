@@ -9,8 +9,7 @@
 //! and the reader/writer gates; `read_txn` and `write_txn` own transaction
 //! views; `sql` owns statement text and row mapping; `codec` owns value
 //! encoding and compression; `snapshot` owns backup validation; `fs_guard`
-//! owns filesystem checks; `records` owns the typed record model; and
-//! `legacy_lmdb` owns the one-time import of an older LMDB store.
+//! owns filesystem checks; and `records` owns the typed record model.
 
 mod backup;
 mod codec;
@@ -31,7 +30,6 @@ pub(crate) use dictionary::{
 };
 pub(crate) mod fs_guard;
 mod keys;
-mod legacy_lmdb;
 mod read_txn;
 mod records;
 pub mod recovery;

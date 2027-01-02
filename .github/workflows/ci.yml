@@ -121,3 +121,30 @@ jobs:
 
       - name: Check the release profile
         run: cargo check --release --locked
+
+  # Unix file semantics do not hold on Windows (an open file cannot be renamed,
+  # for one), so the tests run there before a tag does.
+  windows:
+    name: Rust tests (Windows)
+    needs: dashboard
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - name: Download built dashboard
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        with:
+          toolchain: 1.88.0
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+
+      - name: Run Rust tests
+        run: cargo test --workspace --all-features --locked

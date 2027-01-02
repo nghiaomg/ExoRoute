@@ -5,7 +5,7 @@ use crate::infra::storage::{Database, Record, StorageError};
 /// Bounded-memory cursor over one provider's usable API keys. Keys are visited
 /// in the provider's fallback order, starting with the preferred key, so the
 /// gateway tries the ordered keys before moving on to the next one. Each step
-/// reads one short LMDB read transaction and returns one encrypted credential.
+/// reads one short database read transaction and returns one encrypted credential.
 ///
 /// A rotating cursor ([`Self::start_rotating`]) begins at an operator-visible
 /// position instead of the preferred key and keeps the rest of the provider's
@@ -296,7 +296,9 @@ mod tests {
     async fn returns_usable_keys_in_fallback_order_without_materializing_them() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         let expected = (0..137)
             .map(|index| format!("key-{index:03}"))
             .collect::<Vec<_>>();
@@ -366,7 +368,9 @@ mod tests {
     async fn skips_unusable_keys_that_share_a_creation_timestamp() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         let created_at = "2026-03-01T12:00:00.000Z";
         db.write(|transaction| {
             for (id, enabled, invalid) in [
@@ -398,7 +402,9 @@ mod tests {
     async fn reports_no_keys_for_a_provider_without_usable_credentials() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         db.write(|transaction| {
             seed_key(
                 transaction,
@@ -422,7 +428,9 @@ mod tests {
     async fn invalid_key_past_cooldown_is_returned_for_recovery() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         let past = crate::infra::db::utc_timestamp_before(std::time::Duration::from_secs(60))
             .expect("past timestamp");
         let past_for_write = past.clone();
@@ -497,7 +505,9 @@ mod tests {
     async fn rotating_cursor_continues_after_a_stored_position_and_wraps_once() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         let keys = ordered_keys();
         seed_ordered_keys(&db, &keys).await;
 
@@ -521,7 +531,9 @@ mod tests {
     async fn rotating_cursor_reports_no_key_past_the_last_position_so_the_caller_restarts() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         let keys = ordered_keys();
         seed_ordered_keys(&db, &keys).await;
 
@@ -550,7 +562,9 @@ mod tests {
     async fn sequential_cursor_never_wraps_around_the_fallback_order() {
         let path =
             std::env::temp_dir().join(format!("exoroute-provider-keys-{}", uuid::Uuid::new_v4()));
-        let db = crate::infra::db::connect(&path).await.expect("open LMDB");
+        let db = crate::infra::db::connect(&path)
+            .await
+            .expect("open database");
         let keys = ordered_keys();
         seed_ordered_keys(&db, &keys).await;
 

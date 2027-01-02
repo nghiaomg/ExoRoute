@@ -1,6 +1,6 @@
 //! Admin session record codec: family/token records and index keys.
 //!
-//! Pure mapping between session structs and LMDB records; no I/O or HTTP.
+//! Pure mapping between session structs and stored records; no I/O or HTTP.
 
 use crate::infra::db::stores::{AdminAuthStore, AdminAuthStoreMut};
 use crate::infra::storage::{Field, Record, StorageError, WriteTxn};

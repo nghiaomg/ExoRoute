@@ -5,7 +5,7 @@ pub(super) fn temporary_backup_path(database: &TestDatabase, name: &str) -> Path
         .db
         .path()
         .parent()
-        .expect("LMDB path parent")
+        .expect("database path parent")
         .join(name)
 }
 
