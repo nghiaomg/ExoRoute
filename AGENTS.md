@@ -4,7 +4,7 @@ Working agreement for agents changing ExoRoute: follow the request and these rul
 
 ## Project at a glance
 
-ExoRoute is a Rust AI protocol gateway (Axum HTTP server, embedded SQLite in WAL mode) with a Svelte 5 / TypeScript dashboard embedded from `web/dist`.
+ExoRoute is a Rust AI protocol gateway (Axum HTTP server, embedded SQLite in WAL mode) with a SolidJS / TypeScript dashboard embedded from `web/dist`.
 
 - `src/main.rs`, `src/app/`, `src/config/`, `src/state/`: entry point, bootstrap, router assembly, background workers, env/file configuration, resolved limits, shared runtime state and services.
 - `src/infra/`: `storage/` is the only module that opens the SQLite database; `db/` owns typed domain operations; `telemetry/` owns rollups.
@@ -24,7 +24,7 @@ Data lives under `~/.exoroute` (`EXOROUTE_DATABASE_PATH` overrides; environment 
 - Tests: one `tests.rs` per feature, or `tests/` with one file per concern plus a `support` module. No `_tests.rs`; no module having both `<name>.rs` and `<name>/mod.rs`. Feature fixtures stay in the feature; mock upstreams come from `src/support/mock_upstream.rs`.
 - Keep Rust handlers, database operations and protocol conversion in their modules; keep frontend HTTP calls and shared types in `web/src/lib/`.
 - Change the Rust handler, frontend client/types and tests together. Every new user-visible string goes through the shared dictionaries in all 12 locales (`en`, `vi`, `zh`, `es`, `pt`, `fr`, `de`, `id`, `ja`, `ko`, `hi`, `ar`).
-- Match existing Svelte/CSS conventions; do not migrate unrelated components to runes. Avoid a UI framework or large dependency for a small feature; justify any dependency.
+- Match existing SolidJS and Tailwind conventions. Components render and receive data; requests and state live in the feature's `*.store.ts`, and browser globals in `web/src/lib/browser/`. Avoid a UI framework or large dependency for a small feature; justify any dependency.
 - Preserve error handling and useful, non-secret diagnostics; never silently discard unsupported input the API can report. No throughput claims from unit tests.
 
 ## Mandatory pre-change gate
@@ -64,7 +64,7 @@ For a small localized change the gate stays lightweight, but never skip the work
 - Preserve request size, timeout, concurrency, rate-limit and database bounds; validate before expensive work; no unbounded buffering of bodies or streams.
 - One process owns the database: keep its lock, private permissions (including the `-wal` and `-shm` files) and symlink checks, never a network filesystem, and never claim process-local sessions or rate limits are shared across replicas.
 
-## Frontend, Svelte & API conventions
+## Frontend, SolidJS & API conventions
 
 - Build the dashboard before the Rust binary when assets changed; the binary embeds `web/dist`.
 - Dashboard calls go through `web/src/lib/api/`, shared types through `web/src/lib/types/`; the backend stays the authority. Keep login/redirect centralized and validate the post-login return path (no external redirects).
@@ -80,7 +80,7 @@ When asked to audit or review: review the current worktree, not memory, and do n
 
 ## Build & verification
 
-For a broad Rust change run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo check --workspace --all-targets --all-features`, `cargo check --release`. Also run the CI-enforced layout check `node scripts/check_source_boundaries.mjs`. From `web/`: `npm ci`, `npm run check`, `npm run build`, plus the relevant Vitest batches (the full UI suite is slow; run it in small groups).
+For a broad Rust change run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo check --workspace --all-targets --all-features`, `cargo check --release`. Also run the CI-enforced checks in `scripts/check_*.mjs`. From `web/`: `npm ci`, `npm run check`, `npm run lint`, `npm run build`, plus the relevant Vitest batches (the full UI suite is slow; run it in small groups).
 
 If a baseline already fails, record it and add no new failures. Never hide warnings with broad `allow` attributes or claim a full pass when only one command passed. Run platform-specific `cfg`/FFI checks, migration checks and integration/cancellation tests when relevant. A benchmark is required before a performance claim, not for routine changes.
 
