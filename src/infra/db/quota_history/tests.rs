@@ -1,4 +1,5 @@
 use super::*;
+use crate::infra::db::webhooks::claim_quota_alert;
 use crate::support::test_support::TestDatabase;
 use serde_json::json;
 
@@ -53,4 +54,14 @@ async fn a_deleted_key_gets_no_history() {
             .expect("load")
             .is_empty()
     );
+}
+
+#[tokio::test]
+async fn one_low_quota_alert_is_claimed_per_reset_window() {
+    let database = TestDatabase::open().await;
+    let db = &database.db;
+    let claim = |window| claim_quota_alert(db, "key", "weekly", window);
+    assert!(claim(1).await.expect("first claim"));
+    assert!(!claim(1).await.expect("same window"));
+    assert!(claim(2).await.expect("next window"));
 }

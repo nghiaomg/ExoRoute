@@ -142,6 +142,8 @@ pub(crate) struct AdminRuntime {
     /// Where the next expired-revocation sweep resumes; see `sweep_expired_revocations`.
     pub(crate) key_portal_revocation_cursor: Arc<std::sync::Mutex<Option<String>>>,
     pub(crate) admin_key_handle: Arc<tokio::sync::RwLock<Option<String>>>,
+    /// The process alert sink, shared with the gateway.
+    pub(crate) alerts: Arc<crate::state::AlertsCell>,
 }
 
 impl AdminRuntime {
@@ -160,6 +162,7 @@ impl AdminRuntime {
             admin_key_handle: Arc::new(tokio::sync::RwLock::new(config.admin_key.clone())),
             db,
             config,
+            alerts: Arc::new(crate::state::AlertsCell::new()),
             providers_yaml_path,
             provider_catalog,
             provider_presets,

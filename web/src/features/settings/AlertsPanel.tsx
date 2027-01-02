@@ -8,6 +8,7 @@ const EVENTS: Array<{ name: WebhookEventName; label: string; hint: string }> = [
   { name: 'circuit_breaker_open', label: 'Provider keeps failing', hint: 'A provider stopped receiving requests after repeated failures or a quota rejection.' },
   { name: 'budget_threshold', label: 'API key near its budget', hint: 'A gateway API key reached 80% or 100% of its spending limit.' },
   { name: 'provider_auth_error', label: 'Provider rejected a credential', hint: 'A provider key or account was marked invalid.' },
+  { name: 'quota_low', label: 'Provider quota nearly used up', hint: 'A provider key has less than 10% of a quota left. Sent once per reset period.' },
 ];
 
 export default function AlertsPanel(props: { tr: Translate }) {
@@ -24,7 +25,7 @@ export default function AlertsPanel(props: { tr: Translate }) {
   return <section class={panel}>
     <header class="mb-4">
       <h2 class="m-0 text-base font-semibold text-ink">{props.tr('Alerts')}</h2>
-      <p class="mt-1 text-body text-muted">{props.tr('Send a webhook when a provider fails or an API key is running out of budget.')}</p>
+      <p class="mt-1 text-body text-muted">{props.tr('Send a webhook when a provider fails, a quota runs low or an API key nears its budget.')}</p>
     </header>
     <Show when={store.error}>
       <div class="notice-fail mb-3" role="alert">

@@ -3,9 +3,23 @@ use std::sync::RwLock;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AlertEvent {
-    CircuitBreakerOpen { detail: String },
-    ProviderAuthError { detail: String },
-    BudgetThreshold { key_id: String },
+    CircuitBreakerOpen {
+        detail: String,
+    },
+    ProviderAuthError {
+        detail: String,
+    },
+    BudgetThreshold {
+        key_id: String,
+    },
+    /// A provider key's quota is nearly used up. `window` identifies the reset
+    /// period so each one alerts once.
+    QuotaLow {
+        key_id: String,
+        quota_id: String,
+        window: i64,
+        detail: String,
+    },
 }
 
 impl AlertEvent {
@@ -14,6 +28,7 @@ impl AlertEvent {
             Self::CircuitBreakerOpen { .. } => "circuit_breaker_open",
             Self::ProviderAuthError { .. } => "provider_auth_error",
             Self::BudgetThreshold { .. } => "budget_threshold",
+            Self::QuotaLow { .. } => "quota_low",
         }
     }
     pub fn detail(&self) -> String {
@@ -21,6 +36,7 @@ impl AlertEvent {
             Self::CircuitBreakerOpen { detail } | Self::ProviderAuthError { detail } => {
                 detail.clone()
             }
+            Self::QuotaLow { detail, .. } => detail.clone(),
             Self::BudgetThreshold { key_id } => format!("gateway key {key_id} budget check"),
         }
     }

@@ -457,6 +457,7 @@ impl ProviderKeyStoreMut for WriteTxn<'_, '_> {
     }
     fn delete_provider_usage_meters(&mut self, key_id: &str) -> Result<(), StorageError> {
         self.delete_prefix(Table::QuotaHistory, &format!("{key_id}/"))?;
+        self.delete_prefix(Table::Integrations, &format!("quota-alert/{key_id}/"))?;
         self.delete_prefix(Table::ProviderUsageMeters, &format!("{key_id}/"))
             .map(|_| ())
     }

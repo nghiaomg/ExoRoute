@@ -2102,7 +2102,6 @@ export const ja: Catalog = {
   "Show fewer": "表示を減らす",
   "No providers yet": "プロバイダーはまだありません",
   "Alerts": "アラート",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "プロバイダーが失敗したとき、または API キーの予算が残りわずかなときに webhook を送信します。",
   "Send alerts": "アラートを送信",
   "Destination": "送信先",
   "Generic webhook": "汎用 webhook",
@@ -2148,4 +2147,7 @@ export const ja: Catalog = {
   "No recent consumption.": "最近の消費はありません。",
   "At the recent rate it lasts until the reset.": "最近のペースならリセットまで持ちます。",
   "At the recent rate it runs out in about {hours} h.": "最近のペースでは約{hours}時間で使い切ります。",
+  "Provider quota nearly used up": "プロバイダーのクォータが残りわずか",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "プロバイダーキーのクォータ残量が10%未満です。リセット期間ごとに1回送信します。",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "プロバイダーの障害、クォータ不足、APIキーの予算超過が近いときにWebhookを送信します。",
 };

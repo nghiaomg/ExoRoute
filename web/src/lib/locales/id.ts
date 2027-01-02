@@ -2102,7 +2102,6 @@ export const id: Catalog = {
   "Show fewer": "Tampilkan lebih sedikit",
   "No providers yet": "Belum ada penyedia",
   "Alerts": "Peringatan",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "Kirim webhook saat penyedia gagal atau anggaran kunci API hampir habis.",
   "Send alerts": "Kirim peringatan",
   "Destination": "Tujuan",
   "Generic webhook": "Webhook generik",
@@ -2148,4 +2147,7 @@ export const id: Catalog = {
   "No recent consumption.": "Tidak ada pemakaian baru-baru ini.",
   "At the recent rate it lasts until the reset.": "Dengan laju terkini, cukup sampai reset.",
   "At the recent rate it runs out in about {hours} h.": "Dengan laju terkini, habis dalam sekitar {hours} jam.",
+  "Provider quota nearly used up": "Kuota penyedia hampir habis",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "Sebuah kunci penyedia tersisa kurang dari 10% kuota. Dikirim sekali per periode reset.",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "Kirim webhook saat penyedia gagal, kuota menipis, atau kunci API mendekati anggaran.",
 };

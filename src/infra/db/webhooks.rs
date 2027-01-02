@@ -17,6 +17,7 @@ pub(crate) const PROVIDER_TELEGRAM: &str = "telegram";
 pub const EVENT_CIRCUIT_BREAKER_OPEN: &str = "circuit_breaker_open";
 pub const EVENT_BUDGET_THRESHOLD: &str = "budget_threshold";
 pub const EVENT_PROVIDER_AUTH_ERROR: &str = "provider_auth_error";
+pub const EVENT_QUOTA_LOW: &str = "quota_low";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct WebhookEvents {
@@ -26,6 +27,8 @@ pub struct WebhookEvents {
     pub budget_threshold: bool,
     #[serde(default = "default_event_flag")]
     pub provider_auth_error: bool,
+    #[serde(default = "default_event_flag")]
+    pub quota_low: bool,
 }
 fn default_event_flag() -> bool {
     true
@@ -36,6 +39,7 @@ impl Default for WebhookEvents {
             circuit_breaker_open: true,
             budget_threshold: true,
             provider_auth_error: true,
+            quota_low: true,
         }
     }
 }
@@ -111,6 +115,7 @@ impl WebhookSettings {
                 EVENT_CIRCUIT_BREAKER_OPEN => self.events.circuit_breaker_open,
                 EVENT_BUDGET_THRESHOLD => self.events.budget_threshold,
                 EVENT_PROVIDER_AUTH_ERROR => self.events.provider_auth_error,
+                EVENT_QUOTA_LOW => self.events.quota_low,
                 _ => false,
             }
     }
@@ -195,4 +200,37 @@ pub(crate) async fn record_budget_stage_sent(db: &Database, key_id: &str, stage:
     })
     .await
     .unwrap_or(false)
+}
+
+fn quota_alert_prefix(key_id: &str) -> String {
+    format!("quota-alert/{key_id}/")
+}
+
+/// Claims the alert for one quota window, replacing the previous window's
+/// marker. Returns true only for the call that stored it.
+pub(crate) async fn claim_quota_alert(
+    db: &Database,
+    key_id: &str,
+    quota_id: &str,
+    window: i64,
+) -> Result<bool, StorageError> {
+    let prefix = format!(
+        "{}{}/",
+        quota_alert_prefix(key_id),
+        quota_id.replace('/', "_")
+    );
+    let marker = format!("{prefix}{window}");
+    db.write(move |t| {
+        if t.get::<Record>(Table::Integrations, &marker)?.is_some() {
+            return Ok(false);
+        }
+        t.delete_prefix(Table::Integrations, &prefix)?;
+        t.put(
+            Table::Integrations,
+            &marker,
+            &Record::new().with("sent", Field::Bool(true)),
+        )?;
+        Ok(true)
+    })
+    .await
 }

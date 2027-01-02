@@ -2103,7 +2103,6 @@ export const hi: Catalog = {
   "Show fewer": "कम दिखाएँ",
   "No providers yet": "अभी कोई प्रदाता नहीं है",
   "Alerts": "अलर्ट",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "जब कोई प्रदाता विफल हो या किसी API कुंजी का बजट खत्म होने वाला हो, तब webhook भेजें।",
   "Send alerts": "अलर्ट भेजें",
   "Destination": "गंतव्य",
   "Generic webhook": "सामान्य webhook",
@@ -2149,4 +2148,7 @@ export const hi: Catalog = {
   "No recent consumption.": "हाल में कोई खपत नहीं।",
   "At the recent rate it lasts until the reset.": "हाल की रफ़्तार से रीसेट तक चलेगा।",
   "At the recent rate it runs out in about {hours} h.": "हाल की रफ़्तार से लगभग {hours} घंटे में खत्म होगा।",
+  "Provider quota nearly used up": "प्रदाता कोटा लगभग खत्म",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "किसी प्रदाता कुंजी का 10% से कम कोटा बचा है। हर रीसेट अवधि में एक बार भेजा जाता है।",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "प्रदाता विफल होने, कोटा कम होने या API कुंजी के बजट के पास पहुँचने पर webhook भेजें।",
 };

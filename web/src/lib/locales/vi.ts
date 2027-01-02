@@ -2097,7 +2097,6 @@ export const vi: Record<TranslationKey, string> = {
   "Show fewer": "Thu gọn",
   "No providers yet": "Chưa có provider nào",
   "Alerts": "Cảnh báo",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "Gửi webhook khi provider bị lỗi hoặc API key sắp hết ngân sách.",
   "Send alerts": "Gửi cảnh báo",
   "Destination": "Nơi nhận",
   "Generic webhook": "Webhook thông thường",
@@ -2143,4 +2142,7 @@ export const vi: Record<TranslationKey, string> = {
   "No recent consumption.": "Gần đây không tiêu thụ.",
   "At the recent rate it lasts until the reset.": "Với tốc độ gần đây, quota đủ dùng đến lần reset.",
   "At the recent rate it runs out in about {hours} h.": "Với tốc độ gần đây, còn khoảng {hours} giờ nữa là cạn.",
+  "Provider quota nearly used up": "Quota nhà cung cấp sắp cạn",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "Một key nhà cung cấp còn dưới 10% quota. Mỗi chu kỳ reset gửi một lần.",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "Gửi webhook khi nhà cung cấp lỗi, quota sắp cạn hoặc API key gần hết ngân sách.",
 };

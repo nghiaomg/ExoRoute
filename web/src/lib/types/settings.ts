@@ -120,7 +120,7 @@ export interface SettingsAuditPage {
 }
 
 export type WebhookProvider = 'generic' | 'discord' | 'telegram';
-export type WebhookEventName = 'circuit_breaker_open' | 'budget_threshold' | 'provider_auth_error';
+export type WebhookEventName = 'circuit_breaker_open' | 'budget_threshold' | 'provider_auth_error' | 'quota_low';
 
 export interface WebhookSettings {
   enabled: boolean;

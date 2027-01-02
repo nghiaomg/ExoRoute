@@ -2102,7 +2102,6 @@ export const ko: Catalog = {
   "Show fewer": "간략히 보기",
   "No providers yet": "아직 공급자가 없습니다",
   "Alerts": "알림",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "제공자가 실패하거나 API 키 예산이 소진되어 갈 때 webhook을 보냅니다.",
   "Send alerts": "알림 보내기",
   "Destination": "대상",
   "Generic webhook": "일반 webhook",
@@ -2148,4 +2147,7 @@ export const ko: Catalog = {
   "No recent consumption.": "최근 사용량이 없습니다.",
   "At the recent rate it lasts until the reset.": "최근 속도라면 초기화까지 충분합니다.",
   "At the recent rate it runs out in about {hours} h.": "최근 속도라면 약 {hours}시간 후 소진됩니다.",
+  "Provider quota nearly used up": "공급자 할당량 거의 소진",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "공급자 키의 할당량이 10% 미만입니다. 초기화 주기마다 한 번 전송합니다.",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "공급자 장애, 할당량 부족, API 키 예산 임박 시 웹훅을 보냅니다.",
 };

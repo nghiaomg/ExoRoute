@@ -2103,7 +2103,6 @@ export const ar: Catalog = {
   "Show fewer": "عرض أقل",
   "No providers yet": "لا يوجد مزودون بعد",
   "Alerts": "التنبيهات",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "أرسل webhook عند فشل مزوّد أو اقتراب نفاد ميزانية مفتاح API.",
   "Send alerts": "إرسال التنبيهات",
   "Destination": "الوجهة",
   "Generic webhook": "webhook عام",
@@ -2149,4 +2148,7 @@ export const ar: Catalog = {
   "No recent consumption.": "لا يوجد استهلاك حديث.",
   "At the recent rate it lasts until the reset.": "بالمعدل الأخير يكفي حتى إعادة التعيين.",
   "At the recent rate it runs out in about {hours} h.": "بالمعدل الأخير ينفد خلال {hours} ساعة تقريبًا.",
+  "Provider quota nearly used up": "حصة المزوّد أوشكت على النفاد",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "تبقّى لأحد مفاتيح المزوّد أقل من 10% من الحصة. يُرسل مرة لكل فترة.",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "أرسل webhook عند تعطل مزوّد أو انخفاض حصة أو اقتراب مفتاح API من ميزانيته.",
 };

@@ -2093,7 +2093,6 @@ export const en = {
   "Show fewer": "Show fewer",
   "No providers yet": "No providers yet",
   "Alerts": "Alerts",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "Send a webhook when a provider fails or an API key is running out of budget.",
   "Send alerts": "Send alerts",
   "Destination": "Destination",
   "Generic webhook": "Generic webhook",
@@ -2139,4 +2138,7 @@ export const en = {
   "No recent consumption.": "No recent consumption.",
   "At the recent rate it lasts until the reset.": "At the recent rate it lasts until the reset.",
   "At the recent rate it runs out in about {hours} h.": "At the recent rate it runs out in about {hours} h.",
+  "Provider quota nearly used up": "Provider quota nearly used up",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "A provider key has less than 10% of a quota left. Sent once per reset period.",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.",
 } as const;

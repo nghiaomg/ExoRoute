@@ -300,16 +300,18 @@ impl AppState {
             request_log_retention_notify: Arc::new(Notify::new()),
         };
         let providers = ProviderRuntime::new(started_at);
+        let admin = AdminRuntime::new(
+            db.clone(),
+            config_arc.clone(),
+            providers_yaml_path.clone(),
+            provider_catalog.clone(),
+            provider_presets.clone(),
+            password_change_required,
+            &operational,
+        );
+        let alerts = admin.alerts.clone();
         Self {
-            admin: AdminRuntime::new(
-                db.clone(),
-                config_arc.clone(),
-                providers_yaml_path.clone(),
-                provider_catalog.clone(),
-                provider_presets.clone(),
-                password_change_required,
-                &operational,
-            ),
+            admin,
             gates: GatewayGates::new(
                 db.clone(),
                 &operational,
@@ -324,7 +326,7 @@ impl AppState {
             telemetry,
             continuity_journal: JournalBatch::start(db.clone()),
             clock,
-            alerts: Arc::new(AlertsCell::new()),
+            alerts,
             process: ProcessStats {
                 started_at,
                 request_count: Arc::new(AtomicU64::new(0)),

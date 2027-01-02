@@ -6,7 +6,7 @@ use super::super::usage::{ProviderUsageAccountView, ProviderUsageKey};
 use crate::infra::db::quota_history;
 use crate::provider_adapters;
 use crate::security::{SecretContext, decrypt_secret};
-use crate::state::{AdminRuntime, GatewayGates};
+use crate::state::{AdminRuntime, AlertEvent, GatewayGates};
 use crate::support::clock::now_instant;
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -236,6 +236,42 @@ async fn remember_reading(state: &AdminRuntime, key_id: &str, snapshot: Option<&
     if let Err(error) = quota_history::record(&state.db, key_id, snapshot, minute).await {
         tracing::warn!(%error, key_id, "could not save quota history");
     }
+    for event in low_quota_alerts(key_id, snapshot, minute) {
+        state.alerts.record(event);
+    }
+}
+
+const QUOTA_LOW_PERCENT: f64 = 10.0;
+
+pub(super) fn low_quota_alerts(key_id: &str, snapshot: &Value, minute: i64) -> Vec<AlertEvent> {
+    let Some(quotas) = snapshot.get("quotas").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    quotas
+        .iter()
+        .filter(|quota| quota.get("uncapped").and_then(Value::as_bool) != Some(true))
+        .filter_map(|quota| {
+            let remaining = quota.get("remaining_percent")?.as_f64()?;
+            if remaining >= QUOTA_LOW_PERCENT {
+                return None;
+            }
+            let quota_id = quota.get("id")?.as_str()?.to_owned();
+            let label = quota.get("label")?.as_str()?;
+            // Without a reported reset, one alert per day.
+            let window = quota
+                .get("reset_at")
+                .and_then(Value::as_i64)
+                .unwrap_or(minute / (24 * 60));
+            Some(AlertEvent::QuotaLow {
+                key_id: key_id.to_owned(),
+                detail: format!(
+                    "provider key {key_id} has {remaining:.0}% of its {label} quota left"
+                ),
+                quota_id,
+                window,
+            })
+        })
+        .collect()
 }
 
 pub(in crate::admin::providers) async fn provider_usage_for_key(

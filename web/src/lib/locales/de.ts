@@ -2102,7 +2102,6 @@ export const de: Catalog = {
   "Show fewer": "Weniger anzeigen",
   "No providers yet": "Noch keine Anbieter",
   "Alerts": "Warnungen",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "Sendet einen Webhook, wenn ein Anbieter ausfällt oder das Budget eines API-Schlüssels zur Neige geht.",
   "Send alerts": "Warnungen senden",
   "Destination": "Ziel",
   "Generic webhook": "Allgemeiner Webhook",
@@ -2148,4 +2147,7 @@ export const de: Catalog = {
   "No recent consumption.": "Kein Verbrauch in letzter Zeit.",
   "At the recent rate it lasts until the reset.": "Beim jüngsten Tempo reicht es bis zum Zurücksetzen.",
   "At the recent rate it runs out in about {hours} h.": "Beim jüngsten Tempo in etwa {hours} h aufgebraucht.",
+  "Provider quota nearly used up": "Anbieterkontingent fast aufgebraucht",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "Ein Anbieterschlüssel hat weniger als 10 % eines Kontingents. Einmal pro Zeitraum.",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "Webhook senden, wenn ein Anbieter ausfällt, ein Kontingent knapp wird oder ein API-Schlüssel sein Budget fast erreicht.",
 };

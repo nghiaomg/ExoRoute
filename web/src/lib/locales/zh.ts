@@ -2101,7 +2101,6 @@ export const zh: Catalog = {
   "Show fewer": "收起",
   "No providers yet": "暂无提供商",
   "Alerts": "告警",
-  "Send a webhook when a provider fails or an API key is running out of budget.": "当提供商出错或 API 密钥预算即将用尽时发送 webhook。",
   "Send alerts": "发送告警",
   "Destination": "接收端",
   "Generic webhook": "通用 webhook",
@@ -2147,4 +2146,7 @@ export const zh: Catalog = {
   "No recent consumption.": "近期无消耗。",
   "At the recent rate it lasts until the reset.": "按近期速度可维持到重置。",
   "At the recent rate it runs out in about {hours} h.": "按近期速度约 {hours} 小时后耗尽。",
+  "Provider quota nearly used up": "提供商配额即将用尽",
+  "A provider key has less than 10% of a quota left. Sent once per reset period.": "某个提供商密钥的配额剩余不足 10%。每个重置周期发送一次。",
+  "Send a webhook when a provider fails, a quota runs low or an API key nears its budget.": "当提供商出错、配额不足或 API 密钥接近预算时发送 webhook。",
 };

@@ -7,8 +7,9 @@ use serde_json::{Value, json};
 use crate::{
     infra::{
         db::webhooks::{
-            EVENT_BUDGET_THRESHOLD, PROVIDER_DISCORD, PROVIDER_TELEGRAM, WebhookSettings,
-            budget_stage_sent, load_settings, record_budget_stage_sent,
+            EVENT_BUDGET_THRESHOLD, EVENT_QUOTA_LOW, PROVIDER_DISCORD, PROVIDER_TELEGRAM,
+            WebhookSettings, budget_stage_sent, claim_quota_alert, load_settings,
+            record_budget_stage_sent,
         },
         storage::{Record, Table},
     },
@@ -159,6 +160,30 @@ pub async fn check_budget_threshold(state: &GatewayRuntime, key_id: &str) {
     }
 }
 
+/// Alerts once per quota window. The window is only claimed while the alert is
+/// wanted, so enabling it later still reports a quota that is already low.
+pub async fn alert_quota_low(
+    state: &GatewayRuntime,
+    key_id: &str,
+    quota_id: &str,
+    window: i64,
+    detail: String,
+) {
+    match load_settings(state.db()).await {
+        Ok(settings) if settings.wants(EVENT_QUOTA_LOW) => {}
+        Ok(_) => return,
+        Err(error) => {
+            tracing::warn!(%error, "could not load webhook settings for alert");
+            return;
+        }
+    }
+    match claim_quota_alert(state.db(), key_id, quota_id, window).await {
+        Ok(true) => dispatch(state, EVENT_QUOTA_LOW, detail),
+        Ok(false) => {}
+        Err(error) => tracing::warn!(%error, "could not record the quota alert"),
+    }
+}
+
 /// Webhook-backed alert sink. Installed once by bootstrap with the
 /// composed `GatewayRuntime`; gateway code only emits typed `AlertEvent`s.
 pub struct WebhookAlertSink {
@@ -177,6 +202,17 @@ impl crate::state::AlertSink for WebhookAlertSink {
             crate::state::AlertEvent::BudgetThreshold { key_id } => {
                 let state = self.state.clone();
                 tokio::spawn(async move { check_budget_threshold(&state, &key_id).await });
+            }
+            crate::state::AlertEvent::QuotaLow {
+                key_id,
+                quota_id,
+                window,
+                detail,
+            } => {
+                let state = self.state.clone();
+                tokio::spawn(async move {
+                    alert_quota_low(&state, &key_id, &quota_id, window, detail).await;
+                });
             }
             other => dispatch(&self.state, other.kind(), other.detail()),
         }
