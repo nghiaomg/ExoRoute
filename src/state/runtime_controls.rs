@@ -126,6 +126,7 @@ pub struct CircuitProbePermit {
     generation: Option<u64>,
     probe_id: Option<u64>,
     runtime_settings: Arc<StdRwLock<CircuitBreakerRuntimeSettings>>,
+    alerts: Option<Arc<crate::state::AlertsCell>>,
 }
 
 impl CircuitProbePermit {
@@ -142,7 +143,14 @@ impl CircuitProbePermit {
             generation,
             probe_id,
             runtime_settings,
+            alerts: None,
         }
+    }
+
+    /// Report the moment a failure on this lease opens a closed circuit.
+    pub(crate) fn alert_on_open(mut self, alerts: Arc<crate::state::AlertsCell>) -> Self {
+        self.alerts = Some(alerts);
+        self
     }
 
     pub fn succeeded(&mut self) {
@@ -192,6 +200,7 @@ impl CircuitProbePermit {
             .breakers
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut opened_after = None;
         if let Some(state) = breakers
             .get_mut(&self.provider_id)
             .filter(|state| state.generation == generation)
@@ -199,6 +208,9 @@ impl CircuitProbePermit {
             let now = crate::state::clock::now_instant();
             state.consecutive_failures = state.consecutive_failures.saturating_add(1);
             if state.consecutive_failures >= runtime_settings.failure_threshold {
+                if state.open_until.is_none() {
+                    opened_after = Some(state.consecutive_failures);
+                }
                 state.opened_at = Some(now);
                 state.open_until = now.checked_add(runtime_settings.cooldown);
             }
@@ -206,7 +218,16 @@ impl CircuitProbePermit {
                 state.half_open_probe = None;
             }
         }
+        drop(breakers);
         self.probe_id = None;
+        if let (Some(failures), Some(alerts)) = (opened_after, self.alerts.as_ref()) {
+            alerts.record(crate::state::AlertEvent::CircuitBreakerOpen {
+                detail: format!(
+                    "{} stopped receiving requests after {failures} consecutive failures",
+                    self.provider_id
+                ),
+            });
+        }
     }
 
     pub fn abort(&mut self) {

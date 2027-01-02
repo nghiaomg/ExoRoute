@@ -6,8 +6,8 @@ import { showDashboardToast } from '../../lib/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { PublicSettings } from '../../lib/types';
 
-export type SettingsTab = 'general' | 'limits' | 'styles' | 'appearance' | 'database' | 'history';
-export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'limits', 'styles', 'appearance', 'database', 'history'];
+export type SettingsTab = 'general' | 'limits' | 'styles' | 'alerts' | 'appearance' | 'database' | 'history';
+export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'limits', 'styles', 'alerts', 'appearance', 'database', 'history'];
 
 export function createSettingsStore(getTr: () => Translate) {
   const translate: Translate = (key, vars) => getTr()(key, vars);

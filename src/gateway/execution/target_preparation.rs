@@ -378,6 +378,7 @@ pub(super) async fn prepare_target<'a>(
             provider.id
         )));
     };
+    let circuit_probe = circuit_probe.alert_on_open(state.alerts.clone());
     let provider_permit = match state.gates.try_provider_permit(&provider.id).await {
         Some(permit) => permit,
         None => {

@@ -118,3 +118,16 @@ export interface SettingsAuditPage {
   entries: SettingsAuditEntry[];
   next_before: number | null;
 }
+
+export type WebhookProvider = 'generic' | 'discord' | 'telegram';
+export type WebhookEventName = 'circuit_breaker_open' | 'budget_threshold' | 'provider_auth_error';
+
+export interface WebhookSettings {
+  enabled: boolean;
+  provider: WebhookProvider;
+  url: string;
+  telegram_chat_id: string;
+  events: Record<WebhookEventName, boolean>;
+  /** Omitted until the first save; the server rejects a stale value. */
+  revision?: number;
+}
