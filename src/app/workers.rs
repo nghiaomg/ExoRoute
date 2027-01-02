@@ -4,6 +4,14 @@ pub(crate) async fn request_log_retention_worker(state: AppState) {
     let mut shutdown = state.shutdown_receiver();
     loop {
         let mut failed = false;
+        if let Err(error) = crate::infra::db::request_captures::prune(
+            state.db(),
+            crate::support::clock::unix_seconds(),
+        )
+        .await
+        {
+            tracing::warn!(%error, "request capture retention failed; will retry");
+        }
         loop {
             if *shutdown.borrow() {
                 return;

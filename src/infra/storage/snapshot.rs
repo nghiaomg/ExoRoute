@@ -20,6 +20,8 @@ pub(super) fn excluded_from_snapshot(table: Table, include_request_logs: bool) -
             | Table::StreamEvents
             | Table::StreamRunApiKeyIndex
             | Table::QuotaHistory
+            | Table::RequestCaptures
+            | Table::RequestCaptureIndex
     ) || (!include_request_logs
         && matches!(
             table,

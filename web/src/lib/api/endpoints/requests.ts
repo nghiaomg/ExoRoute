@@ -1,7 +1,11 @@
-import type { RequestAnalysis, RequestLogFilters, RequestLogPage } from '../../types';
+import type { CapturedContent, RequestAnalysis, RequestLogFilters, RequestLogPage } from '../../types';
 import { request } from '../core';
 
 export const requestApi = {
+  capture: (id: string, signal?: AbortSignal) =>
+    request<CapturedContent>(`/requests/${encodeURIComponent(id)}/capture`, signal ? { signal } : {}),
+  deleteCapture: (id: string) =>
+    request<{ deleted: boolean }>(`/requests/${encodeURIComponent(id)}/capture`, { method: 'DELETE' }),
   analysis: (range: '24h' | '7d' | '30d', signal?: AbortSignal) =>
     request<RequestAnalysis>(`/requests/analysis?range=${range}`, signal ? { signal } : {}),
   requests: (filters: RequestLogFilters = {}, signal?: AbortSignal) => {

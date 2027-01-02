@@ -178,6 +178,7 @@ export interface GatewayApiKey {
   max_cost_micro_usd?: number | null;
   rpm?: number | null;
   priority?: boolean;
+  capture_until?: number | null;
   spent_cost_micro_usd?: number;
   expires_at?: string | null;
   failed_requests?: number;
@@ -259,3 +260,13 @@ export interface TrafficSeries {
 }
 
 export type TrafficRange = { range: '1H' | '24H' | '7D' | '30D' | '90D' } | { start: number; end: number };
+
+export interface CapturedContent {
+  protocol: 'chat_completions' | 'responses' | 'messages';
+  request: string;
+  response: string;
+  request_truncated: boolean;
+  response_truncated: boolean;
+  created_at: number;
+  expires_at: number;
+}

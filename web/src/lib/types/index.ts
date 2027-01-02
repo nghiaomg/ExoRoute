@@ -77,6 +77,7 @@ export type {
   TrafficPoint,
   TrafficSeries,
   TrafficRange,
+  CapturedContent,
   GatewayApiKeyStatistics,
   GatewayApiKeySummaries,
   GatewayApiKey,

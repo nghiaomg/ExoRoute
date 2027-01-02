@@ -168,6 +168,9 @@ pub(crate) fn api_key_json(
         "max_cost_micro_usd": record.optional_integer("max_cost_micro_usd")?.and_then(|value| u64::try_from(value).ok()),
         "rpm": record.optional_integer("rpm")?.and_then(|value| u64::try_from(value).ok()),
         "priority": matches!(record.field("priority"), Some(Field::Bool(true))),
+        "capture_until": record
+            .optional_integer("capture_until")?
+            .filter(|until| *until > crate::support::clock::unix_seconds()),
         "spent_cost_micro_usd": spent_cost_micro_usd,
         "expires_at": record.optional_text("expires_at")?,
         "allowed_provider_ids": allowed_provider_ids,
@@ -411,6 +414,8 @@ pub(crate) struct ApiKeyUpdateInput {
     pub(super) expires_at: Option<Option<String>>,
     pub(super) rpm: Option<Option<u64>>,
     pub(super) priority: Option<bool>,
+    /// Hours to capture this key's requests from now; 0 stops.
+    pub(super) capture_hours: Option<u32>,
 }
 
 pub(super) fn validated_rpm(value: Option<u64>) -> Result<Option<u64>, String> {

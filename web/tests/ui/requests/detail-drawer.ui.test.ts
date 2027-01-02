@@ -54,12 +54,12 @@ function setup(rows: RequestLog[] = [row, subqRow]) {
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); });
 
 describe('requests detail drawer', () => {
-  test('opens with four tabs and a reconstructed request panel', async () => {
+  test('opens with its tabs and a reconstructed request panel', async () => {
     setup();
     const target = await screen.findByText('anthropic/claude');
     await fireEvent.click(target.closest('tr') as HTMLElement);
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.querySelectorAll('[role="tab"]').length).toBe(4);
+    expect(dialog.querySelectorAll('[role="tab"]').length).toBe(5);
     expect(dialog.querySelector('.json-block')).not.toBeNull();
     expect(dialog.textContent).toContain('provider exploded');
   });

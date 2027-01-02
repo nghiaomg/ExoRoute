@@ -177,6 +177,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             max_cost_micro_usd: None,
             rpm: None,
             priority: None,
+            capture_hours: None,
             expires_at: None,
         }),
     )
@@ -201,6 +202,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             max_cost_micro_usd: None,
             rpm: None,
             priority: None,
+            capture_hours: None,
             expires_at: None,
         }),
     )
@@ -220,6 +222,7 @@ async fn create_and_update_validate_and_persist_the_access_scope() {
             max_cost_micro_usd: None,
             rpm: None,
             priority: None,
+            capture_hours: None,
             expires_at: None,
         }),
     )
@@ -507,6 +510,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             max_cost_micro_usd: Some(Some(0)),
             rpm: None,
             priority: None,
+            capture_hours: None,
             expires_at: None,
         }),
     )
@@ -526,6 +530,7 @@ async fn create_update_validate_and_expose_budget_and_expiry_fields() {
             max_cost_micro_usd: Some(None),
             rpm: Some(Some(120)),
             priority: None,
+            capture_hours: None,
             expires_at: Some(None),
         }),
     )

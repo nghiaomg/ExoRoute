@@ -46,6 +46,7 @@ interface ApiKeysState {
   editExpiresAt: string;
   editRpm: string;
   editPriority: boolean;
+  editCapture: string;
   confirmTarget: GatewayApiKey | null;
   confirmMode: 'disable' | 'delete';
   rotateTarget: GatewayApiKey | null;
@@ -63,7 +64,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     searchQuery: '', statusFilter: 'all', scopeFilter: 'all', sortBy: 'traffic', range: '1d',
     keyDialogOpen: false, editDialogOpen: false, confirmDialogOpen: false,
     newName: '', newModels: '', newProviders: [], newBudget: '', newExpiresAt: '', newRpm: '', newPriority: false, createdKey: null,
-    editTarget: null, editName: '', editModels: '', editProviders: [], editEnabled: true, editBudget: '', editExpiresAt: '', editRpm: '', editPriority: false,
+    editTarget: null, editName: '', editModels: '', editProviders: [], editEnabled: true, editBudget: '', editExpiresAt: '', editRpm: '', editPriority: false, editCapture: '',
     confirmTarget: null, confirmMode: 'disable', rotateTarget: null, rotateDialogOpen: false, menuKey: null, secretDialogOpen: false, busy: false,
   });
   let controller: AbortController | null = null;
@@ -189,7 +190,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     catch { showDashboardToast(translate('Copy failed')); }
   }
   function openEdit(key: GatewayApiKey): void {
-    setState({ editTarget: key, editName: key.name, editModels: modelRulesText(key.allowed_models), editProviders: [...(key.allowed_provider_ids ?? [])], editEnabled: key.enabled, editBudget: microsToUsd(key.max_cost_micro_usd), editExpiresAt: isoToLocalInput(key.expires_at), editRpm: key.rpm == null ? '' : String(key.rpm), editPriority: key.priority === true, editDialogOpen: true });
+    setState({ editTarget: key, editName: key.name, editModels: modelRulesText(key.allowed_models), editProviders: [...(key.allowed_provider_ids ?? [])], editEnabled: key.enabled, editBudget: microsToUsd(key.max_cost_micro_usd), editExpiresAt: isoToLocalInput(key.expires_at), editRpm: key.rpm == null ? '' : String(key.rpm), editPriority: key.priority === true, editCapture: '', editDialogOpen: true });
   }
   async function submitEdit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -206,6 +207,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
         expires_at: state.editExpiresAt.trim() ? localInputToIso(state.editExpiresAt) : null,
         rpm: state.editRpm.trim() ? Number(state.editRpm) : null,
         priority: state.editPriority,
+        capture_hours: state.editCapture ? Number(state.editCapture) : undefined,
       });
       setState('editDialogOpen', false);
       showDashboardToast(translate('Key updated'));
@@ -283,6 +285,7 @@ export function createApiKeysStore(getTr: () => Translate, getLocale: () => Loca
     get newBudget() { return state.newBudget; }, set newBudget(value: string) { setState('newBudget', value); },
     get newExpiresAt() { return state.newExpiresAt; }, set newExpiresAt(value: string) { setState('newExpiresAt', value); },
     get newPriority() { return state.newPriority; }, set newPriority(value: boolean) { setState('newPriority', value); },
+    get editCapture() { return state.editCapture; }, set editCapture(value: string) { setState('editCapture', value); },
     get editPriority() { return state.editPriority; }, set editPriority(value: boolean) { setState('editPriority', value); },
     get newRpm() { return state.newRpm; }, set newRpm(value: string) { setState('newRpm', value); },
     get createdKey() { return state.createdKey; }, set createdKey(value: { name: string; key: string } | null) { setState('createdKey', value); },

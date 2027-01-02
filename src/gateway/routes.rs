@@ -1,3 +1,4 @@
+use super::capture::Capture;
 use super::*;
 use crate::infra::db::fields::{
     provider_fields as pf, provider_model_fields as pmf, route_fields as rf,
@@ -117,6 +118,7 @@ pub async fn require_api_key(
                 scope,
                 rpm,
                 budgeted,
+                capture: capture_requested,
             } = authenticated;
             let budget_reservation = if budgeted {
                 match BudgetReservation::acquire(&gates.budget_reservations, &api_key_id) {
@@ -221,6 +223,26 @@ pub async fn require_api_key(
                 api_key_scope: scope,
                 analytics: analytics.clone(),
             });
+            let capture = match (&analytics, admin.config.master_key) {
+                (Some(analytics), Some(master_key)) if capture_requested => {
+                    let protocol = match request.uri().path() {
+                        "/v1/responses" => Protocol::Responses,
+                        "/v1/messages" => Protocol::Messages,
+                        _ => Protocol::ChatCompletions,
+                    };
+                    Some(Capture::new(
+                        gates.db.clone(),
+                        master_key,
+                        analytics.row_id(),
+                        protocol,
+                    ))
+                }
+                _ => None,
+            };
+            if let Some(capture) = &capture {
+                let (parts, body) = request.into_parts();
+                request = Request::from_parts(parts, capture.request_body(body));
+            }
             process
                 .request_count_handle()
                 .fetch_add(1, Ordering::Relaxed);
@@ -245,7 +267,12 @@ pub async fn require_api_key(
                     yield chunk;
                 }
             };
-            Response::from_parts(parts, Body::from_stream(body_stream))
+            let body = Body::from_stream(body_stream);
+            let body = match capture {
+                Some(capture) => capture.response_body(body),
+                None => body,
+            };
+            Response::from_parts(parts, body)
         }
         Err(response) if response.status() == StatusCode::UNAUTHORIZED => {
             let decision = gates.gateway_auth_failure_limiter.check(&peer_ip);

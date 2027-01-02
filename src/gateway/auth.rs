@@ -20,6 +20,8 @@ pub(super) struct AuthenticatedClient {
     pub(super) rpm: Option<u64>,
     /// Whether the key has a spend cap, which admits one request at a time.
     pub(super) budgeted: bool,
+    /// Whether the operator is currently capturing this key's requests.
+    pub(super) capture: bool,
 }
 
 pub(super) async fn authenticate_client(
@@ -65,8 +67,12 @@ pub(super) async fn authenticate_client(
                 .optional_integer("rpm")?
                 .and_then(|v| u64::try_from(v).ok())
                 .filter(|v| *v > 0);
+            let capture = record
+                .optional_integer("capture_until")?
+                .is_some_and(|until| until > crate::support::clock::unix_seconds());
             Ok(Some((
                 id,
+                capture,
                 scope,
                 max_cost,
                 rpm,
@@ -75,7 +81,7 @@ pub(super) async fn authenticate_client(
         })
         .await
         .map_err(gateway_database_error)?;
-    let Some((key_id, scope, max_cost, rpm, expired)) = authenticated else {
+    let Some((key_id, capture, scope, max_cost, rpm, expired)) = authenticated else {
         return Err(Box::new(gateway_error(
             StatusCode::UNAUTHORIZED,
             "invalid gateway API key",
@@ -115,6 +121,7 @@ pub(super) async fn authenticate_client(
         key_id,
         scope: Arc::new(scope),
         rpm,
+        capture,
         budgeted: max_cost.is_some_and(|cap| cap > 0),
     })
 }

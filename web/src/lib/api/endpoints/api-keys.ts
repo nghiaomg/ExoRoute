@@ -17,6 +17,7 @@ interface ApiKeyBudgetFields {
   expires_at?: string | null;
   rpm?: number | null;
   priority?: boolean;
+  capture_hours?: number;
 }
 
 type ApiKeyExtendedScopeInput = GatewayApiKeyScopeInput & ApiKeyBudgetFields;

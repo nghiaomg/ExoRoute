@@ -244,6 +244,10 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
             get(request_logs::analyze_requests),
         )
         .route(
+            "/api/v1/admin/requests/{id}/capture",
+            get(request_logs::get_capture).delete(request_logs::delete_capture),
+        )
+        .route(
             "/api/v1/admin/requests/events",
             get(request_logs::request_events),
         )

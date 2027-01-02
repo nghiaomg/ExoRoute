@@ -156,6 +156,8 @@ pub enum Table {
     UsageSeriesMinutes,
     QuotaHistory,
     Conversations,
+    RequestCaptures,
+    RequestCaptureIndex,
 }
 
 impl Table {
@@ -215,6 +217,8 @@ impl Table {
         Table::UsageSeriesMinutes,
         Table::QuotaHistory,
         Table::Conversations,
+        Table::RequestCaptures,
+        Table::RequestCaptureIndex,
     ];
 
     pub(crate) const fn name(self) -> &'static str {
@@ -266,6 +270,8 @@ impl Table {
             Table::UsageSeriesMinutes => "usage_series_minutes",
             Table::QuotaHistory => "quota_history",
             Table::Conversations => "conversations",
+            Table::RequestCaptures => "request_captures",
+            Table::RequestCaptureIndex => "request_capture_index",
         }
     }
 }

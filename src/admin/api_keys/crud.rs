@@ -5,6 +5,8 @@ use crate::infra::storage::{Field, Record};
 use crate::security::api_key_scope::ApiKeyScope;
 
 use super::list::*;
+const MAX_CAPTURE_HOURS: u32 = 7 * 24;
+
 pub(crate) async fn create_api_key(
     State(state): State<crate::state::AdminRuntime>,
     Json(input): Json<ApiKeyInput>,
@@ -208,6 +210,25 @@ pub(crate) async fn update_api_key(
     let expires = input.expires_at;
     let rpm = rpm.flatten();
     let priority = input.priority;
+    let capture_until = match input.capture_hours {
+        None => None,
+        Some(0) => Some(Field::Null),
+        Some(hours) if hours > MAX_CAPTURE_HOURS => {
+            return Err(fail(
+                StatusCode::BAD_REQUEST,
+                "capture_hours must be at most 168",
+            ));
+        }
+        Some(_) if state.config.master_key.is_none() => {
+            return Err(fail(
+                StatusCode::CONFLICT,
+                "Set EXOROUTE_MASTER_KEY before capturing request content.",
+            ));
+        }
+        Some(hours) => Some(Field::I64(
+            crate::support::clock::unix_seconds() + i64::from(hours) * 3600,
+        )),
+    };
     let update_id = id.clone();
     let spent_id = id.clone();
     let updated = state
@@ -221,6 +242,9 @@ pub(crate) async fn update_api_key(
             }
             if let Some(priority) = priority {
                 record.insert("priority", Field::Bool(priority));
+            }
+            if let Some(until) = capture_until.as_ref() {
+                record.insert("capture_until", until.clone());
             }
             if let Some(enabled) = enabled {
                 record.insert("enabled", Field::Bool(enabled));

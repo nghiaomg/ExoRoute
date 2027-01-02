@@ -26,6 +26,34 @@ export async function gatewayModels(apiKey: string): Promise<string[]> {
   return (body.data ?? []).map((model) => model.id).filter((id): id is string => typeof id === 'string').slice(0, MAX_MODELS);
 }
 
+const REPLAY_PATHS = {
+  chat_completions: '/v1/chat/completions',
+  responses: '/v1/responses',
+  messages: '/v1/messages',
+} as const;
+
+/** Sends a captured request body again, unstreamed, under another model. */
+export async function gatewayReplay(
+  apiKey: string,
+  protocol: keyof typeof REPLAY_PATHS,
+  body: Record<string, unknown>,
+  model: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const replayed: Record<string, unknown> = { ...body, model, stream: false };
+  delete replayed.stream_options;
+  const response = await fetch(REPLAY_PATHS[protocol], {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' },
+    cache: 'no-store',
+    credentials: 'omit',
+    body: JSON.stringify(replayed),
+    ...(signal ? { signal } : {}),
+  });
+  if (!response.ok) throw await gatewayError(response);
+  return response.text();
+}
+
 function messagesOf(input: WorkspaceChatInput): unknown[] {
   const images = (input.attachments ?? []).filter((item) => item.kind === 'image');
   const content = images.length

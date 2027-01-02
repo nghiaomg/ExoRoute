@@ -34,6 +34,7 @@ pub(super) use serde_json::{Value, json};
 pub(super) use std::{sync::Arc, sync::atomic::Ordering, time::Duration};
 
 mod auth;
+mod capture;
 pub(crate) mod continuity;
 mod error_sanitizer;
 mod errors;

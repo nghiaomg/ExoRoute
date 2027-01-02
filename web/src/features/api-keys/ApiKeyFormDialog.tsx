@@ -14,6 +14,8 @@ interface ApiKeyFormDialogProps {
   setEnabled: (value: boolean) => void;
   budget: () => string;
   setBudget: (value: string) => void;
+  capture?: () => string;
+  setCapture?: (value: string) => void;
   priority: () => boolean;
   setPriority: (value: boolean) => void;
   rpm: () => string;
@@ -77,6 +79,18 @@ export default function ApiKeyFormDialog(props: ApiKeyFormDialogProps) {
                 <input class="size-4 accent-accent" type="checkbox" checked={props.enabled()} onChange={(event) => props.setEnabled(event.currentTarget.checked)} />{props.tr('Activate key now')}</label></div>
               <div class={fieldLabel}><span>{props.tr('Quota priority')}</span><label class="inline-flex min-h-[var(--control-height)] items-center gap-2 text-body text-ink">
                 <input class="size-4 accent-accent" type="checkbox" checked={props.priority()} onChange={(event) => props.setPriority(event.currentTarget.checked)} />{props.tr('May use reserved quota')}</label></div>
+              <Show when={props.capture}>{(capture) => (
+                <label class={fieldLabel}><span>{props.tr('Capture content')}</span>
+                  <select class={inputClass} value={capture()()} onChange={(event) => props.setCapture?.(event.currentTarget.value)}>
+                    <option value="">{props.tr('Keep as is')}</option>
+                    <option value="0">{props.tr('Stop capturing')}</option>
+                    <option value="1">{props.tr('For 1 hour')}</option>
+                    <option value="24">{props.tr('For 24 hours')}</option>
+                    <option value="168">{props.tr('For 7 days')}</option>
+                  </select>
+                  <small>{props.tr('Stores this key’s prompts and replies, encrypted, for 7 days. Tell the people using the key.')}</small>
+                </label>
+              )}</Show>
             </div>
             <ApiKeyScopeFields
               tr={props.tr}

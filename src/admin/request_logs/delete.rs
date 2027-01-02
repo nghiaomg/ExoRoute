@@ -23,5 +23,8 @@ pub(crate) async fn delete_request_logs(
         .clear_request_history()
         .await
         .map_err(internal_message)?;
+    crate::infra::db::request_captures::delete_all(&state.db)
+        .await
+        .map_err(internal)?;
     Ok(Json(json!({"deleted_count":deleted})))
 }

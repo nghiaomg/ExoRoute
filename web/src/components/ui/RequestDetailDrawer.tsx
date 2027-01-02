@@ -9,6 +9,7 @@ import { isLiveRequest, type RequestLiveRow, type RequestLog } from '../../lib/t
 import '../../styles/dialog.css';
 import './request-detail-drawer.css';
 import { buttonClass } from './button-classes';
+import CapturedContentPanel from './CapturedContentPanel';
 
 const CLOSE_BUTTON = 'inline-flex min-h-[34px] items-center justify-center gap-[7px] rounded-control border border-transparent bg-transparent px-2.5 text-[12px] font-medium leading-none text-ink hover:bg-hover [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease,opacity_120ms_ease]';
 const DRAWER_TAB = 'cursor-pointer border-x-0 border-t-0 border-b-2 border-b-transparent bg-transparent px-[11px] py-2 -mb-px text-[12.5px] font-semibold text-ink-2 hover:text-ink aria-selected:border-b-ink aria-selected:text-ink';
@@ -24,7 +25,7 @@ interface RequestDetailDrawerSolidProps {
 }
 
 export default function RequestDetailDrawerSolid(props: RequestDetailDrawerSolidProps) {
-  const [tab, setTab] = createSignal<RequestDrawerTab>('request');
+  const [tab, setTab] = createSignal<RequestDrawerTab | 'content'>('request');
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
   let layer: ReturnType<typeof modalLayer> | undefined;
   createEffect(() => {
@@ -79,7 +80,8 @@ export default function RequestDetailDrawerSolid(props: RequestDetailDrawerSolid
     return <dialog ref={setDialog} class="modal modal--drawer request-detail-drawer" aria-labelledby="req-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onCancel={(event) => { event.preventDefault(); close(); }} onClose={props.onClose}>
       <div class="modal-heading drawer-header flex items-start justify-between gap-4 sticky top-0 z-2 m-0 flex-none border-b border-rule bg-surface px-5 py-4"><div class="min-w-0"><h2 class="m-0 text-[17px] font-semibold tracking-[-0.01em] text-ink" id="req-dialog-title">{props.tr('Request detail')}</h2><p class="mt-[3px] text-[12px] text-muted">{requestId()} · {row.model}</p></div><button type="button" class={`button-control button-custom modal-close ${CLOSE_BUTTON}`} aria-label={props.tr('Close dialog')} onClick={close}>×</button></div>
       <div class="modal-body">
-        <div class="mb-3.5 flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Request detail')}><For each={REQUEST_DRAWER_TABS}>{(item) => <button type="button" role="tab" class={DRAWER_TAB} aria-selected={tab() === item.id} onClick={() => setTab(item.id)}>{props.tr(item.labelKey)}</button>}</For></div>
+        <div class="mb-3.5 flex flex-wrap gap-1 border-b border-rule" role="tablist" aria-label={props.tr('Request detail')}><For each={REQUEST_DRAWER_TABS}>{(item) => <button type="button" role="tab" class={DRAWER_TAB} aria-selected={tab() === item.id} onClick={() => setTab(item.id)}>{props.tr(item.labelKey)}</button>}</For><Show when={!isLiveRequest(row) && row.id}><button type="button" role="tab" class={DRAWER_TAB} aria-selected={tab() === 'content'} onClick={() => setTab('content')}>{props.tr('Content')}</button></Show></div>
+        <Show when={tab() === 'content' && !isLiveRequest(row)}><CapturedContentPanel id={row.id ?? ''} tr={props.tr} /></Show>
         <Show when={tab() === 'request'}>
           <h3 class="field-label mb-2">{props.tr('Request info')}</h3>
           <dl class="kv mb-3"><div><dt>{props.tr('Status')}</dt><dd><span class={`inline-block min-w-[36px] text-[13px] font-medium [font-family:var(--mono)] ${codeClass(row)}`}>{statusText(row)}</span></dd></div><div><dt>{props.tr('Time')}</dt><dd>{timeLabel(row)} · {durationLabel(row)}</dd></div><div><dt>{props.tr('Model')}</dt><dd class="[font-family:var(--mono)]">{row.model}</dd></div><div><dt>{props.tr('Provider')}</dt><dd>{props.providerName ?? row.provider_id ?? '—'}</dd></div><div><dt>{props.tr('API key')}</dt><dd>{row.api_key_name ?? '—'}</dd></div></dl>

@@ -19,12 +19,14 @@ pub(super) use serde_json::{Value, json};
 pub(super) use std::time::Duration;
 
 mod analysis;
+mod captured;
 mod delete;
 mod live;
 mod lookup;
 mod query;
 
 pub(super) use analysis::analyze_requests;
+pub(super) use captured::{delete_capture, get_capture};
 pub(super) use delete::delete_request_logs;
 pub(super) use live::request_events;
 pub(super) use query::list_requests;

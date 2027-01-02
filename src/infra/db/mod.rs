@@ -40,6 +40,7 @@ pub mod fields;
 pub(crate) mod keys;
 pub(crate) mod quota_history;
 pub(crate) mod rebuild;
+pub(crate) mod request_captures;
 pub mod stores;
 pub mod webhooks;
 #[cfg(test)]
