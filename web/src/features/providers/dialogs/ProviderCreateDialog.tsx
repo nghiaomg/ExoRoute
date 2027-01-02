@@ -3,10 +3,10 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'so
 import { LoaderCircle, Plus, X } from 'lucide-solid';
 import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
-import { labelAuthType, labelProtocol } from '../../../lib/labels';
+import { labelAuthType, labelProtocol } from '../../../lib/format/labels';
 import type { Translate } from '../../../lib/format';
 import type { Protocol, ProviderPreset } from '../../../lib/types';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import PasswordInputSolid from '../../../components/ui/PasswordInput';
 import { buttonClass } from '../../../components/ui/button-classes';
 import { providerDrawerFullscreen, providerDrawerHeading, providerFormError, providerModalKicker, providerModalTitle, providerSolidIconButton, providerTextControl } from './provider-dialog.classes';

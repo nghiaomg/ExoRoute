@@ -2,16 +2,16 @@ import { fireEvent, screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardChatPage from '../../src/features/chat/DashboardChatPage';
 import { workspaceChatApi } from '../../src/lib/api';
-import { dashboardToast, dismissDashboardToast } from '../../src/lib/dashboard-ui';
-import type { WorkspaceChatStreamHandlers } from '../../src/lib/api/workspace-chat-stream';
+import { dashboardToast, dismissDashboardToast } from '../../src/lib/ui/dashboard-ui';
+import type { WorkspaceChatStreamHandlers } from '../../src/lib/api/endpoints/workspace-chat-stream';
 import { modelsResult, sendWithDefaultModel, tr } from './support/chat-page-harness';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
 // The production page imports the SSE transport directly; replace only that
 // function while keeping the module's shared api surface intact.
 const { streamChat } = vi.hoisted(() => ({ streamChat: vi.fn() }));
-vi.mock('../../src/lib/api/workspace-chat-stream', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/lib/api/workspace-chat-stream')>();
+vi.mock('../../src/lib/api/endpoints/workspace-chat-stream', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/lib/api/endpoints/workspace-chat-stream')>();
   return { ...actual, streamWorkspaceChat: streamChat };
 });
 

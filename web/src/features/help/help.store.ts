@@ -1,15 +1,15 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
-import { copyText } from '../../lib/clipboard';
+import { copyText } from '../../lib/browser/clipboard';
 import { overviewApi, providerApi, settingsApi, statisticsApi } from '../../lib/api';
-import { pingGateway as pingGatewayRequest } from '../../lib/api/gateway';
+import { pingGateway as pingGatewayRequest } from '../../lib/api/endpoints/gateway';
 import { localizedError } from '../../lib/errors';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { formatCount, formatGatewayEndpoint, type Translate } from '../../lib/format';
-import { pagePaths, type DashboardPage } from '../../lib/navigation';
+import { pagePaths, type DashboardPage } from '../../lib/navigation/navigation';
 import type { Locale } from '../../lib/i18n';
 import type { Overview, PublicSettings, RequestStatistics } from '../../lib/types';
-import { DASHBOARD_VERSION } from '../../lib/version';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
 import { errorCodes, faqTopics, filterHelpItems } from './helpTopics';
 import { buildDiagnosticReport } from './diagnostics';
 

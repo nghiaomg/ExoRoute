@@ -1,8 +1,8 @@
 
 
-import { isDocsPage, pagePaths, type DashboardPage, type DashboardPageRoute, type Page } from './lib/navigation';
+import { isDocsPage, pagePaths, type DashboardPage, type DashboardPageRoute, type Page } from './lib/navigation/navigation';
 import { pageTitle as registryPageTitle } from './app/feature-registry';
-import { detailRoutePrefix } from './lib/app-router';
+import { detailRoutePrefix } from './lib/navigation/app-router';
 
 export function isDashboardPage(page: Page | DashboardPageRoute): page is DashboardPageRoute {
   return page !== 'login' && !isDocsPage(page as Page);

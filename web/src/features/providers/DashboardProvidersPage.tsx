@@ -3,10 +3,10 @@ import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-j
 import { Eye, FlaskConical, Power, Trash2 } from 'lucide-solid';
 import { formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPageRoute } from '../../lib/navigation';
-import { labelProtocol } from '../../lib/labels';
-import { errorRateTone } from '../../lib/failure-rate';
-import { providerStatus, providerStatusLabel, type ProviderStatusTone } from '../../lib/provider-status';
+import type { DashboardPageRoute } from '../../lib/navigation/navigation';
+import { labelProtocol } from '../../lib/format/labels';
+import { errorRateTone } from '../../lib/format/failure-rate';
+import { providerStatus, providerStatusLabel, type ProviderStatusTone } from '../../lib/catalog/provider-status';
 import type { Provider } from '../../lib/types';
 import { buttonClass, dangerIconClass } from '../../components/ui/button-classes';
 import { CATEGORY_LABEL_KEYS, CATEGORY_ORDER, presetCategory, type ProviderCatalogEntry, type ProviderMetric, type ProviderSort } from './providers.catalog';

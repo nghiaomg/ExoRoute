@@ -6,7 +6,7 @@
 //! gateway pipeline this endpoint writes nothing to storage: no request log,
 //! no telemetry event, no usage meter, and no credential state change. The
 //! only side effect is the upstream inference call itself, so a conversation
-//! never reaches the LMDB environment.
+//! never reaches the database.
 //!
 //! Handlers live here; target preparation, credential resolution, and the
 //! model picker listing live in `target.rs`.

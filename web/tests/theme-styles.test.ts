@@ -14,7 +14,7 @@ import {
   setStoredThemePreference,
   type ThemeId,
 } from '../src/lib/theme';
-import { themeBootstrapCatalogIds } from '../src/lib/theme-bootstrap';
+import { themeBootstrapCatalogIds } from '../src/lib/theme/theme-bootstrap';
 
 const expectedThemeIds: ThemeId[] = ['light', 'dark'];
 
@@ -114,7 +114,7 @@ test('first-paint bootstrap resolves System and classic without extra palettes',
   assert.ok(script);
   assert.ok(script.includes(`localStorage.getItem('${THEME_STORAGE_KEY}')`));
   assert.ok(!script.includes('themeStyle'));
-  const runtimeSource = readFileSync(new URL('../src/lib/theme.ts', import.meta.url), 'utf8');
+  const runtimeSource = readFileSync(new URL('../src/lib/theme/index.ts', import.meta.url), 'utf8');
   assert.ok(!runtimeSource.includes('themeStyle'));
   const runBootstrap = (savedTheme: string | null, dark: boolean) => {
     const root = { dataset: {} as Record<string, string>, style: {} as Record<string, string>, lang: '', dir: '' };

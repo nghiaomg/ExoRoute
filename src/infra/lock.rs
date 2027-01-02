@@ -8,7 +8,7 @@ pub struct DatabaseLock {
     _file: File,
 }
 
-/// Lock the LMDB environment for this process. LMDB itself permits multiple
+/// Lock the database for this process. SQLite itself permits multiple
 /// processes, but ExoRoute's in-memory auth and rate-limit state is process-local.
 /// Keep the established sibling lock path for upgrades from earlier versions;
 /// secure the lock file itself without changing a custom path's parent ACL.

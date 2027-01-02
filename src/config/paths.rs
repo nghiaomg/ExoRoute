@@ -173,9 +173,9 @@ pub fn ensure_no_reparse_path_components(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// A database path ending in `.lmdb` names the legacy store directory, which
-/// the SQLite database must not take over. Such a path maps to the SQLite file
-/// with the same stem; the legacy directory is then imported beside it.
+/// A database path ending in `.lmdb` names the store directory of releases
+/// before 0.2.9, which the database must not take over. Such a path maps to the
+/// database file with the same stem, beside that directory.
 pub(crate) fn map_legacy_database_path(path: PathBuf) -> PathBuf {
     if path
         .extension()

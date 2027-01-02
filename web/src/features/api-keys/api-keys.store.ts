@@ -1,15 +1,15 @@
 import { createMemo } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { apiKeyApi, providerApi, statisticsApi } from '../../lib/api';
-import { isoToLocalInput, localInputToIso, microsToUsd, usdToMicros, type ApiKeyExportFormat, type ApiKeyExportRange } from '../../lib/api/api-keys';
-import { copyText } from '../../lib/clipboard';
-import { downloadBlobFile } from '../../lib/download';
+import { isoToLocalInput, localInputToIso, microsToUsd, usdToMicros, type ApiKeyExportFormat, type ApiKeyExportRange } from '../../lib/api/endpoints/api-keys';
+import { copyText } from '../../lib/browser/clipboard';
+import { downloadBlobFile } from '../../lib/browser/download';
 import { localizedError } from '../../lib/errors';
 import { formatCostMicroUsd, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPageRoute } from '../../lib/navigation';
+import type { DashboardPageRoute } from '../../lib/navigation/navigation';
 import type { GatewayApiKey, RequestStatistics } from '../../lib/types';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { modelRulesText, parseModelRules } from './scope';
 import { EMPTY_METRICS, filterAndSortKeys, formatIdleLabel, isExpired, isStale, KEY_RANGES, type KeyMetrics, type KeyRange, type KeyScopeFilter, type KeySort, type KeyStatus } from './api-keys.data';
 

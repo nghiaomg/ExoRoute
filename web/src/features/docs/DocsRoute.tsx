@@ -1,6 +1,6 @@
 import { Match, Switch } from 'solid-js';
 import type { Locale } from '../../lib/i18n';
-import type { DocsPage, Page } from '../../lib/navigation';
+import type { DocsPage, Page } from '../../lib/navigation/navigation';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
 import DocsHomePageSolid from './DocsHomePage';
 import DocsIntegrationsPageSolid from './DocsIntegrationsPage';

@@ -1,8 +1,8 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { MessageSquare, Paperclip, Plus, Send, SlidersHorizontal, Square } from 'lucide-solid';
 import SelectSearchSolid from '../../components/ui/SelectSearch';
-import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/dashboard-ui';
-import { modalLayer } from '../../lib/modal-layer';
+import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/ui/dashboard-ui';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createChatStore, type ConnectionState } from './chat.store';

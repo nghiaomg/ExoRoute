@@ -1,6 +1,6 @@
 import { createMutable } from 'solid-js/store';
 import { settingsApi } from '../../lib/api';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 
 export function createSettingsGeneralStore(getTr: () => Translate) {

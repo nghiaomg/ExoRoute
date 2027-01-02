@@ -1,9 +1,9 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
-import { copyText } from '../../lib/clipboard';
+import { copyText } from '../../lib/browser/clipboard';
 import { apiKeyApi, comboApi, overviewApi, providerApi, quotaApi, requestApi, settingsApi, statisticsApi } from '../../lib/api';
-import { proxyApi } from '../../lib/api/proxies';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { proxyApi } from '../../lib/api/endpoints/proxies';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { formatCount, formatGatewayEndpoint, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import type { GatewayCombo, Overview, Provider, ProviderQuotaResult, RequestLog, RequestStatistics } from '../../lib/types';

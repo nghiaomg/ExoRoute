@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { defaultGatewayAddress } from '../src/lib/app-router';
+import { defaultGatewayAddress } from '../src/lib/navigation/app-router';
 import { gatewayBaseUrl, gatewayOrigin } from '../src/lib/format';
 
 type FakeLocation = { origin: string; host: string };

@@ -7,7 +7,7 @@
 //!
 //! Handlers validate and serialize HTTP contracts, then delegate persistence
 //! and runtime changes to the owning domain/state modules. Provider adapters,
-//! LMDB transaction details, and gateway orchestration do not belong here.
+//! database transaction details, and gateway orchestration do not belong here.
 
 use crate::{
     protocol::UpstreamProtocol,

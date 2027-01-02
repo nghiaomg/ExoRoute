@@ -180,6 +180,6 @@ pub(crate) fn content_to_responses_input(
         ContentBlock::Thinking { .. } | ContentBlock::RedactedThinking { .. } => {
             Some(internal_thinking_block(block))
         }
-        ContentBlock::ToolCall { .. } => None,
+        ContentBlock::ToolCall { .. } | ContentBlock::ReasoningDetails { .. } => None,
     }
 }

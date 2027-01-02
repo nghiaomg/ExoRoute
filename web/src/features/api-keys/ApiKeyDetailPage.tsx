@@ -2,9 +2,9 @@ import { createEffect, createSignal, For, Show, onCleanup, onMount } from 'solid
 import type { JSX } from 'solid-js';
 import { Copy, Download, List, Pencil, Power } from 'lucide-solid';
 import { formatCompactTokenTotal, formatCostMicroUsd, formatCount, type Translate } from '../../lib/format';
-import { isoToLocalInput, microsToUsd } from '../../lib/api/api-keys';
+import { isoToLocalInput, microsToUsd } from '../../lib/api/endpoints/api-keys';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPageRoute } from '../../lib/navigation';
+import type { DashboardPageRoute } from '../../lib/navigation/navigation';
 import type { GatewayApiKey } from '../../lib/types';
 import { createApiKeyDetailStore, DETAIL_RANGES, DETAIL_RANGE_KEYS } from './api-key-detail.store';
 

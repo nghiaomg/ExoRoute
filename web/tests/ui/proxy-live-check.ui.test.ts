@@ -1,7 +1,7 @@
 import { fireEvent, screen } from './ui-testing-library';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxiesPage';
-import { proxyApi } from '../../src/lib/api/proxies';
+import { proxyApi } from '../../src/lib/api/endpoints/proxies';
 import { en } from '../../src/lib/locales/en';
 import type { GatewayProxy } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';

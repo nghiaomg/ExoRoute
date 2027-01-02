@@ -1,6 +1,6 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
-import { copyText } from '../../../lib/clipboard';
-import { openPopup } from '../../../lib/browser';
+import { copyText } from '../../../lib/browser/clipboard';
+import { openPopup } from '../../../lib/browser/browser';
 import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';

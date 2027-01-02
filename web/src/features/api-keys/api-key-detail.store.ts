@@ -1,15 +1,15 @@
 import { createMemo, createSignal } from 'solid-js';
 import { apiKeyApi, requestApi } from '../../lib/api';
-import { usdToMicros } from '../../lib/api/api-keys';
-import { copyText } from '../../lib/clipboard';
-import { showDashboardToast, submitTopSearch } from '../../lib/dashboard-ui';
+import { usdToMicros } from '../../lib/api/endpoints/api-keys';
+import { copyText } from '../../lib/browser/clipboard';
+import { showDashboardToast, submitTopSearch } from '../../lib/ui/dashboard-ui';
 import { localizedError } from '../../lib/errors';
 import { formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPageRoute } from '../../lib/navigation';
+import type { DashboardPageRoute } from '../../lib/navigation/navigation';
 import type { GatewayApiKey, GatewayApiKeyStatistics, RequestLog } from '../../lib/types';
-import { formatUtcTimestamp } from '../../lib/format-utc';
-import { downloadBlobFile } from '../../lib/download';
+import { formatUtcTimestamp } from '../../lib/format/format-utc';
+import { downloadBlobFile } from '../../lib/browser/download';
 
 type ApiKeyDetailRange = GatewayApiKeyStatistics['range'];
 export const DETAIL_RANGES: ApiKeyDetailRange[] = ['1d', '7d', '30d'];

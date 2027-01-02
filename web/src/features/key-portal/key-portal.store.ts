@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
-import { keyPortalApi, KeyPortalError, type KeyPortalRange, type KeyPortalStats } from '../../lib/api/keyPortal';
-import { downloadBlobFile } from '../../lib/download';
+import { keyPortalApi, KeyPortalError, type KeyPortalRange, type KeyPortalStats } from '../../lib/api/endpoints/keyPortal';
+import { downloadBlobFile } from '../../lib/browser/download';
 import type { Translate } from '../../lib/format';
 
 export const KEY_PORTAL_RANGES: KeyPortalRange[] = ['24h', '7d', '30d'];

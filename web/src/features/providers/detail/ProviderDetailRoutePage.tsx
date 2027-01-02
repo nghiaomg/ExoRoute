@@ -1,10 +1,10 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { comboApi, providerApi, statisticsApi } from '../../../lib/api';
-import { scrollToTop } from '../../../lib/browser';
+import { scrollToTop } from '../../../lib/browser/browser';
 import type { Translate } from '../../../lib/format';
 import type { Locale } from '../../../lib/i18n';
-import { detailRouteId } from '../../../lib/app-router';
-import type { DashboardPageRoute } from '../../../lib/navigation';
+import { detailRouteId } from '../../../lib/navigation/app-router';
+import type { DashboardPageRoute } from '../../../lib/navigation/navigation';
 import type { GatewayCombo, Provider } from '../../../lib/types';
 import { buttonClass } from '../../../components/ui/button-classes';
 import ProviderDetailsPageSolid from './ProviderDetailsPage';

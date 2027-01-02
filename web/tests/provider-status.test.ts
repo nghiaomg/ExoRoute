@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { providerStatus } from '../src/lib/provider-status.ts';
+import { providerStatus } from '../src/lib/catalog/provider-status.ts';
 
 const base = { enabled: true, auth_type: 'bearer', api_key_count: 1, invalid_api_key_count: 0 };
 

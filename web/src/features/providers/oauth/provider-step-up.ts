@@ -1,5 +1,5 @@
-import { authApi } from '../../../lib/api/auth';
-import { ApiError } from '../../../lib/api/errors';
+import { authApi } from '../../../lib/api/endpoints/auth';
+import { ApiError } from '../../../lib/api/core/errors';
 
 const PROVIDER_ENDPOINT_STEP_UP_SCOPE = 'provider_endpoint_change';
 

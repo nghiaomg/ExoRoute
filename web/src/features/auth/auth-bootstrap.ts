@@ -1,5 +1,5 @@
-import { pageAfterLogin, pageFromPath, pagePaths, isDocsPage, type DashboardPage, type DashboardPageRoute, type Page } from '../../lib/navigation';
-import { dashboardPathFor, isApiKeyDetailRoute } from '../../lib/app-router';
+import { pageAfterLogin, pageFromPath, pagePaths, isDocsPage, type DashboardPage, type DashboardPageRoute, type Page } from '../../lib/navigation/navigation';
+import { dashboardPathFor, isApiKeyDetailRoute } from '../../lib/navigation/app-router';
 
 interface AuthBootstrapEffects {
   isChecking: () => boolean;
@@ -52,7 +52,7 @@ export function signedInDestinationFrom(search: string, hasToken: boolean, mustC
 }
 
 import { createSessionRetryCountdown, restoreSessionOnce } from '../../lib/auth-flow';
-import { keyPortalApi, type KeyPortalSession } from '../../lib/api/keyPortal';
+import { keyPortalApi, type KeyPortalSession } from '../../lib/api/endpoints/keyPortal';
 
 interface AuthInitEffects {
   setAuthBootstrap: (value: 'checking' | 'ready' | 'unavailable') => void;

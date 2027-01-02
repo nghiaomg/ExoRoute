@@ -1,4 +1,4 @@
-import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/keyPortal';
+import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/endpoints/keyPortal';
 
 interface StatusClassCounts {
   success: number;

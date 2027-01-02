@@ -1,11 +1,11 @@
 import { For, Show, createEffect, createSignal, onCleanup, type JSX } from 'solid-js';
 import { Search, X } from 'lucide-solid';
-import { DASHBOARD_VERSION } from '../../lib/version';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
 import { type Locale } from '../../lib/i18n';
 import type { Translate } from '../../lib/format';
-import { requestFailuresView } from '../../lib/request-intent';
-import { errorRateTone, failureAlertMessage } from '../../lib/failure-rate';
-import { pagePaths } from '../../lib/navigation';
+import { requestFailuresView } from '../../lib/requests/request-intent';
+import { errorRateTone, failureAlertMessage } from '../../lib/format/failure-rate';
+import { pagePaths } from '../../lib/navigation/navigation';
 import LanguageSelectSolid from './LanguageSelect';
 import DashboardIconSpriteSolid from './DashboardIconSprite';
 import { createShellStore } from './shell.store';

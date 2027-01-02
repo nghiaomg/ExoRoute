@@ -19,8 +19,8 @@ import type { DashboardChatPageProps } from './features/chat/DashboardChatPage';
 import type { DashboardApiKeysPageProps } from './features/api-keys/DashboardApiKeysPage';
 import type { DashboardSettingsPageProps } from './features/settings/DashboardSettingsPage';
 import { createAppStore } from './app.store';
-import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/app-router';
-import { isDocsPage, type DashboardPage, type Page } from './lib/navigation';
+import { detailSection, isApiKeyDetailRoute, isProviderDetailRoute } from './lib/navigation/app-router';
+import { isDocsPage, type DashboardPage, type Page } from './lib/navigation/navigation';
 import { themeScheme } from './lib/theme';
 
 const pageActionBase = 'inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-control border px-3 py-0 text-[12px] font-medium [transition:background-color_120ms_ease,border-color_120ms_ease,color_120ms_ease] disabled:cursor-not-allowed disabled:opacity-55';

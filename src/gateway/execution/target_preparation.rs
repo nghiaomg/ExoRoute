@@ -219,10 +219,12 @@ pub(super) async fn prepare_target<'a>(
             upstream_protocol.as_str()
         )));
     }
-    if provider.adapter_id == provider_adapters::OPENROUTER_ADAPTER_ID
-        && let Some(routing) = target.openrouter.as_ref()
-    {
-        routing.apply_to_body(&mut upstream_body);
+    if provider.adapter_id == provider_adapters::OPENROUTER_ADAPTER_ID {
+        if let Some(routing) = target.openrouter.as_ref() {
+            routing.apply_to_body(&mut upstream_body);
+        }
+    } else {
+        protocol::strip_reasoning_details(&mut upstream_body);
     }
     if let Err(error) = provider_adapters::prepare_request_body(
         &provider.adapter_id,
@@ -378,6 +380,7 @@ pub(super) async fn prepare_target<'a>(
             provider.id
         )));
     };
+    let circuit_probe = circuit_probe.alert_on_open(state.alerts.clone());
     let provider_permit = match state.gates.try_provider_permit(&provider.id).await {
         Some(permit) => permit,
         None => {

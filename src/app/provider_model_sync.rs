@@ -125,7 +125,7 @@ fn valid_discovered_model(model: &str) -> bool {
 
 /// Inserts only models that are neither already saved nor explicitly removed
 /// in `providers.yaml`. Existing rows, their source, and all manual/override
-/// data are left untouched; the update is one bounded LMDB transaction.
+/// data are left untouched; the update is one bounded database transaction.
 async fn merge_discovered_models(
     state: &AppState,
     provider_id: &str,

@@ -226,12 +226,40 @@ pub(crate) fn extract_chat_stream_reasoning_delta(value: &Value) -> Option<&str>
         .and_then(Value::as_array)
         .and_then(|choices| choices.first())
         .and_then(|choice| choice.get("delta"))
-        .and_then(|delta| delta.get("reasoning_content"))
+        .and_then(|delta| {
+            delta
+                .get("reasoning_content")
+                .filter(|value| !value.is_null())
+                .or_else(|| delta.get("reasoning"))
+        })
         .and_then(Value::as_str)
         .filter(|text| !text.is_empty())
 }
 
-pub(crate) fn encode_chat_stream_reasoning_delta(id: &str, model: &str, text: &str) -> String {
+pub(crate) fn extract_chat_stream_reasoning_details(value: &Value) -> Option<&Vec<Value>> {
+    value
+        .get("choices")
+        .and_then(Value::as_array)
+        .and_then(|choices| choices.first())
+        .and_then(|choice| choice.get("delta"))
+        .and_then(|delta| delta.get("reasoning_details"))
+        .and_then(Value::as_array)
+        .filter(|details| !details.is_empty())
+}
+
+pub(crate) fn encode_chat_stream_reasoning_delta(
+    id: &str,
+    model: &str,
+    text: Option<&str>,
+    details: Option<&Vec<Value>>,
+) -> String {
+    let mut delta = serde_json::Map::new();
+    if let Some(text) = text {
+        delta.insert("reasoning_content".to_owned(), json!(text));
+    }
+    if let Some(details) = details {
+        delta.insert("reasoning_details".to_owned(), json!(details));
+    }
     format!(
         "data: {}\n\n",
         json!({
@@ -240,7 +268,7 @@ pub(crate) fn encode_chat_stream_reasoning_delta(id: &str, model: &str, text: &s
             "model": model,
             "choices": [{
                 "index": 0,
-                "delta": {"reasoning_content": text},
+                "delta": delta,
                 "finish_reason": null
             }]
         })

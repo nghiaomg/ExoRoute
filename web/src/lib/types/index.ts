@@ -95,6 +95,9 @@ export type {
   OutputStyleSelection,
   OutputStylesSnapshot,
   PublicSettings,
+  WebhookProvider,
+  WebhookEventName,
+  WebhookSettings,
 } from './settings';
 export type {
   UpdateCheckResult,

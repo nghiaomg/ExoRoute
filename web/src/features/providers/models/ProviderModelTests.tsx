@@ -2,10 +2,10 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack }
 import { Check, Copy, LoaderCircle, Search, Timer, Trash2, X, Zap } from 'lucide-solid';
 import CheckboxSolid from '../../../components/ui/Checkbox';
 import { modelTestApi } from '../../../lib/api';
-import { copyText } from '../../../lib/clipboard';
+import { copyText } from '../../../lib/browser/clipboard';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
-import { modelLogoSrc } from '../../../lib/model-logo';
+import { modelLogoSrc } from '../../../lib/catalog/model-logo';
 import type { ModelTestResult, ModelTestTarget, Provider } from '../../../lib/types';
 import ProviderModelTestToast, { type ModelTestToast } from './ProviderModelTestToast';
 import { dangerIconClass, compactTextButton } from '../../../components/ui/button-classes';

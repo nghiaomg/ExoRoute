@@ -5,22 +5,22 @@ use super::*;
 async fn request_live_registry_is_bounded_and_keeps_duplicate_request_ids_separate() {
     let registry = Arc::new(RequestLiveRegistry::new());
     let mut updates = registry.subscribe();
-    let mut guards = Vec::with_capacity(super::request_live::MAX_REQUEST_LIVE_ENTRIES);
-    for _ in 0..super::request_live::MAX_REQUEST_LIVE_ENTRIES {
+    let mut guards = Vec::with_capacity(super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES);
+    for _ in 0..super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES {
         guards.push(registry.start("same-request", "route", "model", "messages", None));
     }
     let first_id = match updates.recv().await.expect("first live event") {
         RequestLiveEvent::Started { row, .. } => row.live_id,
         event => panic!("unexpected event: {event:?}"),
     };
-    for _ in 1..super::request_live::MAX_REQUEST_LIVE_ENTRIES {
+    for _ in 1..super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES {
         let _ = updates.recv().await.expect("live start event");
     }
     let second = registry.start("same-request", "route", "model", "messages", None);
     let snapshot = registry.snapshot();
     assert_eq!(
         snapshot.requests.len(),
-        super::request_live::MAX_REQUEST_LIVE_ENTRIES
+        super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES
     );
     assert!(snapshot.truncated);
     assert!(
@@ -35,11 +35,11 @@ async fn request_live_registry_is_bounded_and_keeps_duplicate_request_ids_separa
             .iter()
             .filter(|request| request.request_id == "same-request")
             .count(),
-        super::request_live::MAX_REQUEST_LIVE_ENTRIES
+        super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES
     );
     assert_eq!(
         snapshot.active_count,
-        super::request_live::MAX_REQUEST_LIVE_ENTRIES + 1
+        super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES + 1
     );
     assert!(matches!(
         updates.recv().await.expect("capacity event"),
@@ -57,7 +57,7 @@ async fn request_live_registry_is_bounded_and_keeps_duplicate_request_ids_separa
     assert!(registry.snapshot().truncated);
     assert_eq!(
         registry.snapshot().active_count,
-        super::request_live::MAX_REQUEST_LIVE_ENTRIES
+        super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES
     );
     drop(second);
     assert!(matches!(
@@ -69,7 +69,7 @@ async fn request_live_registry_is_bounded_and_keeps_duplicate_request_ids_separa
     ));
     assert_eq!(
         registry.snapshot().active_count,
-        super::request_live::MAX_REQUEST_LIVE_ENTRIES - 1
+        super::signals::request_live::MAX_REQUEST_LIVE_ENTRIES - 1
     );
     drop(guards);
 }

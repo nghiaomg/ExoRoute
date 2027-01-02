@@ -21,7 +21,6 @@ const obsoleteFiles = [
   'web/src/features/combos/ComboTargetSelect.svelte',
   'web/src/features/combos/DashboardCombosPage.svelte',
   'web/src/lib/api/routes.ts',
-  'web/src/lib/api/webhooks.ts',
   'web/src/components/ui/select-search.positioning.ts',
   'web/src/features/requests/request.live.ts',
   'web/svelte.config.js',

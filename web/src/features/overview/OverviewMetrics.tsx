@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import { formatCompactTokenTotal, formatCount, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import { errorRateTone } from '../../lib/failure-rate';
+import { errorRateTone } from '../../lib/format/failure-rate';
 import type { RequestStatistics } from '../../lib/types';
 import type { StatusGroups } from './overview.data';
 

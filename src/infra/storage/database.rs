@@ -1,5 +1,5 @@
 //! SQLite database lifecycle: open, schema and version bootstrap, bounded
-//! reader and writer gates, and the one-time import of a legacy LMDB store.
+//! reader and writer gates.
 //!
 //! One writer connection serializes every write transaction, so batches commit
 //! in order. A fixed pool of read-only connections serves reads concurrently;
@@ -7,7 +7,7 @@
 //! `read_txn.rs` and `write_txn.rs`; filesystem checks live in `fs_guard.rs`.
 
 use crate::infra::storage::{
-    ReadTxn, StorageError, Table, WriteTxn, backup, fs_guard, legacy_lmdb, snapshot, sql,
+    ReadTxn, StorageError, Table, WriteTxn, backup, fs_guard, snapshot, sql,
 };
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use std::{
@@ -114,9 +114,9 @@ pub struct Database {
 }
 
 impl Database {
-    /// Open the database at `path`, creating it when missing. When the file
-    /// does not exist yet and a legacy LMDB store sits beside it, the legacy
-    /// data is imported first (see `legacy_lmdb`).
+    /// Open the database at `path`, creating it when missing. A missing file
+    /// beside a store from a release before 0.2.9 is refused rather than
+    /// replaced with an empty database.
     pub async fn open(path: &Path) -> Result<Self, StorageError> {
         let backup_dir = backup::default_backup_dir(path);
         Self::open_with_backup_dir(path, &backup_dir).await
@@ -494,12 +494,12 @@ pub fn request_log_path_for(path: &Path) -> Result<PathBuf, StorageError> {
 /// readers and the file identity.
 fn open_file(
     path: &Path,
-    legacy_import_allowed: bool,
+    holds_configuration: bool,
 ) -> Result<(Connection, Vec<Connection>, fs_guard::FileKey), StorageError> {
     fs_guard::prepare_database_path(path)?;
     fs_guard::check_identity_marker(path)?;
-    if legacy_import_allowed && !path.exists() {
-        legacy_lmdb::import_if_present(path)?;
+    if holds_configuration && !path.exists() {
+        fs_guard::refuse_unimported_store(path)?;
     }
     let mut writer = open_connection(
         path,
@@ -526,7 +526,7 @@ fn open_blocking(path: &Path, backup_dir: PathBuf) -> Result<DatabaseInner, Stor
     let requests_path = request_log_path_for(path)?;
     let (mut main_writer, main_readers, main_key) = open_file(path, true)?;
     // The request-log file opens second so a failure leaves both files as they
-    // were; it never imports legacy data, which belongs to the main file.
+    // were.
     let (mut requests_writer, requests_readers, requests_key) = open_file(&requests_path, false)?;
     bootstrap_storage_version(&mut main_writer)?;
     super::request_log_split::move_legacy_rows(&mut main_writer, &mut requests_writer)?;

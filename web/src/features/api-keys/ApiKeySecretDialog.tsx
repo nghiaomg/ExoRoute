@@ -1,6 +1,6 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { Copy } from 'lucide-solid';
-import { modalLayer } from '../../lib/modal-layer';
+import { modalLayer } from '../../lib/ui/modal-layer';
 import { buttonClass } from '../../components/ui/button-classes';
 import { gatewayBaseUrl, type Translate } from '../../lib/format';
 import '../../styles/dialog.css';

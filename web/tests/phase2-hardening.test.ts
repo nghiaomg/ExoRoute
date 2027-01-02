@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EMPTY_METRICS, loadKeyMetrics, metricsFromStatistics } from '../src/features/api-keys/api-keys.data';
-import { pingGateway } from '../src/lib/api/gateway';
+import { pingGateway } from '../src/lib/api/endpoints/gateway';
 import type { GatewayApiKey, GatewayApiKeyStatistics } from '../src/lib/types';
 
 const key = (id: string): GatewayApiKey => ({ id, name: id, enabled: true, created_at: '2026-01-01 00:00:00' });

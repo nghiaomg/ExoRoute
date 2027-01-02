@@ -1,6 +1,6 @@
 
 
-import { errorRate, ERROR_RATE_FAIL, ERROR_RATE_WARN } from '../../lib/failure-rate';
+import { errorRate, ERROR_RATE_FAIL, ERROR_RATE_WARN } from '../../lib/format/failure-rate';
 import type { GatewayCombo, Provider, ProviderBreakdown, ProviderQuotaResult, RequestLog, RequestStatistics } from '../../lib/types';
 
 export type RangeKey = '1H' | '24H' | '7D' | '30D' | '90D' | 'CUSTOM';

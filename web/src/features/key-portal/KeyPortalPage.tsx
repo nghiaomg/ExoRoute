@@ -1,5 +1,5 @@
 import { For, Show, createSignal, onMount } from 'solid-js';
-import type { KeyPortalSession } from '../../lib/api/keyPortal';
+import type { KeyPortalSession } from '../../lib/api/endpoints/keyPortal';
 import { formatCostMicroUsd, formatCount, formatDate, formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import KeyPortalEmptyState from './KeyPortalEmptyState';

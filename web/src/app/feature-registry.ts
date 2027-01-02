@@ -1,5 +1,5 @@
-import { detailRoutePrefix } from '../lib/app-router';
-import type { DashboardPageRoute } from '../lib/navigation';
+import { detailRoutePrefix } from '../lib/navigation/app-router';
+import type { DashboardPageRoute } from '../lib/navigation/navigation';
 
 type FeatureLoader = () => Promise<{ default: unknown }>;
 

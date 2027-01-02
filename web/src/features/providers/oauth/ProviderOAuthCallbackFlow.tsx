@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, onMount } from 'solid-js';
 import type { Translate } from '../../../lib/format';
-import type { DashboardPage } from '../../../lib/navigation';
+import type { DashboardPage } from '../../../lib/navigation/navigation';
 import { createOAuthCallbackStore } from './oauth-callback.store';
 
 interface Props {

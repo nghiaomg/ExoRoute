@@ -1,6 +1,6 @@
 import { getAdminAccessToken, providerApi } from '../../../lib/api';
-import { pagePaths, type DashboardPage } from '../../../lib/navigation';
-import { replacePath } from '../../../lib/router';
+import { pagePaths, type DashboardPage } from '../../../lib/navigation/navigation';
+import { replacePath } from '../../../lib/navigation/router';
 import type { Translate } from '../../../lib/format';
 import { decideHeldProviderAccount } from './provider-account-confirm';
 

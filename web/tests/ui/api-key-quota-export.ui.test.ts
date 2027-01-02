@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardApiKeysPage from '../../src/features/api-keys/DashboardApiKeysPage';
 import KeyPortalPageSolid from '../../src/features/key-portal/KeyPortalPage';
 import { apiKeyApi, providerApi, statisticsApi } from '../../src/lib/api';
-import { keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/keyPortal';
+import { keyPortalApi, type KeyPortalSession, type KeyPortalStats } from '../../src/lib/api/endpoints/keyPortal';
 import type { GatewayApiKey } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { statisticsFixture } from './support/statistics';

@@ -1,5 +1,5 @@
 //! Record codec shared by the SQLite engine, the snapshot path and the legacy
-//! LMDB importer.
+//! database importer.
 //!
 //! Every stored row carries an explicit encoding tag, so compression never
 //! depends on guessing from the first payload byte. Values are raw bincode,

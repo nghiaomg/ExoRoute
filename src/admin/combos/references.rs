@@ -36,7 +36,7 @@ pub(crate) struct ComboNode {
 
 /// The reference graph's read side.
 ///
-/// Implemented for the LMDB transactions and for an imported backup's in-memory
+/// Implemented for the database transactions and for an imported backup's in-memory
 /// graph, so one traversal serves both. A validation-only graph maintains only
 /// this side; the reverse lookup a blocked deletion needs is [`ComboReferences`].
 pub(crate) trait ComboStore {
@@ -54,7 +54,7 @@ pub(crate) trait ComboReferences {
     fn route_name(&self, combo_id: &str) -> Result<Option<String>, StorageError>;
 }
 
-/// Reads a combo's node from the target rows of one LMDB transaction.
+/// Reads a combo's node from the target rows of one database transaction.
 ///
 /// A disabled combo contributes nothing to routing, so its rows are not read.
 fn node_from_targets<T: ComboNodeReader>(

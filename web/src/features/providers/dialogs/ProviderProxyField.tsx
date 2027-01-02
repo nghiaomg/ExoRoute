@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { LoaderCircle } from 'lucide-solid';
-import { proxyApi } from '../../../lib/api/proxies';
+import { proxyApi } from '../../../lib/api/endpoints/proxies';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 import type { ProxyProviderOption } from '../../../lib/types';

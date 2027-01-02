@@ -6,12 +6,12 @@ import PasswordInputSolid from '../../components/ui/PasswordInput';
 import LanguageSelectSolid from '../../components/layout/LanguageSelect';
 import FlyingFishLogoSolid from '../../components/layout/FlyingFishLogo';
 import type { AdminAccessResult, AdminLoginResult } from '../../lib/api';
-import type { KeyPortalSession } from '../../lib/api/keyPortal';
+import type { KeyPortalSession } from '../../lib/api/endpoints/keyPortal';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import { pagePaths } from '../../lib/navigation';
+import { pagePaths } from '../../lib/navigation/navigation';
 import type { ThemeId, ThemeScheme } from '../../lib/theme';
-import { DASHBOARD_VERSION } from '../../lib/version';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
 import { buttonClass } from '../../components/ui/button-classes';
 
 interface LoginPreferences {

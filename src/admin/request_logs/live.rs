@@ -19,7 +19,7 @@ const MAX_REQUEST_LIVE_KEY_NAMES: usize = 512;
 
 /// Per-connection cache of API key ids to display names.
 ///
-/// A live row carries only the key id, and each lookup costs an LMDB operation
+/// A live row carries only the key id, and each lookup costs a database read
 /// slot that the gateway's own database work also needs, so a request that
 /// starts and finishes between two dashboard repaints must not be resolved
 /// twice. A renamed key keeps its old name for the life of one connection

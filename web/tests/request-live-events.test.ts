@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseRequestLiveEvent } from '../src/lib/requestParsers';
+import { parseRequestLiveEvent } from '../src/lib/requests/requestParsers';
 import { applyRequestLiveEvent, createRequestLiveState } from '../src/features/requests/request.state';
 import type { RequestLiveRow, RequestLogFilters } from '../src/lib/types';
 

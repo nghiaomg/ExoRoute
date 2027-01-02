@@ -1,7 +1,7 @@
 import { For, Show, createSignal } from 'solid-js';
 import { formatCostMicroUsd, formatCount, formatRequestTime, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/keyPortal';
+import type { KeyPortalModelRow, KeyPortalRequestRow } from '../../lib/api/endpoints/keyPortal';
 
 const RECENT_REQUESTS_SHOWN = 20;
 

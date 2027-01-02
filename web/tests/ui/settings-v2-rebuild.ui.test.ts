@@ -23,7 +23,7 @@ describe('settings rebuilt from sketch', () => {
   });
 
   test('theme model has no extra selectable palettes', () => {
-    const theme = source('src/lib/theme.ts');
+    const theme = source('src/lib/theme/index.ts');
     expect(theme).not.toContain('tokyo-night');
     expect(theme).not.toContain('catppuccin');
     expect(theme).not.toContain('cyber-neon');

@@ -1,4 +1,4 @@
-import { storageGetJson, storageSetBestEffort } from '../../lib/storage';
+import { storageGetJson, storageSetBestEffort } from '../../lib/browser/storage';
 
 export const REQUEST_COLUMNS = {
   time: { label: 'Time', width: 124, numeric: false },

@@ -120,7 +120,7 @@ fn validate_snapshot_value(
 
 /// Validate a full snapshot before it is written or restored. Keeps the
 /// backup path from persisting oversized records, unknown table indices, or
-/// keys that would corrupt LMDB B-tree ordering. Request-log frames are
+/// keys that would corrupt key ordering. Request-log frames are
 /// decoded with the dictionary stored in the snapshot itself.
 pub fn validate_snapshot_entries(entries: &[SnapshotEntry]) -> Result<(), StorageError> {
     if entries.len() > MAX_SNAPSHOT_ENTRIES {
@@ -131,7 +131,7 @@ pub fn validate_snapshot_entries(entries: &[SnapshotEntry]) -> Result<(), Storag
     let dictionary = dictionary::request_log_dictionary_from_entries(entries);
     for entry in entries {
         if excluded_from_snapshot(entry.table, true)
-            || entry.table == Table::Meta && super::legacy_lmdb::is_internal_meta_key(&entry.key)
+            || entry.table == Table::Meta && is_internal_meta_key(&entry.key)
         {
             return Err(StorageError::Invalid(format!(
                 "snapshot contains runtime-only table '{}' entries",
@@ -152,4 +152,13 @@ pub fn validate_snapshot_entries(entries: &[SnapshotEntry]) -> Result<(), Storag
         keys::validate_key(&entry.key)?;
     }
     Ok(())
+}
+
+/// Meta keys that only pointed at the request-log pack files of releases before
+/// 0.2.9. A backup carrying them references data it does not contain.
+fn is_internal_meta_key(key: &str) -> bool {
+    matches!(
+        key,
+        "request_pack_active" | "request_pack_migrated" | "request_pack_compact_pending"
+    ) || key.starts_with("request_pack_refs/")
 }

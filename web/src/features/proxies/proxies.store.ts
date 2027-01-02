@@ -1,7 +1,7 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
-import { proxyApi } from '../../lib/api/proxies';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { proxyApi } from '../../lib/api/endpoints/proxies';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { localizedError } from '../../lib/errors';
 import type { Translate } from '../../lib/format';
 import type { GatewayProxy, ProxyProviderOption } from '../../lib/types/proxies';

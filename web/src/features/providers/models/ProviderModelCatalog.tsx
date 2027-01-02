@@ -4,7 +4,7 @@ import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
 import type { Translate } from '../../../lib/format';
 import type { ModelTestTarget, Provider, ProviderModelImportResult } from '../../../lib/types';
-import { mergeImportedModels } from '../../../lib/provider-model-import';
+import { mergeImportedModels } from '../../../lib/catalog/provider-model-import';
 import ProviderModelTestsSolid from './ProviderModelTests';
 import { compactTextButton } from '../../../components/ui/button-classes';
 

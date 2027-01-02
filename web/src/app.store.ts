@@ -1,17 +1,17 @@
 import { createEffect } from 'solid-js';
 import { createMutable } from 'solid-js/store';
-import { authApi } from './lib/api/auth';
+import { authApi } from './lib/api/endpoints/auth';
 import { getAdminAccessToken, notifyAdminLogout, setAdminAccessToken, type AdminAccessResult, type AdminLoginResult } from './lib/api';
-import { keyPortalApi, type KeyPortalSession } from './lib/api/keyPortal';
-import { applyLocale, applyThemePreferenceAndStore, dashboardPathFor, defaultGatewayAddress, isApiKeyDetailRoute, toggledTheme } from './lib/app-router';
+import { keyPortalApi, type KeyPortalSession } from './lib/api/endpoints/keyPortal';
+import { applyLocale, applyThemePreferenceAndStore, dashboardPathFor, defaultGatewayAddress, isApiKeyDetailRoute, toggledTheme } from './lib/navigation/app-router';
 import { syncWithLocation as syncLocationEffects, signedInDestinationFrom, startAuthBootstrap } from './features/auth/auth-bootstrap';
 import { isDashboardPage, loginRedirectTarget, loginReturnPage, pageTitleFor, shouldPushPath } from './app.routing';
 import { featureComponentLoader, pageUsesShell } from './app/feature-registry';
 import { getStoredLocale, t, type Locale } from './lib/i18n';
-import { storageGet, storageSet } from './lib/storage';
-import { reloadPage } from './lib/browser';
-import { currentPathname, currentSearch, pushPath, replacePath } from './lib/router';
-import { pageAfterLogin, pagePaths, type DashboardPage, type DashboardPageRoute, type DocsPage, type FeatureActionRequest, type Page } from './lib/navigation';
+import { storageGet, storageSet } from './lib/browser/storage';
+import { reloadPage } from './lib/browser/browser';
+import { currentPathname, currentSearch, pushPath, replacePath } from './lib/navigation/router';
+import { pageAfterLogin, pagePaths, type DashboardPage, type DashboardPageRoute, type DocsPage, type FeatureActionRequest, type Page } from './lib/navigation/navigation';
 import type { Translate } from './lib/format';
 import { applyThemePreference, getStoredThemePreference, isThemePreference, resolveTheme, themeScheme, type ThemeId, type ThemePreference } from './lib/theme';
 

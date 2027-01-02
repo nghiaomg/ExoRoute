@@ -1,5 +1,5 @@
 import subqLogo from '../../../../assets/providers/subq.svg';
-import { pickModelVendor } from '../../lib/model-vendor';
+import { pickModelVendor } from '../../lib/catalog/model-vendor';
 
 const MODEL_LOGOS: Readonly<Record<string, string>> = { subq: subqLogo };
 

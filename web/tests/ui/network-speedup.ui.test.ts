@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ApiError, authorizedRequest, request } from '../../src/lib/api/core';
-import { createSseEventCoalescer, retryAfterDelayMs, streamAdminEvents } from '../../src/lib/sseClient';
+import { createSseEventCoalescer, retryAfterDelayMs, streamAdminEvents } from '../../src/lib/requests/sseClient';
 
 describe('network speedup and SSE coalescing', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert/strict';
 import test from 'node:test';
-import { isDocsPage, pageAfterLogin as resolveAfterLogin, pageFromPath as resolveAppPage } from '../src/lib/navigation';
+import { isDocsPage, pageAfterLogin as resolveAfterLogin, pageFromPath as resolveAppPage } from '../src/lib/navigation/navigation';
 
 export type DashboardPage =
   | 'overview'

@@ -1,8 +1,8 @@
 import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { COMBO_STRATEGIES, DEFAULT_ACCEPTED_PROTOCOLS, WEIGHT_DEFAULT, comboApi, modelTestApi, requestApi } from '../../lib/api';
-import { copyText } from '../../lib/clipboard';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { copyText } from '../../lib/browser/clipboard';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { ComboProtocol, ComboProviderOption, GatewayCombo, Protocol } from '../../lib/types';
 import { duplicatePayload, filteredCombos as filteredCombosFor, flippedCombos, strategyLabel as strategyLabelFor, targetLabel as targetLabelFor } from './combos.catalog';

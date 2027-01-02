@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'so
 import { ChevronDown, LoaderCircle, RefreshCw, Save, X } from 'lucide-solid';
 import { providerApi } from '../../../lib/api';
 import { localizedError } from '../../../lib/errors';
-import { labelProtocol } from '../../../lib/labels';
+import { labelProtocol } from '../../../lib/format/labels';
 import type { Translate } from '../../../lib/format';
 import type { Provider, ProviderModelRoutingEntry, UpstreamProtocol } from '../../../lib/types';
 import { compactTextButton } from '../../../components/ui/button-classes';

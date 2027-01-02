@@ -1,4 +1,4 @@
-import { storageGet, storageSetBestEffort } from '../../lib/storage';
+import { storageGet, storageSetBestEffort } from '../../lib/browser/storage';
 import type { RequestLogFilters } from '../../lib/types';
 
 const STORAGE_KEY = 'exoroute:requests:active_filters';

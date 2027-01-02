@@ -3,7 +3,7 @@ import { LoaderCircle, Save } from 'lucide-solid';
 import { providerApi } from '../../../lib/api';
 import type { Translate } from '../../../lib/format';
 import type { ProviderPreset, UpstreamProtocol } from '../../../lib/types';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import { buttonClass } from '../../../components/ui/button-classes';
 import { providerDrawerHeading, providerFormError, providerModalKicker, providerModalTitle, providerSolidIconButton, providerTextControl } from './provider-dialog.classes';
 

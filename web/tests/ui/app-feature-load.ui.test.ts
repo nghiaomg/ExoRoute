@@ -10,7 +10,7 @@ import DashboardProxiesPageSolid from '../../src/features/proxies/DashboardProxi
 import SettingsPage from '../../src/features/settings/DashboardSettingsPage';
 import DashboardCombosPageSolid from '../../src/features/combos/DashboardCombosPage';
 import { setAdminAccessToken, apiKeyApi, comboApi, overviewApi, providerApi, requestApi, quotaApi, settingsApi, statisticsApi, workspaceChatApi } from '../../src/lib/api';
-import { proxyApi } from '../../src/lib/api/proxies';
+import { proxyApi } from '../../src/lib/api/endpoints/proxies';
 import type { WorkspaceChatModelsResult } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolid } from './ui-test-utils';

@@ -131,7 +131,8 @@ fn chat_stream_reasoning_delta_is_output_and_keeps_chat_shape() {
         extract_chat_stream_reasoning_delta(&chunk),
         Some("checking the tool result")
     );
-    let frame = encode_chat_stream_reasoning_delta("chat-1", "deepseek-v4.1-flash", "thinking");
+    let frame =
+        encode_chat_stream_reasoning_delta("chat-1", "deepseek-v4.1-flash", Some("thinking"), None);
     assert!(frame.contains("\"reasoning_content\":\"thinking\""));
     let mut responses_accumulator = ResponsesStreamAccumulator::default();
     assert!(matches!(
@@ -331,4 +332,50 @@ async fn chat_stream_mid_stream_error_still_yields_done_sentinel() {
     );
     assert!(outcome.failed());
     assert!(!outcome.completed());
+}
+
+#[tokio::test]
+async fn chat_stream_forwards_openrouter_reasoning_and_details() {
+    let body = concat!(
+        "data: {\"id\":\"c9\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning\":\"plan\",\"reasoning_details\":[{\"type\":\"reasoning.text\",\"text\":\"plan\",\"index\":0}]},\"finish_reason\":null}]}\n\n",
+        "data: {\"id\":\"c9\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"opaque\",\"index\":1}]},\"finish_reason\":null}]}\n\n",
+        "data: {\"id\":\"c9\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"answer\"},\"finish_reason\":\"stop\"}]}\n\n",
+        "data: [DONE]\n\n",
+    );
+    let (_shutdown_sender, shutdown) = watch::channel(false);
+    let outcome = StreamOutcome::default();
+    let response = stream_translation_from_chunks(
+        Box::pin(futures_util::stream::iter(vec![
+            Ok::<Bytes, reqwest::Error>(Bytes::from_static(body.as_bytes())),
+        ])),
+        StreamTranslationConfig {
+            upstream_protocol: UpstreamProtocol::ChatCompletions,
+            client_protocol: Protocol::ChatCompletions,
+            request_id: "chat-reasoning-details".to_owned(),
+            model: "openrouter/model".to_owned(),
+            idle_timeout: Duration::from_secs(1),
+            continuity_enabled: false,
+            overall_timeout: None,
+            outcome: outcome.clone(),
+            analytics: None,
+            resource_limits: GatewayResourceLimits::default(),
+            shutdown,
+            log: None,
+        },
+    );
+    let translated = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .expect("translated chat stream body");
+    let translated = String::from_utf8(translated.to_vec()).expect("translated SSE text");
+    assert!(
+        translated.contains("\"reasoning_content\":\"plan\""),
+        "{translated}"
+    );
+    assert!(translated.contains("reasoning.text"), "{translated}");
+    assert!(translated.contains("\"data\":\"opaque\""), "{translated}");
+    assert!(
+        translated.contains("\"content\":\"answer\""),
+        "{translated}"
+    );
+    assert!(outcome.completed());
 }

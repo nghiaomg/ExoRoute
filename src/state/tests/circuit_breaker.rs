@@ -30,6 +30,43 @@ async fn circuit_breaker_opens_and_allows_a_single_half_open_probe() {
     assert!(state.permit_provider("p").is_some());
 }
 
+#[derive(Default)]
+struct RecordingSink(std::sync::Mutex<Vec<crate::state::AlertEvent>>);
+
+impl crate::state::AlertSink for RecordingSink {
+    fn record(&self, event: crate::state::AlertEvent) {
+        self.0.lock().expect("recorded alerts").push(event);
+    }
+}
+
+#[tokio::test]
+async fn opening_a_circuit_raises_one_alert() {
+    let database = TestDatabase::open().await;
+    let mut config = database.config();
+    config.circuit_breaker_threshold = 2;
+    config.circuit_breaker_cooldown = Duration::from_secs(60);
+    let state = AppState::new(config, database.db.clone());
+    let sink = std::sync::Arc::new(RecordingSink::default());
+    let alerts = std::sync::Arc::new(crate::state::AlertsCell::new());
+    alerts.set(sink.clone());
+    let permit = || {
+        state
+            .permit_provider("p")
+            .expect("closed circuit")
+            .alert_on_open(alerts.clone())
+    };
+    let mut first = permit();
+    let mut second = permit();
+    let mut late = permit();
+    first.failed();
+    assert!(sink.0.lock().expect("recorded alerts").is_empty());
+    second.failed();
+    late.failed();
+    let recorded = sink.0.lock().expect("recorded alerts").clone();
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    assert!(recorded[0].detail().contains("2 consecutive failures"));
+}
+
 #[tokio::test]
 async fn antigravity_quota_breaker_blocks_after_three_strikes_and_clears() {
     let state = new_test_state().await;

@@ -7,11 +7,11 @@ Working agreement for agents changing ExoRoute: follow the request and these rul
 ExoRoute is a Rust AI protocol gateway (Axum HTTP server, embedded SQLite in WAL mode) with a Svelte 5 / TypeScript dashboard embedded from `web/dist`.
 
 - `src/main.rs`, `src/app/`, `src/config/`, `src/state/`: entry point, bootstrap, router assembly, background workers, env/file configuration, resolved limits, shared runtime state and services.
-- `src/infra/`: `storage/` is the only module that opens the SQLite database (and, until its removal release, the legacy LMDB import source); `db/` owns typed domain operations; `telemetry/` owns rollups.
+- `src/infra/`: `storage/` is the only module that opens the SQLite database; `db/` owns typed domain operations; `telemetry/` owns rollups.
 - `src/admin/` authenticated dashboard API (split per resource) · `src/gateway/` public model API, routing, retries, streaming, request logs · `src/security/` auth and request safety (`egress/`, `rate_limit/`) · `src/protocol/` conversion · `src/provider_adapters/` one directory per upstream provider · `src/support/` cross-cutting helpers, test fixtures, mock upstreams.
 - `web/src/`: `lib/` is shared (API client, types, i18n, formatting, session), `features/` holds per-feature modules · `scripts/check_source_boundaries.mjs` enforces layout · `.github/workflows/release.yml`, `build.bat` release and Windows builds.
 
-Data lives under `~/.exoroute` (`EXOROUTE_DATABASE_PATH` overrides; environment beats `.env`). The SQLite database is local-filesystem-only and owned by one process at a time. Legacy LMDB data is read only by the one-time import in `src/infra/storage/legacy_lmdb/`: the import copies and verifies before any write, and never modifies or deletes the source. Outside that import path, never inspect, delete or repurpose a live database file. LMDB is scheduled for removal: do not add new LMDB code, and the removal release deletes `heed` and `legacy_lmdb/` together.
+Data lives under `~/.exoroute` (`EXOROUTE_DATABASE_PATH` overrides; environment beats `.env`). The SQLite database is local-filesystem-only and owned by one process at a time. Never inspect, delete or repurpose a live database file. Releases before 0.2.9 used LMDB, which this code cannot read: startup refuses to create a database beside such an unimported store, and upgrades go through 0.2.9.
 
 `README.md`, the current code and existing tests are the source of truth; never assume a documented feature is implemented without checking.
 
@@ -84,7 +84,7 @@ For a broad Rust change run `cargo fmt --all -- --check`, `cargo clippy --worksp
 
 If a baseline already fails, record it and add no new failures. Never hide warnings with broad `allow` attributes or claim a full pass when only one command passed. Run platform-specific `cfg`/FFI checks, migration checks and integration/cancellation tests when relevant. A benchmark is required before a performance claim, not for routine changes.
 
-For releases inspect `.github/workflows/release.yml` and `build.bat` (dashboard build before the Rust build for every target). Storage format changes are versioned migrations with atomic, validated import/export, and the legacy LMDB import is verified by checksum and resumable; update backup/restore when persisted security or configuration state changes. Keep generated output (`target/`, `node_modules/`, `web/dist`, local databases, `.env`) out of source unless the task asks for an artifact, and never commit secrets or user-specific paths.
+For releases inspect `.github/workflows/release.yml` and `build.bat` (dashboard build before the Rust build for every target). Storage format changes are versioned migrations with atomic, validated import/export; update backup/restore when persisted security or configuration state changes. Keep generated output (`target/`, `node_modules/`, `web/dist`, local databases, `.env`) out of source unless the task asks for an artifact, and never commit secrets or user-specific paths.
 
 Do not report a check as passing unless it completed successfully; if unavailable, say so and why. Avoid commands that start persistent servers or touch a user's profile or live database unless the task needs it. For dependency changes inspect the feature tree and lockfile and run a vulnerability audit when available, saying clearly if it is not.
 

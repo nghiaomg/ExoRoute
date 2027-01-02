@@ -1,10 +1,11 @@
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
-import { takeRequestedStatus } from '../../lib/request-intent';
-import { overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
-import { pendingRequestSearch, showDashboardToast } from '../../lib/dashboard-ui';
-import type { Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
+import { takeRequestedStatus } from '../../lib/requests/request-intent';
+import { comboApi, overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
+import { pendingRequestSearch, showDashboardToast } from '../../lib/ui/dashboard-ui';
+import type { GatewayCombo, Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
 import { parseUtcTimestamp, type Translate } from '../../lib/format';
 import { isLiveRequest } from '../../lib/types';
+import { FAILOVER_VISIBLE_MS, trackFailover, type FlowFailover } from './flow/request-flow.failover';
 import { applyRequestLiveEvent, createRequestLiveState, requestIdentity } from './request.state';
 import { requestOutcome, requestPageMetrics } from './request.metrics';
 import { requestsCsvFilename, requestsToCsv } from './request.csv';
@@ -36,6 +37,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
   const [persistedRows, setPersistedRows] = createSignal<RequestLog[]>([]);
   const [liveClock, setLiveClock] = createSignal(Date.now());
   const [liveActive, setLiveActive] = createSignal(0);
+  const [liveRows, setLiveRows] = createSignal<RequestLiveRow[]>([]);
   const [search, setSearch] = createSignal('');
   const [statusFilter, setStatusFilter] = createSignal<StatusFilter>(takeRequestedStatus());
   const [providerFilter, setProviderFilter] = createSignal('');
@@ -48,6 +50,8 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
   const [detailRow, setDetailRow] = createSignal<Row | null>(null);
   const [pageRefresh, setPageRefresh] = createSignal(0);
   const [statsRefresh, setStatsRefresh] = createSignal(0);
+  const [combos, setCombos] = createSignal<GatewayCombo[]>([]);
+  const [failovers, setFailovers] = createSignal<FlowFailover[]>([]);
   const liveState = createRequestLiveState();
   let generation = 0;
   let statsGeneration = 0;
@@ -138,16 +142,20 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
 
   const statisticsRefresher = createStatisticsLiveRefresher({ minIntervalMs: 3000, refresh: () => { void loadStatistics(rangeFilter()); } });
 
-  function syncRowsFromLive(): void {
+  function syncLiveSummary(): void {
     setLiveActive(liveState.activeCount);
+    setLiveRows(Array.from(liveState.requests.values()));
+  }
+
+  function syncRowsFromLive(): void {
+    syncLiveSummary();
     if (currentPage() !== 1 && statusFilter() !== 'live') {
       setRows(persistedRows());
       return;
     }
-    const liveRows = Array.from(liveState.requests.values());
     const committedIds = new Set(persistedRows().map(requestIdentity));
     const pending = [...liveState.pendingFinished.values()].filter((row) => !committedIds.has(requestIdentity(row)));
-    setRows([...liveRows, ...pending, ...persistedRows()]);
+    setRows([...liveState.requests.values(), ...pending, ...persistedRows()]);
   }
 
   async function loadPage(page: number, filters: RequestLogFilters, replace: boolean): Promise<void> {
@@ -232,10 +240,11 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
     liveAbort = new AbortController();
     void overviewApi.streamRequestLive((event) => {
       if (event.type === 'finished') statisticsRefresher.schedule();
+      setFailovers((current) => trackFailover(current, liveState.requests, event, Date.now()));
       const result = applyRequestLiveEvent(liveState, event, {});
       Object.assign(liveState, result.state);
       if (result.finished) liveState.pendingFinished.set(requestIdentity(result.finished), result.finished);
-      if (loading()) setLiveActive(liveState.activeCount);
+      if (loading()) syncLiveSummary();
       else syncRowsFromLive();
     }, liveAbort.signal);
     liveTimer = setInterval(() => setLiveClock(Date.now()), 1000);
@@ -275,6 +284,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
 
   function mount(): void {
     void providerApi.providers().then(setProviders).catch(() => {});
+    void comboApi.combos().then(setCombos).catch(() => {});
     unsubSearch = pendingRequestSearch.subscribe((query) => {
       if (query) {
         setSearch(query);
@@ -300,7 +310,8 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
 
   return {
     rows, providers, stats, loading, loadingMore, errorMessage, currentPage, pageCount, total, partial,
-    liveClock, liveActive, search, setSearch, statusFilter, setStatusFilter, providerFilter, setProviderFilter,
+    liveClock, liveActive, liveRows, combos,
+    recentFailovers: () => failovers().filter((failover) => liveClock() - failover.at < FAILOVER_VISIBLE_MS), search, setSearch, statusFilter, setStatusFilter, providerFilter, setProviderFilter,
     modelFilter, setModelFilter, keyFilter, setKeyFilter, endpointFilter, setEndpointFilter, rangeFilter, setRangeFilter,
     autoRefresh, setAutoRefresh, columnLayout, detailRow, providerNameById, modelOptions, keyOptions,
     visibleRows, metrics, pageRows: () => persistedRows().length, toggleVisibleColumn, moveColumn, resetColumns,

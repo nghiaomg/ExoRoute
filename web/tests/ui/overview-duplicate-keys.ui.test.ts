@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardOverviewPageSolid from '../../src/features/overview/DashboardOverviewPage';
 import { statisticsApi, comboApi, overviewApi, providerApi, requestApi, settingsApi } from '../../src/lib/api';
-import { proxyApi } from '../../src/lib/api/proxies';
+import { proxyApi } from '../../src/lib/api/endpoints/proxies';
 import { statisticsFixture } from './support/statistics';
 import type { Overview } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';

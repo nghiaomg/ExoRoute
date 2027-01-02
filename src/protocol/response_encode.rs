@@ -162,6 +162,17 @@ fn encode_chat_completion(
     if !reasoning_content.is_empty() {
         message["reasoning_content"] = json!(reasoning_content);
     }
+    if let Some(details) = response
+        .message
+        .content
+        .iter()
+        .find_map(|block| match block {
+            ContentBlock::ReasoningDetails { details } => Some(details),
+            _ => None,
+        })
+    {
+        message["reasoning_details"] = json!(details);
+    }
     if !tool_calls.is_empty() {
         message["tool_calls"] = json!(tool_calls);
     }

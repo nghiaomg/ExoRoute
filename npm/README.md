@@ -10,7 +10,7 @@ ExoRoute gives your applications a single HTTP endpoint (`http://127.0.0.1:8686/
 default) that translates between OpenAI Chat Completions, OpenAI Responses, and Anthropic
 Messages while routing requests across the providers you configure. It is one
 self-contained executable — no Docker, no Python runtime, no external database — using an
-embedded LMDB environment and a dashboard compiled into the binary.
+embedded SQLite database and a dashboard compiled into the binary.
 
 This npm package is a **launcher**. It does not contain the gateway itself: installing it
 downloads the official release binary for your platform, verifies its Sigstore signature and

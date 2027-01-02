@@ -1,7 +1,7 @@
 import { createMemo } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { providerApi, statisticsApi } from '../../lib/api';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { Provider, ProviderPreset, RequestStatistics, UpstreamProtocol } from '../../lib/types';
 import { buildProviderCatalog, filterProviderCatalog, presetCategory, type ProviderCatalogEntry, type ProviderMetric, type ProviderSort } from './providers.catalog';

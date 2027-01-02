@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import { Check, Copy, ExternalLink, LoaderCircle, X } from 'lucide-solid';
 import type { Translate } from '../../../lib/format';
-import { modalLayer } from '../../../lib/modal-layer';
+import { modalLayer } from '../../../lib/ui/modal-layer';
 import type { CodexOAuthFlow } from './CodexOAuthPanel.flow';
 
 interface CodexOAuthPanelCallbackDialogProps {

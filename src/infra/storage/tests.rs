@@ -1,5 +1,5 @@
 //! Storage engine tests: transactions, scans, encoding, snapshots, version gate,
-//! filesystem guards, and the one-time import of a legacy LMDB store.
+//! and filesystem guards.
 
 use super::*;
 use crate::infra::storage::codec;
@@ -649,199 +649,42 @@ fn legacy_frame_and_raw_payloads_decode_through_the_snapshot_path() {
     assert_eq!(decoded_frame, record);
 }
 
-/// Build a legacy LMDB store with the rows that matter for the import: a
-/// versioned metadata table, a large provider record, a request log stored in
-/// the old frame layout, and an index in the old compact layout.
-fn write_legacy_store(directory: &std::path::Path, version: u32, corrupt_pointer: bool) {
-    use heed::types::{Bytes, Str};
-    fs::create_dir_all(directory).expect("create legacy directory");
-    let mut options = heed::EnvOpenOptions::new().read_txn_without_tls();
-    options.map_size(64 * 1024 * 1024).max_dbs(64);
-    // SAFETY: the directory was just created by this test and is opened only
-    // here, then dropped before the import opens it read-only.
-    let env = unsafe { options.open(directory) }.expect("open legacy fixture");
-    let mut transaction = env.write_txn().expect("legacy write transaction");
-    let meta: heed::Database<Str, Bytes> = env
-        .create_database(&mut transaction, Some(Table::Meta.name()))
-        .expect("create meta");
-    let providers: heed::Database<Str, Bytes> = env
-        .create_database(&mut transaction, Some(Table::Providers.name()))
-        .expect("create providers");
-    let logs: heed::Database<Str, Bytes> = env
-        .create_database(&mut transaction, Some(Table::RequestLogs.name()))
-        .expect("create request logs");
-    let index: heed::Database<Str, Bytes> = env
-        .create_database(&mut transaction, Some(Table::RequestLogIndex.name()))
-        .expect("create request log index");
-    let version_bytes = codec::encode_record(&version).expect("encode version");
-    meta.put(&mut transaction, "storage_format_version", &version_bytes)
-        .expect("put version");
-    meta.put(
-        &mut transaction,
-        "request_pack_migrated",
-        &codec::encode_record(&true).expect("encode marker"),
-    )
-    .expect("put internal marker");
-    let big = codec::encode_record(&large_record("legacy")).expect("encode provider");
-    providers
-        .put(&mut transaction, "legacy", &big)
-        .expect("put provider");
-    let log = codec::encode_record(&Record::new().with("id", Field::Text("log-1".to_owned())))
-        .expect("encode log");
-    let mut frame = vec![0x5A];
-    frame.extend(zstd::bulk::compress(&log, 3).expect("compress legacy frame"));
-    logs.put(&mut transaction, "log-1", &frame)
-        .expect("put legacy frame");
-    index
-        .put(&mut transaction, "by-id/log-1", &[])
-        .expect("put compact index");
-    let pack_id = uuid::Uuid::from_u128(7);
-    let pack_directory = directory.join("request-packs");
-    fs::create_dir_all(&pack_directory).expect("create pack directory");
-    let packed = codec::encode_record(&Record::new().with("id", Field::Text("log-2".to_owned())))
-        .expect("encode packed log");
-    fs::write(
-        pack_directory.join(format!("{}.pack", pack_id.simple())),
-        &packed,
-    )
-    .expect("write pack file");
-    let mut pointer = Vec::with_capacity(32);
-    pointer.extend_from_slice(&[0xfe, b'P', b'K', 1]);
-    pointer.extend_from_slice(pack_id.as_bytes());
-    pointer.extend_from_slice(&0_u64.to_le_bytes());
-    pointer.extend_from_slice(&(packed.len() as u32).to_le_bytes());
-    logs.put(&mut transaction, "log-2", &pointer)
-        .expect("put pack pointer");
-    if corrupt_pointer {
-        // Magic with a truncated body: a reference the importer must refuse.
-        logs.put(&mut transaction, "log-broken", &pointer[..8])
-            .expect("put corrupt pointer");
-    }
-    transaction.commit().expect("commit legacy fixture");
-    env.prepare_for_closing().wait();
+/// The layout an installation has when it last ran a release before 0.2.9.
+fn write_unimported_store(root: &std::path::Path) -> std::path::PathBuf {
+    let store = root.join("exoroute.lmdb");
+    fs::create_dir_all(&store).expect("create older store directory");
+    fs::write(store.join("data.mdb"), b"older data").expect("write older data file");
+    store
 }
 
 #[tokio::test]
-async fn legacy_lmdb_store_is_imported_verified_and_left_untouched() {
-    let root = test_root("legacy-import");
-    fs::create_dir_all(&root).expect("create root");
-    let legacy = root.join("exoroute.lmdb");
-    write_legacy_store(&legacy, STORAGE_FORMAT_VERSION, false);
-    let data_before = fs::read(legacy.join("data.mdb")).expect("read legacy data before");
+async fn an_unimported_older_store_stops_startup_instead_of_creating_an_empty_database() {
+    let root = test_root("unimported");
+    let store = write_unimported_store(&root);
+    let path = root.join("exoroute.sqlite3");
 
-    let path = database_path(&root);
-    let database = Database::open(&path).await.expect("import and open");
+    let error = Database::open(&path).await.err().expect("open is refused");
 
-    let provider = database
-        .read(|transaction| transaction.get::<Record>(Table::Providers, "legacy"))
-        .await
-        .expect("read imported provider");
-    assert_eq!(provider, Some(large_record("legacy")));
-    let log = database
-        .read(|transaction| transaction.get::<Record>(Table::RequestLogs, "log-1"))
-        .await
-        .expect("read imported log");
+    assert!(error.to_string().contains("0.2.9"), "{error}");
+    assert!(!path.exists(), "no empty database may be created");
     assert_eq!(
-        log,
-        Some(Record::new().with("id", Field::Text("log-1".to_owned())))
-    );
-    let packed_log = database
-        .read(|transaction| transaction.get::<Record>(Table::RequestLogs, "log-2"))
-        .await
-        .expect("read log dereferenced from a legacy pack");
-    assert_eq!(
-        packed_log,
-        Some(Record::new().with("id", Field::Text("log-2".to_owned())))
-    );
-    let index = database
-        .read(|transaction| transaction.get::<String>(Table::RequestLogIndex, "by-id/log-1"))
-        .await
-        .expect("read expanded index");
-    assert_eq!(index.as_deref(), Some("log-1"));
-    let internal = database
-        .read(|transaction| transaction.get::<bool>(Table::Meta, "request_pack_migrated"))
-        .await
-        .expect("read internal marker");
-    assert_eq!(internal, None);
-    assert!(fs::symlink_metadata(fs_guard::sidecar(&path, ".importing")).is_err());
-    drop(database);
-
-    let data_after = fs::read(legacy.join("data.mdb")).expect("read legacy data after");
-    assert_eq!(data_before, data_after, "the legacy store must not change");
-    let _ = fs::remove_dir_all(root);
-}
-
-#[tokio::test]
-async fn existing_sqlite_database_ignores_a_legacy_store_beside_it() {
-    let root = test_root("legacy-ignored");
-    fs::create_dir_all(&root).expect("create root");
-    let path = database_path(&root);
-    let database = Database::open(&path).await.expect("create database");
-    database
-        .write(|transaction| transaction.put(Table::Routes, "native", &7_i64))
-        .await
-        .expect("write native row");
-    drop(database);
-
-    write_legacy_store(&root.join("exoroute.lmdb"), STORAGE_FORMAT_VERSION, false);
-    let reopened = Database::open(&path).await.expect("reopen database");
-    let native = reopened
-        .read(|transaction| transaction.get::<i64>(Table::Routes, "native"))
-        .await
-        .expect("read native row");
-    assert_eq!(native, Some(7));
-    let imported = reopened
-        .read(|transaction| transaction.get::<Record>(Table::Providers, "legacy"))
-        .await
-        .expect("read absent legacy row");
-    assert!(imported.is_none());
-    drop(reopened);
-    let _ = fs::remove_dir_all(root);
-}
-
-#[tokio::test]
-async fn failed_legacy_import_publishes_nothing_and_removes_its_temporary_file() {
-    let root = test_root("legacy-broken");
-    fs::create_dir_all(&root).expect("create root");
-    let legacy = root.join("exoroute.lmdb");
-    write_legacy_store(&legacy, STORAGE_FORMAT_VERSION, true);
-    let path = database_path(&root);
-    let refused = Database::open(&path).await;
-    assert!(
-        refused.is_err(),
-        "a malformed pack reference must stop the import"
-    );
-    assert!(
-        fs::symlink_metadata(&path).is_err(),
-        "no final database may appear"
-    );
-    assert!(
-        fs::symlink_metadata(fs_guard::sidecar(&path, ".importing")).is_err(),
-        "the unpublished import file must be removed"
-    );
-    assert!(
-        legacy.join("data.mdb").is_file(),
-        "the legacy store must remain"
+        fs::read(store.join("data.mdb")).expect("older data"),
+        b"older data"
     );
     let _ = fs::remove_dir_all(root);
 }
 
 #[tokio::test]
-async fn unsupported_legacy_version_fails_without_publishing_a_database() {
-    let root = test_root("legacy-refused");
+async fn an_existing_database_ignores_the_older_store_left_beside_it() {
+    let root = test_root("older-ignored");
     fs::create_dir_all(&root).expect("create root");
-    write_legacy_store(
-        &root.join("exoroute.lmdb"),
-        STORAGE_FORMAT_VERSION + 9,
-        false,
-    );
     let path = database_path(&root);
-    let refused = Database::open(&path).await;
-    assert!(matches!(refused, Err(StorageError::Invalid(_))));
-    assert!(
-        fs::symlink_metadata(&path).is_err(),
-        "no final database may appear"
-    );
+    drop(Database::open(&path).await.expect("create database"));
+    write_unimported_store(&root);
+
+    Database::open(&path)
+        .await
+        .expect("reopen with the older store present");
     let _ = fs::remove_dir_all(root);
 }
 
@@ -1009,26 +852,6 @@ async fn snapshots_are_verified_and_only_the_newest_seven_are_kept() {
         )
         .expect("read marker");
     assert_eq!(marked, 1, "the snapshot carries the committed data");
-    let _ = fs::remove_dir_all(root);
-}
-
-#[tokio::test]
-async fn leftover_write_ahead_log_blocks_legacy_import() {
-    let root = test_root("stale-wal");
-    fs::create_dir_all(&root).expect("create root");
-    write_legacy_store(&root.join("exoroute.lmdb"), STORAGE_FORMAT_VERSION, false);
-    let path = database_path(&root);
-    fs::write(fs_guard::sidecar(&path, "-wal"), b"stale log").expect("write stale log");
-
-    let refused = Database::open(&path).await;
-    assert!(
-        refused.is_err(),
-        "a write-ahead log from an earlier database must block the import"
-    );
-    assert!(
-        fs::symlink_metadata(&path).is_err(),
-        "the import must not publish a database"
-    );
     let _ = fs::remove_dir_all(root);
 }
 

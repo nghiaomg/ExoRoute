@@ -7,8 +7,8 @@ decided during implementation.
   is read-only and the copy is cheap to repeat. The text below that says "resumable" is superseded.
 - The request-log separate file (`requests.sqlite`) is deferred. This release keeps one database
   file, since cross-file atomicity with the counters and indexes is not yet verified.
-- Legacy LMDB code (`heed`, `src/infra/storage/legacy_lmdb/`) remains only for the import. The next
-  release deletes it together with the `heed` dependency.
+- 0.3.0 removed `heed` and the LMDB importer. Upgrades from an LMDB store go through 0.2.9, and
+  startup refuses to create a database beside a store that was never imported.
 - The SQLite binding is `rusqlite 0.40` with bundled SQLite. Newer releases require Rust 1.89, and
   the project's MSRV is 1.88.
 

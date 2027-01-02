@@ -44,7 +44,7 @@ test('model rules validate like the backend bounds', () => {
 });
 
 test('usdToMicros rejects invalid budgets instead of dropping the cap', async () => {
-  const { usdToMicros } = await import('../src/lib/api/api-keys');
+  const { usdToMicros } = await import('../src/lib/api/endpoints/api-keys');
   assert.equal(usdToMicros(''), null);
   assert.equal(usdToMicros('  '), null);
   assert.equal(usdToMicros(null), null);

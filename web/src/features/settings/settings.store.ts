@@ -2,12 +2,12 @@ import { createMemo } from 'solid-js';
 import { createMutable } from 'solid-js/store';
 import { settingsApi } from '../../lib/api';
 import { localizedError } from '../../lib/errors';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
 import type { PublicSettings } from '../../lib/types';
 
-export type SettingsTab = 'general' | 'limits' | 'styles' | 'appearance' | 'database' | 'history';
-export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'limits', 'styles', 'appearance', 'database', 'history'];
+export type SettingsTab = 'general' | 'limits' | 'styles' | 'alerts' | 'appearance' | 'database' | 'history';
+export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'limits', 'styles', 'alerts', 'appearance', 'database', 'history'];
 
 export function createSettingsStore(getTr: () => Translate) {
   const translate: Translate = (key, vars) => getTr()(key, vars);

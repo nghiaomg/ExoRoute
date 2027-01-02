@@ -7,7 +7,7 @@ import SettingsGeneralPanel from '../../src/features/settings/SettingsGeneralPan
 import { createDatabaseBackupStore } from '../../src/features/settings/database-backup.store';
 import { defaults } from '../../src/features/settings/operational-settings.config';
 import { settingsApi } from '../../src/lib/api';
-import * as browser from '../../src/lib/browser';
+import * as browser from '../../src/lib/browser/browser';
 import type { OperationalSettingsSnapshot, OutputStylesSnapshot } from '../../src/lib/types';
 import type { Translate } from '../../src/lib/format';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';

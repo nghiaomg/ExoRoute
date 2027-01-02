@@ -1,7 +1,7 @@
-//! Infrastructure layer: the LMDB environment, typed domain operations, the
+//! Infrastructure layer: the database, typed domain operations, the
 //! single-process database lock, and telemetry.
 //!
-//! `storage` owns the single LMDB environment and transaction primitives.
+//! `storage` owns the single database and transaction primitives.
 //! `db` owns ExoRoute domain operations above that environment; it must never
 //! open or replace a second environment.
 

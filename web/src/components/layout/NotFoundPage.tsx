@@ -1,11 +1,11 @@
 import { For, Show, createSignal } from 'solid-js';
 import { Search } from 'lucide-solid';
-import { currentPathname } from '../../lib/browser';
-import { copyText } from '../../lib/clipboard';
-import { showDashboardToast } from '../../lib/dashboard-ui';
+import { currentPathname } from '../../lib/browser/browser';
+import { copyText } from '../../lib/browser/clipboard';
+import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { Translate } from '../../lib/format';
-import { pagePaths, type DashboardPage } from '../../lib/navigation';
-import { DASHBOARD_VERSION } from '../../lib/version';
+import { pagePaths, type DashboardPage } from '../../lib/navigation/navigation';
+import { DASHBOARD_VERSION } from '../../lib/release/version';
 import { buttonClass } from '../ui/button-classes';
 
 interface Props {

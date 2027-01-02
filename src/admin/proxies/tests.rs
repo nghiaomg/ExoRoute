@@ -413,7 +413,7 @@ async fn endpoint_reorder_keeps_aad_bound_secrets_decryptable() {
 
     // Reorder priorities but omit plaintext secrets; the storage layer copies
     // the old ciphertext by stable endpoint id. AAD is bound to that id, not
-    // to the priority/ordinal LMDB key, so decryption must still succeed.
+    // to the priority/ordinal storage key, so decryption must still succeed.
     let update: ProxyInput = serde_json::from_value(json!({
         "id": id,
         "name": "Reordered proxy",

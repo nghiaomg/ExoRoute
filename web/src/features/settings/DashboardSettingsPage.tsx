@@ -1,8 +1,9 @@
 import { For, Match, onMount, Show, Switch } from 'solid-js';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
-import type { DashboardPage } from '../../lib/navigation';
+import type { DashboardPage } from '../../lib/navigation/navigation';
 import type { ThemeId, ThemePreference } from '../../lib/theme';
+import AlertsPanel from './AlertsPanel';
 import AppearancePanel from './AppearancePanel';
 import DatabaseBackupPanel from './DatabaseBackupPanel';
 import OperationalSettingsPanel from './OperationalSettingsPanel';
@@ -25,7 +26,7 @@ export interface DashboardSettingsPageProps {
   onAuthenticationReset: () => void;
 }
 
-const TAB_LABELS: Record<SettingsTab, string> = { general: 'General', limits: 'Resource limits', styles: 'Output styles', appearance: 'Appearance', database: 'Database', history: 'Change history' };
+const TAB_LABELS: Record<SettingsTab, string> = { general: 'General', limits: 'Resource limits', styles: 'Output styles', alerts: 'Alerts', appearance: 'Appearance', database: 'Database', history: 'Change history' };
 
 export default function DashboardSettingsPage(props: DashboardSettingsPageProps) {
   const store = createSettingsStore(() => props.tr);
@@ -53,6 +54,7 @@ export default function DashboardSettingsPage(props: DashboardSettingsPageProps)
           <Match when={store.activeTab === 'limits'}><OperationalSettingsPanel tr={props.tr} refreshToken={store.panelRefreshToken} /></Match>
           <Match when={store.activeTab === 'history'}><SettingsHistoryPanel tr={props.tr} /></Match>
           <Match when={store.activeTab === 'styles'}><OutputStylesPanel tr={props.tr} refreshToken={store.panelRefreshToken} /></Match>
+          <Match when={store.activeTab === 'alerts'}><AlertsPanel tr={props.tr} /></Match>
           <Match when={store.activeTab === 'appearance'}><AppearancePanel tr={props.tr} locale={props.locale} theme={props.theme} themePreference={props.themePreference} density={props.density} onThemePreferenceChange={props.onThemePreferenceChange} onLocaleChange={props.onLocaleChange} onDensityChange={props.onDensityChange} /></Match>
           <Match when={store.activeTab === 'database'}><DatabaseBackupPanel tr={props.tr} dbPath={store.dbPath} onAuthenticationReset={props.onAuthenticationReset} onImported={store.databaseImported} /></Match>
         </Switch>

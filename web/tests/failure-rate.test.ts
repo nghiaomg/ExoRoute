@@ -1,5 +1,5 @@
 /**
- * Failure-rate alert thresholds and dismissal (src/lib/failure-rate.ts).
+ * Failure-rate alert thresholds and dismissal (src/lib/format/failure-rate.ts).
  *
  * The banner is deliberate-noise only for a confirmed incident: healthy
  * rates, small samples, dismissed windows and failed fetches must all stay
@@ -13,7 +13,7 @@ import {
   formatFailureRate,
   dismissFailureAlert,
   shouldAlertFailureRate,
-} from '../src/lib/failure-rate';
+} from '../src/lib/format/failure-rate';
 import type { RequestStatistics } from '../src/lib/types';
 
 const STORAGE_KEY = 'exoroute.failure-alert-dismissed';
