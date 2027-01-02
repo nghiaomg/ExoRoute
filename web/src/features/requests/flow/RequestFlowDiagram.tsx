@@ -39,9 +39,16 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
     liveProviderIds: props.liveRows.map((row) => row.provider_id),
     totalRequests: props.stats?.total_requests ?? 0,
   }));
-  const visible = createMemo(() => visibleFlowProviders(providers(), expanded(), props.selectedProviderId));
+  const visible = createMemo(() => visibleFlowProviders(providers(), expanded()));
   const providersById = createMemo(() => new Map(visible().shown.map((provider) => [provider.id, provider])));
   const targetIds = createMemo(() => [...visible().shown.map((provider) => `p:${provider.id}`), ...(visible().hidden > 0 ? [MORE] : [])]);
+  // Rank changes move nodes by position only; keeping DOM order stable lets CSS animate the move.
+  const mountedIds = createMemo<string[]>((previous) => {
+    const shown = new Set(visible().shown.map((provider) => provider.id));
+    const kept = previous.filter((id) => shown.has(id));
+    return [...kept, ...[...shown].filter((id) => !kept.includes(id))];
+  }, []);
+  const hiddenSelection = () => props.selectedProviderId !== '' && !providersById().has(props.selectedProviderId) && providers().some((provider) => provider.id === props.selectedProviderId);
   const viewport = createFlowViewport((stacked) => flowLayout(targetIds(), stacked));
   const layout = createMemo(() => flowLayout(targetIds(), viewport.stacked()));
 
@@ -74,7 +81,8 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
         width: `${boxes().get(id)?.width ?? 0}px`,
         height: `${boxes().get(id)?.height ?? 0}px`,
       },
-      onPointerDown: (event: PointerEvent) => viewport.pointerDown(event, id),
+      // Ranked slots stay put: dragging a provider pans the canvas instead of moving it out of order.
+      onPointerDown: (event: PointerEvent) => viewport.pointerDown(event, id === 'client' || id === 'gateway' ? id : null),
       onPointerEnter: () => setHighlight(id),
       onPointerLeave: () => setHighlight(''),
       onFocus: () => setHighlight(id),
@@ -94,7 +102,7 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
       return providerLogo(configured?.logo_url, configured?.adapter_id ?? '', provider.id, current().name);
     };
     const current = () => providersById().get(provider.id) ?? provider;
-    return <button type="button" {...nodeProps(id)} class={`${NODE} ${selected() ? 'border-ink ring-1 ring-ink' : 'border-rule hover:border-rule-strong'}`} aria-pressed={selected()} onClick={() => select(() => props.onSelectProvider(selected() ? '' : provider.id))}>
+    return <button type="button" {...nodeProps(id)} class={`${NODE} request-flow-ranked ${selected() ? 'border-ink ring-1 ring-ink' : 'border-rule hover:border-rule-strong'}`} aria-pressed={selected()} onClick={() => select(() => props.onSelectProvider(selected() ? '' : provider.id))}>
       <span class={TITLE}>
         <Show when={logo()}>{(source) => <img class="size-4 shrink-0 object-contain" src={source()} alt="" draggable={false} referrerpolicy="no-referrer" />}</Show>
         <span class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap" title={current().name}>{current().name}</span>
@@ -153,9 +161,9 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
           <span class={`${LINE} ${tone(props.stats?.total_requests ? props.stats.success_rate : null)}`}>{props.tr('Success Rate')}: {percent(props.stats?.total_requests ? props.stats.success_rate : null)}</span>
           <span class={LINE}>{latency(props.stats?.average_latency_ms)} · {props.tr('Active now')}: {count(props.activeCount)}</span>
         </button>
-        <For each={visible().shown.map((provider) => provider.id)}>{(id) => providerNode(providersById().get(id)!)}</For>
+        <For each={mountedIds()}>{(id) => providerNode(providersById().get(id)!)}</For>
         <Show when={visible().hidden > 0}>
-          <button type="button" {...nodeProps(MORE)} class={`${NODE} items-center border-dashed border-rule-strong text-[13px] font-medium`} onClick={() => select(() => setExpanded(true))}>{props.tr('Show {count} more', { count: visible().hidden })}</button>
+          <button type="button" {...nodeProps(MORE)} class={`${NODE} items-center border-dashed text-[13px] font-medium ${hiddenSelection() ? 'border-ink ring-1 ring-ink' : 'border-rule-strong'}`} onClick={() => select(() => setExpanded(true))}>{props.tr('Show {count} more', { count: visible().hidden })}</button>
         </Show>
       </div>
       <Show when={providers().length === 0}><p class="pointer-events-none absolute bottom-2 end-3 m-0 text-xs text-muted">{props.tr('No providers yet')}</p></Show>

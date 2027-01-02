@@ -27,6 +27,17 @@
   .request-flow-edge[data-active='true'] {
     animation: request-flow-dash 600ms linear infinite;
   }
+
+  .request-flow-ranked {
+    animation: request-flow-enter 300ms ease;
+    transition: top 450ms ease, left 450ms ease;
+  }
+}
+
+@keyframes request-flow-enter {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes request-flow-dash {

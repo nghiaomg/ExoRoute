@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
 import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
+import type { RequestLiveEvent } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
 import { cleanupSolid, renderSolidWithProps as render } from './ui-test-utils';
 
@@ -11,7 +12,8 @@ const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string)
 const ids = ['p1', 'p2', 'p3', 'p4', 'p5'];
 
 function setup() {
-  vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
+  let emit: (event: RequestLiveEvent) => void = () => {};
+  vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async (onEvent) => { emit = onEvent; });
   const requests = vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
   vi.spyOn(providerApi, 'providers').mockResolvedValue(ids.map((id) => ({ id, name: `Provider ${id}`, adapter_id: 'generic', enabled: true }) as never));
   vi.spyOn(statisticsApi, 'statistics').mockResolvedValue(statisticsFixture({
@@ -26,7 +28,8 @@ function setup() {
   }));
   const view = render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
   const node = (id: string) => view.container.querySelector<HTMLElement>(`[data-node="${id}"]`);
-  return { ...view, requests, node };
+  const start = (providerId: string, liveId: string) => emit({ type: 'started', request: { live: true, live_id: liveId, started_at_ms: Date.now(), model: 'm', provider_id: providerId, created_at: new Date().toISOString() } });
+  return { ...view, requests, node, start };
 }
 
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); localStorage.clear(); });
@@ -60,20 +63,39 @@ describe('requests flow diagram', () => {
     expect(container.querySelectorAll('.request-flow-edge').length).toBe(6);
   });
 
-  test('dragging a node moves it without selecting it, and reset restores it', async () => {
+  test('live streams re-rank the slots without remounting nodes that stay on top', async () => {
+    const { node, start } = setup();
+    await waitFor(() => expect(node('p:p1')?.textContent).toContain('Provider p1'));
+    const first = node('p:p1')!;
+    const top = first.style.top;
+    start('p5', 'a');
+    start('p5', 'b');
+    await waitFor(() => expect(node('p:p5')?.style.top).toBe(top));
+    expect(node('p:p1')).toBe(first);
+    expect(first.style.top).not.toBe(top);
+    expect(node('p:p3')).toBeNull();
+    expect(node('more')?.textContent).toBe('Show 2 more');
+  });
+
+  test('dragging moves the gateway but never a ranked provider, and reset restores it', async () => {
     const { node, container } = setup();
     await waitFor(() => expect(node('p:p1')).not.toBeNull());
-    const target = node('p:p1')!;
-    const left = target.style.left;
-    const canvas = target.closest('.request-flow-canvas')!;
+    const canvas = container.querySelector('.request-flow-canvas')!;
     const pointer = (type: string, clientX: number) => Object.assign(new MouseEvent(type, { bubbles: true, button: 0, clientX }), { pointerId: 1 });
-    fireEvent(target, pointer('pointerdown', 0));
-    fireEvent(canvas, pointer('pointermove', 60));
-    fireEvent(canvas, pointer('pointerup', 60));
-    fireEvent.click(target);
-    expect(node('p:p1')!.style.left).not.toBe(left);
+    const drag = (target: HTMLElement) => {
+      fireEvent(target, pointer('pointerdown', 0));
+      fireEvent(canvas, pointer('pointermove', 60));
+      fireEvent(canvas, pointer('pointerup', 60));
+      fireEvent.click(target);
+    };
+    const providerLeft = node('p:p1')!.style.left;
+    drag(node('p:p1')!);
+    expect(node('p:p1')!.style.left).toBe(providerLeft);
     expect(node('p:p1')!.getAttribute('aria-pressed')).toBe('false');
+    const gatewayLeft = node('gateway')!.style.left;
+    drag(node('gateway')!);
+    expect(node('gateway')!.style.left).not.toBe(gatewayLeft);
     fireEvent.click(container.querySelector('[aria-label="Reset view"]')!);
-    expect(node('p:p1')!.style.left).toBe(left);
+    expect(node('gateway')!.style.left).toBe(gatewayLeft);
   });
 });

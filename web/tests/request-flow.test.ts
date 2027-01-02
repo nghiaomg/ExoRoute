@@ -10,11 +10,11 @@ const row = (provider: string | null, requests: number): ProviderBreakdown => ({
 });
 const configured = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: id.toUpperCase(), enabled: id !== 'f' }));
 
-test('providers are ordered by traffic and carry live counts and share', () => {
+test('providers are ranked by live streams, then traffic, and carry counts and share', () => {
   const providers = flowProviders({ rows: [row('a', 10), row('b', 30), row(null, 5)], configured, liveProviderIds: ['a', 'a', undefined, 'c'], totalRequests: 40 });
-  assert.deepEqual(providers.map((p) => [p.id, p.requests, p.active]), [['b', 30, 0], ['a', 10, 2], ['c', 0, 1]]);
-  assert.equal(providers[0].share, 75);
-  assert.equal(providers[2].successRate, null);
+  assert.deepEqual(providers.map((p) => [p.id, p.requests, p.active]), [['a', 10, 2], ['c', 0, 1], ['b', 30, 0]]);
+  assert.equal(providers[2].share, 75);
+  assert.equal(providers[1].successRate, null);
 });
 
 test('with no traffic the enabled configured providers are shown', () => {
@@ -23,12 +23,13 @@ test('with no traffic the enabled configured providers are shown', () => {
   assert.equal(providers[0].share, null);
 });
 
-test('collapsing keeps the selected and active providers visible', () => {
-  const providers = flowProviders({ rows: ['a', 'b', 'c', 'd', 'e'].map((id, i) => row(id, 50 - i)), configured, liveProviderIds: ['d'], totalRequests: 240 });
-  const collapsed = visibleFlowProviders(providers, false, 'e');
-  assert.deepEqual(collapsed.shown.map((p) => p.id), ['a', 'd', 'e']);
+test('the top three stream counts take the first slots and the rest fold into the fourth', () => {
+  const live = ['e', 'e', 'e', 'd', 'd', 'c'];
+  const providers = flowProviders({ rows: ['a', 'b', 'c', 'd', 'e'].map((id, i) => row(id, 50 - i)), configured, liveProviderIds: live, totalRequests: 240 });
+  const collapsed = visibleFlowProviders(providers, false);
+  assert.deepEqual(collapsed.shown.map((p) => p.id), ['e', 'd', 'c']);
   assert.equal(collapsed.hidden, 2);
-  assert.equal(visibleFlowProviders(providers, true, '').shown.length, 5);
+  assert.deepEqual(visibleFlowProviders(providers, true).shown.map((p) => p.id), ['e', 'd', 'c', 'a', 'b']);
 });
 
 test('layout stacks targets around a centred source and edges join node sides', () => {

@@ -52,18 +52,17 @@ export function flowProviders(sources: FlowSources): FlowProvider[] {
       latencyMs: requests > 0 ? row!.average_latency_ms : null,
       share: sources.totalRequests > 0 ? (requests / sources.totalRequests) * 100 : null,
     };
-  }).sort((left, right) => right.requests - left.requests || left.name.localeCompare(right.name));
+  }).sort((left, right) => right.active - left.active || right.requests - left.requests || left.name.localeCompare(right.name));
 }
 
+/** Providers arrive ranked; collapsing keeps the top ranks and folds the rest into the last slot. */
 export function visibleFlowProviders(
   providers: readonly FlowProvider[],
   expanded: boolean,
-  selectedId: string,
 ): { shown: FlowProvider[]; hidden: number } {
   if (expanded || providers.length <= COLLAPSED_PROVIDER_SLOTS) return { shown: [...providers], hidden: 0 };
-  const rank = (provider: FlowProvider) => (provider.id === selectedId ? 2 : provider.active > 0 ? 1 : 0);
-  const keep = new Set([...providers].sort((left, right) => rank(right) - rank(left)).slice(0, COLLAPSED_PROVIDER_SLOTS - 1));
-  return { shown: providers.filter((provider) => keep.has(provider)), hidden: providers.length - keep.size };
+  const shown = providers.slice(0, COLLAPSED_PROVIDER_SLOTS - 1);
+  return { shown, hidden: providers.length - shown.length };
 }
 
 export interface FlowBox {
