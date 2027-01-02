@@ -4,6 +4,7 @@ Each release has full notes in [`docs/releases/`](docs/releases/). Versions with
 
 ## Unreleased
 
+- **Security:** a deeply nested JSON body sent with a valid API key could crash the gateway. Updated `serde_json`, `rustls`, `zstd` and other crates with published advisories.
 - Layout checks and ESLint cover every dashboard component in CI.
 - Added the security policy, contribution guide and dependency checks.
 

@@ -28,6 +28,7 @@ mod key_rotation;
 mod key_rpm;
 mod model_effort;
 mod nested_combo;
+mod nested_json_body;
 mod opencode_passthrough;
 mod opencode_unknown_protocol;
 mod protocol_selection;
