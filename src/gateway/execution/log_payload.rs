@@ -63,6 +63,8 @@ impl<'a> RequestLogPayload<'a> {
             cache_input_tokens: None,
             reasoning_effort: self.reasoning_effort.clone(),
             error: Some(error),
+            first_output_ms: None,
+            records_attempt: true,
         }
     }
 
@@ -101,6 +103,8 @@ impl<'a> RequestLogPayload<'a> {
             cache_input_tokens,
             reasoning_effort: self.reasoning_effort.clone(),
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         }
     }
 }

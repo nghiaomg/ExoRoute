@@ -23,4 +23,8 @@ pub struct RequestLogRecord {
     pub reasoning_effort: Option<String>,
     pub cost_micro_usd: Option<i64>,
     pub error: Option<String>,
+    /// Milliseconds to the first streamed output; `None` when not measured.
+    pub first_output_ms: Option<i64>,
+    /// False when the record only summarizes attempts already logged.
+    pub records_attempt: bool,
 }

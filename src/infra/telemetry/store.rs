@@ -22,7 +22,13 @@ pub(super) async fn persist_batch(
                         db::request_log_api_key_index_key(api_key_id, &now, &record.id)
                     })
                     .transpose()?;
-                logs.push((record.id.clone(), stored, index, api_key_index));
+                logs.push((
+                    record.id.clone(),
+                    stored,
+                    index,
+                    api_key_index,
+                    record.records_attempt,
+                ));
             }
             TelemetryMessage::ApiKeyUsage(api_key_id) => {
                 let count = api_key_counts.entry(api_key_id.clone()).or_default();
@@ -69,7 +75,7 @@ pub(super) async fn persist_batch(
         let mut added = 0_i64;
         let cursors = rollup::ExpiryCursors::load(transaction)?;
         let mut rollups = rollup::RollupBatch::default();
-        for (id, record, index_key, api_key_index) in &logs {
+        for (id, record, index_key, api_key_index, records_attempt) in &logs {
             match transaction.get::<Record>(Table::RequestLogs, id)? {
                 Some(existing) => {
                     // A later attempt of the same client request replaces the
@@ -91,6 +97,7 @@ pub(super) async fn persist_batch(
                         Field::Text(existing.text("created_at")?.to_owned()),
                     );
                     updated.insert("attempts", Field::I64(attempts));
+                    super::attempts::carry_attempts(&existing, &mut updated, *records_attempt)?;
                     let updated = rollup::attribute_row(
                         &mut rollups,
                         Some(&existing),
@@ -263,6 +270,7 @@ pub(super) fn request_log_record(
         .with("cost_micro_usd", optional_i64(record.cost_micro_usd))
         .with("error", optional_text(&record.error))
         .with("attempts", Field::I64(1))
+        .with("first_output_ms", optional_i64(record.first_output_ms))
         .with("created_at", Field::Text(created_at.to_owned())))
 }
 
@@ -371,6 +379,8 @@ mod tests {
             reasoning_effort: None,
             cost_micro_usd: None,
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         };
         persist_batch(
             &database.db,

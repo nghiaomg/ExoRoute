@@ -110,6 +110,8 @@ async fn model_breakdown_splits_one_model_by_serving_provider() {
             reasoning_effort: None,
             cost_micro_usd: None,
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         });
     }
     telemetry.flush().await.expect("flush telemetry");
@@ -186,6 +188,8 @@ async fn statistics_flag_history_that_covers_fewer_requests_than_the_totals() {
         reasoning_effort: None,
         cost_micro_usd: None,
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     });
     telemetry.flush().await.expect("flush telemetry");
 

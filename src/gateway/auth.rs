@@ -217,6 +217,8 @@ mod tests {
             reasoning_effort: None,
             cost_micro_usd: Some(250),
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         });
         state.telemetry().flush().await.expect("flush telemetry");
 

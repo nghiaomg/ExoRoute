@@ -35,6 +35,8 @@ mod api_key_model_metrics_tests {
             reasoning_effort: None,
             cost_micro_usd: Some(0),
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         }
     }
 
@@ -112,6 +114,8 @@ mod api_key_history_metrics_tests {
             reasoning_effort: None,
             cost_micro_usd: cost,
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         }
     }
 

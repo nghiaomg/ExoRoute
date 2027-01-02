@@ -308,6 +308,8 @@ fn log_preparation_rejection(
             reasoning_effort: None,
             cost_micro_usd: None,
             error: Some(message),
+            first_output_ms: None,
+            records_attempt: true,
         },
     );
 }

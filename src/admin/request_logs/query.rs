@@ -296,6 +296,9 @@ pub(crate) async fn list_requests(
                             "reasoning_effort": record.optional_text("reasoning_effort")?,
                             "cost_micro_usd": record.optional_integer("cost_micro_usd")?,
                             "error": record.optional_text("error")?,
+                            "first_output_ms": record.optional_integer("first_output_ms")?,
+                            "attempts": record.optional_integer("attempts")?,
+                            "attempt_log": crate::infra::telemetry::attempt_log(&record)?,
                             "created_at": created_at_iso
                         }),
                         created_at,

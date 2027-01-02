@@ -1,3 +1,13 @@
+export interface RequestAttempt {
+  provider_id?: string | null;
+  provider_credential_id?: string | null;
+  model: string;
+  upstream_protocol: string;
+  status: number;
+  at_ms: number;
+  error?: string | null;
+}
+
 export interface RequestLog {
   id?: string;
   request_id?: string;
@@ -21,6 +31,9 @@ export interface RequestLog {
   proxy_name?: string | null;
   cost_micro_usd?: number | null;
   error?: string | null;
+  first_output_ms?: number | null;
+  attempts?: number | null;
+  attempt_log?: RequestAttempt[];
   created_at: string;
 }
 

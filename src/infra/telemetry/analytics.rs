@@ -87,6 +87,11 @@ impl super::RequestAnalytics {
         );
     }
 
+    pub fn first_output_ms(&self) -> Option<i64> {
+        let value = self.inner.first_output_ms.load(Ordering::Acquire);
+        (value > 0).then_some(value)
+    }
+
     pub fn defer_completion(&self) {
         self.inner.deferred.store(true, Ordering::Release);
     }

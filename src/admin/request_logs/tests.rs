@@ -414,6 +414,8 @@ async fn finished_live_rows_carry_the_proxy_id_and_its_name() {
         reasoning_effort: None,
         cost_micro_usd: None,
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     };
     live.update_log(&record);
     drop(live);

@@ -141,6 +141,6 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
       <span class="mt-3 block text-xs text-muted tabular-nums" aria-live="polite">{store.loading() || store.loadingMore() ? props.tr('Loading…') : props.tr('{count} rows', { count: store.visibleRows().length })}</span>
     </section>
 
-    <RequestDetailDrawerSolid row={store.detailRow()} providerName={store.detailRow() ? providerLabel(store.detailRow()!) : undefined} tr={props.tr} locale={props.locale} onClose={store.closeDetail} />
+    <RequestDetailDrawerSolid providerNames={store.providerNameById()} row={store.detailRow()} providerName={store.detailRow() ? providerLabel(store.detailRow()!) : undefined} tr={props.tr} locale={props.locale} onClose={store.closeDetail} />
   </div>;
 }

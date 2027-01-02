@@ -4,7 +4,7 @@ import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../li
 import { formatCostMicroUsd, formatCount, formatDate, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { modalLayer } from '../../lib/ui/modal-layer';
-import { curlCommand, headerGroups, REQUEST_DRAWER_TABS, requestDocument, responseDocument, timingSegments, type RequestDrawerTab } from '../../lib/requests/request-detail';
+import { attemptSteps, curlCommand, detailGroups, outputTokensPerSecond, REQUEST_DRAWER_TABS, requestDocument, responseDocument, timingSegments, type RequestDrawerTab } from '../../lib/requests/request-detail';
 import { isLiveRequest, type RequestLiveRow, type RequestLog } from '../../lib/types';
 import '../../styles/dialog.css';
 import './request-detail-drawer.css';
@@ -17,6 +17,7 @@ const CHIP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] bor
 interface RequestDetailDrawerSolidProps {
   row: RequestLog | RequestLiveRow | null;
   providerName?: string;
+  providerNames?: ReadonlyMap<string, string>;
   tr: Translate;
   locale: Locale;
   onClose: () => void;
@@ -88,16 +89,20 @@ export default function RequestDetailDrawerSolid(props: RequestDetailDrawerSolid
           <Show when={(row.status ?? 0) >= 400}><div class="error-box mb-3"><strong>{statusText(row)}</strong><br />{row.error ?? props.tr('Response')}</div></Show>
           <div class="mb-3 flex flex-wrap gap-1.5"><span class={CHIP}>{formatCount(row.input_tokens ?? 0, props.locale)} in</span><span class={CHIP}>{formatCount(row.output_tokens ?? 0, props.locale)} out</span><span class={CHIP}>{formatCostMicroUsd(row.cost_micro_usd, props.locale)}</span></div><pre class="json-block">{JSON.stringify(responseDocument(row), null, 2)}</pre>
         </Show>
-        <Show when={tab() === 'headers'}>
-          <For each={headerGroups(row, props.providerName ?? row.provider_id ?? '—')}>{(group) => <><div class="mt-3.5 mb-1.5 text-micro font-semibold tracking-[0.04em] text-ink-2 uppercase first:mt-0">{props.tr(group.titleKey)}</div><div class="w-full min-w-0 max-w-full overflow-x-auto"><table><thead><tr><th scope="col">{props.tr('Headers')}</th><th scope="col">{props.tr('Request')}</th></tr></thead><tbody><For each={group.rows}>{([name, value]) => <tr><td class="text-[12px] [font-family:var(--mono)]">{name}</td><td class="text-[12px] [overflow-wrap:anywhere] [font-family:var(--mono)]">{value}</td></tr>}</For></tbody></table></div></>}</For>
+        <Show when={tab() === 'details'}>
+          <For each={detailGroups(row, props.providerName ?? row.provider_id ?? '—')}>{(group) => <><div class="mt-3.5 mb-1.5 text-micro font-semibold tracking-[0.04em] text-ink-2 uppercase first:mt-0">{props.tr(group.titleKey)}</div><div class="w-full min-w-0 max-w-full overflow-x-auto"><table><thead><tr><th scope="col">{props.tr('Field')}</th><th scope="col">{props.tr('Value')}</th></tr></thead><tbody><For each={group.rows}>{([name, value]) => <tr><td class="text-[12px]">{props.tr(name)}</td><td class="text-[12px] [overflow-wrap:anywhere] [font-family:var(--mono)]">{value}</td></tr>}</For></tbody></table></div></>}</For>
         </Show>
         <Show when={tab() === 'timing'}>
           <div class="mb-2 flex min-w-0 items-center justify-between gap-2"><strong>{props.tr('Timing')}</strong><strong class="text-[13px] [font-family:var(--mono)]">{durationLabel(row)}</strong></div><div class="timing-stack" role="img" aria-label={props.tr('Timing')}><For each={timingSegments(row)}>{(segment) => <span class={`tone-${segment.tone}`} style={{ width: `${segment.percent}%` }} title={props.tr(segment.labelKey)} />}</For></div>
           <For each={timingSegments(row)}>{(segment) => <div class="flex items-center justify-between gap-2 border-b border-rule py-1.5 text-[12px] last:border-b-0"><span class="inline-flex items-center gap-[7px] text-ink-2"><span class={`size-[9px] rounded-[2px] bg-accent tone-${segment.tone}`} />{props.tr(segment.labelKey)}</span><span class="text-[13px] [font-family:var(--mono)]">{segment.ms} ms · {segment.percent}%</span></div>}</For>
-          <div class="h-px bg-rule" /><dl class="kv"><div><dt>{props.tr('Retry')}</dt><dd>{isLiveRequest(row) ? '—' : (row.status ?? 0) >= 400 ? props.tr('Failed') : 0}</dd></div></dl><p class="mt-3 text-[12px] leading-[1.5] text-muted">{props.tr('Timing is estimated from total latency.')}</p>
+          <dl class="kv mt-2"><Show when={row.first_output_ms != null}><div><dt>{props.tr('Time to first output')}</dt><dd>{formatCount(row.first_output_ms ?? 0, props.locale)} ms</dd></div></Show><Show when={outputTokensPerSecond(row) != null}><div><dt>{props.tr('Output speed')}</dt><dd>{props.tr('{count} tokens/s', { count: outputTokensPerSecond(row) ?? 0 })}</dd></div></Show></dl>
+          <Show when={attemptSteps(row).length > 1}>
+            <h3 class="field-label mt-4 mb-2">{props.tr('Attempts')}</h3>
+            <ol class="m-0 grid list-none gap-2 p-0"><For each={attemptSteps(row)}>{(step) => <li class="rounded-[8px] border border-rule px-3 py-2 text-[12px]"><div class="flex items-center justify-between gap-2"><span class="font-medium text-ink">{props.tr('Attempt {number}', { number: step.number })} · {props.providerNames?.get(step.provider_id ?? '') ?? step.provider_id ?? '—'}</span><span class={`[font-family:var(--mono)] ${step.status >= 200 && step.status < 300 ? 'text-ok' : 'text-fail'}`}>{step.status} · {formatCount(step.ms, props.locale)} ms</span></div><div class="text-muted">{step.model}</div><Show when={step.error}><div class="mt-1 break-words text-fail">{step.error}</div></Show></li>}</For></ol>
+          </Show><Show when={row.first_output_ms == null && !isLiveRequest(row)}><p class="mt-3 text-[12px] leading-[1.5] text-muted">{props.tr('First output was not measured for this request.')}</p></Show>
         </Show>
       </div>
-      <div class="modal-actions"><button class={buttonClass('ghost')} type="button" onClick={() => void copy(curlCommand(row))}>{props.tr('Copy cURL')}</button><span class="mr-auto grow" /><button class={buttonClass()} type="button" onClick={close}>{props.tr('Close')}</button><button class={buttonClass('solid')} type="button" onClick={() => void copy(requestId())}>{props.tr('Copy ID')}</button></div>
+      <div class="modal-actions"><button class={buttonClass('ghost')} type="button" onClick={() => void copy(curlCommand(row))}>{props.tr('Copy example cURL')}</button><span class="mr-auto grow" /><button class={buttonClass()} type="button" onClick={close}>{props.tr('Close')}</button><button class={buttonClass('solid')} type="button" onClick={() => void copy(requestId())}>{props.tr('Copy ID')}</button></div>
     </dialog>;
   }}</Show>;
 }

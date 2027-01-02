@@ -413,6 +413,8 @@ pub(super) async fn final_failure_response(
             cache_input_tokens: None,
             reasoning_effort: None,
             error: Some(&failures.last_error),
+            first_output_ms: None,
+            records_attempt: true,
         },
     );
     let client_error = failures

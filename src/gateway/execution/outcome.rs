@@ -75,14 +75,17 @@ pub(super) async fn all_credentials_rejected(
     log_request(
         &attempt.scope.state,
         Some(live),
-        log.provider_failure(
-            &attempt.provider.id,
-            attempt.upstream_protocol,
-            failures.selected_credential_id.as_deref(),
-            status,
-            &failures.last_error,
-            attempt.target_model,
-        ),
+        GatewayRequestLog {
+            records_attempt: false,
+            ..log.provider_failure(
+                &attempt.provider.id,
+                attempt.upstream_protocol,
+                failures.selected_credential_id.as_deref(),
+                status,
+                &failures.last_error,
+                attempt.target_model,
+            )
+        },
     );
     // These explicit 4xx responses reject the request, so trying the next
     // configured provider cannot duplicate a completed inference.

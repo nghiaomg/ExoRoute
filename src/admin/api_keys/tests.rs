@@ -549,6 +549,8 @@ fn usage_log(id: &str, key_id: &str, model: &str) -> crate::state::RequestLogRec
         reasoning_effort: None,
         cost_micro_usd: Some(250),
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     }
 }
 

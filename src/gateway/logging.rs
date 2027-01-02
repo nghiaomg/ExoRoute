@@ -27,6 +27,8 @@ pub struct GatewayRequestLog<'a> {
     pub(super) reasoning_effort: Option<String>,
     pub(super) cost_micro_usd: Option<i64>,
     pub(super) error: Option<&'a str>,
+    pub(super) first_output_ms: Option<i64>,
+    pub(super) records_attempt: bool,
 }
 
 /// Records one bounded gateway request-log entry.
@@ -73,6 +75,8 @@ pub fn log_request(
         error: record
             .error
             .map(|value| value.chars().take(MAX_REQUEST_LOG_ERROR_CHARS).collect()),
+        first_output_ms: record.first_output_ms,
+        records_attempt: record.records_attempt,
     };
     if let Some(live) = live {
         live.update_log(&request_log);

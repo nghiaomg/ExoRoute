@@ -127,6 +127,8 @@ fn log(id: &str, key_id: &str, model: &str) -> RequestLogRecord {
         reasoning_effort: None,
         cost_micro_usd: Some(500),
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     }
 }
 

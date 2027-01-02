@@ -41,6 +41,8 @@ async fn model_breakdown_endpoint_shapes_cache_metrics_and_not_found() {
         reasoning_effort: None,
         cost_micro_usd: Some(12),
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     };
     telemetry.enqueue_request_log(row);
     telemetry.flush().await.expect("flush model telemetry");
@@ -106,6 +108,8 @@ async fn paginated_api_key_list_attaches_single_pass_model_metrics() {
             reasoning_effort: None,
             cost_micro_usd: Some(50),
             error: None,
+            first_output_ms: None,
+            records_attempt: true,
         };
     telemetry.enqueue_request_log(make_log("m-a-1", "key-a", "model-a", 200));
     telemetry.enqueue_request_log(make_log("m-a-2", "key-a", "model-a", 500));

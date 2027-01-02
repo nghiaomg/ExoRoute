@@ -100,6 +100,11 @@ fn log_abandoned_stream(log: &StreamLog) {
             // usage event, so the cost stays unknown.
             cost_micro_usd: None,
             error: Some(error),
+            first_output_ms: log
+                .analytics
+                .as_ref()
+                .and_then(RequestAnalytics::first_output_ms),
+            records_attempt: true,
         },
     );
 }
@@ -155,6 +160,11 @@ pub(crate) async fn log_failed_stream(
             reasoning_effort: log.reasoning_effort.clone(),
             cost_micro_usd: None,
             error: Some(error),
+            first_output_ms: log
+                .analytics
+                .as_ref()
+                .and_then(RequestAnalytics::first_output_ms),
+            records_attempt: true,
         },
     );
 }
@@ -202,6 +212,11 @@ pub(crate) async fn log_completed_stream(
             reasoning_effort: log.reasoning_effort.clone(),
             cost_micro_usd,
             error: None,
+            first_output_ms: log
+                .analytics
+                .as_ref()
+                .and_then(RequestAnalytics::first_output_ms),
+            records_attempt: true,
         },
     );
 }

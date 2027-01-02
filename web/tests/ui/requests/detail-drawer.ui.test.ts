@@ -40,9 +40,9 @@ const subqRow: RequestLog = {
   created_at: new Date().toISOString(),
 };
 
-function setup() {
+function setup(rows: RequestLog[] = [row, subqRow]) {
   vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async () => {});
-  vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [row, subqRow], next_cursor: null, page_size: 50 });
+  vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: rows, next_cursor: null, page_size: 50 });
   vi.spyOn(providerApi, 'providers').mockResolvedValue([
     { id: 'p-anthropic', name: 'Model relay', adapter_id: 'openrouter' } as never,
     { id: 'p-subq', name: 'SubQ', adapter_id: 'subq' } as never,
@@ -64,7 +64,7 @@ describe('requests detail drawer', () => {
     expect(dialog.textContent).toContain('provider exploded');
   });
 
-  test('switches to response, headers and timing panels', async () => {
+  test('switches to response, details and timing panels', async () => {
     setup();
     await fireEvent.click((await screen.findByText('anthropic/claude')).closest('tr') as HTMLElement);
     const dialog = await screen.findByRole('dialog');
@@ -72,7 +72,7 @@ describe('requests detail drawer', () => {
     await fireEvent.click(screen.getByRole('tab', { name: 'Response' }));
     expect(dialog.querySelector('.error-box')?.textContent).toContain('provider exploded');
 
-    await fireEvent.click(screen.getByRole('tab', { name: 'Headers' }));
+    await fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(dialog.querySelectorAll('table').length).toBe(2);
 
     await fireEvent.click(screen.getByRole('tab', { name: 'Timing' }));
@@ -108,5 +108,20 @@ describe('requests detail drawer', () => {
     const target = await screen.findByText('subq-savant-1.4');
     const logo = target.closest('tr')?.querySelector('img.req-model-logo');
     expect(decodeURIComponent(logo?.getAttribute('src') ?? '')).toContain("aria-label='SubQ'");
+  });
+
+  test('lists each attempt of a failed-over request', async () => {
+    setup([{ ...row, status: 200, error: null, first_output_ms: 4000, attempt_log: [
+      { provider_id: 'p-subq', model: 'first', upstream_protocol: 'messages', status: 502, at_ms: 1000, error: 'upstream down' },
+      { provider_id: 'p-anthropic', model: 'second', upstream_protocol: 'messages', status: 200, at_ms: 5000 },
+    ] }]);
+    await fireEvent.click((await screen.findByText('anthropic/claude')).closest('tr') as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    await fireEvent.click(screen.getByRole('tab', { name: 'Timing' }));
+    const steps = dialog.querySelectorAll('ol li');
+    expect(steps.length).toBe(2);
+    expect(steps[0].textContent).toContain('SubQ');
+    expect(steps[0].textContent).toContain('upstream down');
+    expect(steps[1].textContent).toContain('Model relay');
   });
 });

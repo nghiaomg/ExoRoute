@@ -44,5 +44,7 @@ pub(super) fn live_test_record(request_id: &str, provider_id: Option<&str>) -> R
         reasoning_effort: None,
         cost_micro_usd: None,
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     }
 }

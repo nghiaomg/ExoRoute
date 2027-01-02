@@ -60,5 +60,7 @@ pub(super) fn history_row(
         reasoning_effort: None,
         cost_micro_usd,
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     }
 }

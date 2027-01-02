@@ -39,6 +39,8 @@ fn enqueue_request(telemetry: &Telemetry, index: usize) {
         reasoning_effort: Some("high".to_owned()),
         cost_micro_usd: Some(125_000),
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     });
     telemetry.record_provider_usage("cred-1".to_owned(), Some(125_000), Some(10), Some(4));
 }
@@ -174,6 +176,8 @@ async fn telemetry_persists_log_usage_and_statistics_in_one_backend() {
         reasoning_effort: Some("high".to_owned()),
         cost_micro_usd: Some(125_000),
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     });
     telemetry.flush().await.expect("flush telemetry");
 
@@ -272,6 +276,8 @@ async fn request_logs_survive_telemetry_and_database_restart() {
         reasoning_effort: None,
         cost_micro_usd: None,
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     });
     telemetry
         .shutdown(Duration::from_secs(2))

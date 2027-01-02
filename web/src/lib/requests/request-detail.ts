@@ -1,13 +1,13 @@
-import type { RequestLog, RequestLiveRow } from '../types';
+import type { RequestAttempt, RequestLog, RequestLiveRow } from '../types';
 import { isLiveRequest } from '../types';
 import { formatCount, gatewayOrigin } from '../format';
 
-export type RequestDrawerTab = 'request' | 'response' | 'headers' | 'timing';
+export type RequestDrawerTab = 'request' | 'response' | 'details' | 'timing';
 
 export const REQUEST_DRAWER_TABS: ReadonlyArray<{ id: RequestDrawerTab; labelKey: string }> = [
   { id: 'request', labelKey: 'Request' },
   { id: 'response', labelKey: 'Response' },
-  { id: 'headers', labelKey: 'Headers' },
+  { id: 'details', labelKey: 'Details' },
   { id: 'timing', labelKey: 'Timing' },
 ];
 
@@ -29,7 +29,6 @@ export function requestDocument(row: RequestLog | RequestLiveRow): Record<string
     provider: row.provider_id ?? null,
     api_key: row.api_key_name ?? null,
     endpoint: endpointFor(row),
-    stream: Boolean(row.cached_tokens),
     reasoning_effort: row.reasoning_effort ?? null,
   };
 }
@@ -47,55 +46,70 @@ export function responseDocument(row: RequestLog | RequestLiveRow): Record<strin
   };
 }
 
-export function headerGroups(row: RequestLog | RequestLiveRow, providerName: string): Array<{ titleKey: string; rows: Array<[string, string]> }> {
-  const requestId = row.request_id ?? row.id ?? '—';
+export function detailGroups(row: RequestLog | RequestLiveRow, providerName: string): Array<{ titleKey: string; rows: Array<[string, string]> }> {
   return [
     {
-      titleKey: 'Headers',
+      titleKey: 'Routing',
       rows: [
-        ['X-ExoRoute-Request-Id', requestId],
-        ['X-ExoRoute-Model', row.model],
-        ['X-ExoRoute-Combo', row.route_alias ?? '(direct)'],
-        ['X-ExoRoute-Provider', row.provider_id ?? '—'],
-        ['X-ExoRoute-Key', row.api_key_name ?? '—'],
-        ['X-ExoRoute-Protocol', row.client_protocol ?? '—'],
+        ['Model', row.model],
+        ['Combo', row.route_alias ?? '—'],
+        ['Provider', providerName],
+        ['API key', row.api_key_name ?? '—'],
+        ['Endpoint', row.client_protocol ?? '—'],
       ],
     },
     {
-      titleKey: 'Headers',
+      titleKey: 'Outcome',
       rows: [
-        ['HTTP Status', String(row.status ?? '—')],
-        ['X-ExoRoute-Provider', providerName],
-        ['X-ExoRoute-Cache', (row.cached_tokens ?? 0) > 0 ? 'partial-hit' : 'none'],
-        ['X-ExoRoute-Duration-Ms', String(row.duration_ms ?? '—')],
-        ['X-ExoRoute-Tokens-In', formatCount(row.input_tokens ?? 0, 'en')],
-        ['X-ExoRoute-Tokens-Out', formatCount(row.output_tokens ?? 0, 'en')],
+        ['Status', String(row.status ?? '—')],
+        ['Input tokens', formatCount(row.input_tokens ?? 0, 'en')],
+        ['Output tokens', formatCount(row.output_tokens ?? 0, 'en')],
+        ['Cached tokens', formatCount(row.cached_tokens ?? 0, 'en')],
       ],
     },
   ];
 }
 
-interface TimingSegment { labelKey: string; ms: number; percent: number; tone: 0 | 1 | 2 }
+export interface TimingSegment { labelKey: string; ms: number; percent: number; tone: 0 | 1 | 2 }
 
+export interface AttemptStep extends RequestAttempt { number: number; ms: number }
+
+/** The attempts of a failed-over request, each with its own duration. */
+export function attemptSteps(row: RequestLog | RequestLiveRow): AttemptStep[] {
+  const attempts = row.attempt_log ?? [];
+  return attempts.map((attempt, index) => ({
+    ...attempt,
+    number: index + 1,
+    ms: Math.max(0, attempt.at_ms - (attempts[index - 1]?.at_ms ?? 0)),
+  }));
+}
+
+/** Measured phases of one request; nothing here is estimated. */
 export function timingSegments(row: RequestLog | RequestLiveRow): TimingSegment[] {
-  const total = Math.max(1, row.duration_ms ?? 1);
-  const auth = Math.max(2, Math.round(total * 0.05));
-  const connect = Math.max(3, Math.round(total * 0.15));
-  const ttfb = Math.max(5, Math.round(total * 0.35));
-  const read = Math.max(1, total - auth - connect - ttfb);
-  const raw: Array<[string, number, 0 | 1 | 2]> = [
-    ['Queue & auth', auth, 0],
-    ['Provider connect', connect, 1],
-    ['Time to first byte', ttfb, 1],
-    ['Read & convert', read, 2],
-  ];
-  return raw.map(([labelKey, ms, tone]) => ({ labelKey, ms, percent: Math.round((ms / total) * 1000) / 10, tone }));
+  const total = Math.max(0, row.duration_ms ?? 0);
+  const attempts = row.attempt_log ?? [];
+  const prior = Math.min(total, Math.max(0, attempts[attempts.length - 2]?.at_ms ?? 0));
+  const firstOutput = row.first_output_ms == null ? null : Math.min(total, Math.max(prior, row.first_output_ms));
+  const raw: Array<[string, number, 0 | 1 | 2]> = [];
+  if (prior > 0) raw.push(['Failed attempts', prior, 0]);
+  if (firstOutput != null) {
+    raw.push(['Waiting for first output', firstOutput - prior, 1], ['Streaming', total - firstOutput, 2]);
+  } else {
+    raw.push([prior > 0 ? 'Final attempt' : 'Total', total - prior, 1]);
+  }
+  return raw.map(([labelKey, ms, tone]) => ({ labelKey, ms, percent: total ? Math.round((ms / total) * 1000) / 10 : 0, tone }));
+}
+
+/** Output tokens per second while the reply streamed, when measured. */
+export function outputTokensPerSecond(row: RequestLog | RequestLiveRow): number | null {
+  const streamingMs = (row.duration_ms ?? 0) - (row.first_output_ms ?? Number.POSITIVE_INFINITY);
+  if (!row.output_tokens || streamingMs <= 0) return null;
+  return Math.round((row.output_tokens / streamingMs) * 10000) / 10;
 }
 
 export function curlCommand(row: RequestLog | RequestLiveRow): string {
   const body = {
     model: row.model,
-    stream: Boolean(row.cached_tokens),
     messages: [{ role: 'user', content: 'Hello' }],
     max_tokens: 1024,
   };

@@ -16,6 +16,7 @@ use tokio::sync::{Mutex as AsyncMutex, mpsc, oneshot};
 mod aggregate;
 mod analytics;
 pub(crate) mod api_key_metrics;
+mod attempts;
 pub(crate) mod history;
 mod key_statistics;
 mod maintenance;
@@ -28,6 +29,7 @@ mod store;
 pub(crate) mod traffic;
 mod windows;
 pub(crate) use api_key_metrics::{api_key_history_metrics, api_key_model_metrics};
+pub(crate) use attempts::attempt_log;
 pub(crate) use key_statistics::{key_statistics_models, key_statistics_summary};
 pub(crate) use queries::{
     api_key_statistics_snapshot, api_key_summaries_snapshot, provider_usage_meter_snapshot,

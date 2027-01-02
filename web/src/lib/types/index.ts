@@ -64,6 +64,7 @@ export type {
   RequestLiveEvent,
   RequestLogPage,
   RequestLogFilters,
+  RequestAttempt,
 } from './requests';
 export { isLiveRequest } from './requests';
 export type {

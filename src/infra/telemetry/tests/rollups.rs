@@ -32,6 +32,8 @@ fn rollup_record(
         reasoning_effort: None,
         cost_micro_usd: cost,
         error: None,
+        first_output_ms: None,
+        records_attempt: true,
     }
 }
 
@@ -384,5 +386,70 @@ async fn api_key_list_metrics_from_rollups_match_the_row_scan() {
     assert_eq!(rolled.known_cost_micro_usd, 800);
     assert_eq!(rolled.missing_cost_events, 1);
 
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn a_failed_over_request_keeps_each_attempt_and_no_summary() {
+    let (database, path) = test_db().await;
+    let mut failed = rollup_record("row-trail", 502, None, None);
+    failed.provider_id = Some("provider-a".to_owned());
+    failed.duration_ms = 30;
+    failed.error = Some("x".repeat(1_000));
+    let mut served = rollup_record("row-trail", 200, None, None);
+    served.provider_id = Some("provider-b".to_owned());
+    served.duration_ms = 90;
+    served.first_output_ms = Some(70);
+    let mut summary = rollup_record("row-trail", 200, None, None);
+    summary.duration_ms = 95;
+    summary.records_attempt = false;
+    for record in [failed, served, summary] {
+        store::persist_batch(&database, &[TelemetryMessage::RequestLog(Box::new(record))])
+            .await
+            .expect("persist attempt");
+    }
+
+    let row = database
+        .read(|transaction| transaction.get::<Record>(Table::RequestLogs, "row-trail"))
+        .await
+        .expect("read row")
+        .expect("row exists");
+    let trail = attempt_log(&row).expect("valid attempt log");
+    let seen: Vec<_> = trail
+        .iter()
+        .map(|entry| {
+            (
+                entry.provider_id.as_deref(),
+                entry.status,
+                entry.at_ms,
+                entry.error.as_ref().map(String::len),
+            )
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        vec![
+            (Some("provider-a"), 502, 30, Some(256)),
+            (Some("provider-b"), 200, 90, None),
+        ]
+    );
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn a_single_attempt_stores_no_attempt_log() {
+    let (database, path) = test_db().await;
+    let record = rollup_record("row-single", 200, None, None);
+    store::persist_batch(&database, &[TelemetryMessage::RequestLog(Box::new(record))])
+        .await
+        .expect("persist");
+    let row = database
+        .read(|transaction| transaction.get::<Record>(Table::RequestLogs, "row-single"))
+        .await
+        .expect("read row")
+        .expect("row exists");
+    assert!(row.field("attempt_log").is_none());
+    drop(database);
     remove_test_database(&path);
 }
