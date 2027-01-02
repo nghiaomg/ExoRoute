@@ -2184,4 +2184,9 @@ export const en = {
   "Temporary chat": "Temporary chat",
   "Export as Markdown": "Export as Markdown",
   "Export as JSON": "Export as JSON",
+  "Compare models": "Compare models",
+  "Add model to compare": "Add model to compare",
+  "Prompt to compare": "Prompt to compare",
+  "Send to all": "Send to all",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.",
 } as const;

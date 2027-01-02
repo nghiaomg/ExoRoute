@@ -2193,4 +2193,9 @@ export const ko: Catalog = {
   "Temporary chat": "임시 채팅",
   "Export as Markdown": "Markdown으로 내보내기",
   "Export as JSON": "JSON으로 내보내기",
+  "Compare models": "모델 비교",
+  "Add model to compare": "비교할 모델 추가",
+  "Prompt to compare": "비교할 프롬프트",
+  "Send to all": "모두에게 보내기",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "모델 2~4개를 선택하세요. 각 답변은 별도 과금 요청이며 비교 결과는 저장되지 않습니다.",
 };

@@ -2193,4 +2193,9 @@ export const ja: Catalog = {
   "Temporary chat": "一時チャット",
   "Export as Markdown": "Markdownで書き出す",
   "Export as JSON": "JSONで書き出す",
+  "Compare models": "モデルを比較",
+  "Add model to compare": "比較するモデルを追加",
+  "Prompt to compare": "比較するプロンプト",
+  "Send to all": "すべてに送信",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "モデルを2〜4個選んでください。各回答は個別に課金されるリクエストです。比較結果は保存されません。",
 };

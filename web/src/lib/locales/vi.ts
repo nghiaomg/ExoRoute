@@ -2188,4 +2188,9 @@ export const vi: Record<TranslationKey, string> = {
   "Temporary chat": "Chat tạm thời",
   "Export as Markdown": "Xuất Markdown",
   "Export as JSON": "Xuất JSON",
+  "Compare models": "So sánh model",
+  "Add model to compare": "Thêm model để so sánh",
+  "Prompt to compare": "Prompt để so sánh",
+  "Send to all": "Gửi tất cả",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Chọn 2 đến 4 model. Mỗi câu trả lời là một request tính phí riêng; kết quả so sánh không được lưu.",
 };

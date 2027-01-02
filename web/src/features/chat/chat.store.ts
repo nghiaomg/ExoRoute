@@ -173,8 +173,7 @@ export function createChatStore(
     }
   }
 
-  function buildInput(text: string, history: { role: 'user' | 'assistant'; text: string }[], attachments: ChatAttachmentInput[]): WorkspaceChatInput {
-    const option = selectedOption();
+  function buildInput(text: string, history: { role: 'user' | 'assistant'; text: string }[], attachments: ChatAttachmentInput[], option = selectedOption()): WorkspaceChatInput {
     return {
       provider_id: option?.provider_id ?? '',
       model: option?.model ?? '',
@@ -442,7 +441,7 @@ export function createChatStore(
 
   return {
     dispose, loadChatParameters, saveChatParameters, loadModels, send, regenerate, editMessage, copy, stop, newChat, selectSession, autoGrow, onKeydown, onAttach,
-    selectedOption, modelLabel, resetChatParameters, setSavedId, setTemporary, openSaved, renameSaved, forgetSaved,
+    selectedOption, modelLabel, buildInput, resetChatParameters, setSavedId, setTemporary, openSaved, renameSaved, forgetSaved,
     get sessions() { return state.sessions; },
     set sessions(value: Session[]) { setState('sessions', value); },
     get activeSessionId() { return state.activeSessionId; },

@@ -2193,4 +2193,9 @@ export const pt: Catalog = {
   "Temporary chat": "Conversa temporária",
   "Export as Markdown": "Exportar como Markdown",
   "Export as JSON": "Exportar como JSON",
+  "Compare models": "Comparar modelos",
+  "Add model to compare": "Adicionar modelo para comparar",
+  "Prompt to compare": "Prompt para comparar",
+  "Send to all": "Enviar a todos",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Escolha de 2 a 4 modelos. Cada resposta é uma requisição cobrada à parte; comparações não são salvas.",
 };

@@ -2194,4 +2194,9 @@ export const hi: Catalog = {
   "Temporary chat": "अस्थायी चैट",
   "Export as Markdown": "Markdown के रूप में निर्यात करें",
   "Export as JSON": "JSON के रूप में निर्यात करें",
+  "Compare models": "मॉडल तुलना",
+  "Add model to compare": "तुलना के लिए मॉडल जोड़ें",
+  "Prompt to compare": "तुलना के लिए प्रॉम्प्ट",
+  "Send to all": "सभी को भेजें",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "2 से 4 मॉडल चुनें। हर उत्तर अलग बिल होने वाला अनुरोध है; तुलना सहेजी नहीं जाती।",
 };

@@ -2193,4 +2193,9 @@ export const id: Catalog = {
   "Temporary chat": "Obrolan sementara",
   "Export as Markdown": "Ekspor sebagai Markdown",
   "Export as JSON": "Ekspor sebagai JSON",
+  "Compare models": "Bandingkan model",
+  "Add model to compare": "Tambah model pembanding",
+  "Prompt to compare": "Prompt untuk dibandingkan",
+  "Send to all": "Kirim ke semua",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "Pilih 2 sampai 4 model. Setiap balasan adalah permintaan berbayar terpisah; perbandingan tidak disimpan.",
 };

@@ -2192,4 +2192,9 @@ export const zh: Catalog = {
   "Temporary chat": "临时对话",
   "Export as Markdown": "导出为 Markdown",
   "Export as JSON": "导出为 JSON",
+  "Compare models": "对比模型",
+  "Add model to compare": "添加要对比的模型",
+  "Prompt to compare": "用于对比的提示词",
+  "Send to all": "发送给全部",
+  "Pick 2 to 4 models. Each reply is a separate billed request; comparisons are not saved.": "选择 2 到 4 个模型。每个回复都是单独计费的请求；对比结果不会保存。",
 };

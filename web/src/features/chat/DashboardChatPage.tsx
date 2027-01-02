@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import { MessageSquare, Paperclip, Plus, Send, SlidersHorizontal, Square } from 'lucide-solid';
+import { Columns3, MessageSquare, Paperclip, Plus, Send, SlidersHorizontal, Square } from 'lucide-solid';
 import SelectSearchSolid from '../../components/ui/SelectSearch';
 import { noteDialogClosed, noteDialogOpened, showDashboardToast } from '../../lib/ui/dashboard-ui';
 import { modalLayer } from '../../lib/ui/modal-layer';
@@ -8,6 +8,8 @@ import type { Locale } from '../../lib/i18n';
 import { createChatStore, type ConnectionState } from './chat.store';
 import ChatMessageView from './ChatMessageView';
 import SavedChatsPanel from './SavedChatsPanel';
+import ChatCompare from './ChatCompare';
+import { createCompare } from './chat.compare';
 import { createSavedChats } from './chat.saved';
 import '../../styles/dialog.css';
 import './chat.css';
@@ -21,6 +23,8 @@ export interface DashboardChatPageProps {
 export default function DashboardChatPage(props: DashboardChatPageProps) {
   const store = createChatStore(() => props.tr, props.onConnectionChange, (sessionId) => void saved.persist(sessionId));
   const saved = createSavedChats(store, () => props.tr);
+  const [comparing, setComparing] = createSignal(false);
+  const compare = createCompare(store, () => props.tr);
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
   let layer: ReturnType<typeof modalLayer> | undefined;
 
@@ -59,6 +63,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
   onCleanup(() => {
     layer?.destroy();
     store.dispose();
+    compare.stop();
   });
 
   const viaLabel = () => store.selectedOption()?.provider_id ?? '';
@@ -71,6 +76,10 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
         <p class="m-0 mt-1 text-sm text-muted">{props.tr('Test models through the gateway before wiring them into production.')}</p>
       </div>
       <div class="heading-actions flex shrink-0 items-center gap-2">
+        <button class={`inline-flex h-9 items-center gap-2 rounded-lg border border-rule px-3 text-sm font-medium transition-colors hover:bg-hover ${comparing() ? 'bg-chat-active text-ink' : 'bg-surface text-ink'}`} type="button" aria-pressed={comparing()} onClick={() => setComparing(!comparing())}>
+          <Columns3 size={15} aria-hidden="true" />
+          <span>{props.tr('Compare models')}</span>
+        </button>
         <button class="chat-parameters-button inline-flex h-9 items-center gap-2 rounded-lg border border-rule bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-hover" type="button" onClick={() => { store.paramsOpen = true; }}>
           <SlidersHorizontal size={15} aria-hidden="true" />
           <span>{props.tr('Parameters')}</span>
@@ -78,7 +87,11 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
       </div>
     </header>
 
-    <div class="page-surface chat-surface min-w-0 max-w-full">
+    <Show when={comparing()}>
+      <ChatCompare compare={compare} models={store.modelItems} tr={props.tr} locale={props.locale} onCopy={(text) => void store.copy(text)} />
+    </Show>
+
+    <div class="page-surface chat-surface min-w-0 max-w-full" hidden={comparing()}>
       <div class="chat-layout grid h-[calc(100dvh-12.5rem)] min-h-[28rem] min-w-0 grid-cols-[16rem_minmax(0,1fr)] overflow-hidden rounded-xl border border-rule bg-surface max-[680px]:h-auto max-[680px]:min-h-0 max-[680px]:grid-cols-1">
         <aside class="chat-side flex min-h-0 min-w-0 flex-col border-r border-rule bg-chat-soft max-[680px]:order-2 max-[680px]:border-r-0 max-[680px]:border-t" aria-label={props.tr('Conversations')}>
           <div class="p-3">
