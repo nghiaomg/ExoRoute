@@ -1,0 +1,951 @@
+//! Statistics, history views and API key summaries.
+
+use super::super::rollup::{self, KIND_API_KEY_ROWS, KIND_ROWS};
+use super::super::*;
+use super::support::*;
+use crate::infra::storage::{Field, WriteTxn};
+
+/// Seeds one minute of global usage the way finished requests write it: the
+/// analytics aggregate and the row-attributed rollup that series read.
+fn seed_global_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    counts: Counts,
+    current_minute: i64,
+) -> Result<(), StorageError> {
+    seed_analytics_minute(transaction, minute, 0, "", counts)?;
+    seed_rollup_minute(transaction, minute, KIND_ROWS, "", counts, current_minute)
+}
+
+/// Seeds one minute of one API key's usage, as `seed_global_minute` does.
+fn seed_api_key_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    api_key_id: &str,
+    counts: Counts,
+    current_minute: i64,
+) -> Result<(), StorageError> {
+    seed_analytics_minute(transaction, minute, 1, api_key_id, counts)?;
+    seed_rollup_minute(
+        transaction,
+        minute,
+        KIND_API_KEY_ROWS,
+        api_key_id,
+        counts,
+        current_minute,
+    )
+}
+
+fn seed_analytics_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    kind: i64,
+    id: &str,
+    counts: Counts,
+) -> Result<(), StorageError> {
+    let key = minute_key(minute, kind, id)?;
+    transaction.put(Table::UsageMinutes, &key, &counts_record(counts))?;
+    for (window, _) in STATISTICS_RANGES {
+        let aggregate_key = window_key(window, kind, id)?;
+        update_window_counts(transaction, &aggregate_key, window, kind, id, counts)?;
+    }
+    Ok(())
+}
+
+fn seed_rollup_minute(
+    transaction: &mut WriteTxn<'_, '_>,
+    minute: i64,
+    kind: i64,
+    id: &str,
+    counts: Counts,
+    current_minute: i64,
+) -> Result<(), StorageError> {
+    let cursors = rollup::ExpiryCursors::load(transaction)?;
+    let mut batch = rollup::RollupBatch::default();
+    batch.record(
+        minute,
+        &[rollup::Contribution {
+            kind,
+            id: id.to_owned(),
+            counts,
+            series: true,
+        }],
+        rollup::Direction::Add,
+        current_minute,
+    )?;
+    batch.flush(transaction, &cursors)
+}
+
+#[tokio::test]
+async fn model_breakdown_splits_one_model_by_serving_provider() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    // Every row calls the same model through the same route alias; only the
+    // provider that actually served the request differs. The breakdown has to
+    // attribute the usage to that provider instead of collapsing the rows under
+    // the alias.
+    for (id, provider_id, status, input_tokens) in [
+        ("log-provider-a", Some("provider-a"), 200, 10),
+        ("log-provider-b", Some("provider-b"), 500, 4),
+        ("log-without-provider", None, 500, 2),
+    ] {
+        telemetry.enqueue_request_log(RequestLogRecord {
+            id: id.to_owned(),
+            request_id: format!("request-{id}"),
+            route_alias: "shared-combo".to_owned(),
+            route_id: None,
+            provider_id: provider_id.map(str::to_owned),
+            provider_credential_id: None,
+            api_key_id: None,
+            model: "shared/model".to_owned(),
+            client_protocol: "chat_completions".to_owned(),
+            upstream_protocol: Some("chat_completions".to_owned()),
+            proxy_id: None,
+            status,
+            duration_ms: 12,
+            input_tokens: Some(input_tokens),
+            output_tokens: Some(1),
+            cached_tokens: None,
+            cache_input_tokens: None,
+            reasoning_effort: None,
+            cost_micro_usd: None,
+            error: None,
+        });
+    }
+    telemetry.flush().await.expect("flush telemetry");
+
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+    let rows = snapshot["model_breakdown"]
+        .as_array()
+        .expect("model breakdown rows");
+    assert_eq!(rows.len(), 3, "each serving provider keeps its own row");
+    assert!(
+        rows.iter().all(|row| row["model"] == "shared/model"),
+        "the rows stay grouped by model"
+    );
+    let provider_a = rows
+        .iter()
+        .find(|row| row["provider"] == "provider-a")
+        .expect("row for provider A");
+    assert_eq!(provider_a["requests"], 1);
+    assert_eq!(provider_a["input_tokens"], 10);
+    assert_eq!(provider_a["success_rate"], 100.0);
+    let provider_b = rows
+        .iter()
+        .find(|row| row["provider"] == "provider-b")
+        .expect("row for provider B");
+    assert_eq!(provider_b["requests"], 1);
+    assert_eq!(provider_b["input_tokens"], 4);
+    assert_eq!(provider_b["success_rate"], 0.0);
+    let unknown = rows
+        .iter()
+        .find(|row| row["provider"].is_null())
+        .expect("row for a request that never reached a provider");
+    assert_eq!(unknown["requests"], 1);
+    assert_eq!(unknown["input_tokens"], 2);
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn statistics_flag_history_that_covers_fewer_requests_than_the_totals() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    // The rollup counts three requests while only one request-log row is
+    // retained, which is what a bounded request history looks like once the
+    // retained rows or retention days cover less traffic than the selected
+    // statistics range. The totals stay authoritative; the model breakdown
+    // reports that it covers less.
+    for _ in 0..3 {
+        let analytics = telemetry.start_request("key-1".to_owned());
+        analytics.set_requested_model(Some("provider/model"));
+        analytics.set_token_usage(Some(10), Some(4));
+        analytics.finish(true);
+    }
+    telemetry.enqueue_request_log(RequestLogRecord {
+        id: "log-retained".to_owned(),
+        request_id: "request-retained".to_owned(),
+        route_alias: "default".to_owned(),
+        route_id: None,
+        provider_id: Some("provider".to_owned()),
+        provider_credential_id: None,
+        api_key_id: Some("key-1".to_owned()),
+        model: "provider/model".to_owned(),
+        client_protocol: "chat_completions".to_owned(),
+        upstream_protocol: Some("chat_completions".to_owned()),
+        proxy_id: None,
+        status: 200,
+        duration_ms: 12,
+        input_tokens: Some(10),
+        output_tokens: Some(4),
+        cached_tokens: None,
+        cache_input_tokens: None,
+        reasoning_effort: None,
+        cost_micro_usd: None,
+        error: None,
+    });
+    telemetry.flush().await.expect("flush telemetry");
+
+    let snapshot = statistics_snapshot(&database, "30d", 30 * 24 * 60, &telemetry)
+        .await
+        .expect("statistics snapshot");
+    assert_eq!(snapshot["total_requests"], 3);
+    assert_eq!(snapshot["logged_requests"], 1);
+    assert_eq!(snapshot["model_breakdown_incomplete"], true);
+    assert_eq!(snapshot["route_breakdown_incomplete"], true);
+    assert_eq!(snapshot["route_breakdown_truncated"], false);
+    assert_eq!(snapshot["model_breakdown_truncated"], false);
+    assert_eq!(
+        snapshot["model_breakdown"][0]["requests"], 1,
+        "the retained history is reported as-is"
+    );
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn history_views_group_retained_rows_by_provider_status_cost_and_latency() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    // Three retained rows: two served by provider-a (one fast, one mid), and one
+    // that failed at provider-b after a slow response and reported no cost.
+    for (id, route_alias, provider, key, status, duration_ms, cost) in [
+        (
+            "log-a-fast",
+            "shared-combo",
+            Some("provider-a"),
+            Some("key-1"),
+            200,
+            80,
+            Some(1_000),
+        ),
+        (
+            "log-a-slow",
+            "shared-combo",
+            Some("provider-a"),
+            Some("key-1"),
+            200,
+            300,
+            Some(2_000),
+        ),
+        (
+            "log-b-failed",
+            "shared-combo",
+            Some("provider-b"),
+            Some("key-2"),
+            502,
+            20_000,
+            None,
+        ),
+    ] {
+        telemetry.enqueue_request_log(history_row(
+            id,
+            route_alias,
+            provider,
+            key,
+            status,
+            duration_ms,
+            cost,
+        ));
+    }
+    telemetry.flush().await.expect("flush telemetry");
+
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+    assert_eq!(snapshot["logged_requests"], 3);
+    assert_eq!(snapshot["history_truncated"], false);
+    assert_eq!(
+        snapshot["model_breakdown_incomplete"], false,
+        "the flag only fires when history covers fewer rows than the totals; here no rollup \
+         aggregate was seeded, so it is the totals that cover less"
+    );
+    assert_eq!(snapshot["route_breakdown_incomplete"], false);
+    assert_eq!(snapshot["route_breakdown_truncated"], false);
+    let routes = snapshot["route_breakdown"]
+        .as_array()
+        .expect("route breakdown rows");
+    assert_eq!(routes.len(), 1);
+    assert_eq!(routes[0]["route_alias"], "shared-combo");
+    assert_eq!(routes[0]["requests"], 3);
+    assert_eq!(routes[0]["successes"], 2);
+    assert_eq!(routes[0]["failures"], 1);
+    assert!(
+        (routes[0]["success_rate"]
+            .as_f64()
+            .expect("success_rate should be numeric")
+            - 200.0 / 3.0)
+            .abs()
+            < 1e-9
+    );
+
+    // Changing the client-visible alias while keeping the serving model fixed
+    // must produce separate route groups, never a model-name collision.
+    telemetry.enqueue_request_log(history_row(
+        "log-other-route",
+        "shared/model",
+        Some("provider-a"),
+        Some("key-1"),
+        503,
+        50,
+        None,
+    ));
+    telemetry.flush().await.expect("flush second route");
+    let route_snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics with two route aliases");
+    let routes = route_snapshot["route_breakdown"]
+        .as_array()
+        .expect("route breakdown rows");
+    assert_eq!(routes.len(), 2);
+    assert_eq!(routes[0]["route_alias"], "shared-combo");
+    assert_eq!(routes[0]["requests"], 3);
+    assert_eq!(routes[1]["route_alias"], "shared/model");
+    assert_eq!(routes[1]["requests"], 1);
+    assert_eq!(routes[1]["failures"], 1);
+
+    // Providers are ranked by request count; a lower-ranked provider keeps its
+    // own row instead of being merged into the leader.
+    assert_eq!(snapshot["providers"]["truncated"], false);
+    let providers = snapshot["providers"]["rows"]
+        .as_array()
+        .expect("provider rows");
+    assert_eq!(providers.len(), 2);
+    let provider_a = &providers[0];
+    assert_eq!(provider_a["provider"], "provider-a");
+    assert_eq!(provider_a["requests"], 2);
+    assert_eq!(provider_a["successes"], 2);
+    assert_eq!(provider_a["success_rate"], 100.0);
+    assert_eq!(provider_a["average_latency_ms"], 190.0);
+    assert_eq!(provider_a["input_tokens"], 20);
+    assert_eq!(provider_a["cost_micro_usd"], 3_000);
+    assert_eq!(provider_a["cost_reported_micro_usd"], 3_000);
+    assert_eq!(provider_a["cost_events"], 2);
+    assert_eq!(provider_a["missing_cost_events"], 0);
+    let provider_b = &providers[1];
+    assert_eq!(provider_b["provider"], "provider-b");
+    assert_eq!(provider_b["requests"], 1);
+    assert_eq!(provider_b["successes"], 0);
+    assert_eq!(provider_b["success_rate"], 0.0);
+    assert_eq!(provider_b["average_latency_ms"], 20_000.0);
+    // A provider whose requests never reported a cost has no total to show: the
+    // exact total stays null while the reported sum records what is known.
+    assert!(
+        provider_b["cost_micro_usd"].is_null(),
+        "a partial spend total must not read as a complete one"
+    );
+    assert_eq!(provider_b["cost_reported_micro_usd"], 0);
+    assert_eq!(provider_b["cost_events"], 0);
+    assert_eq!(provider_b["missing_cost_events"], 1);
+
+    assert_eq!(snapshot["statuses"]["truncated"], false);
+    let statuses = snapshot["statuses"]["rows"]
+        .as_array()
+        .expect("status rows");
+    assert_eq!(statuses.len(), 2);
+    assert_eq!(statuses[0]["status"], 200);
+    assert_eq!(statuses[0]["requests"], 2);
+    assert_eq!(statuses[0]["successes"], 2);
+    assert_eq!(statuses[1]["status"], 502);
+    assert_eq!(statuses[1]["requests"], 1);
+    assert_eq!(statuses[1]["successes"], 0);
+
+    // The 1d range is one bucket per hour, and rows written by this test land in
+    // the newest one.
+    assert_eq!(snapshot["series"]["truncated"], false);
+    assert_eq!(snapshot["series"]["bucket_seconds"], 3_600);
+    let points = snapshot["series"]["points"]
+        .as_array()
+        .expect("series points");
+    assert_eq!(points.len(), 24);
+    let bucketed = points
+        .iter()
+        .map(|point| point["requests"].as_i64().unwrap_or_default())
+        .sum::<i64>();
+    assert_eq!(
+        bucketed, 3,
+        "every retained row lands in exactly one bucket"
+    );
+    let newest = &points[23];
+    assert_eq!(newest["requests"], 3);
+    assert_eq!(newest["successes"], 2);
+    assert_eq!(newest["failures"], 1);
+    assert_eq!(newest["input_tokens"], 30);
+    assert_eq!(newest["output_tokens"], 12);
+    assert!(newest["cost_micro_usd"].is_null());
+    assert_eq!(newest["cost_reported_micro_usd"], 3_000);
+    assert_eq!(newest["missing_cost_events"], 1);
+
+    // Latency is estimated from a fixed histogram, so the reported percentiles
+    // are bucket tops and the slowest bucket makes them a floor.
+    let latency = &snapshot["latency"];
+    assert_eq!(latency["samples"], 3);
+    assert_eq!(latency["open_ended"], true);
+    let average = latency["average_ms"].as_f64().expect("average latency");
+    assert!(
+        (average - 6_793.333).abs() < 0.01,
+        "average latency was {average}"
+    );
+    let buckets = latency["buckets"]
+        .as_array()
+        .expect("latency buckets")
+        .iter()
+        .map(|bucket| bucket.as_i64().expect("bucket count"))
+        .collect::<Vec<_>>();
+    assert_eq!(buckets, vec![1, 0, 1, 0, 0, 0, 0, 1]);
+    assert_eq!(latency["p50_ms"], 500.0);
+    // One slow request exists, but it decides only the percentiles whose own
+    // sample lands in the open bucket, not the median.
+    assert_eq!(latency["p50_is_floor"], false);
+    assert_eq!(latency["p95_ms"], 15_000.0);
+    assert_eq!(latency["p95_is_floor"], true);
+    assert_eq!(latency["p99_ms"], 15_000.0);
+    assert_eq!(latency["p99_is_floor"], true);
+
+    let cost = &snapshot["cost"];
+    assert_eq!(cost["requests"], 3);
+    assert!(cost["cost_micro_usd"].is_null());
+    assert_eq!(cost["cost_reported_micro_usd"], 3_000);
+    assert_eq!(cost["cost_events"], 2);
+    assert_eq!(cost["missing_cost_events"], 1);
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn time_to_first_token_average_covers_only_streamed_requests() {
+    let (database, path) = test_db().await;
+    let current = unix_minute();
+    let recent = current.saturating_sub(5);
+    let base = StatisticsEvent {
+        api_key_id: "key".to_owned(),
+        requested_model: "model".to_owned(),
+        minute: recent,
+        succeeded: true,
+        duration_ms: 8,
+        input_tokens: 3,
+        output_tokens: 2,
+        cached_tokens: 0,
+        cache_input_tokens: 3,
+        first_output_ms: Some(120),
+    };
+    let events = [
+        StatisticsEvent {
+            first_output_ms: Some(120),
+            ..base.clone()
+        },
+        StatisticsEvent {
+            first_output_ms: Some(180),
+            ..base.clone()
+        },
+        // A request that never produced output contributes no sample, or the
+        // average would describe every request instead of the streamed ones.
+        StatisticsEvent {
+            first_output_ms: None,
+            ..base.clone()
+        },
+    ];
+    let mut aggregates = HashMap::new();
+    for event in &events {
+        add_aggregate(&mut aggregates, event.minute, 0, "", event);
+    }
+    database
+        .write(move |transaction| {
+            for (key, counts) in &aggregates {
+                let minute = minute_key(key.minute, key.dimension_kind, &key.dimension_id)?;
+                transaction.put(Table::UsageMinutes, &minute, &counts_record(*counts))?;
+                for (window, _) in STATISTICS_RANGES {
+                    let aggregate = window_key(window, key.dimension_kind, &key.dimension_id)?;
+                    update_window_counts(
+                        transaction,
+                        &aggregate,
+                        window,
+                        key.dimension_kind,
+                        &key.dimension_id,
+                        *counts,
+                    )?;
+                }
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed statistic buckets");
+
+    let telemetry = Telemetry::new(database.clone());
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+    assert_eq!(snapshot["total_requests"], 3);
+    assert_eq!(snapshot["time_to_first_token_samples"], 2);
+    assert_eq!(snapshot["average_time_to_first_token_ms"], 150.0);
+
+    // Dropping the counters behind the average clears both the value and its
+    // sample count, so a period without streamed responses reports no estimate
+    // instead of a stale one.
+    telemetry
+        .clear_request_history()
+        .await
+        .expect("clear request history");
+    let cleared = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("cleared statistics snapshot");
+    assert_eq!(cleared["total_requests"], 0);
+    assert_eq!(cleared["time_to_first_token_samples"], 0);
+    assert!(cleared["average_time_to_first_token_ms"].is_null());
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn traffic_time_series_reflects_usage_minutes_when_request_logs_are_pruned() {
+    let (database, path) = test_db().await;
+    let telemetry = Telemetry::new(database.clone());
+    let current_minute = unix_minute();
+
+    let base = Counts {
+        requests: 5,
+        succeeded: 4,
+        failed: 1,
+        duration_ms: 1_000,
+        input_tokens: 50_000,
+        output_tokens: 2_500,
+        cached_tokens: 10_000,
+        cache_input_tokens: 50_000,
+        first_output_ms: 0,
+        first_output_events: 0,
+        cost_micro_usd: 0,
+        cost_events: 0,
+    };
+    let minutes_and_counts = [
+        (current_minute, base),
+        (current_minute - 120, base),
+        (current_minute - 300, base),
+    ];
+
+    database
+        .write(move |transaction| {
+            for (minute, counts) in minutes_and_counts {
+                seed_global_minute(transaction, minute, counts, current_minute)?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed usage minutes");
+
+    telemetry.flush().await.expect("flush telemetry");
+
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+
+    assert_eq!(snapshot["total_requests"], 15);
+    assert_eq!(snapshot["input_tokens"], 150_000);
+    assert_eq!(snapshot["output_tokens"], 7_500);
+    assert_eq!(snapshot["logged_requests"], 15);
+
+    let points = snapshot["series"]["points"]
+        .as_array()
+        .expect("series points");
+    assert_eq!(points.len(), 24);
+
+    let total_series_requests: i64 = points
+        .iter()
+        .map(|p| p["requests"].as_i64().unwrap_or(0))
+        .sum();
+    let total_series_input_tokens: i64 = points
+        .iter()
+        .map(|p| p["input_tokens"].as_i64().unwrap_or(0))
+        .sum();
+    let total_series_output_tokens: i64 = points
+        .iter()
+        .map(|p| p["output_tokens"].as_i64().unwrap_or(0))
+        .sum();
+
+    assert_eq!(
+        total_series_requests, 15,
+        "all requests across all hours are represented in series"
+    );
+    assert_eq!(
+        total_series_input_tokens, 150_000,
+        "all input tokens are represented in series"
+    );
+    assert_eq!(
+        total_series_output_tokens, 7_500,
+        "all output tokens are represented in series"
+    );
+
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[test]
+fn legacy_statistics_records_default_cache_metrics_without_changing_input_totals() {
+    let record = Record::new()
+        .with("request_count", Field::I64(1))
+        .with("success_count", Field::I64(1))
+        .with("failure_count", Field::I64(0))
+        .with("duration_ms_total", Field::I64(12))
+        .with("input_tokens_total", Field::I64(10))
+        .with("output_tokens_total", Field::I64(4));
+    let counts = record_counts(&record).expect("legacy statistics record");
+    assert_eq!(counts.input_tokens, 10);
+    assert_eq!(counts.cached_tokens, 0);
+    assert_eq!(counts.cache_input_tokens, 10);
+}
+
+#[tokio::test]
+async fn clearing_history_uses_generation_to_reset_unbounded_api_key_population() {
+    let (database, path) = test_db().await;
+    database
+        .write(|transaction| transaction.put(Table::ApiKeys, "key-1", &api_key_record("key-1")))
+        .await
+        .expect("seed API key");
+    let telemetry = Telemetry::new(database.clone());
+    let analytics = telemetry.start_request("key-1".to_owned());
+    analytics.set_requested_model(Some("model"));
+    analytics.finish(true);
+    telemetry.flush().await.expect("save event");
+    telemetry
+        .clear_request_history()
+        .await
+        .expect("clear history");
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("empty snapshot");
+    assert_eq!(snapshot["total_requests"], 0);
+    let generation = database
+        .read(|transaction| transaction.get::<i64>(Table::Meta, "statistics_generation"))
+        .await
+        .expect("read generation");
+    assert_eq!(generation, Some(1));
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn statistics_expiry_subtracts_only_the_expired_bucket() {
+    let (database, path) = test_db().await;
+    let current = unix_minute();
+    let old = current.saturating_sub(30 * 24 * 60 + 2_000);
+    let recent = current.saturating_sub(10);
+    let old_event = StatisticsEvent {
+        api_key_id: "key".to_owned(),
+        requested_model: "model".to_owned(),
+        minute: old,
+        succeeded: true,
+        duration_ms: 8,
+        input_tokens: 3,
+        output_tokens: 2,
+        cached_tokens: 0,
+        cache_input_tokens: 3,
+        first_output_ms: Some(40),
+    };
+    let recent_event = StatisticsEvent {
+        minute: recent,
+        ..old_event.clone()
+    };
+    let mut aggregates = HashMap::new();
+    for event in [&old_event, &recent_event] {
+        add_aggregate(&mut aggregates, event.minute, 0, "", event);
+        add_aggregate(&mut aggregates, event.minute, 1, &event.api_key_id, event);
+        if let Some(model_dimension) =
+            api_key_model_dimension_id(&event.api_key_id, &event.requested_model)
+        {
+            add_aggregate(&mut aggregates, event.minute, 3, &model_dimension, event);
+        }
+        add_aggregate(
+            &mut aggregates,
+            event.minute,
+            2,
+            &event.requested_model,
+            event,
+        );
+    }
+    database
+        .write(move |transaction| {
+            for (window, _) in STATISTICS_RANGES {
+                transaction.put(
+                    Table::UsageExpiryCursor,
+                    &window.to_string(),
+                    &cursor_record(old.saturating_sub(1), 0, ""),
+                )?;
+            }
+            for (key, counts) in &aggregates {
+                let minute = minute_key(key.minute, key.dimension_kind, &key.dimension_id)?;
+                transaction.put(Table::UsageMinutes, &minute, &counts_record(*counts))?;
+                for (window, _) in STATISTICS_RANGES {
+                    let aggregate = window_key(window, key.dimension_kind, &key.dimension_id)?;
+                    update_window_counts(
+                        transaction,
+                        &aggregate,
+                        window,
+                        key.dimension_kind,
+                        &key.dimension_id,
+                        *counts,
+                    )?;
+                }
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed statistic buckets");
+    expire_statistics(&database, current)
+        .await
+        .expect("expire old buckets");
+    let month_summary = window_key(30 * 24 * 60, 0, "").expect("month summary key");
+    let counts = database
+        .read(move |transaction| {
+            transaction
+                .get::<Record>(Table::UsageWindows, &month_summary)
+                .map(|record| record.map(|record| record_counts(&record)).transpose())
+        })
+        .await
+        .expect("read month summary")
+        .expect("summary exists")
+        .expect("valid counts");
+    assert_eq!(counts.requests, 1);
+    // Expiring the old bucket has to remove its time-to-first-output sample
+    // too, or the rolling average would keep weighing a request that is no
+    // longer in the window.
+    assert_eq!(counts.first_output_ms, 40);
+    assert_eq!(counts.first_output_events, 1);
+    let month_key_model =
+        window_key(30 * 24 * 60, 3, "key/model").expect("month API key model key");
+    let model_counts = database
+        .read(move |transaction| {
+            transaction
+                .get::<Record>(Table::UsageWindows, &month_key_model)
+                .map(|record| record.map(|record| record_counts(&record)).transpose())
+        })
+        .await
+        .expect("read month API key model")
+        .expect("API key model exists")
+        .expect("valid API key model counts");
+    assert_eq!(model_counts.requests, 1);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn time_series_matches_usage_minutes_even_when_request_logs_are_pruned() {
+    let (database, path) = test_db().await;
+    let now_minute = unix_minute();
+    let minute_5h_ago = now_minute - 300;
+    let minute_2h_ago = now_minute - 120;
+    let minute_now = now_minute;
+
+    let counts_5h = Counts {
+        requests: 50,
+        succeeded: 48,
+        failed: 2,
+        duration_ms: 100_000,
+        input_tokens: 1_000_000,
+        output_tokens: 20_000,
+        cached_tokens: 500_000,
+        cache_input_tokens: 1_000_000,
+        first_output_ms: 5_000,
+        first_output_events: 48,
+        cost_micro_usd: 0,
+        cost_events: 0,
+    };
+    let counts_2h = Counts {
+        requests: 100,
+        succeeded: 99,
+        failed: 1,
+        duration_ms: 250_000,
+        input_tokens: 2_500_000,
+        output_tokens: 50_000,
+        cached_tokens: 1_200_000,
+        cache_input_tokens: 2_500_000,
+        first_output_ms: 10_000,
+        first_output_events: 99,
+        cost_micro_usd: 0,
+        cost_events: 0,
+    };
+    let counts_now = Counts {
+        requests: 1,
+        succeeded: 1,
+        failed: 0,
+        duration_ms: 4_683,
+        input_tokens: 91_884,
+        output_tokens: 54,
+        cached_tokens: 0,
+        cache_input_tokens: 91_884,
+        first_output_ms: 500,
+        first_output_events: 1,
+        cost_micro_usd: 0,
+        cost_events: 0,
+    };
+
+    database
+        .write(move |transaction| {
+            seed_global_minute(transaction, minute_5h_ago, counts_5h, now_minute)?;
+            seed_global_minute(transaction, minute_2h_ago, counts_2h, now_minute)?;
+            seed_global_minute(transaction, minute_now, counts_now, now_minute)
+        })
+        .await
+        .expect("seed usage minutes");
+
+    let telemetry = Telemetry::new(database.clone());
+
+    let snapshot = statistics_snapshot(&database, "1d", 1440, &telemetry)
+        .await
+        .expect("statistics snapshot");
+
+    assert_eq!(snapshot["total_requests"], 151);
+    assert_eq!(snapshot["input_tokens"], 3_591_884);
+    assert_eq!(snapshot["output_tokens"], 70_054);
+    assert_eq!(snapshot["logged_requests"], 151);
+    assert_eq!(snapshot["model_breakdown_incomplete"], false);
+
+    let points = snapshot["series"]["points"]
+        .as_array()
+        .expect("points array");
+    assert_eq!(points.len(), 24);
+
+    let sum_requests: i64 = points
+        .iter()
+        .map(|p| p["requests"].as_i64().unwrap_or(0))
+        .sum();
+    let sum_input_tokens: i64 = points
+        .iter()
+        .map(|p| p["input_tokens"].as_i64().unwrap_or(0))
+        .sum();
+    let sum_output_tokens: i64 = points
+        .iter()
+        .map(|p| p["output_tokens"].as_i64().unwrap_or(0))
+        .sum();
+    let sum_successes: i64 = points
+        .iter()
+        .map(|p| p["successes"].as_i64().unwrap_or(0))
+        .sum();
+    let sum_failures: i64 = points
+        .iter()
+        .map(|p| p["failures"].as_i64().unwrap_or(0))
+        .sum();
+
+    assert_eq!(sum_requests, snapshot["total_requests"].as_i64().unwrap());
+    assert_eq!(sum_input_tokens, snapshot["input_tokens"].as_i64().unwrap());
+    assert_eq!(
+        sum_output_tokens,
+        snapshot["output_tokens"].as_i64().unwrap()
+    );
+    assert_eq!(sum_successes, snapshot["successes"].as_i64().unwrap());
+    assert_eq!(sum_failures, snapshot["failures"].as_i64().unwrap());
+
+    let non_zero_buckets = points
+        .iter()
+        .filter(|p| p["requests"].as_i64().unwrap_or(0) > 0)
+        .count();
+    assert_eq!(
+        non_zero_buckets, 3,
+        "all 3 distinct hourly buckets must have data"
+    );
+
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn api_key_time_series_matches_usage_minutes_for_api_key() {
+    let (database, path) = test_db().await;
+    let now_minute = unix_minute();
+    let minute_3h_ago = now_minute - 180;
+
+    let counts = Counts {
+        requests: 25,
+        succeeded: 25,
+        failed: 0,
+        duration_ms: 50_000,
+        input_tokens: 500_000,
+        output_tokens: 10_000,
+        cached_tokens: 200_000,
+        cache_input_tokens: 500_000,
+        first_output_ms: 2_000,
+        first_output_events: 25,
+        cost_micro_usd: 0,
+        cost_events: 0,
+    };
+
+    database
+        .write(move |transaction| {
+            transaction.put(Table::ApiKeys, "key-ts", &api_key_record("Key TimeSeries"))?;
+            seed_api_key_minute(transaction, minute_3h_ago, "key-ts", counts, now_minute)?;
+            Ok(())
+        })
+        .await
+        .expect("seed API key usage minutes");
+
+    let telemetry = Telemetry::new(database.clone());
+    let snapshot = api_key_statistics_snapshot(&database, "key-ts", "1d", 1440, &telemetry)
+        .await
+        .expect("API key statistics snapshot");
+
+    assert_eq!(snapshot["total_requests"], 25);
+    assert_eq!(snapshot["input_tokens"], 500_000);
+    assert_eq!(snapshot["output_tokens"], 10_000);
+
+    let points = snapshot["series"]["points"]
+        .as_array()
+        .expect("series points");
+    assert_eq!(points.len(), 24);
+    let sum_tokens: i64 = points
+        .iter()
+        .map(|p| p["input_tokens"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(sum_tokens, 500_000);
+
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
+
+#[tokio::test]
+async fn api_key_summaries_cover_used_and_unused_keys_in_one_read() {
+    let (database, path) = test_db().await;
+    database
+        .write(|transaction| {
+            transaction.put(Table::ApiKeys, "key-1", &api_key_record("Key One"))?;
+            transaction.put(Table::ApiKeys, "key-2", &api_key_record("Key Two"))
+        })
+        .await
+        .expect("seed API keys");
+    let telemetry = Telemetry::new(database.clone());
+    let analytics = telemetry.start_request("key-1".to_owned());
+    analytics.set_requested_model(Some("provider/model"));
+    analytics.set_token_usage(Some(10), Some(4));
+    analytics.set_cached_token_usage(Some(6), Some(10));
+    analytics.finish(true);
+    telemetry.record_api_key_usage("key-1".to_owned());
+    telemetry.flush().await.expect("flush telemetry");
+
+    let ids = vec!["key-1".to_owned(), "key-2".to_owned()];
+    let payload = api_key_summaries_snapshot(&database, &ids, "1d", 1440)
+        .await
+        .expect("bulk summaries snapshot");
+    assert_eq!(payload["range"], "1d");
+    let keys = payload["keys"].as_array().expect("keys array");
+    assert_eq!(keys.len(), 2);
+    assert_eq!(keys[0]["api_key_id"], "key-1");
+    assert_eq!(keys[0]["total_requests"], 1);
+    assert_eq!(keys[0]["failures"], 0);
+    assert_eq!(keys[0]["input_tokens"], 10);
+    assert_eq!(keys[0]["output_tokens"], 4);
+    assert_eq!(keys[0]["cached_tokens"], 6);
+    assert_eq!(keys[1]["api_key_id"], "key-2");
+    assert_eq!(keys[1]["total_requests"], 0);
+    assert_eq!(keys[1]["success_rate"], 0.0);
+
+    drop(telemetry);
+    drop(database);
+    remove_test_database(&path);
+}
