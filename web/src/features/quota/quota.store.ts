@@ -5,6 +5,7 @@ import { showDashboardErrorToast, showDashboardToast } from '../../lib/ui/dashbo
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createQuotaPresenter } from './quota.presenter';
+import { historySeries, type QuotaHistorySeries } from './quota.history';
 import type { Provider, ProviderUsageAccount, ProviderUsageQuota } from '../../lib/types';
 
 export interface AccountQuotaView {
@@ -48,7 +49,10 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     detailOpen: false,
     detailView: null as ProviderQuotaView | null,
     detailAccount: null as AccountQuotaView | null,
+    history: [] as QuotaHistorySeries[],
+    historyStatus: 'idle' as 'idle' | 'loading' | 'loaded' | 'error',
   });
+  let historyGeneration = 0;
   let generation = 0;
 
   const reporting = createMemo(() => state.views.filter((v) => v.hasData));
@@ -226,6 +230,25 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     state.detailView = view;
     state.detailAccount = account;
     state.detailOpen = true;
+    void loadHistory(view.provider.id, account?.account.key_id);
+  }
+
+  async function loadHistory(providerId: string, keyId: string | null | undefined): Promise<void> {
+    const gen = ++historyGeneration;
+    state.history = [];
+    if (!keyId) {
+      state.historyStatus = 'idle';
+      return;
+    }
+    state.historyStatus = 'loading';
+    try {
+      const result = await quotaApi.providerKeyQuotaHistory(providerId, keyId, 7 * 24);
+      if (gen !== historyGeneration) return;
+      state.history = historySeries(result.points);
+      state.historyStatus = 'loaded';
+    } catch {
+      if (gen === historyGeneration) state.historyStatus = 'error';
+    }
   }
 
   function worstQuota(view: ProviderQuotaView): ProviderUsageQuota | null {
@@ -258,6 +281,7 @@ const { hasFreshQuotaData, isLocal, exposesUsage, providerIcon, providerCardLogo
     get detailOpen() { return state.detailOpen; }, set detailOpen(value: boolean) { state.detailOpen = value; },
     get detailView() { return state.detailView; }, set detailView(value: ProviderQuotaView | null) { state.detailView = value; },
     get detailAccount() { return state.detailAccount; }, set detailAccount(value: AccountQuotaView | null) { state.detailAccount = value; },
+    get history() { return state.history; }, get historyStatus() { return state.historyStatus; },
     get reporting() { return reporting(); }, get quotaCapableProviders() { return quotaCapableProviders(); },
     get allQuotaProvidersFresh() { return allQuotaProvidersFresh(); }, get incompleteQuotaProviders() { return incompleteQuotaProviders(); },
     get boardViews() { return boardViews(); }, get avgUtil() { return avgUtil(); }, get nearLimit() { return nearLimit(); },

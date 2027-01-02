@@ -2019,7 +2019,6 @@ export const vi: Record<TranslationKey, string> = {
   "Accepted client protocols": "Giao thức client được chấp nhận",
   "Choose at least one client protocol.": "Chọn ít nhất một giao thức client.",
   "Quota across providers": "Hạn mức trên các nhà cung cấp",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "Mức sử dụng gần nhất của từng nhà cung cấp. Nhà cung cấp mà combo Highest Quota dùng được làm mới mỗi 5 phút. Làm mới sẽ cập nhật tất cả ngay.",
   "Known": "Đã biết",
   "Unsupported": "Không hỗ trợ",
   "Best key remaining": "Còn lại theo key tốt nhất",
@@ -2132,4 +2131,8 @@ export const vi: Record<TranslationKey, string> = {
   "Copy example cURL": "Sao chép cURL mẫu",
   "First output was not measured for this request.": "Request này không đo được thời điểm có nội dung đầu tiên.",
   "Value": "Giá trị",
+  "Last 7 days": "7 ngày qua",
+  "Could not load quota history.": "Không tải được lịch sử quota.",
+  "No history yet. Readings are saved every 15 minutes.": "Chưa có lịch sử. Số đo được lưu mỗi 15 phút.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Mức sử dụng gần nhất của từng provider. Provider được combo Highest Quota dùng làm mới mỗi 5 phút, các provider khác mỗi 15 phút. Làm mới sẽ cập nhật tất cả ngay.",
 };

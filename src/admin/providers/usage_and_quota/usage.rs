@@ -254,6 +254,46 @@ pub(in crate::admin::providers) async fn account_view_for_key(
     }
 }
 
+#[derive(serde::Deserialize, Default)]
+pub(crate) struct QuotaHistoryQuery {
+    hours: Option<i64>,
+}
+
+/// The saved quota readings of one key, oldest first.
+pub(crate) async fn provider_key_quota_history(
+    State(state): State<crate::state::AdminRuntime>,
+    Path((provider_id, key_id)): Path<(String, String)>,
+    Query(query): Query<QuotaHistoryQuery>,
+) -> ApiResult {
+    let max_hours = crate::infra::db::quota_history::RETENTION_MINUTES / 60;
+    let hours = query.hours.unwrap_or(7 * 24);
+    if !(1..=max_hours).contains(&hours) {
+        return Err(fail(
+            StatusCode::BAD_REQUEST,
+            format!("Quota history covers 1 to {max_hours} hours."),
+        ));
+    }
+    let key_id_for_read = key_id.clone();
+    let owned = state
+        .db
+        .read(move |transaction| {
+            Ok(match transaction.provider_api_key(&key_id_for_read)? {
+                Some(key) => key.text("provider_id")? == provider_id,
+                None => false,
+            })
+        })
+        .await
+        .map_err(internal)?;
+    if !owned {
+        return Err(fail(StatusCode::NOT_FOUND, "Provider key not found."));
+    }
+    let since = crate::support::clock::unix_minutes() - hours * 60;
+    let points = crate::infra::db::quota_history::load(&state.db, &key_id, since)
+        .await
+        .map_err(internal)?;
+    Ok(Json(json!({ "key_id": key_id, "points": points })))
+}
+
 pub(crate) async fn provider_key_usage(
     State(state): State<crate::state::AdminRuntime>,
     State(gates): State<crate::state::GatewayGates>,

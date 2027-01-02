@@ -2024,7 +2024,6 @@ export const de: Catalog = {
   "Accepted client protocols": "Akzeptierte Client-Protokolle",
   "Choose at least one client protocol.": "Wähle mindestens ein Client-Protokoll.",
   "Quota across providers": "Kontingent über alle Anbieter",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "Zuletzt bekannte Nutzung je Anbieter. Anbieter, die ein Highest-Quota-Combo nutzt, werden alle fünf Minuten aktualisiert. Aktualisieren aktualisiert alle sofort.",
   "Known": "Bekannt",
   "Unsupported": "Nicht unterstützt",
   "Best key remaining": "Rest des besten Schlüssels",
@@ -2137,4 +2136,8 @@ export const de: Catalog = {
   "Copy example cURL": "Beispiel-cURL kopieren",
   "First output was not measured for this request.": "Für diese Anfrage wurde die erste Ausgabe nicht gemessen.",
   "Value": "Wert",
+  "Last 7 days": "Letzte 7 Tage",
+  "Could not load quota history.": "Kontingentverlauf konnte nicht geladen werden.",
+  "No history yet. Readings are saved every 15 minutes.": "Noch kein Verlauf. Messwerte werden alle 15 Minuten gespeichert.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Zuletzt bekannte Nutzung je Anbieter. Anbieter eines Highest-Quota-Combos werden alle fünf Minuten aktualisiert, andere alle 15. Aktualisieren erneuert alle sofort.",
 };

@@ -2024,7 +2024,6 @@ export const id: Catalog = {
   "Accepted client protocols": "Protokol klien yang diterima",
   "Choose at least one client protocol.": "Pilih minimal satu protokol klien.",
   "Quota across providers": "Kuota lintas penyedia",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "Penggunaan terakhir yang diketahui untuk tiap penyedia. Penyedia yang dipakai combo Highest Quota diperbarui tiap lima menit. Segarkan memperbarui semuanya sekarang.",
   "Known": "Diketahui",
   "Unsupported": "Tidak didukung",
   "Best key remaining": "Sisa kunci terbaik",
@@ -2137,4 +2136,8 @@ export const id: Catalog = {
   "Copy example cURL": "Salin contoh cURL",
   "First output was not measured for this request.": "Output pertama tidak diukur untuk permintaan ini.",
   "Value": "Nilai",
+  "Last 7 days": "7 hari terakhir",
+  "Could not load quota history.": "Riwayat kuota tidak dapat dimuat.",
+  "No history yet. Readings are saved every 15 minutes.": "Belum ada riwayat. Pembacaan disimpan setiap 15 menit.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Penggunaan terakhir tiap provider. Provider yang dipakai combo Highest Quota diperbarui tiap lima menit, lainnya tiap 15 menit. Segarkan memperbarui semuanya sekarang.",
 };

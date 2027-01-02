@@ -2024,7 +2024,6 @@ export const ja: Catalog = {
   "Accepted client protocols": "受け付けるクライアントプロトコル",
   "Choose at least one client protocol.": "クライアントプロトコルを 1 つ以上選択してください。",
   "Quota across providers": "プロバイダー横断のクォータ",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "各プロバイダーの最後に確認された使用量です。Highest Quota コンボが使うプロバイダーは5分ごとに更新されます。更新ボタンで今すぐ全件を更新できます。",
   "Known": "取得済み",
   "Unsupported": "非対応",
   "Best key remaining": "最良キーの残量",
@@ -2137,4 +2136,8 @@ export const ja: Catalog = {
   "Copy example cURL": "cURL の例をコピー",
   "First output was not measured for this request.": "このリクエストの最初の出力は計測されていません。",
   "Value": "値",
+  "Last 7 days": "過去7日間",
+  "Could not load quota history.": "クォータ履歴を読み込めませんでした。",
+  "No history yet. Readings are saved every 15 minutes.": "まだ履歴がありません。測定値は15分ごとに保存されます。",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "各プロバイダーの直近の使用量。Highest Quota コンボが使うプロバイダーは5分ごと、その他は15分ごとに更新されます。更新ですべてを今すぐ更新します。",
 };

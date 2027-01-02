@@ -2015,7 +2015,6 @@ export const en = {
   "Accepted client protocols": "Accepted client protocols",
   "Choose at least one client protocol.": "Choose at least one client protocol.",
   "Quota across providers": "Quota across providers",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.",
   "Known": "Known",
   "Unsupported": "Unsupported",
   "Best key remaining": "Best key remaining",
@@ -2128,4 +2127,8 @@ export const en = {
   "Copy example cURL": "Copy example cURL",
   "First output was not measured for this request.": "First output was not measured for this request.",
   "Value": "Value",
+  "Last 7 days": "Last 7 days",
+  "Could not load quota history.": "Could not load quota history.",
+  "No history yet. Readings are saved every 15 minutes.": "No history yet. Readings are saved every 15 minutes.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.",
 } as const;

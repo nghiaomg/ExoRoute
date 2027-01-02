@@ -2023,7 +2023,6 @@ export const zh: Catalog = {
   "Accepted client protocols": "接受的客户端协议",
   "Choose at least one client protocol.": "请至少选择一种客户端协议。",
   "Quota across providers": "各提供商配额概览",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "每个服务商最近一次已知的用量。被 Highest Quota 组合使用的服务商每五分钟刷新一次；点击刷新可立即更新全部。",
   "Known": "已知",
   "Unsupported": "不支持",
   "Best key remaining": "单个密钥最佳剩余",
@@ -2136,4 +2135,8 @@ export const zh: Catalog = {
   "Copy example cURL": "复制示例 cURL",
   "First output was not measured for this request.": "此请求未测量首个输出时间。",
   "Value": "值",
+  "Last 7 days": "最近 7 天",
+  "Could not load quota history.": "无法加载配额历史。",
+  "No history yet. Readings are saved every 15 minutes.": "暂无历史记录。读数每 15 分钟保存一次。",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "各提供商最近的用量。Highest Quota 组合使用的提供商每 5 分钟刷新一次，其他每 15 分钟一次。点击刷新可立即全部更新。",
 };

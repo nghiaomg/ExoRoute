@@ -58,7 +58,7 @@ export default function QuotaOverviewPanelSolid(props: QuotaOverviewPanelProps) 
     <section class="grid gap-3 rounded-xl border border-rule bg-surface p-4" aria-labelledby="quota-overview-title">
       <div class="grid gap-1">
         <h2 id="quota-overview-title" class="m-0 text-sm font-semibold text-ink">{props.tr('Quota across providers')}</h2>
-        <p class="m-0 text-xs text-muted">{props.tr('Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.')}</p>
+        <p class="m-0 text-xs text-muted">{props.tr('Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.')}</p>
       </div>
       <Show when={props.errorMessage}>
         <div class="flex flex-wrap items-center gap-3 text-xs text-fail" role="alert">

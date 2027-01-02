@@ -51,6 +51,10 @@ fn provider_routes() -> Router<AppState> {
             get(providers::provider_key_usage).post(providers::refresh_provider_key_usage),
         )
         .route(
+            "/api/v1/admin/providers/{id}/keys/{key_id}/quota-history",
+            get(providers::provider_key_quota_history),
+        )
+        .route(
             "/api/v1/admin/providers/{id}/keys/{key_id}/usage-budget",
             put(providers::update_provider_usage_budget),
         )

@@ -2025,7 +2025,6 @@ export const hi: Catalog = {
   "Accepted client protocols": "स्वीकृत क्लाइंट प्रोटोकॉल",
   "Choose at least one client protocol.": "कम से कम एक क्लाइंट प्रोटोकॉल चुनें।",
   "Quota across providers": "सभी प्रदाताओं में कोटा",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "हर प्रदाता का अंतिम ज्ञात उपयोग। Highest Quota कॉम्बो द्वारा उपयोग किए जाने वाले प्रदाता हर पाँच मिनट में ताज़ा होते हैं। ताज़ा करें से सभी अभी अपडेट होते हैं।",
   "Known": "ज्ञात",
   "Unsupported": "असमर्थित",
   "Best key remaining": "सर्वोत्तम कुंजी में शेष",
@@ -2138,4 +2137,8 @@ export const hi: Catalog = {
   "Copy example cURL": "उदाहरण cURL कॉपी करें",
   "First output was not measured for this request.": "इस अनुरोध का पहला आउटपुट मापा नहीं गया।",
   "Value": "मान",
+  "Last 7 days": "पिछले 7 दिन",
+  "Could not load quota history.": "कोटा इतिहास लोड नहीं हो सका।",
+  "No history yet. Readings are saved every 15 minutes.": "अभी कोई इतिहास नहीं है। रीडिंग हर 15 मिनट में सहेजी जाती है।",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "हर प्रोवाइडर का अंतिम ज्ञात उपयोग। Highest Quota कॉम्बो वाले प्रोवाइडर हर पाँच मिनट, बाकी हर 15 मिनट में रिफ़्रेश होते हैं। रिफ़्रेश सभी को अभी अपडेट करता है।",
 };

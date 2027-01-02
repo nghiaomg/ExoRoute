@@ -104,7 +104,8 @@ pub(crate) use crate::infra::db::providers::normalized_provider_model_prefix_for
 pub(crate) use crate::infra::db::providers::stored_thinking_settings;
 pub(crate) use crate::infra::db::providers::{DEFAULT_KEY_STRATEGY, stored_key_strategy};
 pub(crate) use usage::{
-    provider_key_usage, provider_usage, refresh_provider_key_usage, refresh_provider_usage,
+    provider_key_quota_history, provider_key_usage, provider_usage, refresh_provider_key_usage,
+    refresh_provider_usage,
 };
 #[cfg(test)]
 pub(crate) use validation::validate_provider;

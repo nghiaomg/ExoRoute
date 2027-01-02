@@ -2025,7 +2025,6 @@ export const ar: Catalog = {
   "Accepted client protocols": "بروتوكولات العميل المقبولة",
   "Choose at least one client protocol.": "اختر بروتوكول عميل واحدًا على الأقل.",
   "Quota across providers": "الحصص عبر المزودين",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "آخر استخدام معروف لكل مزود. تُحدَّث المزودات التي يستخدمها مزيج Highest Quota كل خمس دقائق. زر التحديث يحدّث الجميع الآن.",
   "Known": "معروف",
   "Unsupported": "غير مدعوم",
   "Best key remaining": "المتبقي لأفضل مفتاح",
@@ -2138,4 +2137,8 @@ export const ar: Catalog = {
   "Copy example cURL": "نسخ مثال cURL",
   "First output was not measured for this request.": "لم يُقَس أول مخرج لهذا الطلب.",
   "Value": "القيمة",
+  "Last 7 days": "آخر 7 أيام",
+  "Could not load quota history.": "تعذّر تحميل سجل الحصة.",
+  "No history yet. Readings are saved every 15 minutes.": "لا يوجد سجل بعد. تُحفظ القراءات كل 15 دقيقة.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "آخر استخدام معروف لكل مزوّد. تُحدَّث المزوّدات التي تستخدمها تركيبة Highest Quota كل خمس دقائق، والبقية كل 15 دقيقة. التحديث يجدّدها كلها الآن.",
 };

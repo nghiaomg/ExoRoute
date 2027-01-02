@@ -456,6 +456,7 @@ impl ProviderKeyStoreMut for WriteTxn<'_, '_> {
         self.delete(Table::ProviderApiKeyCreatedIndex, index_key)
     }
     fn delete_provider_usage_meters(&mut self, key_id: &str) -> Result<(), StorageError> {
+        self.delete_prefix(Table::QuotaHistory, &format!("{key_id}/"))?;
         self.delete_prefix(Table::ProviderUsageMeters, &format!("{key_id}/"))
             .map(|_| ())
     }

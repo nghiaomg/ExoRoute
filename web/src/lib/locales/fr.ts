@@ -2025,7 +2025,6 @@ export const fr: Catalog = {
   "Accepted client protocols": "Protocoles client acceptés",
   "Choose at least one client protocol.": "Choisissez au moins un protocole client.",
   "Quota across providers": "Quota par fournisseur",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "Dernière utilisation connue de chaque fournisseur. Les fournisseurs utilisés par un combo Highest Quota s'actualisent toutes les cinq minutes. Actualiser les met tous à jour maintenant.",
   "Known": "Connu",
   "Unsupported": "Non pris en charge",
   "Best key remaining": "Restant de la meilleure clé",
@@ -2138,4 +2137,8 @@ export const fr: Catalog = {
   "Copy example cURL": "Copier un exemple cURL",
   "First output was not measured for this request.": "La première sortie n’a pas été mesurée pour cette requête.",
   "Value": "Valeur",
+  "Last 7 days": "7 derniers jours",
+  "Could not load quota history.": "Impossible de charger l’historique du quota.",
+  "No history yet. Readings are saved every 15 minutes.": "Pas encore d’historique. Les relevés sont enregistrés toutes les 15 minutes.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Dernière utilisation connue de chaque fournisseur. Ceux d’un combo Highest Quota sont actualisés toutes les cinq minutes, les autres toutes les 15. Actualiser les met tous à jour maintenant.",
 };

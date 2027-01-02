@@ -154,6 +154,7 @@ pub enum Table {
     ProxyProviderIndex,
     KeyPortalRevokedSessions,
     UsageSeriesMinutes,
+    QuotaHistory,
 }
 
 impl Table {
@@ -211,6 +212,7 @@ impl Table {
         Table::ProxyProviderIndex,
         Table::KeyPortalRevokedSessions,
         Table::UsageSeriesMinutes,
+        Table::QuotaHistory,
     ];
 
     pub(crate) const fn name(self) -> &'static str {
@@ -260,6 +262,7 @@ impl Table {
             Table::ProxyProviderIndex => "proxy_provider_index",
             Table::KeyPortalRevokedSessions => "key_portal_revoked_sessions",
             Table::UsageSeriesMinutes => "usage_series_minutes",
+            Table::QuotaHistory => "quota_history",
         }
     }
 }

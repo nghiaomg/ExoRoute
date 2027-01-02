@@ -6,6 +6,7 @@ import type { Locale } from '../../lib/i18n';
 import { formatCount, type Translate } from '../../lib/format';
 import { createQuotaStore, type ConnectionState } from './quota.store';
 import { createQuotaOverviewStore } from './quota-overview.store';
+import QuotaHistoryChart from './QuotaHistoryChart';
 import QuotaOverviewPanelSolid from './QuotaOverviewPanel';
 import QuotaProviderCardSolid from './QuotaProviderCard';
 import QuotaMeterSolid from './QuotaMeter';
@@ -301,6 +302,12 @@ export default function DashboardQuotaPageSolid(props: DashboardQuotaPageSolidPr
                 <p class={DETAIL_SUMMARY}>
                   {store.detailAccount ? store.accountSummary(store.detailAccount) : props.tr('No quota data reported for this provider.')}
                 </p>
+              </Show>
+              <Show when={store.detailAccount?.account.key_id}>
+                <h3 class="field-label m-0">{props.tr('Last 7 days')}</h3>
+                <Show when={store.history.length} fallback={<p class={DETAIL_SUMMARY}>{store.historyStatus === 'loading' ? props.tr('Loading…') : store.historyStatus === 'error' ? props.tr('Could not load quota history.') : props.tr('No history yet. Readings are saved every 15 minutes.')}</p>}>
+                  <QuotaHistoryChart series={store.history} tr={props.tr} locale={props.locale} />
+                </Show>
               </Show>
               <p class={FORM_NOTE}>{props.tr('Quota values are informational unless a Highest Quota combo routes to the provider.')}</p>
             </div>

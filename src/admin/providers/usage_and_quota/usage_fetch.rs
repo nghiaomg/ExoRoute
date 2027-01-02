@@ -3,6 +3,7 @@
 
 use super::super::keys::unix_time_millis;
 use super::super::usage::{ProviderUsageAccountView, ProviderUsageKey};
+use crate::infra::db::quota_history;
 use crate::provider_adapters;
 use crate::security::{SecretContext, decrypt_secret};
 use crate::state::{AdminRuntime, GatewayGates};
@@ -180,6 +181,7 @@ pub(in crate::admin::providers) async fn provider_api_key_usage_for_key(
                 .providers
                 .cache_provider_usage(key.id.clone(), entry.clone(), cache_epoch)
                 .await;
+            remember_reading(state, &key.id, entry.snapshot.as_ref()).await;
             usage_view(
                 &key,
                 &entry,
@@ -221,6 +223,18 @@ pub(in crate::admin::providers) async fn provider_api_key_usage_for_key(
                 }),
             )
         }
+    }
+}
+
+/// Adds a fresh reading to the key's history. The reading is still served when
+/// it cannot be saved.
+async fn remember_reading(state: &AdminRuntime, key_id: &str, snapshot: Option<&Value>) {
+    let Some(snapshot) = snapshot else {
+        return;
+    };
+    let minute = crate::support::clock::unix_minutes();
+    if let Err(error) = quota_history::record(&state.db, key_id, snapshot, minute).await {
+        tracing::warn!(%error, key_id, "could not save quota history");
     }
 }
 
@@ -374,6 +388,7 @@ pub(in crate::admin::providers) async fn provider_usage_for_key(
                 .providers
                 .cache_provider_usage(key.id.clone(), entry.clone(), cache_epoch)
                 .await;
+            remember_reading(state, &key.id, entry.snapshot.as_ref()).await;
             usage_view(
                 &key,
                 &entry,

@@ -314,3 +314,14 @@ export interface ProviderQuotaOverviewPage {
   next_cursor: string | null;
 }
 
+
+export interface QuotaHistoryPoint {
+  /** Unix minute of the reading's bucket. */
+  minute: number;
+  quotas: Array<{ id: string; label: string; remaining_percent: number; reset_at?: number | null }>;
+}
+
+export interface ProviderKeyQuotaHistory {
+  key_id: string;
+  points: QuotaHistoryPoint[];
+}

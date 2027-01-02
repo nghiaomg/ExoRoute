@@ -2024,7 +2024,6 @@ export const ko: Catalog = {
   "Accepted client protocols": "허용하는 클라이언트 프로토콜",
   "Choose at least one client protocol.": "클라이언트 프로토콜을 하나 이상 선택하세요.",
   "Quota across providers": "제공자 전체 할당량",
-  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes. Refresh updates all of them now.": "각 제공자의 마지막으로 확인된 사용량입니다. Highest Quota 콤보가 사용하는 제공자는 5분마다 새로 고쳐집니다. 새로 고침을 누르면 모두 지금 업데이트됩니다.",
   "Known": "확인됨",
   "Unsupported": "지원되지 않음",
   "Best key remaining": "최고 키의 남은 양",
@@ -2137,4 +2136,8 @@ export const ko: Catalog = {
   "Copy example cURL": "예시 cURL 복사",
   "First output was not measured for this request.": "이 요청의 첫 출력은 측정되지 않았습니다.",
   "Value": "값",
+  "Last 7 days": "최근 7일",
+  "Could not load quota history.": "할당량 기록을 불러올 수 없습니다.",
+  "No history yet. Readings are saved every 15 minutes.": "아직 기록이 없습니다. 측정값은 15분마다 저장됩니다.",
+  "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "각 공급자의 마지막 사용량입니다. Highest Quota 콤보가 사용하는 공급자는 5분마다, 나머지는 15분마다 새로 고칩니다. 새로 고침하면 모두 지금 갱신합니다.",
 };

@@ -16,6 +16,8 @@ export type {
   ProviderUsageAccount,
   ProviderUsageResult,
   ProviderKeyUsageResult,
+  ProviderKeyQuotaHistory,
+  QuotaHistoryPoint,
   ProviderKeyPage,
   ProviderCreateResult,
   ProviderKeyProbeInput,
