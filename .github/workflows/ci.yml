@@ -19,9 +19,15 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# A pull request from `develop` skips these jobs: the push to `develop` already
+# reports them on the same commit. The jobs that need `dashboard` skip with it.
 jobs:
   boundaries:
     name: Source boundaries
+    if: >-
+      github.event_name != 'pull_request'
+      || github.head_ref != 'develop'
+      || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-22.04
     steps:
       - name: Check out source
@@ -46,6 +52,10 @@ jobs:
 
   dashboard:
     name: Dashboard
+    if: >-
+      github.event_name != 'pull_request'
+      || github.head_ref != 'develop'
+      || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-22.04
     steps:
       - name: Check out source
@@ -66,6 +76,7 @@ jobs:
         run: |
           npm ci
           npm run check
+          npm run lint
           npm test
           npm run build
 

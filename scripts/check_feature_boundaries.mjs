@@ -6,7 +6,9 @@ import path from 'node:path';
  *
  * Frontend: a feature owns web/src/features/<name>/; features must not import
  * each other, and the shared layer (web/src/lib, web/src/components) must not
- * depend on a feature.
+ * depend on a feature. Only the composition root (web/src/App.tsx, main.ts,
+ * app/, app.store.ts, app.routing.ts) composes features, so neither a feature
+ * nor the shared layer may import it.
  *
  * Rust: everything is one crate, so ordinary dependencies on shared modules
  * (config, state, infra, security, protocol, support) are allowed. What is
@@ -59,7 +61,8 @@ const acknowledged = [];
 // ---------------------------------------------------------------------------
 // Frontend: web/src
 // ---------------------------------------------------------------------------
-const webFiles = await collect(path.join(root, 'web', 'src'), new Set(['.ts', '.svelte']));
+const webFiles = await collect(path.join(root, 'web', 'src'), new Set(['.ts', '.tsx']));
+const compositionRoot = /^web\/src\/(?:App|main|app\/.+|app\.store|app\.routing)(?:\.tsx?)?$/;
 const importPattern = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g;
 
 for (const filePath of webFiles) {
@@ -73,13 +76,17 @@ for (const filePath of webFiles) {
     const specifier = match[1];
     if (!specifier.startsWith('.')) continue;
     const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(relative), specifier));
+    if (compositionRoot.test(resolved)) {
+      issues.push(`${relative}: imports the app composition root (${specifier}). Pass the value in as a prop, or move the shared code to web/src/lib/.`);
+      continue;
+    }
     const target = resolved.match(/^web\/src\/features\/([^/]+)/)?.[1];
     if (!target || target === owner) continue;
 
     const planned = consumeAllowlist(webAllowlist, (entry) => entry.file === relative && specifier.startsWith(entry.specifier));
     const message = owner
       ? `${relative}: feature "${owner}" imports feature "${target}" (${specifier}). Move the shared code to web/src/lib/ and import it from there.`
-      : `${relative}: the shared layer imports feature "${target}" (${specifier}). Move this module to the app composition root (web/src/App.svelte or web/src/app/) or into the feature.`;
+      : `${relative}: the shared layer imports feature "${target}" (${specifier}). Move this module to the app composition root (web/src/App.tsx or web/src/app/) or into the feature.`;
     if (planned) acknowledged.push(message);
     else issues.push(message);
   }

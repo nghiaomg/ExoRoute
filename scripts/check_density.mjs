@@ -15,7 +15,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const sourceRoot = path.join(root, 'web', 'src');
-const extensions = new Set(['.css', '.svelte']);
+const extensions = new Set(['.css', '.tsx']);
 
 const maxTextPx = 26;
 const maxSpacePx = 40;
@@ -28,7 +28,7 @@ const declarations = [
   { kind: 'text', pattern: /\bfont-size:\s*([^;{}]+)/g, limit: maxTextPx },
   { kind: 'text', pattern: /\btext-\[([0-9.]+)px\]/g, limit: maxTextPx },
   { kind: 'space', pattern: /\b(?<!scroll-)(?:padding|margin|gap)(?:-[a-z]+)?:\s*([^;{}]+)/g, limit: maxSpacePx },
-  { kind: 'space', pattern: /\b(?:p|m)[xytrblse]?-\[([0-9.]+)px\]/g, limit: maxSpacePx },
+  { kind: 'space', pattern: /\b(?<!scroll-)(?:p|m)[xytrblse]?-\[([0-9.]+)px\]/g, limit: maxSpacePx },
   { kind: 'space', pattern: /\bgap(?:-[xy])?-\[([0-9.]+)px\]/g, limit: maxSpacePx },
 ];
 

@@ -13,17 +13,10 @@ const budget = 800;
 // reason and is printed, so keeping a large file is a recorded decision rather
 // than an accident. Prefer restructuring; use this only when the file really does
 // own the responsibility.
-const oversizedAllowlist = new Map([
-  ['web/src/styles/dashboard/base.css', 'Generated shared shell and design-system stylesheet sourced from one reference style block; keeping it cohesive preserves cascade order.'],
-  ['web/src/styles/components.css', 'Single design-system stylesheet: tokens, shell, page primitives and shared action styles depend on one cascade order; splitting would reorder rules without a cohesion gain.'],
-  ['web/src/features/combos/DashboardCombosPage.svelte', 'Combo list, editor dialog, and target picker share one page-level state machine; splitting now would scatter the dirty-check snapshot across components without a cohesion gain.'],
-  ['src/admin/combos/mod.rs', 'Combo CRUD, idempotent create, optimistic-concurrency updates and list pagination share one transaction helper set; splitting would scatter the save path across modules without a cohesion gain.'],
-  ['web/src/features/providers/DashboardProvidersPage.svelte', 'Provider catalog, detail routing, keys dialog and catalog checks share one page-level state machine; splitting now would scatter provider state across components without a cohesion gain.'],
-
-]);
+const oversizedAllowlist = new Map([]);
 
 const sourceRoots = [path.join(root, 'src'), path.join(root, 'web', 'src')];
-const extensions = new Set(['.rs', '.ts', '.svelte', '.css']);
+const extensions = new Set(['.rs', '.ts', '.tsx', '.css']);
 
 async function collect(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -77,7 +70,7 @@ for (const filePath of files) {
   if (relative.startsWith('src/') && relative.endsWith('.rs') && !relative.endsWith('/mod.rs')) {
     const moduleDirectory = relative.slice(0, -'.rs'.length);
     if (relativeFiles.has(`${moduleDirectory}/mod.rs`)) {
-      architectureIssues.push(`Rust module has both a legacy root file and directory module: ${relative}`);
+      architectureIssues.push(`Rust module has both a root file and a directory module: ${relative}`);
     }
   }
 }
@@ -112,35 +105,41 @@ if (allowed.length > 0) {
 if (excluded.length > 0) {
   console.info(`Boundary exemptions: ${excluded.length} test-only or locale catalog files are outside the production budget.`);
 }
-if (architectureIssues.length > 0) {
-  console.warn(`Architecture boundary warnings: ${architectureIssues.length} issue(s).`);
-  for (const issue of architectureIssues) console.warn(` - ${issue}`);
+
+// Component scans: shared browser behavior lives in web/src/lib/browser, and
+// requests belong to a feature's store.
+const components = files.filter((file) => file.endsWith('.tsx'));
+if (components.length === 0) {
+  architectureIssues.push('no .tsx component was found under web/src; the component scans below check nothing');
 }
-// Anti-regression scans for the SOLID frontend pass: leaf components must not
-// call APIs or browser globals directly, and legacy Svelte idioms stay out.
-const svelteFiles = files.filter((f) => f.endsWith('.svelte'));
-const regressionPatterns = [
-  [/\bexport let\b/, 'legacy export let (use $props())'],
-  [/^\s*\$:/m, 'legacy $: reactive statement (use $effect/$derived)'],
-  [/\{@html/, '{@html} raw HTML injection'],
-  [/svelte-ignore/, 'svelte-ignore suppression comment'],
-  [/\b[a-zA-Z]*Api\.[a-zA-Z]+\(/, 'direct *Api.* call in a .svelte leaf (use a store)'],
-  [/\b(window|document|navigator)\.[a-zA-Z]+/, 'direct window/document/navigator access in a .svelte leaf (use lib/browser or <svelte:window>)'],
+const componentPatterns = [
+  [/\binnerHTML\b/, 'raw HTML injection through innerHTML'],
+  [/\b(?:window|document|navigator)\.[a-zA-Z]+/, 'direct window/document/navigator access in a component (use web/src/lib/browser)'],
+  [/\b[a-zA-Z]*Api\.[a-zA-Z]+\(/, 'direct *Api.* call in a component (use the feature\'s store)'],
 ];
-for (const filePath of svelteFiles) {
+for (const filePath of components) {
   const relative = relativePath(filePath);
   const text = await readFile(filePath, 'utf8');
-  for (const [pattern, label] of regressionPatterns) {
+  for (const [pattern, label] of componentPatterns) {
     if (pattern.test(text)) architectureIssues.push(`${label}: ${relative}`);
   }
 }
+for (const relative of oversizedAllowlist.keys()) {
+  if (!relativeFiles.has(relative)) architectureIssues.push(`allowlist names a file that does not exist: ${relative}`);
+}
+
 // execCommand is allowed only in the single clipboard owner.
 for (const filePath of files) {
-  if (!filePath.endsWith('.ts')) continue;
+  if (!/\.tsx?$/.test(filePath)) continue;
   const relative = relativePath(filePath);
   if (relative === 'web/src/lib/browser/clipboard.ts') continue;
   const text = await readFile(filePath, 'utf8');
-  if (text.includes('execCommand')) architectureIssues.push(`execCommand outside lib/clipboard.ts: ${relative}`);
+  if (text.includes('execCommand')) architectureIssues.push(`execCommand outside web/src/lib/browser/clipboard.ts: ${relative}`);
 }
 
+if (architectureIssues.length > 0) {
+  console.error(`Architecture boundary violations: ${architectureIssues.length}.`);
+  for (const issue of architectureIssues) console.error(` - ${issue}`);
+}
 if (oversized.length > 0 || architectureIssues.length > 0) process.exitCode = 1;
+else console.info('Source boundary check passed.');

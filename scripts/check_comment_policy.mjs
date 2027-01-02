@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const sourceRoots = [path.join(root, 'src'), path.join(root, 'web', 'src')];
-const extensions = new Set(['.rs', '.ts', '.svelte', '.css']);
+const extensions = new Set(['.rs', '.ts', '.tsx', '.css']);
 
 // A violation here must be fixed at the root cause, not excused by editing the
 // comment. Allowlist an entry only while a specific cleanup is scheduled.
@@ -44,19 +44,13 @@ async function collect(directory) {
 
 const relativePath = (filePath) => path.relative(root, filePath).replaceAll(path.sep, '/');
 
-function comments(text, extension) {
+function comments(text) {
   const result = [];
-  const addBlock = (match, pattern) => {
-    const startLine = text.slice(0, match.index).split('\n').length;
-    match[0].split('\n').forEach((line, offset) => result.push({ line: startLine + offset, text: line }));
-  };
-  if (extension !== '.svelte') {
-    for (const match of text.matchAll(/\/\/[^\n]*/g)) addBlock(match, null);
-    for (const match of text.matchAll(/\/\*[\s\S]*?\*\//g)) addBlock(match, null);
-  } else {
-    for (const match of text.matchAll(/<!--[\s\S]*?-->/g)) addBlock(match, null);
-    for (const match of text.matchAll(/\/\/[^\n]*/g)) addBlock(match, null);
-    for (const match of text.matchAll(/\/\*[\s\S]*?\*\//g)) addBlock(match, null);
+  for (const pattern of [/\/\/[^\n]*/g, /\/\*[\s\S]*?\*\//g]) {
+    for (const match of text.matchAll(pattern)) {
+      const startLine = text.slice(0, match.index).split('\n').length;
+      match[0].split('\n').forEach((line, offset) => result.push({ line: startLine + offset, text: line }));
+    }
   }
   return result;
 }
@@ -68,7 +62,7 @@ const warnings = [];
 for (const filePath of files) {
   const relative = relativePath(filePath);
   const text = await readFile(filePath, 'utf8');
-  for (const comment of comments(text, path.extname(filePath))) {
+  for (const comment of comments(text)) {
     const body = comment.text.trim();
     if (!body) continue;
     for (const rule of errorRules) {
