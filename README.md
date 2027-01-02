@@ -126,7 +126,7 @@ Local providers such as Ollama run on your own machine. Remote providers are alw
 - **Reach ExoRoute by another name:** if you open the dashboard through a reverse proxy or a LAN address, add that host name to `EXOROUTE_ALLOWED_HOSTS` (comma-separated, no port). Other Host values are refused with 421, which protects against DNS rebinding.
 - **Check your setup before starting:** `./exoroute --check`.
 - **Customize models and prices:** edit `~/.exoroute/providers.yaml`.
-- **Upgrading from an older install:** ExoRoute imports your old data once on first start and leaves the original untouched.
+- **Upgrading from a release before 0.2.9:** install 0.2.9 and start it once so it imports your data, then install the current release.
 
 Full reference and contributor notes are in [`docs/`](docs/) and [`AGENTS.md`](AGENTS.md).
 
