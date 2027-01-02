@@ -73,3 +73,37 @@ export interface ChatConversationMessage {
   
   edited?: boolean;
 }
+
+export interface ChatReplyStats {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  costMicroUsd: number | null;
+  durationMs: number;
+  firstOutputMs: number | null;
+}
+
+export interface SavedChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  reasoning?: string;
+  error?: boolean;
+  stats?: ChatReplyStats;
+}
+
+export interface SavedConversationSummary {
+  id: string;
+  title: string;
+  model_label: string;
+  pinned: boolean;
+  updated_ms: number;
+}
+
+export interface SavedConversation extends SavedConversationSummary {
+  messages: SavedChatMessage[];
+}
+
+export interface SavedConversationInput {
+  title: string;
+  model_label: string;
+  messages: SavedChatMessage[];
+}

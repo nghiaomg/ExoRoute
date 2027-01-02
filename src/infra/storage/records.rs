@@ -155,6 +155,7 @@ pub enum Table {
     KeyPortalRevokedSessions,
     UsageSeriesMinutes,
     QuotaHistory,
+    Conversations,
 }
 
 impl Table {
@@ -213,6 +214,7 @@ impl Table {
         Table::KeyPortalRevokedSessions,
         Table::UsageSeriesMinutes,
         Table::QuotaHistory,
+        Table::Conversations,
     ];
 
     pub(crate) const fn name(self) -> &'static str {
@@ -263,6 +265,7 @@ impl Table {
             Table::KeyPortalRevokedSessions => "key_portal_revoked_sessions",
             Table::UsageSeriesMinutes => "usage_series_minutes",
             Table::QuotaHistory => "quota_history",
+            Table::Conversations => "conversations",
         }
     }
 }

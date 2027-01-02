@@ -40,6 +40,7 @@ mod auth;
 mod combos;
 mod proxies;
 pub(crate) use crate::infra::db::proxies::{ProxyEndpointGroup, load_proxy_endpoint_configs};
+mod conversations;
 mod cookie_policy;
 mod database;
 mod errors;

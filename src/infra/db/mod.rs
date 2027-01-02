@@ -35,6 +35,7 @@ pub(crate) use settings::settings_service;
 #[cfg(test)]
 mod tests;
 
+pub(crate) mod conversations;
 pub mod fields;
 pub(crate) mod keys;
 pub(crate) mod quota_history;

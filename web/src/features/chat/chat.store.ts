@@ -8,16 +8,9 @@ import type { Translate } from '../../lib/format';
 import { copyText } from '../../lib/browser/clipboard';
 import { buildChatHistory } from './chat.history';
 import { showDashboardToast } from '../../lib/ui/dashboard-ui';
-import type { ChatAttachmentInput, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
+import type { ChatAttachmentInput, ChatReplyStats, SavedConversation, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
-export interface ChatReplyStats {
-  inputTokens: number | null;
-  outputTokens: number | null;
-  costMicroUsd: number | null;
-  durationMs: number;
-  firstOutputMs: number | null;
-}
 export interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
@@ -28,7 +21,16 @@ export interface ChatMessage {
   streaming?: boolean;
   error?: boolean;
 }
-interface Session { id: number; title: string; modelLabel: string; messages: ChatMessage[]; }
+interface Session {
+  id: number;
+  title: string;
+  modelLabel: string;
+  messages: ChatMessage[];
+  /** Id of the stored copy, once saved. */
+  savedId?: string;
+  /** Never saved. */
+  temporary?: boolean;
+}
 
 interface ChatState {
   sessions: Session[];
@@ -46,7 +48,11 @@ interface ChatState {
   fileInput: HTMLInputElement | null;
 }
 
-export function createChatStore(getTr: () => Translate, onConnectionChange: (state: ConnectionState) => void) {
+export function createChatStore(
+  getTr: () => Translate,
+  onConnectionChange: (state: ConnectionState) => void,
+  onTurnEnd: (sessionId: number) => void = () => {},
+) {
   const translate: Translate = (key, vars) => getTr()(key, vars);
   const [state, setState] = createStore<ChatState>({
     sessions: [],
@@ -243,6 +249,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
         : { streaming: false, text: accumulated, stats: stats && { ...stats, firstOutputMs } });
       if (!errorText) showDashboardToast(translate('Responded via {model} ({duration}s)', { model: option.model, duration }));
       scrollBottom();
+      onTurnEnd(sessionId);
     };
 
     if (!state.streamEnabled) {
@@ -325,6 +332,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     const last = session?.messages.at(-1);
     if (session && last?.streaming) {
       patchMessage(session.id, last.id, { streaming: false, text: translate('{text} ▌[stopped]', { text: last.text }) });
+      onTurnEnd(session.id);
     }
     showDashboardToast(translate('Generation stopped'));
   }
@@ -337,6 +345,52 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
 
   function selectSession(id: number): void {
     setState('activeSessionId', id);
+  }
+
+  function setSavedId(sessionId: number, savedId: string): void {
+    updateSession(sessionId, (session) => ({ ...session, savedId }));
+  }
+
+  function setTemporary(temporary: boolean): void {
+    const sessionId = ensureSession();
+    updateSession(sessionId, (session) => ({ ...session, temporary }));
+  }
+
+  /** Shows a stored conversation, reusing the session that already holds it. */
+  function openSaved(saved: SavedConversation): void {
+    const open = state.sessions.find((session) => session.savedId === saved.id);
+    if (open) {
+      setState('activeSessionId', open.id);
+      return;
+    }
+    sessionSeq += 1;
+    const session: Session = {
+      id: sessionSeq,
+      savedId: saved.id,
+      title: saved.title,
+      modelLabel: saved.model_label,
+      messages: saved.messages.map((message) => {
+        msgSeq += 1;
+        return { ...message, id: msgSeq };
+      }),
+    };
+    setState('sessions', (sessions) => [...sessions, session]);
+    setState('activeSessionId', session.id);
+    scrollBottom();
+  }
+
+  function renameSaved(savedId: string, title: string): void {
+    const session = state.sessions.find((item) => item.savedId === savedId);
+    if (session) updateSession(session.id, (current) => ({ ...current, title }));
+  }
+
+  /** Detaches open sessions from deleted copies so they are not saved again. */
+  function forgetSaved(savedId?: string): void {
+    for (const session of state.sessions) {
+      if (session.savedId && (savedId === undefined || session.savedId === savedId)) {
+        updateSession(session.id, (current) => ({ ...current, savedId: undefined, temporary: true }));
+      }
+    }
   }
 
   function autoGrow(): void {
@@ -388,7 +442,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
 
   return {
     dispose, loadChatParameters, saveChatParameters, loadModels, send, regenerate, editMessage, copy, stop, newChat, selectSession, autoGrow, onKeydown, onAttach,
-    selectedOption, modelLabel, resetChatParameters,
+    selectedOption, modelLabel, resetChatParameters, setSavedId, setTemporary, openSaved, renameSaved, forgetSaved,
     get sessions() { return state.sessions; },
     set sessions(value: Session[]) { setState('sessions', value); },
     get activeSessionId() { return state.activeSessionId; },
@@ -424,3 +478,5 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     get modelItems() { return modelItems(); },
   };
 }
+
+export type ChatStore = ReturnType<typeof createChatStore>;

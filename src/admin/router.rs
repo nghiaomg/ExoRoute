@@ -221,6 +221,19 @@ fn workspace_routes() -> Router<AppState> {
             "/api/v1/admin/workspace/chat/models",
             get(workspace::workspace_chat_models),
         )
+        .route(
+            "/api/v1/admin/conversations",
+            get(conversations::list_conversations)
+                .post(conversations::create_conversation)
+                .delete(conversations::delete_all_conversations),
+        )
+        .route(
+            "/api/v1/admin/conversations/{id}",
+            get(conversations::get_conversation)
+                .put(conversations::replace_conversation)
+                .patch(conversations::patch_conversation)
+                .delete(conversations::delete_conversation),
+        )
 }
 
 fn operations_routes(state: &AppState) -> Router<AppState> {

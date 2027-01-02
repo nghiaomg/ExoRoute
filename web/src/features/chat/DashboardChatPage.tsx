@@ -7,6 +7,8 @@ import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createChatStore, type ConnectionState } from './chat.store';
 import ChatMessageView from './ChatMessageView';
+import SavedChatsPanel from './SavedChatsPanel';
+import { createSavedChats } from './chat.saved';
 import '../../styles/dialog.css';
 import './chat.css';
 
@@ -17,13 +19,15 @@ export interface DashboardChatPageProps {
 }
 
 export default function DashboardChatPage(props: DashboardChatPageProps) {
-  const store = createChatStore(() => props.tr, props.onConnectionChange);
+  const store = createChatStore(() => props.tr, props.onConnectionChange, (sessionId) => void saved.persist(sessionId));
+  const saved = createSavedChats(store, () => props.tr);
   const [dialog, setDialog] = createSignal<HTMLDialogElement>();
   let layer: ReturnType<typeof modalLayer> | undefined;
 
   onMount(() => {
     store.loadChatParameters();
     void store.loadModels();
+    void saved.refresh();
   });
 
   createEffect(() => {
@@ -100,6 +104,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
               </div>
             </Show>
           </div>
+          <SavedChatsPanel saved={saved} tr={props.tr} />
         </aside>
 
         <section class="chat-main flex min-h-0 min-w-0 flex-col">
@@ -114,6 +119,18 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
               />
             </div>
             <span class="chat-via ml-auto hidden min-w-0 truncate text-xs text-muted sm:block">{viaLabel()}</span>
+            <Show when={saved.enabled()}>
+              <label class="flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                <input type="checkbox" class="size-3.5 accent-action" checked={Boolean(store.activeSession?.temporary)} onChange={(event) => store.setTemporary(event.currentTarget.checked)} />
+                <span>{props.tr('Temporary chat')}</span>
+              </label>
+            </Show>
+            <Show when={store.messages.length > 0}>
+              <div class="flex shrink-0 items-center gap-1 text-xs">
+                <button type="button" class="rounded-md border border-rule bg-surface px-2 py-1 text-muted hover:text-ink" aria-label={props.tr('Export as Markdown')} onClick={() => saved.exportActive('md')}>MD</button>
+                <button type="button" class="rounded-md border border-rule bg-surface px-2 py-1 text-muted hover:text-ink" aria-label={props.tr('Export as JSON')} onClick={() => saved.exportActive('json')}>JSON</button>
+              </div>
+            </Show>
           </div>
 
           <div class="chat-messages flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:var(--color-chat-scrollbar)_transparent] [scrollbar-width:thin]" ref={(element) => { store.messagesEl = element; }} aria-live="polite">

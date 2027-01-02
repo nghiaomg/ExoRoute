@@ -114,4 +114,9 @@ export type {
   WorkspaceChatModelOption,
   WorkspaceChatModelsResult,
   ChatConversationMessage,
+  ChatReplyStats,
+  SavedChatMessage,
+  SavedConversationSummary,
+  SavedConversation,
+  SavedConversationInput,
 } from './chat';

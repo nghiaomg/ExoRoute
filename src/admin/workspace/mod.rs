@@ -5,8 +5,8 @@
 //! per-request thinking preferences to one saved provider model. Unlike the
 //! gateway pipeline this endpoint writes nothing to storage: no request log,
 //! no telemetry event, no usage meter, and no credential state change. The
-//! only side effect is the upstream inference call itself, so a conversation
-//! never reaches the database.
+//! only side effect is the upstream inference call itself. Keeping a
+//! conversation is a separate, opt-in request handled by `admin::conversations`.
 //!
 //! Handlers live here; target preparation, credential resolution, and the
 //! model picker listing live in `target.rs`.
