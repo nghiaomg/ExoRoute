@@ -25,6 +25,10 @@ pub(crate) struct RequestLogQuery {
     pub(super) created_after: Option<String>,
     pub(super) created_before: Option<String>,
     pub(super) q: Option<String>,
+    pub(super) min_duration_ms: Option<i64>,
+    pub(super) min_cost_micro_usd: Option<i64>,
+    /// Only requests that needed more than one upstream attempt.
+    pub(super) failover: Option<bool>,
 }
 
 struct RequestLogCursor {
@@ -84,6 +88,9 @@ pub(crate) async fn list_requests(
     let provider_id = request_filter(query.provider_id, "provider ID")?;
     let client_protocol = request_filter(query.client_protocol, "client protocol")?;
     let search = request_filter(query.q, "request search")?.map(|value| value.to_lowercase());
+    let min_duration = query.min_duration_ms.filter(|value| *value > 0);
+    let min_cost = query.min_cost_micro_usd.filter(|value| *value > 0);
+    let failover_only = query.failover == Some(true);
     let status = match query
         .status
         .as_deref()
@@ -128,7 +135,10 @@ pub(crate) async fn list_requests(
         || client_protocol.is_some()
         || search_filter.is_some()
         || created_after_filter.is_some()
-        || created_before_filter.is_some();
+        || created_before_filter.is_some()
+        || min_duration.is_some()
+        || min_cost.is_some()
+        || failover_only;
     let count_matches = numbered && has_filters;
     let (requests, next_cursor, total, partial) = state.db
         .read(move |transaction| {
@@ -219,7 +229,17 @@ pub(crate) async fn list_requests(
                         Some(protocol) => record.text("client_protocol")? == protocol,
                         None => true,
                     };
-                    if !(matches_api_key && matches_model && matches_provider && matches_route && matches_status && matches_time && matches_protocol) {
+                    let matches_duration = match min_duration {
+                        Some(minimum) => record.integer("duration_ms")? >= minimum,
+                        None => true,
+                    };
+                    let matches_cost = match min_cost {
+                        Some(minimum) => record.optional_integer("cost_micro_usd")?.is_some_and(|cost| cost >= minimum),
+                        None => true,
+                    };
+                    let matches_failover = !failover_only
+                        || record.optional_integer("attempts")?.is_some_and(|attempts| attempts > 1);
+                    if !(matches_api_key && matches_model && matches_provider && matches_route && matches_status && matches_time && matches_protocol && matches_duration && matches_cost && matches_failover) {
                         continue;
                     }
                     if let Some(needle) = search_filter.as_deref() {

@@ -2,6 +2,7 @@ import SelectOptions from '../../components/ui/SelectOptions';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
 import { errorRateTone } from '../../lib/format/failure-rate';
+import RequestViewsBar from './RequestViewsBar';
 import RequestAnalysisPanel from './RequestAnalysisPanel';
 import { rangeForAnalysis } from './request.analysis';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
@@ -103,7 +104,7 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
         <div><h2 class="m-0 text-base font-semibold">{props.tr('Requests')}</h2><p class="mb-0 mt-1 text-xs text-muted">{props.tr('Showing {count} of {total} requests', { count: store.statusFilter() === 'live' ? store.visibleRows().length : store.pageRows(), total: store.loading() ? '—' : formatCount(store.total(), props.locale) })}</p></div>
         <div class="req-toolbar flex flex-wrap items-center gap-2">
           <RequestColumnVisibilityMenu tr={props.tr} layout={store.columnLayout()} onToggle={store.toggleVisibleColumn} onMove={store.moveColumn} onReset={store.resetColumns} />
-          <button class={buttonClass('ghost', 'sm')} type="button" hidden={!store.search() && store.statusFilter() === 'all' && !store.providerFilter() && !store.modelFilter() && !store.keyFilter() && store.endpointFilter() === 'all'} onClick={store.clearFilters}>{props.tr('Clear filters')}</button>
+          <button class={buttonClass('ghost', 'sm')} type="button" hidden={!store.search() && store.statusFilter() === 'all' && !store.providerFilter() && !store.modelFilter() && !store.keyFilter() && store.endpointFilter() === 'all' && !store.minDuration() && !store.minCost() && !store.failoverOnly()} onClick={store.clearFilters}>{props.tr('Clear filters')}</button>
         </div>
       </div>
       <div class="mb-3 grid min-w-0 grid-cols-1 gap-2.5 min-[481px]:grid-cols-2 min-[721px]:grid-cols-3 min-[1181px]:grid-cols-6">
@@ -115,6 +116,7 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
         <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('API keys')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('API keys') }} value={store.keyFilter()} items={[{ value: '', label: props.tr('API keys') }, ...store.keyOptions().map((key) => ({ value: key.id, label: `${props.tr('API keys')}: ${key.name}` }))]} onValueChange={(next) => store.setKeyFilter(next)} /></label>
         <label class="grid min-w-0 gap-1.5"><span class="sr-only">{props.tr('Endpoint')}</span><SelectOptions class="w-full" display={{ ariaLabel: props.tr('Endpoint') }} value={store.endpointFilter()} items={[{ value: 'all', label: props.tr('All') }, ...protocols().map((protocol) => ({ value: String(protocol), label: `/${String(protocol).replaceAll('_', '/')}` }))]} onValueChange={(next) => store.setEndpointFilter(next)} /></label>
       </div>
+      <RequestViewsBar store={store} tr={props.tr} />
       <div class="active-filters mb-3 flex flex-wrap items-center gap-1.5">
         <Show when={store.search()}><span class="filter-chip-base">{props.tr('Search requests')}: {store.search()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('search')}>×</button></span></Show>
         <Show when={store.statusFilter() !== 'all'}><span class="filter-chip-base">{props.tr('Status')}: {store.statusFilter()}<button class="ml-1 size-[18px] cursor-pointer rounded-full border-0 bg-transparent p-0 text-[13px] leading-none text-muted" type="button" aria-label={props.tr('Dismiss')} onClick={() => clearFilter('status')}>×</button></span></Show>

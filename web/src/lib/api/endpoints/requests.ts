@@ -18,6 +18,9 @@ export const requestApi = {
     if (filters.created_after) params.set('created_after', filters.created_after);
     if (filters.created_before) params.set('created_before', filters.created_before);
     if (filters.q?.trim()) params.set('q', filters.q.trim());
+    if (filters.min_duration_ms) params.set('min_duration_ms', String(filters.min_duration_ms));
+    if (filters.min_cost_micro_usd) params.set('min_cost_micro_usd', String(filters.min_cost_micro_usd));
+    if (filters.failover) params.set('failover', 'true');
     return request<RequestLogPage>(`/requests?${params.toString()}`, signal ? { signal } : {});
   },
 };

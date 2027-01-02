@@ -2171,4 +2171,12 @@ export const ja: Catalog = {
   "Cost by API key": "APIキー別コスト",
   "Recurring errors": "繰り返し発生するエラー",
   "No failed requests in this range.": "この期間に失敗したリクエストはありません。",
+  "Min duration (ms)": "最小所要時間 (ms)",
+  "Min cost (USD)": "最小コスト (USD)",
+  "With failover": "フェイルオーバーあり",
+  "Saved views": "保存したビュー",
+  "Delete view": "ビューを削除",
+  "View name": "ビュー名",
+  "Save view": "ビューを保存",
+  "Copy link": "リンクをコピー",
 };

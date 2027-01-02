@@ -2170,4 +2170,12 @@ export const zh: Catalog = {
   "Cost by API key": "按 API 密钥统计费用",
   "Recurring errors": "重复出现的错误",
   "No failed requests in this range.": "该时间段内没有失败的请求。",
+  "Min duration (ms)": "最短耗时（毫秒）",
+  "Min cost (USD)": "最低费用（美元）",
+  "With failover": "发生过故障转移",
+  "Saved views": "已保存的视图",
+  "Delete view": "删除视图",
+  "View name": "视图名称",
+  "Save view": "保存视图",
+  "Copy link": "复制链接",
 };

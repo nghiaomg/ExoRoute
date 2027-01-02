@@ -110,6 +110,9 @@ export interface RequestLogFilters {
   created_after?: string;
   created_before?: string;
   q?: string;
+  min_duration_ms?: number;
+  min_cost_micro_usd?: number;
+  failover?: boolean;
   limit?: number;
 }
 

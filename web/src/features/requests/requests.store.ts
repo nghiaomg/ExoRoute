@@ -1,4 +1,6 @@
-import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { batch, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { currentSearch } from '../../lib/navigation/router';
+import { matchesThresholds, requestThresholds, viewFromQuery, type RequestView } from './request.views';
 import { takeRequestedStatus } from '../../lib/requests/request-intent';
 import { comboApi, overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
 import { pendingRequestSearch, showDashboardToast } from '../../lib/ui/dashboard-ui';
@@ -45,6 +47,9 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
   const [keyFilter, setKeyFilter] = createSignal('');
   const [endpointFilter, setEndpointFilter] = createSignal('all');
   const [rangeFilter, setRangeFilter] = createSignal<RangeFilter>('all');
+  const [minDuration, setMinDuration] = createSignal('');
+  const [minCost, setMinCost] = createSignal('');
+  const [failoverOnly, setFailoverOnly] = createSignal(false);
   const [autoRefresh, setAutoRefresh] = createSignal(true);
   const [columnLayout, setColumnLayout] = createSignal(loadColumnLayout());
   const [detailRow, setDetailRow] = createSignal<Row | null>(null);
@@ -81,6 +86,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
       if (modelFilter() && row.model !== modelFilter()) return false;
       if (keyFilter() && row.api_key_id !== keyFilter()) return false;
       if (endpointFilter() !== 'all' && row.client_protocol !== endpointFilter()) return false;
+      if (!matchesThresholds(row, thresholds())) return false;
       if (!q) return true;
       const haystack = [row.model, row.route_alias, row.api_key_name, row.provider_id, providerNameById().get(row.provider_id ?? '')].filter(Boolean).join(' ').toLowerCase();
       return haystack.includes(q);
@@ -112,6 +118,35 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
     setModelFilter('');
     setKeyFilter('');
     setEndpointFilter('all');
+    setMinDuration('');
+    setMinCost('');
+    setFailoverOnly(false);
+  }
+
+  function thresholds() {
+    return requestThresholds({ minDuration: minDuration(), minCost: minCost(), failover: failoverOnly() });
+  }
+
+  function currentView(): RequestView {
+    return {
+      search: search(), status: statusFilter(), provider: providerFilter(), model: modelFilter(), key: keyFilter(),
+      endpoint: endpointFilter(), range: rangeFilter(), minDuration: minDuration(), minCost: minCost(), failover: failoverOnly(),
+    };
+  }
+
+  function applyView(view: RequestView): void {
+    batch(() => {
+      setSearch(view.search);
+      setStatusFilter(view.status);
+      setProviderFilter(view.provider);
+      setModelFilter(view.model);
+      setKeyFilter(view.key);
+      setEndpointFilter(view.endpoint);
+      setRangeFilter(view.range);
+      setMinDuration(view.minDuration);
+      setMinCost(view.minCost);
+      setFailoverOnly(view.failover);
+    });
   }
 
   function requestFilters(): RequestLogFilters {
@@ -122,6 +157,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
       client_protocol: endpointFilter() === 'all' ? undefined : endpointFilter(),
       status: statusFilter() === 'all' || statusFilter() === 'live' ? undefined : statusFilter(),
       q: search().trim() || undefined,
+      ...thresholds(),
       created_after: rangeFilter() === 'all' ? undefined : new Date(Date.now() - RANGE_MS[rangeFilter()]).toISOString(),
     };
   }
@@ -283,6 +319,8 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
   });
 
   function mount(): void {
+    const linked = viewFromQuery(currentSearch());
+    if (linked) applyView(linked);
     void providerApi.providers().then(setProviders).catch(() => {});
     void comboApi.combos().then(setCombos).catch(() => {});
     unsubSearch = pendingRequestSearch.subscribe((query) => {
@@ -315,7 +353,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
     modelFilter, setModelFilter, keyFilter, setKeyFilter, endpointFilter, setEndpointFilter, rangeFilter, setRangeFilter,
     autoRefresh, setAutoRefresh, columnLayout, detailRow, providerNameById, modelOptions, keyOptions,
     visibleRows, metrics, pageRows: () => persistedRows().length, toggleVisibleColumn, moveColumn, resetColumns,
-    clearFilters, mount, goToPage, exportCsv, openDetail, closeDetail, refreshPage: () => setPageRefresh((value) => value + 1),
+    clearFilters, minDuration, setMinDuration, minCost, setMinCost, failoverOnly, setFailoverOnly, currentView, applyView, mount, goToPage, exportCsv, openDetail, closeDetail, refreshPage: () => setPageRefresh((value) => value + 1),
     refreshStats: () => setStatsRefresh((value) => value + 1), dispose,
   };
 }

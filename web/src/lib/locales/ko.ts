@@ -2171,4 +2171,12 @@ export const ko: Catalog = {
   "Cost by API key": "API 키별 비용",
   "Recurring errors": "반복되는 오류",
   "No failed requests in this range.": "이 기간에 실패한 요청이 없습니다.",
+  "Min duration (ms)": "최소 소요 시간(ms)",
+  "Min cost (USD)": "최소 비용(USD)",
+  "With failover": "장애 조치 발생",
+  "Saved views": "저장된 보기",
+  "Delete view": "보기 삭제",
+  "View name": "보기 이름",
+  "Save view": "보기 저장",
+  "Copy link": "링크 복사",
 };

@@ -2171,4 +2171,12 @@ export const pt: Catalog = {
   "Cost by API key": "Custo por chave de API",
   "Recurring errors": "Erros recorrentes",
   "No failed requests in this range.": "Nenhuma requisição com falha neste período.",
+  "Min duration (ms)": "Duração mínima (ms)",
+  "Min cost (USD)": "Custo mínimo (USD)",
+  "With failover": "Com failover",
+  "Saved views": "Visões salvas",
+  "Delete view": "Excluir visão",
+  "View name": "Nome da visão",
+  "Save view": "Salvar visão",
+  "Copy link": "Copiar link",
 };

@@ -2166,4 +2166,12 @@ export const vi: Record<TranslationKey, string> = {
   "Cost by API key": "Chi phí theo API key",
   "Recurring errors": "Lỗi lặp lại",
   "No failed requests in this range.": "Không có request lỗi trong khoảng này.",
+  "Min duration (ms)": "Thời gian tối thiểu (ms)",
+  "Min cost (USD)": "Chi phí tối thiểu (USD)",
+  "With failover": "Có failover",
+  "Saved views": "Bộ lọc đã lưu",
+  "Delete view": "Xóa bộ lọc",
+  "View name": "Tên bộ lọc",
+  "Save view": "Lưu bộ lọc",
+  "Copy link": "Sao chép liên kết",
 };

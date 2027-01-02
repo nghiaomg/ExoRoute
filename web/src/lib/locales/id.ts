@@ -2171,4 +2171,12 @@ export const id: Catalog = {
   "Cost by API key": "Biaya per kunci API",
   "Recurring errors": "Kesalahan berulang",
   "No failed requests in this range.": "Tidak ada permintaan gagal pada rentang ini.",
+  "Min duration (ms)": "Durasi minimum (ms)",
+  "Min cost (USD)": "Biaya minimum (USD)",
+  "With failover": "Dengan failover",
+  "Saved views": "Tampilan tersimpan",
+  "Delete view": "Hapus tampilan",
+  "View name": "Nama tampilan",
+  "Save view": "Simpan tampilan",
+  "Copy link": "Salin tautan",
 };

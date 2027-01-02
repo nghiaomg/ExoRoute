@@ -2162,4 +2162,12 @@ export const en = {
   "Cost by API key": "Cost by API key",
   "Recurring errors": "Recurring errors",
   "No failed requests in this range.": "No failed requests in this range.",
+  "Min duration (ms)": "Min duration (ms)",
+  "Min cost (USD)": "Min cost (USD)",
+  "With failover": "With failover",
+  "Saved views": "Saved views",
+  "Delete view": "Delete view",
+  "View name": "View name",
+  "Save view": "Save view",
+  "Copy link": "Copy link",
 } as const;

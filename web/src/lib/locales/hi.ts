@@ -2172,4 +2172,12 @@ export const hi: Catalog = {
   "Cost by API key": "API कुंजी अनुसार लागत",
   "Recurring errors": "बार-बार होने वाली त्रुटियाँ",
   "No failed requests in this range.": "इस अवधि में कोई विफल अनुरोध नहीं।",
+  "Min duration (ms)": "न्यूनतम अवधि (ms)",
+  "Min cost (USD)": "न्यूनतम लागत (USD)",
+  "With failover": "फ़ेलओवर वाले",
+  "Saved views": "सहेजे गए दृश्य",
+  "Delete view": "दृश्य हटाएँ",
+  "View name": "दृश्य का नाम",
+  "Save view": "दृश्य सहेजें",
+  "Copy link": "लिंक कॉपी करें",
 };

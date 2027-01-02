@@ -716,3 +716,60 @@ fn error_shapes_drop_numbers_and_long_ids() {
         "upstream # for # after #.#s"
     );
 }
+
+#[tokio::test]
+async fn request_history_filters_by_latency_cost_and_failover() {
+    let database = TestDatabase::open().await;
+    database
+        .db
+        .write(|transaction| {
+            let time = "2026-09-15 07:10:00";
+            for (id, duration, cost, attempts) in [
+                ("fast", 10, 5, 1),
+                ("slow", 5_000, 5, 1),
+                ("costly", 10, 900, 1),
+                ("retried", 10, 5, 3),
+            ] {
+                let mut log = request_log_record(id, time, None);
+                log.insert("duration_ms", Field::I64(duration));
+                log.insert("cost_micro_usd", Field::I64(cost));
+                log.insert("attempts", Field::I64(attempts));
+                transaction.put(Table::RequestLogs, id, &log)?;
+                let index_key = crate::infra::db::request_log_index_key(time, id)?;
+                transaction.put(Table::RequestLogIndex, &index_key, &id.to_owned())?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed filter request logs");
+    let state = AppState::new(database.config(), database.db.clone());
+    for (query, expected) in [
+        (
+            RequestLogQuery {
+                min_duration_ms: Some(1_000),
+                ..RequestLogQuery::default()
+            },
+            "slow",
+        ),
+        (
+            RequestLogQuery {
+                min_cost_micro_usd: Some(100),
+                ..RequestLogQuery::default()
+            },
+            "costly",
+        ),
+        (
+            RequestLogQuery {
+                failover: Some(true),
+                ..RequestLogQuery::default()
+            },
+            "retried",
+        ),
+    ] {
+        let Json(page) = list_requests(State(state.admin.clone()), Query(query))
+            .await
+            .expect("filtered request history");
+        assert_eq!(page["requests"].as_array().map(Vec::len), Some(1));
+        assert_eq!(page["requests"][0]["id"], expected);
+    }
+}

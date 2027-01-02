@@ -2172,4 +2172,12 @@ export const fr: Catalog = {
   "Cost by API key": "Coût par clé API",
   "Recurring errors": "Erreurs récurrentes",
   "No failed requests in this range.": "Aucune requête en échec sur cette période.",
+  "Min duration (ms)": "Durée minimale (ms)",
+  "Min cost (USD)": "Coût minimal (USD)",
+  "With failover": "Avec basculement",
+  "Saved views": "Vues enregistrées",
+  "Delete view": "Supprimer la vue",
+  "View name": "Nom de la vue",
+  "Save view": "Enregistrer la vue",
+  "Copy link": "Copier le lien",
 };
