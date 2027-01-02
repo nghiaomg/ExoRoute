@@ -10,6 +10,8 @@ interface SelectSearchItem {
 }
 
 interface SelectSearchDisplay {
+  /** Opens the list above the input, for a select at the bottom of the screen. */
+  above?: boolean;
   placeholder?: string;
   label?: string;
   disabled?: boolean;
@@ -144,7 +146,7 @@ export default function SelectSearchSolid(props: SelectSearchSolidProps) {
       </div>
     </div>
     <Show when={open()}>
-      <div class="absolute inset-x-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-control border border-rule bg-surface py-1 shadow-lg" role="listbox" id={`${id}-list`}>
+      <div class={`absolute inset-x-0 z-50 max-h-60 overflow-y-auto rounded-control border border-rule bg-surface py-1 shadow-lg ${display().above ? 'bottom-full mb-1' : 'top-full mt-1'}`} role="listbox" id={`${id}-list`}>
         <Show when={filteredItems().length} fallback={<p class="m-0 px-3 py-2 text-xs text-muted" role="status">{display().noOptionsText ?? ''}</p>}>
           <For each={filteredItems()}>{(item, index) => <button
             type="button"

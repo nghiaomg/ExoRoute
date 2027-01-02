@@ -15,6 +15,8 @@ interface SelectOptionsDisplay {
   noOptionsText?: string;
   ariaDescribedBy?: string;
   ariaInvalid?: boolean;
+  /** Opens the list above the trigger, for a select at the bottom of the screen. */
+  above?: boolean;
 }
 interface SelectOptionsProps {
   id?: string;
@@ -220,7 +222,7 @@ export default function SelectOptions(props: SelectOptionsProps) {
         id={listId}
         role="listbox"
         aria-label={ariaLabel()}
-        class="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-control border border-rule bg-surface p-1 shadow-lg"
+        class={`absolute inset-x-0 z-50 max-h-64 overflow-y-auto rounded-control border border-rule bg-surface p-1 shadow-lg ${display().above ? 'bottom-full mb-1' : 'top-full mt-1'}`}
       >
         <Show
           when={options().length}

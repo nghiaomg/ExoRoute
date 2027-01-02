@@ -138,8 +138,10 @@ describe('requests proxy chip', () => {
       props: { tr, locale: 'en', onConnectionChange: () => {} },
     });
 
-    const liveTr = (await screen.findByText('live/proxy-model')).closest('tr');
-    expect(chipText(liveTr, 'Pool A')).toBe('Pool A');
+    await waitFor(() => {
+      const liveTr = Array.from(document.querySelectorAll('tbody tr')).find((node) => node.textContent?.includes('live/proxy-model'));
+      expect(chipText(liveTr, 'Pool A')).toBe('Pool A');
+    });
   });
 });
 

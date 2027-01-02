@@ -90,6 +90,7 @@ export async function streamGatewayChat(
       messages: messagesOf(input),
       temperature: input.temperature,
       max_tokens: input.max_tokens,
+      ...(input.reasoning_effort ? { reasoning_effort: input.reasoning_effort } : {}),
       stream: true,
       stream_options: { include_usage: true },
     }),

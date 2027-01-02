@@ -387,6 +387,7 @@ async fn workspace_chat_replays_history_and_generation_options() {
             let top_p = body["top_p"].as_f64().expect("top_p");
             assert!((top_p - 0.9).abs() < 1e-6, "top_p: {top_p}");
             assert_eq!(body["max_tokens"], 256);
+            assert_eq!(body["reasoning_effort"], "high");
             assert_eq!(body["stream"], false);
             axum::Json(serde_json::from_str::<Value>(&upstream_ok(model)).unwrap())
         }),
@@ -403,6 +404,7 @@ async fn workspace_chat_replays_history_and_generation_options() {
     input["temperature"] = json!(0.4);
     input["top_p"] = json!(0.9);
     input["max_tokens"] = json!(256);
+    input["reasoning_effort"] = json!("high");
 
     let response = chat(state, input).await;
     assert_eq!(response.status(), StatusCode::OK);
@@ -416,6 +418,11 @@ async fn workspace_chat_rejects_out_of_range_options_and_unbounded_history() {
     let too_long = "x".repeat(super::input::MAX_CHAT_HISTORY_CHARS);
 
     let cases: Vec<(&str, Value, &str)> = vec![
+        (
+            "reasoning_effort",
+            json!("extreme"),
+            "reasoning_effort must be low, medium or high",
+        ),
         (
             "temperature",
             json!(2.5),
@@ -750,6 +757,7 @@ async fn workspace_chat_prepares_google_generate_content_turns_for_antigravity()
         .expect("seed antigravity model");
 
     let text = ChatTextInput {
+        reasoning_effort: None,
         message: "hello".to_owned(),
         system_prompt: None,
         thinking_mode: ChatThinkingMode::Default,

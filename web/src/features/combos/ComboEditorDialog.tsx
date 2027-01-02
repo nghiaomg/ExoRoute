@@ -87,10 +87,6 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   <div class="grid min-w-0 content-start gap-1.5 text-xs font-medium text-ink">
                     <label for="combo-strategy">{props.tr('Routing strategy')}</label>
                     <SelectOptions id="combo-strategy" class="w-full" display={{ ariaLabel: props.tr('Routing strategy') }} value={store.cfStrategy} items={store.strategyItems} onValueChange={(next) => { store.cfStrategy = next; }} />
-                    <label class="flex items-center gap-2 text-xs font-normal text-ink">
-                      <input type="checkbox" class="size-4 accent-accent" checked={store.cfEnabled} onChange={(event) => { store.cfEnabled = event.currentTarget.checked; }} />
-                      <span>{props.tr('Enabled')}</span>
-                    </label>
                   </div>
                 </div>
                 <p class="m-0 rounded-lg border border-rule bg-surface-sunken px-3 py-2 text-xs leading-relaxed text-muted">{store.strategyHint}</p>
@@ -98,10 +94,16 @@ export default function ComboEditorDialogSolid(props: ComboEditorDialogSolidProp
                   <span>{props.tr('Description')}</span>
                   <textarea class={`${controlClass} min-h-15 resize-y py-2`} aria-label={props.tr('Description')} value={store.cfDescription} rows={2} maxlength={200} onInput={(event) => { store.cfDescription = event.currentTarget.value; }} />
                 </label>
-                <label class="flex min-w-0 cursor-pointer items-center gap-2" title={props.tr('A provider may have processed an earlier attempt; 400 and 413 stop retries.')}>
-                  <input type="checkbox" class="size-4 shrink-0 accent-accent" checked={store.cfRetryUntilSuccess} onChange={(event) => { store.cfRetryUntilSuccess = event.currentTarget.checked; }} />
-                  <span class="text-xs font-medium text-ink">{props.tr('Retry until success')}</span>
-                </label>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <label class="flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" class="size-4 shrink-0 accent-accent" checked={store.cfEnabled} onChange={(event) => { store.cfEnabled = event.currentTarget.checked; }} />
+                    <span class="text-xs font-medium text-ink">{props.tr('Enabled')}</span>
+                  </label>
+                  <label class="flex min-w-0 cursor-pointer items-center gap-2" title={props.tr('A provider may have processed an earlier attempt; 400 and 413 stop retries.')}>
+                    <input type="checkbox" class="size-4 shrink-0 accent-accent" checked={store.cfRetryUntilSuccess} onChange={(event) => { store.cfRetryUntilSuccess = event.currentTarget.checked; }} />
+                    <span class="text-xs font-medium text-ink">{props.tr('Retry until success')}</span>
+                  </label>
+                </div>
                 <ComboQuotaRules store={store} tr={props.tr} controlClass={controlClass} />
                 <fieldset class="grid min-w-0 gap-2 text-xs font-medium text-ink">
                   <legend class="mb-1">{props.tr('Accepted client protocols')}</legend>

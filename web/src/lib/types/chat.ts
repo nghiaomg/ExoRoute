@@ -16,6 +16,8 @@ export interface WorkspaceChatHistoryMessage {
   attachments?: ChatAttachmentInput[];
 }
 
+export type ReasoningEffort = 'low' | 'medium' | 'high';
+
 export interface WorkspaceChatInput {
   provider_id: string;
   model: string;
@@ -29,6 +31,7 @@ export interface WorkspaceChatInput {
   temperature?: number | null;
   top_p?: number | null;
   max_tokens?: number | null;
+  reasoning_effort?: ReasoningEffort | null;
 }
 
 interface WorkspaceChatUsage {

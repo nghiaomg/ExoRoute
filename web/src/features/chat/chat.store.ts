@@ -9,7 +9,7 @@ import type { Translate } from '../../lib/format';
 import { copyText } from '../../lib/browser/clipboard';
 import { buildChatHistory } from './chat.history';
 import { showDashboardToast } from '../../lib/ui/dashboard-ui';
-import type { ChatAttachmentInput, ChatReplyStats, SavedConversation, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
+import type { ChatAttachmentInput, ChatReplyStats, SavedConversation, ReasoningEffort, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
 export interface ChatMessage {
@@ -42,6 +42,7 @@ interface ChatState {
   streaming: boolean;
   paramsOpen: boolean;
   temperature: number;
+  effort: ReasoningEffort | '';
   maxTokens: number;
   systemPrompt: string;
   streamEnabled: boolean;
@@ -64,6 +65,7 @@ export function createChatStore(
     streaming: false,
     paramsOpen: false,
     temperature: CHAT_PARAMETER_DEFAULTS.temperature,
+    effort: '',
     maxTokens: CHAT_PARAMETER_DEFAULTS.maxTokens,
     systemPrompt: CHAT_PARAMETER_DEFAULTS.systemPrompt,
     streamEnabled: CHAT_PARAMETER_DEFAULTS.streamEnabled,
@@ -221,6 +223,7 @@ export function createChatStore(
       history: history.length ? history : null,
       temperature: Math.min(2, Math.max(0, state.temperature)),
       max_tokens: Math.min(CHAT_MAX_TOKENS_LIMIT, Math.max(1, Math.round(state.maxTokens))),
+      ...(state.effort ? { reasoning_effort: state.effort } : {}),
       ...(attachments.length ? { attachments } : {}),
     };
   }
@@ -497,6 +500,8 @@ export function createChatStore(
     set streaming(value: boolean) { setState('streaming', value); },
     get paramsOpen() { return state.paramsOpen; },
     set paramsOpen(value: boolean) { setState('paramsOpen', value); },
+    get effort() { return state.effort; },
+    set effort(value: ReasoningEffort | '') { setState('effort', value); },
     get temperature() { return state.temperature; },
     set temperature(value: number) { setState('temperature', value); },
     get maxTokens() { return state.maxTokens; },

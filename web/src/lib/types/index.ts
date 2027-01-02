@@ -109,7 +109,7 @@ export type {
 export type {
   ChatThinkingMode,
   ChatAttachmentInput,
-  WorkspaceChatInput,
+  ReasoningEffort, WorkspaceChatInput,
   WorkspaceChatHistoryMessage,
   WorkspaceChatResult,
   WorkspaceChatModelOption,

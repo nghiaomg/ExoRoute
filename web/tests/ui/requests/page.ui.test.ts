@@ -1,5 +1,5 @@
 import { chooseOption } from '../support/select-helpers';
-import { fireEvent, screen, waitFor } from '@testing-library/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../../src/features/requests/DashboardRequestsPage';
 import { statisticsApi, overviewApi, providerApi, requestApi } from '../../../src/lib/api';
@@ -217,10 +217,10 @@ describe('production requests page', () => {
     vi.spyOn(requestApi, 'requests').mockResolvedValue(page(finishedRows));
     const { container } = renderPage();
 
-    await screen.findByText('live/preview-model');
+    await waitFor(() => expect(container.querySelector('tbody')?.textContent).toContain('live/preview-model'));
     expect(statValue(container, 'Active now')).toBe('1');
     expect(container.querySelectorAll('tbody tr').length).toBe(4);
-    const liveRow = screen.getByText('live/preview-model').closest('tr');
+    const liveRow = within(container.querySelector('tbody')!).getByText('live/preview-model').closest('tr');
     expect(liveRow?.querySelector('.badge--warn')).not.toBeNull();
     expect(liveRow?.textContent).toContain('now');
     expect(liveRow?.textContent).toContain('LIVE');

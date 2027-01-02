@@ -7,7 +7,7 @@ Each release has full notes in [`docs/releases/`](docs/releases/). Versions with
 - **Requests:** per-attempt failover timeline with measured timing; latency percentiles, recurring errors and cost analysis; filters by latency, cost and failover with saved and shareable views.
 - **Requests:** optional content capture per API key (off by default, encrypted, kept 7 days, not in backups) and replay against another model.
 - **Quota:** history chart, run-out forecast, reset timeline, low-quota webhook alerts, budget management, and combo rules that reserve quota for priority keys, try nearly empty providers last or spend expiring quota first.
-- **Chat:** markdown replies with regenerate, edit and copy; opt-in encrypted saved chats; side-by-side model comparison; chat through the gateway with an API key.
+- **Chat:** markdown replies with regenerate, edit and copy; opt-in encrypted saved chats; side-by-side model comparison; chat through the gateway with an API key; a reasoning-effort choice under the composer.
 - **Security:** a deeply nested JSON body sent with a valid API key could crash the gateway. Updated `serde_json`, `rustls`, `zstd` and other crates with published advisories.
 - Layout checks and ESLint cover every dashboard component in CI.
 - Added the security policy, contribution guide and dependency checks.

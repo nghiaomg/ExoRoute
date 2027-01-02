@@ -26,7 +26,7 @@ export default function ChatRouteControls(props: Props) {
 
   return (
     <>
-      <SelectOptions class="chat-route shrink-0" display={{ ariaLabel: props.tr('Send through') }} value={props.viaGateway ? 'gateway' : 'provider'} items={[{ value: 'provider', label: props.tr('Direct to provider') }, { value: 'gateway', label: props.tr('Through gateway') }]} onValueChange={(next) => { if (!props.busy) props.onRoute(next === 'gateway'); }} />
+      <SelectOptions class="chat-route shrink-0" display={{ ariaLabel: props.tr('Send through'), above: true }} value={props.viaGateway ? 'gateway' : 'provider'} items={[{ value: 'provider', label: props.tr('Direct to provider') }, { value: 'gateway', label: props.tr('Through gateway') }]} onValueChange={(next) => { if (!props.busy) props.onRoute(next === 'gateway'); }} />
       <Show when={props.viaGateway && props.connected}>
         <button class={buttonClass('ghost', 'sm')} type="button" aria-expanded={changing()} onClick={() => setChanging(!changing())}>{props.tr('Change key')}</button>
       </Show>

@@ -1,5 +1,5 @@
 import SelectOptions from '../../components/ui/SelectOptions';
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onMount, Show, type JSX } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
 import { errorRateTone } from '../../lib/format/failure-rate';
 import RequestViewsBar from './RequestViewsBar';
@@ -13,6 +13,7 @@ import RequestFlowDiagram from './flow/RequestFlowDiagram';
 import RequestColumnVisibilityMenu from './RequestColumnVisibilityMenu';
 import RequestRecords from './RequestRecords';
 import RequestsSparkline from './RequestsSparkline';
+import { CacheMeter, LatencyBars, LiveModels, OutcomeMeter, StatNote } from './RequestStatDetails';
 import { sparklineSeries, type SparklineSeries } from './request.sparkline';
 import { createRequestsStore, RANGE_LABEL, RANGE_OPTIONS, type ConnectionState, type RangeFilter, type StatusFilter } from './requests.store';
 
@@ -38,6 +39,7 @@ interface RequestsStatsCardProps {
   sparklineFormat?: (value: number) => string;
   locale: Locale;
   unit?: () => string | undefined;
+  fallback: JSX.Element;
 }
 
 const ERROR_TONE_TEXT = { ok: '', warn: 'text-warn', fail: 'text-fail' } as const;
@@ -49,7 +51,7 @@ function RequestsStatsCard(props: RequestsStatsCardProps) {
       <span class={`stat-value text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums ${props.valueClass?.() ?? ''}`}>{props.value()}<Show when={props.unit?.()}>{(unit) => <span class="ml-0.5 text-[12px] font-medium text-muted">{unit()}</span>}</Show></span>
       <Show when={props.onFilter && props.filterLabel}><button class="border-0 bg-transparent p-0 text-left text-[12px] font-medium text-action underline-offset-2 hover:underline" type="button" onClick={() => props.onFilter?.()}>{props.filterLabel}</button></Show>
     </div>
-    <Show when={props.sparkline?.()}>{(series) => <RequestsSparkline series={series()} title={props.title} locale={props.locale} format={props.sparklineFormat ?? String} />}</Show>
+    <RequestsSparkline series={props.sparkline?.()} fallback={props.fallback} title={props.title} locale={props.locale} format={props.sparklineFormat ?? String} />
   </div>;
 }
 
@@ -87,14 +89,14 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
     <RequestFlowDiagram tr={props.tr} locale={props.locale} rangeLabel={props.tr(RANGE_LABEL[store.rangeFilter() === 'all' ? '30d' : store.rangeFilter()])} stats={store.stats()} providers={store.providers()} liveRows={store.liveRows()} combos={store.combos()} failovers={store.recentFailovers()} activeCount={store.liveActive()} selectedProviderId={store.providerFilter()} onSelectProvider={store.setProviderFilter} />
 
     <div class="grid min-w-0 grid-cols-1 gap-3 min-[721px]:grid-cols-2 min-[1081px]:grid-cols-4">
-      <RequestsStatsCard value={() => store.stats() ? formatCount(store.stats()!.total_requests, props.locale) : '—'} title={props.tr('Requests')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.requests)} sparklineFormat={(value) => formatCount(value, props.locale)} />
-      <RequestsStatsCard value={() => store.stats() ? `${Math.round(store.stats()!.success_rate * 10) / 10}%` : '—'} title={props.tr('Success Rate')} accent="green" valueClass={() => (store.stats() ? ERROR_TONE_TEXT[errorRateTone(100 - store.stats()!.success_rate, 100)] : '')} locale={props.locale} sparkline={seriesOf((point) => (point.successes / point.requests) * 100, hasRequests)} sparklineFormat={(value) => formatPercent(value, props.locale)} />
-      <RequestsStatsCard value={() => store.stats()?.average_latency_ms ? Math.round(store.stats()!.average_latency_ms) : '—'} title={props.tr('Avg Latency')} accent="purple" locale={props.locale} sparkline={seriesOf((point) => point.average_latency_ms, hasRequests)} sparklineFormat={(value) => `${formatCount(value, props.locale)} ms`} unit={() => store.stats()?.average_latency_ms ? 'ms' : undefined} />
-      <RequestsStatsCard value={() => store.stats() ? formatCount(store.stats()!.failures, props.locale) : '—'} title={props.tr('Failed')} accent="red" valueClass={() => (store.stats() && store.stats()!.failures > 0 ? 'text-fail' : '')} locale={props.locale} sparkline={seriesOf((point) => point.failures)} sparklineFormat={(value) => formatCount(value, props.locale)} filterLabel={props.tr('View failed requests')} onFilter={() => store.setStatusFilter('failure')} />
-      <RequestsStatsCard value={() => formatCount(store.liveActive(), props.locale)} title={props.tr('Active now')} accent="blue" locale={props.locale} />
-      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.input_tokens, props.locale) : '—'} title={props.tr('Input tokens')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.input_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
-      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.output_tokens, props.locale) : '—'} title={props.tr('Output tokens')} accent="green" locale={props.locale} sparkline={seriesOf((point) => point.output_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
-      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.cached_tokens, props.locale) : '—'} title={props.tr('Cached tokens')} accent="violet" locale={props.locale} />
+      <RequestsStatsCard value={() => store.stats() ? formatCount(store.stats()!.total_requests, props.locale) : '—'} title={props.tr('Requests')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.requests)} sparklineFormat={(value) => formatCount(value, props.locale)} fallback={<StatNote text={props.tr('Not enough data for a trend yet')} />} />
+      <RequestsStatsCard value={() => store.stats() ? `${Math.round(store.stats()!.success_rate * 10) / 10}%` : '—'} title={props.tr('Success Rate')} accent="green" valueClass={() => (store.stats() ? ERROR_TONE_TEXT[errorRateTone(100 - store.stats()!.success_rate, 100)] : '')} locale={props.locale} sparkline={seriesOf((point) => (point.successes / point.requests) * 100, hasRequests)} sparklineFormat={(value) => formatPercent(value, props.locale)} fallback={<Show when={store.stats()} fallback={<StatNote text={props.tr('Loading…')} />}>{(stats) => <OutcomeMeter stats={stats()} tr={props.tr} locale={props.locale} />}</Show>} />
+      <RequestsStatsCard value={() => store.stats()?.average_latency_ms ? Math.round(store.stats()!.average_latency_ms) : '—'} title={props.tr('Avg Latency')} accent="purple" locale={props.locale} sparkline={seriesOf((point) => point.average_latency_ms, hasRequests)} sparklineFormat={(value) => `${formatCount(value, props.locale)} ms`} unit={() => store.stats()?.average_latency_ms ? 'ms' : undefined} fallback={<Show when={store.stats()} fallback={<StatNote text={props.tr('Loading…')} />}>{(stats) => <LatencyBars stats={stats()} tr={props.tr} locale={props.locale} />}</Show>} />
+      <RequestsStatsCard value={() => store.stats() ? formatCount(store.stats()!.failures, props.locale) : '—'} title={props.tr('Failed')} accent="red" valueClass={() => (store.stats() && store.stats()!.failures > 0 ? 'text-fail' : '')} locale={props.locale} sparkline={seriesOf((point) => point.failures)} sparklineFormat={(value) => formatCount(value, props.locale)} filterLabel={props.tr('View failed requests')} onFilter={() => store.setStatusFilter('failure')} fallback={<StatNote text={props.tr('Not enough data for a trend yet')} />} />
+      <RequestsStatsCard value={() => formatCount(store.liveActive(), props.locale)} title={props.tr('Active now')} accent="blue" locale={props.locale} fallback={<LiveModels rows={store.liveRows()} tr={props.tr} />} />
+      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.input_tokens, props.locale) : '—'} title={props.tr('Input tokens')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.input_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} fallback={<StatNote text={props.tr('Not enough data for a trend yet')} />} />
+      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.output_tokens, props.locale) : '—'} title={props.tr('Output tokens')} accent="green" locale={props.locale} sparkline={seriesOf((point) => point.output_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} fallback={<StatNote text={props.tr('Not enough data for a trend yet')} />} />
+      <RequestsStatsCard value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.cached_tokens, props.locale) : '—'} title={props.tr('Cached tokens')} accent="violet" locale={props.locale} fallback={<Show when={store.stats()} fallback={<StatNote text={props.tr('Loading…')} />}>{(stats) => <CacheMeter stats={stats()} tr={props.tr} locale={props.locale} />}</Show>} />
     </div>
 
     <RequestAnalysisPanel range={rangeForAnalysis(store.rangeFilter())} tr={props.tr} locale={props.locale} />

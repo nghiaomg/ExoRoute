@@ -10,6 +10,7 @@ import ChatMessageView from './ChatMessageView';
 import SavedChatsPanel from './SavedChatsPanel';
 import ChatCompare from './ChatCompare';
 import SelectOptions from '../../components/ui/SelectOptions';
+import type { ReasoningEffort } from '../../lib/types';
 import ChatRouteControls from './ChatRouteControls';
 import { createCompare } from './chat.compare';
 import { createSavedChats } from './chat.saved';
@@ -122,22 +123,6 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
         </aside>
 
         <section class="chat-main flex min-h-0 min-w-0 flex-col">
-          <div class="chat-model-bar flex min-w-0 flex-wrap items-center gap-3 border-b border-rule bg-chat-model-bar px-4 py-2.5">
-            <span class="chat-model-label shrink-0 text-xs font-medium text-muted">{props.tr('Model')}</span>
-            <div class="chat-model-select min-w-0 max-w-md flex-1">
-              <SelectSearchSolid
-                items={() => store.modelItems}
-                value={() => store.selectedModel}
-                onValueChange={(next) => { store.selectedModel = next; }}
-                display={() => ({ placeholder: props.tr('Select a model'), disabled: store.streaming, pill: true, ariaLabel: props.tr('Select a model'), clearable: false, openOnClick: true, noOptionsText: props.tr('No models found yet'), inputClass: 'h-8! min-h-8! rounded-lg! border-rule! bg-surface! px-2.5! py-0! text-sm! shadow-none!' })}
-              />
-            </div>
-            <ChatRouteControls viaGateway={store.viaGateway} connected={store.gatewayConnected} busy={store.streaming} tr={props.tr} onRoute={store.useGateway} onConnect={(key) => void store.connectGateway(key)} />
-            <Show when={store.messages.length > 0}>
-              <SelectOptions class="chat-export shrink-0" value={() => ''} display={{ ariaLabel: props.tr('Export conversation'), placeholder: props.tr('Export') }} items={[{ value: 'md', label: props.tr('Export as Markdown') }, { value: 'json', label: props.tr('Export as JSON') }]} onValueChange={(next) => { if (next === 'md' || next === 'json') saved.exportActive(next); }} />
-            </Show>
-          </div>
-
           <div class="chat-messages flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:var(--color-chat-scrollbar)_transparent] [scrollbar-width:thin]" ref={(element) => { store.messagesEl = element; }} aria-live="polite">
             <div class="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-5 px-4 py-6">
               <Show when={store.messages.length === 0}>
@@ -146,7 +131,7 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
                   <strong class="text-lg font-semibold text-ink">{props.tr('Start chatting with AI')}</strong>
                   <p class="m-0 text-sm text-muted">{props.tr('Experiment with AI models through the ExoRoute Gateway.')}</p>
                   <Show when={!store.selectedModel}>
-                    <p class="m-0 text-sm font-medium text-ink">{props.tr('Choose a model above to start chatting.')}</p>
+                    <p class="m-0 text-sm font-medium text-ink">{props.tr('Choose a model below to start chatting.')}</p>
                   </Show>
                   <div class="chat-suggestions mt-2 flex flex-wrap justify-center gap-2">
                     <button type="button" class="chat-suggestion rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-action hover:text-action disabled:cursor-not-allowed disabled:opacity-50" disabled={!store.selectedModel || store.streaming} onClick={() => void store.send('Summarize this text in 3 bullet points: ExoRoute is a protocol gateway that normalizes client and provider formats, adds retries, combos, quota tracking, and per-key scoping.')}>{props.tr('Summarize text into 3 bullet points')}</button>
@@ -187,6 +172,21 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
               />
               <Show when={store.streaming} fallback={<button class="chat-send grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-action text-action-contrast transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40" type="submit" title={props.tr('Send')} disabled={!store.composerText.trim() || !store.selectedModel}><Send size={15} aria-hidden="true" /></button>}>
                 <button class="chat-stop grid size-8 shrink-0 place-items-center rounded-lg border-0 bg-fail text-white transition-colors hover:opacity-90" type="button" title={props.tr('Stop generating')} onClick={store.stop}><Square size={13} aria-hidden="true" /></button>
+              </Show>
+            </div>
+            <div class="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+              <div class="chat-model-select w-48 min-w-0 max-w-full">
+                <SelectSearchSolid
+                  items={() => store.modelItems}
+                  value={() => store.selectedModel}
+                  onValueChange={(next) => { store.selectedModel = next; }}
+                  display={() => ({ above: true, placeholder: props.tr('Select a model'), disabled: store.streaming, pill: true, ariaLabel: props.tr('Select a model'), clearable: false, openOnClick: true, noOptionsText: props.tr('No models found yet'), inputClass: 'h-8! min-h-8! rounded-lg! border-rule! bg-surface! px-2.5! py-0! text-sm! shadow-none!' })}
+                />
+              </div>
+              <SelectOptions class="chat-effort w-40 shrink-0" value={() => store.effort} display={{ ariaLabel: props.tr('Reasoning effort'), placeholder: props.tr('Default effort'), above: true }} items={[{ value: 'low', label: props.tr('Low effort') }, { value: 'medium', label: props.tr('Medium effort') }, { value: 'high', label: props.tr('High effort') }]} onValueChange={(next) => { store.effort = next as ReasoningEffort | ''; }} />
+              <ChatRouteControls viaGateway={store.viaGateway} connected={store.gatewayConnected} busy={store.streaming} tr={props.tr} onRoute={store.useGateway} onConnect={(key) => void store.connectGateway(key)} />
+              <Show when={store.messages.length > 0}>
+                <SelectOptions class="chat-export ms-auto shrink-0" value={() => ''} display={{ ariaLabel: props.tr('Export conversation'), placeholder: props.tr('Export'), above: true }} items={[{ value: 'md', label: props.tr('Export as Markdown') }, { value: 'json', label: props.tr('Export as JSON') }]} onValueChange={(next) => { if (next === 'md' || next === 'json') saved.exportActive(next); }} />
               </Show>
             </div>
           </form>

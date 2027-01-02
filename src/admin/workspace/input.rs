@@ -43,6 +43,8 @@ pub(super) struct ChatTextInput {
     pub(super) temperature: Option<f64>,
     pub(super) top_p: Option<f64>,
     pub(super) max_tokens: Option<u32>,
+    /// Reasoning effort asked of the model; absent leaves the model default.
+    pub(super) reasoning_effort: Option<String>,
 }
 
 pub(super) struct ChatHistoryMessage {
@@ -202,6 +204,18 @@ pub(super) fn parse_chat_text_input(
             Some(tokens as u32)
         }
     };
+    let reasoning_effort = match input.get("reasoning_effort") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(effort)) if matches!(effort.as_str(), "low" | "medium" | "high") => {
+            Some(effort.clone())
+        }
+        Some(_) => {
+            return Err(fail_request(
+                StatusCode::BAD_REQUEST,
+                "reasoning_effort must be low, medium or high",
+            ));
+        }
+    };
     Ok(ChatTextInput {
         message: message.to_owned(),
         system_prompt,
@@ -211,6 +225,7 @@ pub(super) fn parse_chat_text_input(
         temperature,
         top_p,
         max_tokens,
+        reasoning_effort,
     })
 }
 

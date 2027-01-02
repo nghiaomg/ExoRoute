@@ -203,7 +203,11 @@ fn build_chat_request(
         max_tokens: text.max_tokens,
         stop: Vec::new(),
         stream,
-        metadata: std::collections::BTreeMap::new(),
+        metadata: text
+            .reasoning_effort
+            .iter()
+            .map(|effort| ("reasoning_effort".to_owned(), Value::from(effort.as_str())))
+            .collect(),
         output_styles_applied: false,
     }
 }
