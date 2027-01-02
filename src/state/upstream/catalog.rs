@@ -128,7 +128,9 @@ impl AppState {
     }
 }
 
-pub(super) fn build_preset_catalog(config: &ProvidersYamlConfig) -> ProviderPresetCatalog {
+pub(in crate::state) fn build_preset_catalog(
+    config: &ProvidersYamlConfig,
+) -> ProviderPresetCatalog {
     ProviderPresetCatalog::built_in().with_model_overlay(|id, adapter_id, base_models| {
         config
             .overlay_for(id, adapter_id)

@@ -91,7 +91,7 @@ pub(crate) struct RequestLiveRegistry {
 }
 
 impl RequestLiveRegistry {
-    pub(super) fn new() -> Self {
+    pub(in crate::state) fn new() -> Self {
         let (events, _) = broadcast::channel(REQUEST_LIVE_EVENT_CAPACITY);
         Self {
             state: StdMutex::new(RequestLiveRegistryState {
@@ -169,7 +169,7 @@ impl RequestLiveRegistry {
         }
     }
 
-    pub(super) fn update_provider(&self, live_id: &str, provider_id: Option<&str>) {
+    pub(in crate::state) fn update_provider(&self, live_id: &str, provider_id: Option<&str>) {
         let mut state = self
             .state
             .lock()
@@ -203,7 +203,7 @@ impl RequestLiveRegistry {
         });
     }
 
-    pub(super) fn update_log(&self, live_id: &str, record: &RequestLogRecord) {
+    pub(in crate::state) fn update_log(&self, live_id: &str, record: &RequestLogRecord) {
         let mut state = self
             .state
             .lock()
@@ -226,7 +226,7 @@ impl RequestLiveRegistry {
         }
     }
 
-    pub(super) fn finish(&self, live_id: Option<&str>) {
+    pub(in crate::state) fn finish(&self, live_id: Option<&str>) {
         let mut state = self
             .state
             .lock()

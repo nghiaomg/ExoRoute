@@ -23,64 +23,54 @@ use std::{
 };
 use tokio::sync::{Mutex, Notify, RwLock, watch};
 
-pub mod alerts;
 pub mod clock;
-pub mod telemetry_sink;
-pub(crate) use alerts::{AlertEvent, AlertSink, AlertsCell};
 pub(crate) use clock::{Clock, SystemClock};
-pub(crate) use telemetry_sink::{TelemetryEvent, TelemetrySink};
+pub(crate) use signals::alerts::{AlertEvent, AlertSink, AlertsCell};
+pub(crate) use signals::telemetry_sink::{TelemetryEvent, TelemetrySink};
 
-mod admin;
-mod auth;
-mod auth_flows;
+mod access;
 pub(crate) mod builder;
 mod bundles;
-pub(crate) mod catalog;
+mod control;
+use access::auth;
+use control::{gateway, local_rpm};
 mod extract;
-mod gateway;
-pub(crate) mod key_portal_sessions;
-mod local_rpm;
-mod observability;
-mod provider_locks;
-mod provider_usage;
-mod providers;
-mod request_live;
-mod request_log_record;
 mod runtime;
-mod runtime_controls;
-mod runtime_gates;
 mod settings;
+mod upstream;
+pub(crate) use upstream::catalog;
+mod signals;
 #[cfg(test)]
-pub(crate) use admin::GLOBAL_FAILURE_SLOWDOWN_THRESHOLD;
-pub(crate) use admin::{AUTH_FLOWS, AUTH_REFUSAL_REASONS, AdminRuntime};
-pub(crate) use auth::{
+pub(crate) use access::admin::GLOBAL_FAILURE_SLOWDOWN_THRESHOLD;
+pub(crate) use access::admin::{AUTH_FLOWS, AUTH_REFUSAL_REASONS, AdminRuntime};
+pub(crate) use access::auth::{
     AdminRequestContext, AdminStepUpScope, MAX_ADMIN_STEP_UP_PROOFS, PendingProviderApiKeyAuthFlow,
     PendingProviderAuthFlow, ProviderApiKeyAuthFlowStatus, ProviderAuthFlowMethod,
     ProviderAuthFlowStatus, admin_token_digest, new_admin_token,
 };
 pub(crate) use bundles::{CallbackRuntime, LimiterSpec, RestoreRuntime};
-pub(crate) use gateway::{
+pub(crate) use control::gateway::{
     BudgetReservation, GatewayGates, GatewayRuntime, ProxyCheckPermitOutcome, ProxyCheckRecord,
     ProxyCheckSummary, ProxyEndpointCheckOutcome, ProxyTrafficRegistry, ProxyTrafficSample,
     ProxyTrafficTotals,
 };
 #[cfg(test)]
-use local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;
+use control::local_rpm::MAX_LOCAL_PROVIDER_RPM_TRACKERS;
 #[cfg(test)]
-pub(crate) use local_rpm::ProviderRpmTracker;
-pub(crate) use local_rpm::{LocalQuotaSnapshot, LocalQuotaTrackingStatus};
-pub(crate) use provider_usage::{ProviderQuotaSummary, ProviderUsageCacheEntry};
-pub(crate) use providers::{ProviderRuntime, VertexTokenCache};
-pub(crate) use request_live::{
-    RequestLiveEvent, RequestLiveGuard, RequestLiveRegistry, RequestLiveRow, RequestLiveSnapshot,
-};
-pub(crate) use request_log_record::RequestLogRecord;
-pub(crate) use runtime::RuntimeState;
-pub(crate) use runtime_controls::{
+pub(crate) use control::local_rpm::ProviderRpmTracker;
+pub(crate) use control::local_rpm::{LocalQuotaSnapshot, LocalQuotaTrackingStatus};
+pub(crate) use control::runtime_controls::{
     CircuitBreakerRuntimeSettings, CircuitProbePermit, CircuitState, DynamicSemaphore,
     DynamicSemaphorePermit,
 };
+pub(crate) use runtime::RuntimeState;
 pub(crate) use settings::SettingsService;
+pub(crate) use signals::request_live::{
+    RequestLiveEvent, RequestLiveGuard, RequestLiveRegistry, RequestLiveRow, RequestLiveSnapshot,
+};
+pub(crate) use signals::request_log_record::RequestLogRecord;
+pub(crate) use upstream::provider_usage::{ProviderQuotaSummary, ProviderUsageCacheEntry};
+pub(crate) use upstream::providers::{ProviderRuntime, VertexTokenCache};
 
 pub(crate) const MAX_ADMIN_ACCESS_TOKENS: usize = 1024;
 
