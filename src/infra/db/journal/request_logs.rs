@@ -17,7 +17,7 @@ use std::time::Duration;
 /// Records examined per repair page. Repair pages by cursor until the
 /// whole table is indexed, so a table larger than one page converges over
 /// successive bounded writes instead of failing or staying half-indexed.
-pub(super) const REQUEST_LOG_INDEX_REPAIR_PAGE_SIZE: usize = 10_000;
+pub(in crate::infra::db) const REQUEST_LOG_INDEX_REPAIR_PAGE_SIZE: usize = 10_000;
 /// Request-log reads for admin listing and per-key export.
 pub trait RequestLogStore {
     fn request_log_record(&self, id: &str) -> Result<Option<Record>, StorageError>;
@@ -79,12 +79,14 @@ impl RequestLogStore for crate::infra::storage::WriteTxn<'_, '_> {
     }
 }
 
-pub(super) const REQUEST_LOG_PRUNE_BATCH_SIZE: usize = 1_000;
+pub(in crate::infra::db) const REQUEST_LOG_PRUNE_BATCH_SIZE: usize = 1_000;
 
 #[cfg(test)]
-pub(super) const REQUEST_LOG_INDEX_FORMAT_KEY_FOR_TEST: &str = REQUEST_LOG_INDEX_FORMAT_KEY;
+pub(in crate::infra::db) const REQUEST_LOG_INDEX_FORMAT_KEY_FOR_TEST: &str =
+    REQUEST_LOG_INDEX_FORMAT_KEY;
 #[cfg(test)]
-pub(super) const REQUEST_LOG_INDEX_FORMAT_VERSION_FOR_TEST: u32 = REQUEST_LOG_INDEX_FORMAT_VERSION;
+pub(in crate::infra::db) const REQUEST_LOG_INDEX_FORMAT_VERSION_FOR_TEST: u32 =
+    REQUEST_LOG_INDEX_FORMAT_VERSION;
 
 /// Request history is ordered through secondary indexes. Older
 /// environments may contain request records written before those indexes were
@@ -94,7 +96,9 @@ pub(super) const REQUEST_LOG_INDEX_FORMAT_VERSION_FOR_TEST: u32 = REQUEST_LOG_IN
 /// Repair is paged by cursor: each pass indexes one bounded page and
 /// re-runs on the next startup until the counts agree, so an oversized
 /// table converges instead of being silently half-indexed.
-pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<(), StorageError> {
+pub(in crate::infra::db) async fn repair_request_log_indexes(
+    database: &Database,
+) -> Result<(), StorageError> {
     let needs_repair = database
         .read(|transaction| {
             let repaired = transaction.get::<u32>(Table::Meta, REQUEST_LOG_INDEX_FORMAT_KEY)?;
@@ -253,7 +257,9 @@ pub(super) async fn repair_request_log_indexes(database: &Database) -> Result<()
 
 /// The ascending time index supports reverse scans, so older descending
 /// entries can be removed without changing which logs remain reachable.
-pub(super) async fn drop_legacy_descending_index(database: &Database) -> Result<(), StorageError> {
+pub(in crate::infra::db) async fn drop_legacy_descending_index(
+    database: &Database,
+) -> Result<(), StorageError> {
     loop {
         let deleted = database
             .write_untracked(|transaction| {
