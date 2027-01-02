@@ -112,3 +112,30 @@ export interface RequestLogFilters {
   q?: string;
   limit?: number;
 }
+
+export interface LatencyPercentiles {
+  p50: number;
+  p95: number;
+  p99: number;
+  samples: number;
+}
+
+export interface CostGroup {
+  id: string;
+  name: string | null;
+  requests: number;
+  cost_micro_usd: number;
+}
+
+export interface RequestAnalysis {
+  requests: number;
+  failures: number;
+  /** True when only the newest requests of the range were read. */
+  partial: boolean;
+  duration_ms: LatencyPercentiles | null;
+  first_output_ms: LatencyPercentiles | null;
+  models: CostGroup[];
+  providers: CostGroup[];
+  api_keys: CostGroup[];
+  errors: Array<{ status: number; message: string; count: number }>;
+}

@@ -227,6 +227,10 @@ fn operations_routes(state: &AppState) -> Router<AppState> {
     Router::new()
         .route("/api/v1/admin/requests", get(request_logs::list_requests))
         .route(
+            "/api/v1/admin/requests/analysis",
+            get(request_logs::analyze_requests),
+        )
+        .route(
             "/api/v1/admin/requests/events",
             get(request_logs::request_events),
         )

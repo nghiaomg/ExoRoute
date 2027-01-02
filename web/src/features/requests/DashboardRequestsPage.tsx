@@ -2,6 +2,8 @@ import SelectOptions from '../../components/ui/SelectOptions';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { buttonClass } from '../../components/ui/button-classes';
 import { errorRateTone } from '../../lib/format/failure-rate';
+import RequestAnalysisPanel from './RequestAnalysisPanel';
+import { rangeForAnalysis } from './request.analysis';
 import RequestDetailDrawerSolid from '../../components/ui/RequestDetailDrawer';
 import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
@@ -93,6 +95,8 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
       <RequestsStatsCard eyebrow={props.tr('Tokens')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.output_tokens, props.locale) : '—'} title={props.tr('Output tokens')} accent="green" locale={props.locale} sparkline={seriesOf((point) => point.output_tokens)} sparklineFormat={(value) => formatCompactTokenTotal(value, props.locale)} />
       <RequestsStatsCard eyebrow={props.tr('Efficiency')} value={() => store.stats() ? formatCompactTokenTotal(store.stats()!.cached_tokens, props.locale) : '—'} title={props.tr('Cached tokens')} accent="violet" locale={props.locale} />
     </div>
+
+    <RequestAnalysisPanel range={rangeForAnalysis(store.rangeFilter())} tr={props.tr} locale={props.locale} />
 
     <section class="requests-log-panel min-w-0 max-w-full">
       <div class="mb-4 flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3">

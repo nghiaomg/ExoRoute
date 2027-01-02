@@ -665,3 +665,54 @@ async fn numbered_request_pages_count_matches_before_skipping_old_rows() {
     assert_eq!(page["page"], 2);
     assert_eq!(page["requests"][0]["id"], "older-failure");
 }
+
+#[tokio::test]
+async fn request_analysis_summarizes_only_the_requested_range() {
+    let database = TestDatabase::open().await;
+    let now = crate::infra::db::utc_timestamp_now().expect("timestamp");
+    let recent = now.clone();
+    database
+        .db
+        .write(move |transaction| {
+            for (id, time, error, duration) in [
+                ("ok", recent.as_str(), None, 10),
+                ("slow", recent.as_str(), None, 900),
+                ("first", recent.as_str(), Some("timeout after 30 s"), 50),
+                ("second", recent.as_str(), Some("timeout after 45 s"), 60),
+                ("old", "2000-01-01 00:00:00", Some("old failure"), 5),
+            ] {
+                let mut log = request_log_record(id, time, error);
+                log.insert("duration_ms", Field::I64(duration));
+                log.insert("cost_micro_usd", Field::I64(100));
+                transaction.put(Table::RequestLogs, id, &log)?;
+                let index_key = crate::infra::db::request_log_index_key(time, id)?;
+                transaction.put(Table::RequestLogIndex, &index_key, &id.to_owned())?;
+            }
+            Ok(())
+        })
+        .await
+        .expect("seed analysis logs");
+
+    let state = AppState::new(database.config(), database.db.clone());
+    let Json(body) = analyze_requests(State(state.admin), Query(AnalysisQuery::default()))
+        .await
+        .expect("request analysis");
+    assert_eq!(body["requests"], 4);
+    assert_eq!(body["failures"], 2);
+    assert_eq!(body["duration_ms"]["p50"], 50);
+    assert_eq!(body["duration_ms"]["p99"], 900);
+    assert_eq!(body["first_output_ms"], Value::Null);
+    assert_eq!(body["models"][0]["cost_micro_usd"], 400);
+    assert_eq!(
+        body["errors"],
+        json!([{"status": 502, "message": "timeout after # s", "count": 2}])
+    );
+}
+
+#[test]
+fn error_shapes_drop_numbers_and_long_ids() {
+    assert_eq!(
+        error_shape("upstream 503 for req_8f3a91c2d4 after 12.5s"),
+        "upstream # for # after #.#s"
+    );
+}
