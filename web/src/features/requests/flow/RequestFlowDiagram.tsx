@@ -5,8 +5,13 @@ import { errorRateTone } from '../../../lib/failure-rate';
 import { formatCompactTokenTotal, formatCount, formatPercent, type Translate } from '../../../lib/format';
 import type { Locale } from '../../../lib/i18n';
 import { providerLogo } from '../../../lib/provider-logo';
-import type { Provider, RequestLiveRow, RequestStatistics } from '../../../lib/types';
+import type { GatewayCombo, Provider, RequestLiveRow, RequestStatistics } from '../../../lib/types';
+import FlowComboNode from './FlowComboNode';
+import FlowFailovers from './FlowFailovers';
 import { flowEdgePath, flowLayout, flowProviders, visibleFlowProviders, type FlowBox, type FlowProvider } from './request-flow.model';
+import { LINE, NODE, TITLE } from './request-flow.classes';
+import type { FlowFailover } from './request-flow.failover';
+import { DIRECT, flowCombos, flowRoutes, MORE_COMBOS, MORE_PROVIDERS as MORE } from './request-flow.routes';
 import { createFlowViewport } from './request-flow.viewport';
 import './request-flow.css';
 
@@ -16,18 +21,16 @@ interface RequestFlowDiagramProps {
   rangeLabel: string;
   stats: RequestStatistics | null;
   providers: Provider[];
+  combos: GatewayCombo[];
+  failovers: FlowFailover[];
   liveRows: RequestLiveRow[];
   activeCount: number;
   selectedProviderId: string;
   onSelectProvider: (providerId: string) => void;
 }
 
-const MORE = 'more';
 const ZOOM_STEP = 1.2;
 const TONE_TEXT = { ok: '', warn: 'text-warn', fail: 'text-fail' } as const;
-const NODE = 'request-flow-node absolute flex flex-col justify-center gap-1 overflow-hidden rounded-[10px] border bg-surface px-4 text-start text-ink shadow-sm select-none cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-accent';
-const LINE = 'block w-full overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-[1.4] text-muted tabular-nums';
-const TITLE = 'flex w-full min-w-0 items-center gap-2 text-[13px] font-semibold leading-[1.4]';
 
 export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
   const [expanded, setExpanded] = createSignal(false);
@@ -49,25 +52,47 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
     return [...kept, ...[...shown].filter((id) => !kept.includes(id))];
   }, []);
   const hiddenSelection = () => props.selectedProviderId !== '' && !providersById().has(props.selectedProviderId) && providers().some((provider) => provider.id === props.selectedProviderId);
-  const viewport = createFlowViewport((stacked) => flowLayout(targetIds(), stacked));
-  const layout = createMemo(() => flowLayout(targetIds(), viewport.stacked()));
+  const combos = createMemo(() => flowCombos(props.combos, props.stats?.route_breakdown ?? [], props.liveRows));
+  const visibleCombos = createMemo(() => visibleFlowProviders(combos(), expanded()));
+  const combosById = createMemo(() => new Map(visibleCombos().shown.map((combo) => [`c:${combo.id}`, combo])));
+  const routes = createMemo(() => flowRoutes({ combos: combos(), shownCombos: visibleCombos().shown, providers: providers(), shownProviders: visible().shown, liveRows: props.liveRows }));
+  const tierIds = createMemo(() => routes().tier);
+  const mountedComboIds = createMemo<string[]>((previous) => {
+    const kept = previous.filter((id) => combosById().has(id));
+    return [...kept, ...[...combosById().keys()].filter((id) => !kept.includes(id))];
+  }, []);
+  const direct = createMemo(() => props.liveRows.filter((row) => !combos().some((combo) => combo.name === row.route_alias || combo.id === row.route_alias)).length);
+  const providerName = (id: string) => providers().find((provider) => provider.id === id)?.name ?? props.providers.find((provider) => provider.id === id)?.name ?? id;
+  const failedEdges = createMemo(() => new Set(props.failovers.map((failover) => {
+    const combo = combos().find((item) => item.name === failover.route || item.id === failover.route);
+    const source = tierIds().length === 0 ? 'gateway' : !combo ? DIRECT : combosById().has(`c:${combo.id}`) ? `c:${combo.id}` : MORE_COMBOS;
+    return `${source}>${providersById().has(failover.from) ? `p:${failover.from}` : MORE}`;
+  })));
+  const viewport = createFlowViewport((stacked) => flowLayout(targetIds(), stacked, tierIds()));
+  const layout = createMemo(() => flowLayout(targetIds(), viewport.stacked(), tierIds()));
 
   const place = (box: FlowBox): FlowBox => {
     const offset = viewport.offsets()[box.id];
     return offset ? { ...box, x: box.x + offset.x, y: box.y + offset.y } : box;
   };
-  const boxes = createMemo(() => new Map([layout().client, layout().gateway, ...layout().targets].map((box) => [box.id, place(box)])));
+  const boxes = createMemo(() => new Map([layout().client, layout().gateway, ...layout().tier, ...layout().targets].map((box) => [box.id, place(box)])));
   const streaming = (id: string) => id === MORE
     ? providers().some((provider) => provider.active > 0 && !providersById().has(provider.id))
     : (providersById().get(id.slice(2))?.active ?? 0) > 0;
   const edges = createMemo(() => [
     { from: 'client', to: 'gateway', active: props.activeCount > 0 },
-    ...targetIds().map((id) => ({ from: 'gateway', to: id, active: streaming(id) })),
+    ...(tierIds().length === 0
+      ? targetIds().map((id) => ({ from: 'gateway', to: id, active: streaming(id) }))
+      : [
+        ...tierIds().map((id) => ({ from: 'gateway', to: id, active: routes().links.some((link) => link.from === id && link.active) })),
+        ...routes().links,
+      ]),
   ]);
   const edgeState = (from: string, to: string) => {
     const focus = highlight() || (props.selectedProviderId ? `p:${props.selectedProviderId}` : '');
-    if (!focus || focus === 'gateway' || focus === from || focus === to) return 'on';
-    return to === 'gateway' && focus.startsWith('p:') ? 'on' : 'dim';
+    if (!focus || focus === 'gateway' || focus === from || focus === to || to === 'gateway') return 'on';
+    const leadsToFocus = from === 'gateway' && edges().some((edge) => edge.from === to && edge.to === focus);
+    return leadsToFocus ? 'on' : 'dim';
   };
 
   const count = (value: number) => formatCount(value, props.locale);
@@ -92,6 +117,11 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
       onBlur: () => setHighlight(''),
     };
   }
+
+  const comboNodeProps = (id: string) => {
+    const { onPointerDown: _, ...rest } = nodeProps(id);
+    return { ...rest, onPointerDown: (event: PointerEvent) => viewport.pointerDown(event, null) };
+  };
 
   function select(action: () => void): void {
     if (!viewport.consumeDragClick()) action();
@@ -149,7 +179,9 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
           <For each={edges()}>{(edge) => <path
             class="request-flow-edge"
             data-edge={edge.to}
+            data-from={edge.from}
             data-active={edge.active ? 'true' : undefined}
+            data-failed={failedEdges().has(`${edge.from}>${edge.to}`) ? 'true' : undefined}
             data-state={edgeState(edge.from, edge.to)}
             d={flowEdgePath(boxes().get(edge.from)!, boxes().get(edge.to)!, viewport.stacked())}
           />}</For>
@@ -164,6 +196,16 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
           <span class={`${LINE} ${tone(props.stats?.total_requests ? props.stats.success_rate : null)}`}>{props.tr('Success Rate')}: {percent(props.stats?.total_requests ? props.stats.success_rate : null)}</span>
           <span class={LINE}>{latency(props.stats?.average_latency_ms)} · {props.tr('Active now')}: {count(props.activeCount)}</span>
         </button>
+        <For each={mountedComboIds()}>{(id) => <FlowComboNode tr={props.tr} locale={props.locale} combo={combosById().get(id)!} node={comboNodeProps(id)} />}</For>
+        <Show when={tierIds().includes(DIRECT)}>
+          <div {...comboNodeProps(DIRECT)} tabindex={0} class={`${NODE} request-flow-ranked border-rule`}>
+            <span class={TITLE}>{props.tr('Direct models')}</span>
+            <span class={LINE}>{props.tr('Active now')}: {count(direct())}</span>
+          </div>
+        </Show>
+        <Show when={tierIds().includes(MORE_COMBOS)}>
+          <button type="button" {...comboNodeProps(MORE_COMBOS)} class={`${NODE} request-flow-ranked items-center border-dashed border-rule-strong text-[13px] font-medium`} onClick={() => select(() => setExpanded(true))}>{props.tr('Show {count} more', { count: visibleCombos().hidden })}</button>
+        </Show>
         <For each={mountedIds()}>{(id) => providerNode(providersById().get(id)!)}</For>
         <Show when={visible().hidden > 0}>
           <button type="button" {...nodeProps(MORE)} class={`${NODE} items-center border-dashed text-[13px] font-medium ${hiddenSelection() ? 'border-ink ring-1 ring-ink' : 'border-rule-strong'}`} onClick={() => select(() => setExpanded(true))}>{props.tr('Show {count} more', { count: visible().hidden })}</button>
@@ -171,5 +213,6 @@ export default function RequestFlowDiagram(props: RequestFlowDiagramProps) {
       </div>
       <Show when={providers().length === 0}><p class="pointer-events-none absolute bottom-2 end-3 m-0 text-xs text-muted">{props.tr('No providers yet')}</p></Show>
     </div>
+    <FlowFailovers tr={props.tr} failovers={props.failovers} providerName={providerName} />
   </section>;
 }

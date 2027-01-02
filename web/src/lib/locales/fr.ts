@@ -2131,4 +2131,6 @@ export const fr: Catalog = {
   "Could not save alert settings.": "Impossible d’enregistrer les paramètres d’alerte.",
   "Could not send the test alert.": "Impossible d’envoyer l’alerte de test.",
   "Reload": "Recharger",
+  "Direct models": "Modèles directs",
+  "Recent failovers": "Basculements récents",
 };

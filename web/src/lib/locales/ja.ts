@@ -2130,4 +2130,6 @@ export const ja: Catalog = {
   "Could not save alert settings.": "アラート設定を保存できませんでした。",
   "Could not send the test alert.": "テストアラートを送信できませんでした。",
   "Reload": "再読み込み",
+  "Direct models": "直接指定モデル",
+  "Recent failovers": "最近のフェイルオーバー",
 };

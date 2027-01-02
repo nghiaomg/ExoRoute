@@ -2131,4 +2131,6 @@ export const ar: Catalog = {
   "Could not save alert settings.": "تعذّر حفظ إعدادات التنبيه.",
   "Could not send the test alert.": "تعذّر إرسال التنبيه التجريبي.",
   "Reload": "إعادة التحميل",
+  "Direct models": "نماذج مباشرة",
+  "Recent failovers": "عمليات التحويل الأخيرة",
 };

@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import DashboardRequestsPage from '../../src/features/requests/DashboardRequestsPage';
-import { overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
+import { comboApi, overviewApi, providerApi, requestApi, statisticsApi } from '../../src/lib/api';
 import type { Translate } from '../../src/lib/format';
 import type { RequestLiveEvent } from '../../src/lib/types';
 import { statisticsFixture } from './support/statistics';
@@ -11,7 +11,8 @@ const tr: Translate = (key, vars) => key.replace(/\{(\w+)\}/g, (_, name: string)
 
 const ids = ['p1', 'p2', 'p3', 'p4', 'p5'];
 
-function setup() {
+function setup(combos: unknown[] = []) {
+  vi.spyOn(comboApi, 'combos').mockResolvedValue(combos as never);
   let emit: (event: RequestLiveEvent) => void = () => {};
   vi.spyOn(overviewApi, 'streamRequestLive').mockImplementation(async (onEvent) => { emit = onEvent; });
   const requests = vi.spyOn(requestApi, 'requests').mockResolvedValue({ requests: [], next_cursor: null, page_size: 50 });
@@ -29,7 +30,7 @@ function setup() {
   const view = render(DashboardRequestsPage, { props: { tr, locale: 'en', onConnectionChange: () => {} } });
   const node = (id: string) => view.container.querySelector<HTMLElement>(`[data-node="${id}"]`);
   const start = (providerId: string, liveId: string) => emit({ type: 'started', request: { live: true, live_id: liveId, started_at_ms: Date.now(), model: 'm', provider_id: providerId, created_at: new Date().toISOString() } });
-  return { ...view, requests, node, start };
+  return { ...view, requests, node, start, emit: (event: RequestLiveEvent) => emit(event) };
 }
 
 afterEach(() => { cleanupSolid(); vi.restoreAllMocks(); localStorage.clear(); });
@@ -109,5 +110,19 @@ describe('requests flow diagram', () => {
     expect(node('gateway')!.style.left).not.toBe(gatewayLeft);
     fireEvent.click(container.querySelector('[aria-label="Reset view"]')!);
     expect(node('gateway')!.style.left).toBe(gatewayLeft);
+  });
+
+  test('shows a combo between the gateway and its providers and marks the failover', async () => {
+    const combos = [{ id: 'c1', name: 'fast', strategy: 'priority', accepted_protocols: [], targets: [{ provider_id: 'p1', model: 'm', priority: 0, enabled: true }, { provider_id: 'p2', model: 'm', priority: 1, enabled: true }] }];
+    const { node, container, emit } = setup(combos);
+    await waitFor(() => expect(node('p:p1')?.textContent).toContain('Provider p1'));
+    emit({ type: 'started', request: { live: true, live_id: 'f', started_at_ms: Date.now(), route_alias: 'fast', model: 'm', provider_id: 'p1', created_at: new Date().toISOString() } });
+    await waitFor(() => expect(node('c:c1')?.textContent).toContain('fast'));
+    const edge = (to: string) => container.querySelector(`[data-from="c:c1"][data-edge="${to}"]`);
+    expect(edge('p:p1')?.getAttribute('data-active')).toBe('true');
+    emit({ type: 'updated', live_id: 'f', provider_id: 'p2', latest_log_id: null });
+    await waitFor(() => expect(edge('p:p1')?.getAttribute('data-failed')).toBe('true'));
+    expect(edge('p:p2')?.getAttribute('data-active')).toBe('true');
+    expect(container.querySelector('.request-flow-failovers')?.textContent).toContain('fast: Provider p1 → Provider p2');
   });
 });

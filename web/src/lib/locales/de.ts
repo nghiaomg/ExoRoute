@@ -2130,4 +2130,6 @@ export const de: Catalog = {
   "Could not save alert settings.": "Warneinstellungen konnten nicht gespeichert werden.",
   "Could not send the test alert.": "Testwarnung konnte nicht gesendet werden.",
   "Reload": "Neu laden",
+  "Direct models": "Direkte Modelle",
+  "Recent failovers": "Letzte Failover",
 };

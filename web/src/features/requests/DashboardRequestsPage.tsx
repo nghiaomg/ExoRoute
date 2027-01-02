@@ -81,7 +81,7 @@ export default function DashboardRequestsPage(props: DashboardRequestsPageProps)
       </div>
     </header>
 
-    <RequestFlowDiagram tr={props.tr} locale={props.locale} rangeLabel={props.tr(RANGE_LABEL[store.rangeFilter() === 'all' ? '30d' : store.rangeFilter()])} stats={store.stats()} providers={store.providers()} liveRows={store.liveRows()} activeCount={store.liveActive()} selectedProviderId={store.providerFilter()} onSelectProvider={store.setProviderFilter} />
+    <RequestFlowDiagram tr={props.tr} locale={props.locale} rangeLabel={props.tr(RANGE_LABEL[store.rangeFilter() === 'all' ? '30d' : store.rangeFilter()])} stats={store.stats()} providers={store.providers()} liveRows={store.liveRows()} combos={store.combos()} failovers={store.recentFailovers()} activeCount={store.liveActive()} selectedProviderId={store.providerFilter()} onSelectProvider={store.setProviderFilter} />
 
     <div class="grid min-w-0 grid-cols-1 gap-3 min-[721px]:grid-cols-2 min-[1081px]:grid-cols-4">
       <RequestsStatsCard eyebrow={props.tr('Traffic')} value={() => store.stats() ? formatCount(store.stats()!.total_requests, props.locale) : '—'} title={props.tr('Requests')} accent="blue" locale={props.locale} sparkline={seriesOf((point) => point.requests)} sparklineFormat={(value) => formatCount(value, props.locale)} />

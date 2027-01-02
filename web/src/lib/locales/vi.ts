@@ -2125,4 +2125,6 @@ export const vi: Record<TranslationKey, string> = {
   "Could not save alert settings.": "Không lưu được cài đặt cảnh báo.",
   "Could not send the test alert.": "Không gửi được cảnh báo thử.",
   "Reload": "Tải lại",
+  "Direct models": "Model trực tiếp",
+  "Recent failovers": "Failover gần đây",
 };

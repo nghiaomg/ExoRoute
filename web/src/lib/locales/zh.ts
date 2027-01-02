@@ -2129,4 +2129,6 @@ export const zh: Catalog = {
   "Could not save alert settings.": "无法保存告警设置。",
   "Could not send the test alert.": "无法发送测试告警。",
   "Reload": "重新加载",
+  "Direct models": "直连模型",
+  "Recent failovers": "最近的故障转移",
 };

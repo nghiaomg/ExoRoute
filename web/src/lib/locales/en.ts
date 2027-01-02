@@ -2121,4 +2121,6 @@ export const en = {
   "Could not save alert settings.": "Could not save alert settings.",
   "Could not send the test alert.": "Could not send the test alert.",
   "Reload": "Reload",
+  "Direct models": "Direct models",
+  "Recent failovers": "Recent failovers",
 } as const;

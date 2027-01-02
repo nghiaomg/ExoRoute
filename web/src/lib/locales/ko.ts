@@ -2130,4 +2130,6 @@ export const ko: Catalog = {
   "Could not save alert settings.": "알림 설정을 저장하지 못했습니다.",
   "Could not send the test alert.": "테스트 알림을 보내지 못했습니다.",
   "Reload": "새로 고침",
+  "Direct models": "직접 모델",
+  "Recent failovers": "최근 장애 조치",
 };

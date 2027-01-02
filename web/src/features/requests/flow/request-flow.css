@@ -24,6 +24,11 @@
   stroke-dasharray: none;
 }
 
+.request-flow-edge[data-failed='true'] {
+  stroke: var(--fail);
+  stroke-width: 2;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .request-flow-ranked {
     animation: request-flow-enter 300ms ease;

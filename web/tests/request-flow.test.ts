@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { flowEdgePath, flowLayout, flowProviders, visibleFlowProviders, NODE_HEIGHT } from '../src/features/requests/flow/request-flow.model';
+import { flowCombos, flowRoutes } from '../src/features/requests/flow/request-flow.routes';
+import { trackFailover } from '../src/features/requests/flow/request-flow.failover';
 import { fitView, zoomAt, MAX_SCALE, MIN_SCALE } from '../src/features/requests/flow/request-flow.viewport';
 import type { ProviderBreakdown } from '../src/lib/types/statistics';
 
@@ -56,4 +58,47 @@ test('narrow canvases stack targets below the gateway on a shared trunk', () => 
   assert.equal(layout.height, layout.targets[1].y + NODE_HEIGHT);
   assert.ok(layout.width <= 300);
   assert.ok(flowEdgePath(layout.gateway, layout.targets[1], true).endsWith(`${layout.targets[1].x} ${layout.targets[1].y + NODE_HEIGHT / 2}`));
+});
+
+const combo = (id: string, targets: Array<{ provider_id: string; combo_id?: string; enabled?: boolean }>) => ({
+  id, name: `combo-${id}`, strategy: 'priority', accepted_protocols: [],
+  targets: targets.map((target, priority) => ({ model: 'm', priority, enabled: true, ...target })),
+});
+const route = (route_alias: string, requests: number) => ({ route_alias, requests, successes: requests - 1, failures: 1, success_rate: 0 });
+
+test('combos with traffic are ranked and expand nested and enabled targets once', () => {
+  const combos = [
+    combo('1', [{ provider_id: 'a' }, { provider_id: '', combo_id: '2' }, { provider_id: 'd', enabled: false }]),
+    combo('2', [{ provider_id: 'b' }, { provider_id: '', combo_id: '1' }]),
+    combo('3', [{ provider_id: 'c' }]),
+  ];
+  const ranked = flowCombos(combos, [route('combo-1', 10)], [{ route_alias: 'combo-2' }]);
+  assert.deepEqual(ranked.map((item) => [item.id, item.requests, item.active]), [['2', 0, 1], ['1', 10, 0]]);
+  assert.deepEqual(ranked[1].providerIds, ['a', 'b']);
+  assert.equal(ranked[1].successRate, 90);
+});
+
+test('providers hang off the combos that use them, and other traffic off a direct node', () => {
+  const providers = flowProviders({ rows: [row('a', 10), row('b', 5)], configured, liveProviderIds: ['b'], totalRequests: 15 });
+  const combos = flowCombos([combo('1', [{ provider_id: 'a' }])], [route('combo-1', 10)], []);
+  const routes = flowRoutes({ combos, shownCombos: combos, providers, shownProviders: providers, liveRows: [{ route_alias: 'b/m', provider_id: 'b' }] });
+  assert.deepEqual(routes.tier, ['c:1', 'direct']);
+  assert.deepEqual(routes.links, [{ from: 'c:1', to: 'p:a', active: false }, { from: 'direct', to: 'p:b', active: true }]);
+  assert.deepEqual(flowRoutes({ combos: [], shownCombos: [], providers, shownProviders: providers, liveRows: [] }), { tier: [], links: [] });
+});
+
+test('a live request changing provider is a failover from the previous one', () => {
+  const live = { live: true as const, live_id: 'x', started_at_ms: 0, model: 'm', route_alias: 'combo-1', provider_id: 'a', created_at: '' };
+  const rows = new Map([['x', live]]);
+  const moved = (provider_id: string) => ({ type: 'updated' as const, live_id: 'x', provider_id, latest_log_id: null });
+  assert.deepEqual(trackFailover([], rows, moved('a'), 1), []);
+  assert.deepEqual(trackFailover([], rows, moved('b'), 1), [{ liveId: 'x', route: 'combo-1', from: 'a', to: 'b', at: 1 }]);
+});
+
+test('a combo tier pushes providers right, and stacks between the gateway and them when narrow', () => {
+  const wide = flowLayout(['p'], false, ['c']);
+  assert.ok(wide.gateway.x + wide.gateway.width < wide.tier[0].x && wide.tier[0].x + wide.tier[0].width < wide.targets[0].x);
+  const narrow = flowLayout(['p'], true, ['c']);
+  assert.ok(narrow.tier[0].y > narrow.gateway.y && narrow.targets[0].y > narrow.tier[0].y);
+  assert.ok(flowEdgePath(narrow.tier[0], narrow.targets[0], true).startsWith(`M ${narrow.tier[0].x} `));
 });

@@ -2130,4 +2130,6 @@ export const id: Catalog = {
   "Could not save alert settings.": "Tidak dapat menyimpan pengaturan peringatan.",
   "Could not send the test alert.": "Tidak dapat mengirim peringatan uji.",
   "Reload": "Muat ulang",
+  "Direct models": "Model langsung",
+  "Recent failovers": "Failover terbaru",
 };

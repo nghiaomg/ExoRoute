@@ -1,10 +1,11 @@
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { takeRequestedStatus } from '../../lib/request-intent';
-import { overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
+import { comboApi, overviewApi, providerApi, requestApi, statisticsApi } from '../../lib/api';
 import { pendingRequestSearch, showDashboardToast } from '../../lib/dashboard-ui';
-import type { Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
+import type { GatewayCombo, Provider, RequestLiveRow, RequestLog, RequestLogFilters, RequestStatistics } from '../../lib/types';
 import { parseUtcTimestamp, type Translate } from '../../lib/format';
 import { isLiveRequest } from '../../lib/types';
+import { FAILOVER_VISIBLE_MS, trackFailover, type FlowFailover } from './flow/request-flow.failover';
 import { applyRequestLiveEvent, createRequestLiveState, requestIdentity } from './request.state';
 import { requestOutcome, requestPageMetrics } from './request.metrics';
 import { requestsCsvFilename, requestsToCsv } from './request.csv';
@@ -49,6 +50,8 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
   const [detailRow, setDetailRow] = createSignal<Row | null>(null);
   const [pageRefresh, setPageRefresh] = createSignal(0);
   const [statsRefresh, setStatsRefresh] = createSignal(0);
+  const [combos, setCombos] = createSignal<GatewayCombo[]>([]);
+  const [failovers, setFailovers] = createSignal<FlowFailover[]>([]);
   const liveState = createRequestLiveState();
   let generation = 0;
   let statsGeneration = 0;
@@ -237,6 +240,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
     liveAbort = new AbortController();
     void overviewApi.streamRequestLive((event) => {
       if (event.type === 'finished') statisticsRefresher.schedule();
+      setFailovers((current) => trackFailover(current, liveState.requests, event, Date.now()));
       const result = applyRequestLiveEvent(liveState, event, {});
       Object.assign(liveState, result.state);
       if (result.finished) liveState.pendingFinished.set(requestIdentity(result.finished), result.finished);
@@ -280,6 +284,7 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
 
   function mount(): void {
     void providerApi.providers().then(setProviders).catch(() => {});
+    void comboApi.combos().then(setCombos).catch(() => {});
     unsubSearch = pendingRequestSearch.subscribe((query) => {
       if (query) {
         setSearch(query);
@@ -305,7 +310,8 @@ export function createRequestsStore(getTr: () => Translate, onConnectionChange: 
 
   return {
     rows, providers, stats, loading, loadingMore, errorMessage, currentPage, pageCount, total, partial,
-    liveClock, liveActive, liveRows, search, setSearch, statusFilter, setStatusFilter, providerFilter, setProviderFilter,
+    liveClock, liveActive, liveRows, combos,
+    recentFailovers: () => failovers().filter((failover) => liveClock() - failover.at < FAILOVER_VISIBLE_MS), search, setSearch, statusFilter, setStatusFilter, providerFilter, setProviderFilter,
     modelFilter, setModelFilter, keyFilter, setKeyFilter, endpointFilter, setEndpointFilter, rangeFilter, setRangeFilter,
     autoRefresh, setAutoRefresh, columnLayout, detailRow, providerNameById, modelOptions, keyOptions,
     visibleRows, metrics, pageRows: () => persistedRows().length, toggleVisibleColumn, moveColumn, resetColumns,

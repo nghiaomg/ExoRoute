@@ -2131,4 +2131,6 @@ export const hi: Catalog = {
   "Could not save alert settings.": "अलर्ट सेटिंग सहेजी नहीं जा सकीं।",
   "Could not send the test alert.": "परीक्षण अलर्ट नहीं भेजा जा सका।",
   "Reload": "पुनः लोड करें",
+  "Direct models": "सीधे मॉडल",
+  "Recent failovers": "हाल के फेलओवर",
 };
