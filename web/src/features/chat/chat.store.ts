@@ -5,11 +5,29 @@ import { CHAT_MAX_TOKENS_LIMIT, CHAT_PARAMETER_DEFAULTS, CHAT_PARAMETERS_KEY, CH
 import { workspaceChatApi } from '../../lib/api';
 import { streamWorkspaceChat } from '../../lib/api/endpoints/workspace-chat-stream';
 import type { Translate } from '../../lib/format';
+import { copyText } from '../../lib/browser/clipboard';
+import { buildChatHistory } from './chat.history';
 import { showDashboardToast } from '../../lib/ui/dashboard-ui';
 import type { ChatAttachmentInput, WorkspaceChatInput, WorkspaceChatModelOption } from '../../lib/types';
 
 export type ConnectionState = 'idle' | 'loading' | 'loaded' | 'error';
-interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; streaming?: boolean; error?: boolean; }
+export interface ChatReplyStats {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  costMicroUsd: number | null;
+  durationMs: number;
+  firstOutputMs: number | null;
+}
+export interface ChatMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  text: string;
+  reasoning?: string;
+  attachments?: ChatAttachmentInput[];
+  stats?: ChatReplyStats;
+  streaming?: boolean;
+  error?: boolean;
+}
 interface Session { id: number; title: string; modelLabel: string; messages: ChatMessage[]; }
 
 interface ChatState {
@@ -177,27 +195,30 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     if (currentSession?.title === 'New conversation') {
       updateSession(sessionId, (session) => ({ ...session, title: text.length > 42 ? `${text.slice(0, 42)}…` : text }));
     }
-    updateSession(sessionId, (session) => ({ ...session, modelLabel: modelLabel(option) }));
-
-    msgSeq += 1;
-    const userMessageId = msgSeq;
-    updateSession(sessionId, (session) => ({ ...session, messages: [...session.messages, { id: userMessageId, role: 'user', text }] }));
+    const attachments = state.pendingAttachments;
+    setState('pendingAttachments', []);
     setState('composerText', '');
     const inputElement = inputEl();
     if (inputElement) inputElement.style.height = 'auto';
-    scrollBottom();
+    await runTurn(sessionId, text, attachments);
+  }
 
-    const session = state.sessions.find((item) => item.id === sessionId);
-    const history = (session?.messages ?? [])
-      .filter((message) => !message.streaming && !message.error && message.id !== userMessageId)
-      .slice(-12)
-      .map((message) => ({ role: message.role, text: message.text }));
-    const attachments = state.pendingAttachments;
-    setState('pendingAttachments', []);
+  /** Appends the user turn to the session and streams the reply to it. */
+  async function runTurn(sessionId: number, text: string, attachments: ChatAttachmentInput[]): Promise<void> {
+    const option = selectedOption();
+    if (!option) return;
+    const prior = state.sessions.find((item) => item.id === sessionId)?.messages ?? [];
+    const history = buildChatHistory(prior.map((message) => ({ ...message, id: String(message.id), error: message.error ? message.text : null }))).history;
 
     msgSeq += 1;
+    const userMessage: ChatMessage = { id: msgSeq, role: 'user', text, attachments };
+    msgSeq += 1;
     const assistantId = msgSeq;
-    updateSession(sessionId, (current) => ({ ...current, messages: [...current.messages, { id: assistantId, role: 'assistant', text: '', streaming: true }] }));
+    updateSession(sessionId, (session) => ({
+      ...session,
+      modelLabel: modelLabel(option),
+      messages: [...session.messages, userMessage, { id: assistantId, role: 'assistant', text: '', streaming: true }],
+    }));
     scrollBottom();
 
     const input = buildInput(text, history, attachments);
@@ -205,10 +226,13 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     const controller = new AbortController();
     streamController = controller;
     let accumulated = '';
+    let reasoning = '';
+    let firstOutputMs: number | null = null;
     let finished = false;
     const startedAt = Date.now();
+    const noteOutput = (): void => { firstOutputMs ??= Date.now() - startedAt; };
 
-    const finish = (errorText?: string): void => {
+    const finish = (errorText?: string, stats?: Omit<ChatReplyStats, 'firstOutputMs'>): void => {
       if (finished) return;
       finished = true;
       if (streamController === controller) streamController = null;
@@ -216,7 +240,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
       const duration = ((Date.now() - startedAt) / 1000).toFixed(1);
       patchMessage(sessionId, assistantId, errorText
         ? { streaming: false, error: true, text: accumulated || errorText }
-        : { streaming: false, text: accumulated });
+        : { streaming: false, text: accumulated, stats: stats && { ...stats, firstOutputMs } });
       if (!errorText) showDashboardToast(translate('Responded via {model} ({duration}s)', { model: option.model, duration }));
       scrollBottom();
     };
@@ -225,7 +249,13 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
       try {
         const result = await workspaceChatApi.chat(input, controller.signal);
         accumulated = result.reply;
-        finish();
+        patchMessage(sessionId, assistantId, { reasoning: result.reasoning ?? undefined });
+        finish(undefined, {
+          inputTokens: result.usage?.input_tokens ?? null,
+          outputTokens: result.usage?.output_tokens ?? null,
+          costMicroUsd: result.cost_micro_usd ?? null,
+          durationMs: result.duration_ms,
+        });
       } catch (error) {
         finish(error instanceof Error ? error.message : translate('Chat request failed'));
       }
@@ -235,15 +265,55 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
     try {
       await streamWorkspaceChat(input, {
         onTextDelta: (delta) => {
+          noteOutput();
           accumulated += delta;
           patchMessage(sessionId, assistantId, { text: accumulated });
           scrollBottom();
         },
-        onDone: () => finish(),
+        onReasoningDelta: (delta) => {
+          noteOutput();
+          reasoning += delta;
+          patchMessage(sessionId, assistantId, { reasoning });
+          scrollBottom();
+        },
+        onDone: (done) => finish(undefined, {
+          inputTokens: done.input_tokens,
+          outputTokens: done.output_tokens,
+          costMicroUsd: done.cost_micro_usd,
+          durationMs: done.duration_ms,
+        }),
         onError: (message) => finish(message),
       }, controller.signal);
     } catch (error) {
       if (!controller.signal.aborted) finish(error instanceof Error ? error.message : translate('Chat stream failed'));
+    }
+  }
+
+  /** Drops the turn that begins at `userIndex` and sends it again. */
+  async function resendFrom(userIndex: number, text: string): Promise<void> {
+    const session = activeSession();
+    const original = session?.messages[userIndex];
+    if (!session || state.streaming || original?.role !== 'user' || !text.trim()) return;
+    updateSession(session.id, (current) => ({ ...current, messages: current.messages.slice(0, userIndex) }));
+    await runTurn(session.id, text.trim(), original.attachments ?? []);
+  }
+
+  async function regenerate(assistantId: number): Promise<void> {
+    const list = messages();
+    const userIndex = list.findIndex((message) => message.id === assistantId) - 1;
+    if (userIndex >= 0) await resendFrom(userIndex, list[userIndex].text);
+  }
+
+  async function editMessage(userId: number, text: string): Promise<void> {
+    await resendFrom(messages().findIndex((message) => message.id === userId), text);
+  }
+
+  async function copy(text: string): Promise<void> {
+    try {
+      if (!(await copyText(text))) throw new Error('clipboard unavailable');
+      showDashboardToast(translate('Copied to clipboard'));
+    } catch {
+      showDashboardToast(translate('Copy failed'));
     }
   }
 
@@ -317,7 +387,7 @@ export function createChatStore(getTr: () => Translate, onConnectionChange: (sta
   }
 
   return {
-    dispose, loadChatParameters, saveChatParameters, loadModels, send, stop, newChat, selectSession, autoGrow, onKeydown, onAttach,
+    dispose, loadChatParameters, saveChatParameters, loadModels, send, regenerate, editMessage, copy, stop, newChat, selectSession, autoGrow, onKeydown, onAttach,
     selectedOption, modelLabel, resetChatParameters,
     get sessions() { return state.sessions; },
     set sessions(value: Session[]) { setState('sessions', value); },

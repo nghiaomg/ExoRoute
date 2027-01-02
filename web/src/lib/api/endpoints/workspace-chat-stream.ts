@@ -15,6 +15,7 @@ export interface WorkspaceChatStreamDone {
   finish_reason: string;
   input_tokens: number | null;
   output_tokens: number | null;
+  cost_micro_usd: number | null;
   duration_ms: number;
 }
 
@@ -135,6 +136,7 @@ export async function streamWorkspaceChat(
         finish_reason: typeof payload?.finish_reason === 'string' ? payload.finish_reason : '',
         input_tokens: numberOrNull(payload?.input_tokens),
         output_tokens: numberOrNull(payload?.output_tokens),
+        cost_micro_usd: numberOrNull(payload?.cost_micro_usd),
         duration_ms: typeof payload?.duration_ms === 'number' ? payload.duration_ms : 0,
       });
       return;

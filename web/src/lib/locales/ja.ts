@@ -2140,4 +2140,7 @@ export const ja: Catalog = {
   "Could not load quota history.": "クォータ履歴を読み込めませんでした。",
   "No history yet. Readings are saved every 15 minutes.": "まだ履歴がありません。測定値は15分ごとに保存されます。",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "各プロバイダーの直近の使用量。Highest Quota コンボが使うプロバイダーは5分ごと、その他は15分ごとに更新されます。更新ですべてを今すぐ更新します。",
+  "Copy message": "メッセージをコピー",
+  "Edit message": "メッセージを編集",
+  "Regenerate reply": "返信を再生成",
 };

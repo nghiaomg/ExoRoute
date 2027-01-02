@@ -2140,4 +2140,7 @@ export const pt: Catalog = {
   "Could not load quota history.": "Não foi possível carregar o histórico de cota.",
   "No history yet. Readings are saved every 15 minutes.": "Ainda não há histórico. As leituras são salvas a cada 15 minutos.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Último uso conhecido de cada provedor. Os provedores usados por um combo Highest Quota atualizam a cada cinco minutos, os demais a cada 15. Atualizar renova todos agora.",
+  "Copy message": "Copiar mensagem",
+  "Edit message": "Editar mensagem",
+  "Regenerate reply": "Gerar resposta novamente",
 };

@@ -2141,4 +2141,7 @@ export const ar: Catalog = {
   "Could not load quota history.": "تعذّر تحميل سجل الحصة.",
   "No history yet. Readings are saved every 15 minutes.": "لا يوجد سجل بعد. تُحفظ القراءات كل 15 دقيقة.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "آخر استخدام معروف لكل مزوّد. تُحدَّث المزوّدات التي تستخدمها تركيبة Highest Quota كل خمس دقائق، والبقية كل 15 دقيقة. التحديث يجدّدها كلها الآن.",
+  "Copy message": "نسخ الرسالة",
+  "Edit message": "تعديل الرسالة",
+  "Regenerate reply": "إعادة توليد الرد",
 };

@@ -42,6 +42,7 @@ export interface WorkspaceChatResult {
   model: string;
   finish_reason: string;
   usage?: WorkspaceChatUsage | null;
+  cost_micro_usd?: number | null;
   duration_ms: number;
 }
 

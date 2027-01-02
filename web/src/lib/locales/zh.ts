@@ -2139,4 +2139,7 @@ export const zh: Catalog = {
   "Could not load quota history.": "无法加载配额历史。",
   "No history yet. Readings are saved every 15 minutes.": "暂无历史记录。读数每 15 分钟保存一次。",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "各提供商最近的用量。Highest Quota 组合使用的提供商每 5 分钟刷新一次，其他每 15 分钟一次。点击刷新可立即全部更新。",
+  "Copy message": "复制消息",
+  "Edit message": "编辑消息",
+  "Regenerate reply": "重新生成回复",
 };

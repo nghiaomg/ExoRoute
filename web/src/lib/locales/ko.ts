@@ -2140,4 +2140,7 @@ export const ko: Catalog = {
   "Could not load quota history.": "할당량 기록을 불러올 수 없습니다.",
   "No history yet. Readings are saved every 15 minutes.": "아직 기록이 없습니다. 측정값은 15분마다 저장됩니다.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "각 공급자의 마지막 사용량입니다. Highest Quota 콤보가 사용하는 공급자는 5분마다, 나머지는 15분마다 새로 고칩니다. 새로 고침하면 모두 지금 갱신합니다.",
+  "Copy message": "메시지 복사",
+  "Edit message": "메시지 편집",
+  "Regenerate reply": "답변 다시 생성",
 };

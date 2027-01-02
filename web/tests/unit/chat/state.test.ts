@@ -40,9 +40,8 @@ import {
 } from '../../../src/features/chat/chat.state';
 import {
   countCodeBlocks,
-  escapeHtml,
   markdownPreview,
-  renderMarkdown,
+  parseMarkdown,
 } from '../../../src/features/chat/markdown';
 import type { ChatConversationMessage, WorkspaceChatModelOption } from '../../../src/lib/types';
 
@@ -295,33 +294,21 @@ test('conversation exports round-trip markdown and JSON', () => {
 /* Markdown renderer: XSS-safe subset                                  */
 /* ------------------------------------------------------------------ */
 
-test('markdown renderer escapes hostile markup before any transformation', () => {
-  const hostile = '<script>alert(1)</script> and [x](javascript:alert(2)) and <img src=x onerror=alert(3)>';
-  const html = renderMarkdown(hostile);
-  assert.ok(!html.includes('<script'));
-  assert.ok(!html.includes('<img'));
-  assert.ok(!html.includes('href="javascript:'));
-  assert.ok(html.includes('&lt;script&gt;'));
-  // The unsafe link scheme stays literal text.
-  assert.ok(!html.includes('<a class="md-link" href="javascript:'));
+test('markdown keeps markup and unsafe links as literal text', () => {
+  const [paragraph] = parseMarkdown('<script>x</script> [bad](javascript:alert(1))');
+  assert.deepEqual(paragraph, {
+    type: 'paragraph',
+    inline: [{ type: 'text', text: '<script>x</script> [bad](javascript:alert(1))' }],
+  });
 });
 
-test('markdown renderer supports the safe subset only', () => {
-  const html = renderMarkdown(
-    ['# Title', '', '- a', '- b', '', '```ts', 'const x = 1;', '```', '', 'plain **bold** and `code`'].join('\n'),
+test('markdown parser supports the safe subset', () => {
+  const blocks = parseMarkdown(
+    ['# Title', '', '- a', '- b', '1. c', '', '```ts', 'const x = 1;', '```', '', 'plain **bold** and `code` [docs](https://example.com)'].join('\n'),
   );
-  assert.match(html, /<h1 class="md-h md-h1">Title<\/h1>/);
-  assert.match(html, /<ul class="md-list"><li>a<\/li><li>b<\/li><\/ul>/);
-  assert.match(html, /<span class="md-code-lang">ts<\/span>/);
-  assert.match(html, /<pre class="md-pre"><code>const x = 1;<\/code><\/pre>/);
-  assert.match(html, /<strong class="md-strong">bold<\/strong>/);
-  assert.match(html, /<code class="md-code">code<\/code>/);
-
-  const linked = renderMarkdown('[docs](https://example.com) and [bad](ftp://example.com)');
-  assert.match(linked, /href="https:\/\/example.com"/);
-  assert.ok(!linked.includes('href="ftp:'));
-
-  assert.equal(escapeHtml('a & < b "c" \'d\''), 'a &amp; &lt; b &quot;c&quot; &#39;d&#39;');
+  assert.deepEqual(blocks.map((block) => block.type), ['heading', 'list', 'list', 'code', 'paragraph']);
+  assert.deepEqual(blocks[3], { type: 'code', language: 'ts', code: 'const x = 1;' });
+  assert.deepEqual(blocks[4].type === 'paragraph' && blocks[4].inline.map((node) => node.type), ['text', 'strong', 'text', 'code', 'text', 'link']);
   assert.equal(countCodeBlocks('```a\nx``` \n ```b\ny```'), 2);
   assert.equal(markdownPreview('# Hi\n- one\n- two', 10), 'Hi - one…');
 });

@@ -2135,4 +2135,7 @@ export const vi: Record<TranslationKey, string> = {
   "Could not load quota history.": "Không tải được lịch sử quota.",
   "No history yet. Readings are saved every 15 minutes.": "Chưa có lịch sử. Số đo được lưu mỗi 15 phút.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Mức sử dụng gần nhất của từng provider. Provider được combo Highest Quota dùng làm mới mỗi 5 phút, các provider khác mỗi 15 phút. Làm mới sẽ cập nhật tất cả ngay.",
+  "Copy message": "Sao chép tin nhắn",
+  "Edit message": "Sửa tin nhắn",
+  "Regenerate reply": "Tạo lại câu trả lời",
 };

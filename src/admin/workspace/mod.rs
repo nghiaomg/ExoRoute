@@ -12,6 +12,7 @@
 //! model picker listing live in `target.rs`.
 
 use super::*;
+use crate::config::provider_catalog::{ModelPricingConfig, estimate_cost_micro_usd};
 use crate::protocol::ContentBlock;
 use crate::support::clock::now_instant;
 use serde_json::{Value, json};
@@ -129,6 +130,12 @@ pub(crate) async fn send_workspace_chat(
         })
         .collect::<Vec<_>>()
         .join("\n");
+    let pricing = state.resolve_model_pricing(&turn.provider_id, &turn.adapter_id, &turn.model);
+    let cost_micro_usd = decoded.usage.as_ref().and_then(|usage| {
+        usage.cost_micro_usd.or_else(|| {
+            estimated_cost_micro_usd(pricing.as_ref(), usage.input_tokens, usage.output_tokens)
+        })
+    });
     Ok(Json(json!({
         "reply": reply,
         "reasoning": if reasoning.is_empty() { None } else { Some(reasoning) },
@@ -138,8 +145,19 @@ pub(crate) async fn send_workspace_chat(
             "input_tokens": usage.input_tokens,
             "output_tokens": usage.output_tokens,
         })),
+        "cost_micro_usd": cost_micro_usd,
         "duration_ms": duration_ms,
     })))
+}
+
+/// Cost from the model's configured prices; `None` when it has none.
+fn estimated_cost_micro_usd(
+    pricing: Option<&ModelPricingConfig>,
+    input_tokens: u64,
+    output_tokens: u64,
+) -> Option<i64> {
+    estimate_cost_micro_usd(pricing?, input_tokens, output_tokens, 0, 0, 0)
+        .and_then(|value| i64::try_from(value).ok())
 }
 
 /// Lists the workspace model picker options in `{prefix}/{model}` form,

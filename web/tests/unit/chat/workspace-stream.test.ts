@@ -89,6 +89,7 @@ test('the chat stream authenticates and turns canonical SSE frames into deltas',
     finish_reason: 'stop',
     input_tokens: 5,
     output_tokens: 2,
+    cost_micro_usd: null,
     duration_ms: 12,
   });
 });

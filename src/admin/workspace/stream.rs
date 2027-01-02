@@ -18,6 +18,7 @@
 //! body is closed with it, releasing the provider socket.
 
 use super::*;
+use crate::config::provider_catalog::ModelPricingConfig;
 use crate::protocol::UpstreamProtocol;
 use crate::provider_adapters::{
     MAX_WORKSPACE_CHAT_RESPONSE_BYTES, accepts_event_stream_response, read_limited_response,
@@ -173,11 +174,12 @@ pub(crate) async fn stream_workspace_chat(
 
     let (outgoing, receiver) = tokio::sync::mpsc::channel::<StreamFrame>(STREAM_CHANNEL_CAPACITY);
     let upstream_protocol = turn.upstream_protocol;
+    let pricing = state.resolve_model_pricing(&turn.provider_id, &turn.adapter_id, &turn.model);
     // The reader task owns the upstream body. When the dashboard disconnects
     // the bridge below is dropped, the guard aborts this task, and the
     // dropped response closes the provider connection.
     let reader = tokio::task::spawn(async move {
-        pump_upstream_stream(response, upstream_protocol, outgoing).await;
+        pump_upstream_stream(response, upstream_protocol, pricing, outgoing).await;
     });
 
     let keep_alive = KeepAlive::new()
@@ -195,6 +197,7 @@ enum StreamFrame {
         finish_reason: String,
         input_tokens: Option<u64>,
         output_tokens: Option<u64>,
+        cost_micro_usd: Option<i64>,
         duration_ms: i64,
     },
     Error(String),
@@ -239,6 +242,7 @@ impl PumpState {
 async fn pump_upstream_stream(
     response: reqwest::Response,
     protocol: UpstreamProtocol,
+    pricing: Option<ModelPricingConfig>,
     outgoing: tokio::sync::mpsc::Sender<StreamFrame>,
 ) {
     let started = crate::support::clock::tokio_now();
@@ -302,8 +306,13 @@ async fn pump_upstream_stream(
     if state.saw_terminal {
         // The reply is complete; a transport failure after the terminal event
         // must not turn delivered content into an error turn.
+        let cost_micro_usd = state
+            .input_tokens
+            .zip(state.output_tokens)
+            .and_then(|(input, output)| estimated_cost_micro_usd(pricing.as_ref(), input, output));
         let _ = outgoing
             .send(StreamFrame::Done {
+                cost_micro_usd,
                 model: state.model,
                 finish_reason: state.finish_reason,
                 input_tokens: state.input_tokens,
@@ -458,6 +467,7 @@ fn encode_frame(frame: StreamFrame) -> Event {
             finish_reason,
             input_tokens,
             output_tokens,
+            cost_micro_usd,
             duration_ms,
         } => sse_event(
             "done",
@@ -466,6 +476,7 @@ fn encode_frame(frame: StreamFrame) -> Event {
                 "finish_reason": finish_reason,
                 "input_tokens": input_tokens,
                 "output_tokens": output_tokens,
+                "cost_micro_usd": cost_micro_usd,
                 "duration_ms": duration_ms,
             }),
         ),

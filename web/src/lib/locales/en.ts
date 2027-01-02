@@ -2131,4 +2131,7 @@ export const en = {
   "Could not load quota history.": "Could not load quota history.",
   "No history yet. Readings are saved every 15 minutes.": "No history yet. Readings are saved every 15 minutes.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.",
+  "Copy message": "Copy message",
+  "Edit message": "Edit message",
+  "Regenerate reply": "Regenerate reply",
 } as const;

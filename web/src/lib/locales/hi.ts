@@ -2141,4 +2141,7 @@ export const hi: Catalog = {
   "Could not load quota history.": "कोटा इतिहास लोड नहीं हो सका।",
   "No history yet. Readings are saved every 15 minutes.": "अभी कोई इतिहास नहीं है। रीडिंग हर 15 मिनट में सहेजी जाती है।",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "हर प्रोवाइडर का अंतिम ज्ञात उपयोग। Highest Quota कॉम्बो वाले प्रोवाइडर हर पाँच मिनट, बाकी हर 15 मिनट में रिफ़्रेश होते हैं। रिफ़्रेश सभी को अभी अपडेट करता है।",
+  "Copy message": "संदेश कॉपी करें",
+  "Edit message": "संदेश संपादित करें",
+  "Regenerate reply": "उत्तर फिर बनाएँ",
 };

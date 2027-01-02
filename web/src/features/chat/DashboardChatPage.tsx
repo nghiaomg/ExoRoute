@@ -6,7 +6,9 @@ import { modalLayer } from '../../lib/ui/modal-layer';
 import type { Translate } from '../../lib/format';
 import type { Locale } from '../../lib/i18n';
 import { createChatStore, type ConnectionState } from './chat.store';
+import ChatMessageView from './ChatMessageView';
 import '../../styles/dialog.css';
+import './chat.css';
 
 export interface DashboardChatPageProps {
   tr: Translate;
@@ -131,11 +133,16 @@ export default function DashboardChatPage(props: DashboardChatPageProps) {
                   </div>
                 </div>
               </Show>
-              <For each={store.messages}>{(message) => <div class={`chat-msg flex ${message.role === 'user' ? 'user justify-end' : 'assistant justify-start'}`}>
-                <div class={`chat-bubble whitespace-pre-wrap break-words text-sm leading-6 ${message.role === 'user' ? 'max-w-[85%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-white' : 'w-full text-ink'} ${message.error ? 'error text-fail' : ''}`}>
-                  {message.text}<Show when={message.streaming}><span class="chat-cursor ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-xs bg-action align-[-2px]" aria-hidden="true" /></Show>
-                </div>
-              </div>}</For>
+              <For each={store.messages}>{(message, index) => <ChatMessageView
+                message={message}
+                isLast={index() === store.messages.length - 1}
+                busy={store.streaming}
+                tr={props.tr}
+                locale={props.locale}
+                onCopy={(text) => void store.copy(text)}
+                onRegenerate={() => void store.regenerate(message.id)}
+                onEdit={(text) => void store.editMessage(message.id, text)}
+              />}</For>
             </div>
           </div>
 

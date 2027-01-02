@@ -2141,4 +2141,7 @@ export const fr: Catalog = {
   "Could not load quota history.": "Impossible de charger l’historique du quota.",
   "No history yet. Readings are saved every 15 minutes.": "Pas encore d’historique. Les relevés sont enregistrés toutes les 15 minutes.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Dernière utilisation connue de chaque fournisseur. Ceux d’un combo Highest Quota sont actualisés toutes les cinq minutes, les autres toutes les 15. Actualiser les met tous à jour maintenant.",
+  "Copy message": "Copier le message",
+  "Edit message": "Modifier le message",
+  "Regenerate reply": "Régénérer la réponse",
 };

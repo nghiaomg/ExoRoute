@@ -2140,4 +2140,7 @@ export const id: Catalog = {
   "Could not load quota history.": "Riwayat kuota tidak dapat dimuat.",
   "No history yet. Readings are saved every 15 minutes.": "Belum ada riwayat. Pembacaan disimpan setiap 15 menit.",
   "Last known usage for each provider. Providers a Highest Quota combo uses refresh every five minutes, others every 15 minutes. Refresh updates all of them now.": "Penggunaan terakhir tiap provider. Provider yang dipakai combo Highest Quota diperbarui tiap lima menit, lainnya tiap 15 menit. Segarkan memperbarui semuanya sekarang.",
+  "Copy message": "Salin pesan",
+  "Edit message": "Ubah pesan",
+  "Regenerate reply": "Buat ulang balasan",
 };
